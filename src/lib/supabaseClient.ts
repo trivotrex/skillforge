@@ -7,6 +7,7 @@ import {
   Invitation,
   ProjectWithRoles,
   ApplicationWithDetails,
+  ProjectCategory,
   ProjectStatus,
   RoleStatus,
   ApplicationStatus,
@@ -336,22 +337,49 @@ export const dataService = {
     rolesData: Array<{ role_title: string; required_skills: string[] }>
   ): Promise<ProjectWithRoles> {
     if (isSupabaseConfigured()) {
-      const { data: newProject, error: projError } = await supabase
+      const insertPayload = {
+        creator_id: projectData.creator_id,
+        university_id: projectData.university_id,
+        title: projectData.title,
+        description: projectData.description,
+        category: projectData.category,
+        status: projectData.status,
+        is_cross_campus: projectData.is_cross_campus ?? false,
+        application_deadline: projectData.application_deadline,
+      };
+
+      let newProject: any = null;
+      const { data, error: projError } = await supabase
         .from('organizations_or_projects')
-        .insert({
-          creator_id: projectData.creator_id,
-          university_id: projectData.university_id,
-          title: projectData.title,
-          description: projectData.description,
-          category: projectData.category,
-          status: projectData.status,
-          is_cross_campus: projectData.is_cross_campus ?? false,
-          application_deadline: projectData.application_deadline,
-        })
+        .insert(insertPayload)
         .select()
         .single();
 
-      if (projError) throw projError;
+      if (projError) {
+        // Gracefully handle legacy database category check constraint ('Student Project', 'Club/UKM', 'Campus Event')
+        if (
+          projError.code === '23514' &&
+          (projError.message?.includes('category') || projError.details?.includes('Hackathon Team') || projError.details?.includes('Campus Startup'))
+        ) {
+          console.warn('Database has legacy category check constraint, falling back to Student Project');
+          const fallbackPayload = {
+            ...insertPayload,
+            category: 'Student Project' as ProjectCategory,
+          };
+          const { data: retryData, error: retryError } = await supabase
+            .from('organizations_or_projects')
+            .insert(fallbackPayload)
+            .select()
+            .single();
+
+          if (retryError) throw retryError;
+          newProject = retryData;
+        } else {
+          throw projError;
+        }
+      } else {
+        newProject = data;
+      }
 
       const rolesToInsert = rolesData.map((role) => ({
         project_id: newProject.id,

@@ -132,8 +132,9 @@ export default function CreateProjectPage() {
       );
 
       router.push(`/projects/${createdProject.id}`);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to create project post.');
+    } catch (err: any) {
+      const errMsg = err?.message || err?.details || (typeof err === 'string' ? err : 'Failed to create project post.');
+      setError(errMsg);
     } finally {
       setIsSubmitting(false);
     }
