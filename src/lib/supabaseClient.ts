@@ -22,22 +22,27 @@ import {
 } from './initialData';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from './universities';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const supabaseUrl =
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  'https://tcahgsqthimjpqwiyjan.supabase.co';
+
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjYWhnc3F0aGltanBxd2l5amFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5MDAwMzAsImV4cCI6MjEwNzQ3NjAzMH0.vdbj8N7_8NXNVZhf90mLV8FK5v1I0Mzsu2N5Ba-N2cc';
 
 export const isSupabaseConfigured = (): boolean => {
   return (
     Boolean(supabaseUrl) &&
     Boolean(supabaseAnonKey) &&
-    !supabaseUrl.includes('your-project-ref') &&
+    !supabaseUrl.includes('placeholder') &&
     supabaseUrl.startsWith('https://')
   );
 };
 
 // Singleton Supabase client instance (used when configured)
 export const supabase: SupabaseClient = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-key'
+  supabaseUrl,
+  supabaseAnonKey
 );
 
 // Helper to format WhatsApp contact link
