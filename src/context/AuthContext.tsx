@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
 import { Profile } from '@/types/database';
 import { INITIAL_PROFILES } from '@/lib/initialData';
+import { resolveUniversityByEmail } from '@/lib/universities';
 
 interface AuthContextType {
   user: { id: string; email?: string } | null;
@@ -13,6 +14,8 @@ interface AuthContextType {
   needsOnboarding: boolean;
   signIn: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (email: string, password?: string, fullName?: string) => Promise<{ success: boolean; error?: string }>;
+  sendOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
+  verifyOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
   updateProfile: (data: Partial<Profile>) => Promise<Profile>;
   switchDemoUser: (userId: string) => Promise<void>;
@@ -26,9 +29,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const configured = isSupabaseConfigured();
 
-  const loadUserProfile = async (userId: string) => {
+  const loadUserProfile = async (userId: string, email?: string) => {
     try {
-      const prof = await dataService.getProfile(userId);
+      let prof = await dataService.getProfile(userId);
+      if (!prof && email) {
+        // Auto-provision profile with detected university
+        const detectedUniv = resolveUniversityByEmail(email);
+        prof = await dataService.upsertProfile({
+          id: userId,
+          college_email: email,
+          full_name: email.split('@')[0],
+          university_id: detectedUniv?.id,
+          university: detectedUniv || undefined,
+          major: '',
+          cohort_year: new Date().getFullYear(),
+          skill_tags: [],
+          bio: '',
+          portfolio_url: '',
+          is_available_for_workmates: true,
+        });
+      }
       setProfile(prof);
     } catch (err) {
       console.error('Failed to load user profile', err);
@@ -42,11 +62,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(true);
 
       if (configured) {
-        // Real Supabase session
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user && mounted) {
           setUser({ id: session.user.id, email: session.user.email });
-          await loadUserProfile(session.user.id);
+          await loadUserProfile(session.user.id, session.user.email);
         }
 
         const { data: authListener } = supabase.auth.onAuthStateChange(
@@ -54,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (!mounted) return;
             if (session?.user) {
               setUser({ id: session.user.id, email: session.user.email });
-              await loadUserProfile(session.user.id);
+              await loadUserProfile(session.user.id, session.user.email);
             } else {
               setUser(null);
               setProfile(null);
@@ -68,13 +87,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       } else {
         // Prototype / Demo Mode
-        // Default to first demo profile (Adrian Pratama)
         const storedUser = typeof window !== 'undefined' ? localStorage.getItem('skillforge_current_user') : null;
         const targetUserId = storedUser || INITIAL_PROFILES[0].id;
+        const fallbackProf = INITIAL_PROFILES.find((p) => p.id === targetUserId) || INITIAL_PROFILES[0];
         
-        setUser({ id: targetUserId, email: `${targetUserId}@campus.ac.id` });
-        const prof = await dataService.getProfile(targetUserId);
-        setProfile(prof);
+        setUser({ id: fallbackProf.id, email: fallbackProf.college_email || `${fallbackProf.id}@campus.ac.id` });
+        const prof = await dataService.getProfile(fallbackProf.id);
+        setProfile(prof || fallbackProf);
         setIsLoading(false);
       }
     }
@@ -100,15 +119,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (data.user) {
         setUser({ id: data.user.id, email: data.user.email });
-        await loadUserProfile(data.user.id);
+        await loadUserProfile(data.user.id, data.user.email);
       }
       return { success: true };
     }
 
     // Demo Mode sign in
+    const detectedUniv = resolveUniversityByEmail(email);
     const existing = INITIAL_PROFILES.find(
-      (p) => p.full_name.toLowerCase().includes(email.split('@')[0].toLowerCase())
-    ) || INITIAL_PROFILES[0];
+      (p) => p.full_name.toLowerCase().includes(email.split('@')[0].toLowerCase()) || p.college_email === email
+    ) || {
+      ...INITIAL_PROFILES[0],
+      college_email: email,
+      university: detectedUniv || INITIAL_PROFILES[0].university,
+      university_id: detectedUniv?.id || INITIAL_PROFILES[0].university_id,
+    };
 
     setUser({ id: existing.id, email });
     setProfile(existing);
@@ -118,7 +143,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   };
 
+  const sendOtp = async (email: string) => {
+    if (configured) {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: true,
+        },
+      });
+      if (error) return { success: false, error: error.message };
+      return { success: true };
+    }
+
+    // Demo Mode: Mock OTP send
+    return { success: true };
+  };
+
+  const verifyOtp = async (email: string, token: string) => {
+    if (configured) {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email,
+        token,
+        type: 'email',
+      });
+      if (error) return { success: false, error: error.message };
+      if (data.user) {
+        setUser({ id: data.user.id, email: data.user.email });
+        await loadUserProfile(data.user.id, data.user.email);
+      }
+      return { success: true };
+    }
+
+    // Demo Mode: Any 6 digits works
+    const detectedUniv = resolveUniversityByEmail(email);
+    const newId = `user-otp-${Date.now()}`;
+    const newProf: Profile = {
+      id: newId,
+      full_name: email.split('@')[0],
+      college_email: email,
+      university_id: detectedUniv?.id || 'univ-campus',
+      university: detectedUniv || undefined,
+      major: '',
+      cohort_year: new Date().getFullYear(),
+      skill_tags: [],
+      bio: '',
+      portfolio_url: '',
+      is_available_for_workmates: true,
+      created_at: new Date().toISOString(),
+    };
+    await dataService.upsertProfile(newProf);
+    setUser({ id: newId, email });
+    setProfile(newProf);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('skillforge_current_user', newId);
+    }
+    return { success: true };
+  };
+
   const signUp = async (email: string, password?: string, fullName?: string) => {
+    const detectedUniv = resolveUniversityByEmail(email);
+
     if (configured) {
       if (!password) {
         return { success: false, error: 'Password is required' };
@@ -129,6 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         options: {
           data: {
             full_name: fullName || '',
+            university_id: detectedUniv?.id,
           },
         },
       });
@@ -137,15 +222,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (data.user) {
         setUser({ id: data.user.id, email: data.user.email });
-        // Create initial empty profile
         const newProf = await dataService.upsertProfile({
           id: data.user.id,
           full_name: fullName || '',
+          college_email: email,
+          university_id: detectedUniv?.id,
+          university: detectedUniv || undefined,
           major: '',
           cohort_year: new Date().getFullYear(),
           skill_tags: [],
           bio: '',
           portfolio_url: '',
+          is_available_for_workmates: true,
         });
         setProfile(newProf);
       }
@@ -157,11 +245,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const newProf: Profile = {
       id: newId,
       full_name: fullName || email.split('@')[0],
+      college_email: email,
+      university_id: detectedUniv?.id,
+      university: detectedUniv || undefined,
       major: '',
       cohort_year: new Date().getFullYear(),
       skill_tags: [],
       bio: '',
       portfolio_url: '',
+      is_available_for_workmates: true,
       created_at: new Date().toISOString(),
     };
     await dataService.upsertProfile(newProf);
@@ -196,12 +288,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const switchDemoUser = async (userId: string) => {
     if (configured) return;
-    setUser({ id: userId, email: `${userId}@campus.ac.id` });
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('skillforge_current_user', userId);
-    }
     const prof = await dataService.getProfile(userId);
-    setProfile(prof);
+    if (prof) {
+      setUser({ id: userId, email: prof.college_email || `${userId}@campus.ac.id` });
+      setProfile(prof);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('skillforge_current_user', userId);
+      }
+    }
   };
 
   // Determine if profile is incomplete
@@ -219,6 +313,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         needsOnboarding,
         signIn,
         signUp,
+        sendOtp,
+        verifyOtp,
         signOut,
         updateProfile,
         switchDemoUser,
