@@ -60,7 +60,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const univ = project.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === project.university_id);
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden group">
+    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-indigo-200/80 transition-all duration-200 flex flex-col justify-between overflow-hidden group">
       {/* Top Banner & Metadata */}
       <div className="p-5 sm:p-6 pb-4">
         <div className="flex items-center justify-between gap-2 mb-3">
