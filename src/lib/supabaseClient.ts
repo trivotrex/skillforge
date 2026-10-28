@@ -4,18 +4,23 @@ import {
   Project,
   RoleNeeded,
   Application,
+  Invitation,
   ProjectWithRoles,
   ApplicationWithDetails,
   ProjectStatus,
   RoleStatus,
   ApplicationStatus,
+  InvitationStatus,
+  University,
 } from '@/types/database';
 import {
   INITIAL_PROFILES,
   INITIAL_PROJECTS,
   INITIAL_ROLES,
   INITIAL_APPLICATIONS,
+  INITIAL_INVITATIONS,
 } from './initialData';
+import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from './universities';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -35,6 +40,18 @@ export const supabase: SupabaseClient = createClient(
   supabaseAnonKey || 'placeholder-key'
 );
 
+// Helper to format WhatsApp contact link
+export function getWhatsAppChatUrl(rawNumber: string, message?: string): string {
+  if (!rawNumber) return '';
+  // Clean non-digits
+  let cleaned = rawNumber.replace(/[^0-9]/g, '');
+  if (cleaned.startsWith('0')) {
+    cleaned = '62' + cleaned.slice(1);
+  }
+  const encodedMsg = message ? `?text=${encodeURIComponent(message)}` : '';
+  return `https://wa.me/${cleaned}${encodedMsg}`;
+}
+
 // ============================================================================
 // IN-MEMORY / LOCAL STORAGE CLIENT (FALLBACK & ZERO-CONFIG DEMO)
 // ============================================================================
@@ -42,6 +59,7 @@ const STORAGE_KEY_PROFILES = 'skillforge_profiles';
 const STORAGE_KEY_PROJECTS = 'skillforge_projects';
 const STORAGE_KEY_ROLES = 'skillforge_roles';
 const STORAGE_KEY_APPLICATIONS = 'skillforge_applications';
+const STORAGE_KEY_INVITATIONS = 'skillforge_invitations';
 
 function getLocalItem<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -66,12 +84,21 @@ function setLocalItem<T>(key: string, data: T): void {
 // DATA SERVICE LAYER (SUPABASE + FALLBACK)
 // ============================================================================
 export const dataService = {
+  // Universities
+  async getUniversities(): Promise<University[]> {
+    if (isSupabaseConfigured()) {
+      const { data, error } = await supabase.from('universities').select('*').order('name');
+      if (!error && data && data.length > 0) return data;
+    }
+    return PRESEEDED_UNIVERSITIES;
+  },
+
   // Profiles
   async getProfile(userId: string): Promise<Profile | null> {
     if (isSupabaseConfigured()) {
       const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('*, university:universities(*)')
         .eq('id', userId)
         .single();
       if (error && error.code !== 'PGRST116') {
@@ -85,11 +112,29 @@ export const dataService = {
   },
 
   async upsertProfile(profile: Partial<Profile> & { id: string }): Promise<Profile> {
+    // Auto-detect university from college email if not explicitly provided
+    let univ = profile.university;
+    let univId = profile.university_id;
+    if (!univId && profile.college_email) {
+      const detected = resolveUniversityByEmail(profile.college_email);
+      if (detected) {
+        univ = detected;
+        univId = detected.id;
+      }
+    }
+
+    const enrichedProfile = {
+      ...profile,
+      university_id: univId,
+      university: univ,
+    };
+
     if (isSupabaseConfigured()) {
+      const { university, ...dbPayload } = enrichedProfile;
       const { data, error } = await supabase
         .from('profiles')
-        .upsert(profile)
-        .select()
+        .upsert(dbPayload)
+        .select('*, university:universities(*)')
         .single();
       if (error) throw error;
       return data;
@@ -100,17 +145,26 @@ export const dataService = {
     let updated: Profile;
 
     if (existingIndex >= 0) {
-      updated = { ...profiles[existingIndex], ...profile };
+      updated = { ...profiles[existingIndex], ...enrichedProfile };
       profiles[existingIndex] = updated;
     } else {
       updated = {
         id: profile.id,
         full_name: profile.full_name || '',
+        college_email: profile.college_email || '',
+        university_id: univId,
+        university: univ,
         major: profile.major || '',
+        faculty: profile.faculty || '',
         cohort_year: profile.cohort_year || 2024,
         skill_tags: profile.skill_tags || [],
         bio: profile.bio || '',
         portfolio_url: profile.portfolio_url || '',
+        whatsapp_number: profile.whatsapp_number || '',
+        telegram_handle: profile.telegram_handle || '',
+        linkedin_url: profile.linkedin_url || '',
+        github_url: profile.github_url || '',
+        is_available_for_workmates: profile.is_available_for_workmates ?? true,
         created_at: new Date().toISOString(),
       };
       profiles.push(updated);
@@ -120,12 +174,80 @@ export const dataService = {
     return updated;
   },
 
+  // Talent & Workmates Directory
+  async getTalentProfiles(filter?: {
+    universityId?: string;
+    skill?: string;
+    search?: string;
+    onlyAvailable?: boolean;
+  }): Promise<Profile[]> {
+    if (isSupabaseConfigured()) {
+      let query = supabase.from('profiles').select('*, university:universities(*)');
+      if (filter?.universityId && filter.universityId !== 'all') {
+        query = query.eq('university_id', filter.universityId);
+      }
+      if (filter?.onlyAvailable) {
+        query = query.eq('is_available_for_workmates', true);
+      }
+      const { data, error } = await query;
+      if (!error && data) {
+        let results = data as Profile[];
+        if (filter?.skill && filter.skill !== 'All') {
+          results = results.filter((p) =>
+            p.skill_tags?.some((st) => st.toLowerCase() === filter.skill?.toLowerCase())
+          );
+        }
+        if (filter?.search) {
+          const q = filter.search.toLowerCase();
+          results = results.filter(
+            (p) =>
+              p.full_name.toLowerCase().includes(q) ||
+              p.major.toLowerCase().includes(q) ||
+              p.skill_tags?.some((s) => s.toLowerCase().includes(q))
+          );
+        }
+        return results;
+      }
+    }
+
+    let profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
+
+    if (filter?.universityId && filter.universityId !== 'all') {
+      profiles = profiles.filter((p) => p.university_id === filter.universityId);
+    }
+
+    if (filter?.onlyAvailable) {
+      profiles = profiles.filter((p) => p.is_available_for_workmates !== false);
+    }
+
+    if (filter?.skill && filter.skill !== 'All') {
+      profiles = profiles.filter((p) =>
+        p.skill_tags?.some((st) => st.toLowerCase() === filter.skill?.toLowerCase())
+      );
+    }
+
+    if (filter?.search) {
+      const q = filter.search.toLowerCase();
+      profiles = profiles.filter(
+        (p) =>
+          p.full_name.toLowerCase().includes(q) ||
+          p.major.toLowerCase().includes(q) ||
+          p.skill_tags?.some((s) => s.toLowerCase().includes(q))
+      );
+    }
+
+    return profiles;
+  },
+
   // Projects & Roles
-  async getProjects(): Promise<ProjectWithRoles[]> {
+  async getProjects(filter?: {
+    universityId?: string;
+    includeCrossCampus?: boolean;
+  }): Promise<ProjectWithRoles[]> {
     if (isSupabaseConfigured()) {
       const { data: projectsData, error: projError } = await supabase
         .from('organizations_or_projects')
-        .select('*, creator:profiles(*)')
+        .select('*, creator:profiles(*), university:universities(*)')
         .order('created_at', { ascending: false });
 
       if (projError) {
@@ -142,28 +264,48 @@ export const dataService = {
         return [];
       }
 
-      return (projectsData || []).map((proj) => ({
+      let projects = (projectsData || []).map((proj) => ({
         ...proj,
         roles: (rolesData || []).filter((r) => r.project_id === proj.id),
-      }));
+      })) as ProjectWithRoles[];
+
+      if (filter?.universityId && filter.universityId !== 'all') {
+        projects = projects.filter((p) => {
+          if (p.university_id === filter.universityId) return true;
+          if (filter.includeCrossCampus && p.is_cross_campus) return true;
+          return false;
+        });
+      }
+
+      return projects;
     }
 
     const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
     const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
 
-    return projects.map((p) => ({
+    let mapped = projects.map((p) => ({
       ...p,
       creator: profiles.find((prof) => prof.id === p.creator_id),
       roles: roles.filter((r) => r.project_id === p.id),
     }));
+
+    if (filter?.universityId && filter.universityId !== 'all') {
+      mapped = mapped.filter((p) => {
+        if (p.university_id === filter.universityId) return true;
+        if (filter.includeCrossCampus && p.is_cross_campus) return true;
+        return false;
+      });
+    }
+
+    return mapped;
   },
 
   async getProjectById(id: string): Promise<ProjectWithRoles | null> {
     if (isSupabaseConfigured()) {
       const { data: proj, error: projError } = await supabase
         .from('organizations_or_projects')
-        .select('*, creator:profiles(*)')
+        .select('*, creator:profiles(*), university:universities(*)')
         .eq('id', id)
         .single();
 
@@ -193,10 +335,13 @@ export const dataService = {
         .from('organizations_or_projects')
         .insert({
           creator_id: projectData.creator_id,
+          university_id: projectData.university_id,
           title: projectData.title,
           description: projectData.description,
           category: projectData.category,
           status: projectData.status,
+          is_cross_campus: projectData.is_cross_campus ?? false,
+          application_deadline: projectData.application_deadline,
         })
         .select()
         .single();
@@ -228,11 +373,15 @@ export const dataService = {
     const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
 
     const projectId = `proj-${Date.now()}`;
+    const creatorProf = profiles.find((p) => p.id === projectData.creator_id);
+
     const newProject: Project = {
       id: projectId,
       ...projectData,
+      university_id: projectData.university_id || creatorProf?.university_id,
+      university: projectData.university || creatorProf?.university,
       created_at: new Date().toISOString(),
-      creator: profiles.find((p) => p.id === projectData.creator_id),
+      creator: creatorProf,
     };
 
     const newRoles: RoleNeeded[] = rolesData.map((r, i) => ({
@@ -315,8 +464,7 @@ export const dataService = {
     }
 
     const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS);
-    
-    // Check if duplicate
+
     const existing = applications.find(
       (a) => a.role_id === roleId && a.applicant_id === applicantId
     );
@@ -342,7 +490,7 @@ export const dataService = {
     if (isSupabaseConfigured()) {
       const { data, error } = await supabase
         .from('applications')
-        .select('*, role:roles_needed(*, project:organizations_or_projects(*))')
+        .select('*, role:roles_needed(*, project:organizations_or_projects(*, creator:profiles(*)))')
         .eq('applicant_id', userId)
         .order('created_at', { ascending: false });
 
@@ -361,11 +509,21 @@ export const dataService = {
     const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS);
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
     const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
+    const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
 
     const userApps = applications.filter((a) => a.applicant_id === userId);
     return userApps.map((a) => {
       const role = roles.find((r) => r.id === a.role_id);
-      const project = role ? projects.find((p) => p.id === role.project_id) : undefined;
+      let project: Project | undefined = undefined;
+      if (role) {
+        const p = projects.find((proj) => proj.id === role.project_id);
+        if (p) {
+          project = {
+            ...p,
+            creator: profiles.find((prof) => prof.id === p.creator_id),
+          };
+        }
+      }
       return {
         ...a,
         role,
@@ -376,7 +534,6 @@ export const dataService = {
 
   async getApplicationsForCreator(creatorId: string): Promise<ApplicationWithDetails[]> {
     if (isSupabaseConfigured()) {
-      // Get all projects owned by creator
       const { data: myProjects } = await supabase
         .from('organizations_or_projects')
         .select('id')
@@ -385,7 +542,6 @@ export const dataService = {
       const projectIds = (myProjects || []).map((p) => p.id);
       if (projectIds.length === 0) return [];
 
-      // Get roles in these projects
       const { data: myRoles } = await supabase
         .from('roles_needed')
         .select('id')
@@ -396,7 +552,7 @@ export const dataService = {
 
       const { data: apps, error } = await supabase
         .from('applications')
-        .select('*, applicant:profiles(*), role:roles_needed(*, project:organizations_or_projects(*))')
+        .select('*, applicant:profiles(*, university:universities(*)), role:roles_needed(*, project:organizations_or_projects(*))')
         .in('role_id', roleIds)
         .order('created_at', { ascending: false });
 
@@ -445,7 +601,7 @@ export const dataService = {
     if (isSupabaseConfigured()) {
       const { error } = await supabase
         .from('applications')
-        .update({ status })
+        .update({ status, updated_at: new Date().toISOString() })
         .eq('id', applicationId);
       if (error) throw error;
       return;
@@ -455,7 +611,88 @@ export const dataService = {
     const idx = applications.findIndex((a) => a.id === applicationId);
     if (idx >= 0) {
       applications[idx].status = status;
+      applications[idx].updated_at = new Date().toISOString();
       setLocalItem(STORAGE_KEY_APPLICATIONS, applications);
+    }
+  },
+
+  // Invitations (Talent Matching Flow)
+  async sendInvitation(invitationData: {
+    projectId: string;
+    roleId: string;
+    candidateId: string;
+    inviterId: string;
+    customMessage?: string;
+  }): Promise<Invitation> {
+    if (isSupabaseConfigured()) {
+      const { data, error } = await supabase
+        .from('invitations')
+        .insert({
+          project_id: invitationData.projectId,
+          role_id: invitationData.roleId,
+          candidate_id: invitationData.candidateId,
+          inviter_id: invitationData.inviterId,
+          custom_message: invitationData.customMessage,
+          status: 'Pending',
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    }
+
+    const invitations = getLocalItem<Invitation[]>(STORAGE_KEY_INVITATIONS, INITIAL_INVITATIONS);
+    const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
+    const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
+    const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
+
+    const newInv: Invitation = {
+      id: `inv-${Date.now()}`,
+      project_id: invitationData.projectId,
+      role_id: invitationData.roleId,
+      candidate_id: invitationData.candidateId,
+      inviter_id: invitationData.inviterId,
+      custom_message: invitationData.customMessage,
+      status: 'Pending',
+      created_at: new Date().toISOString(),
+      project: projects.find((p) => p.id === invitationData.projectId),
+      role: roles.find((r) => r.id === invitationData.roleId),
+      candidate: profiles.find((p) => p.id === invitationData.candidateId),
+      inviter: profiles.find((p) => p.id === invitationData.inviterId),
+    };
+
+    invitations.unshift(newInv);
+    setLocalItem(STORAGE_KEY_INVITATIONS, invitations);
+    return newInv;
+  },
+
+  async getUserInvitations(userId: string): Promise<Invitation[]> {
+    if (isSupabaseConfigured()) {
+      const { data, error } = await supabase
+        .from('invitations')
+        .select(
+          '*, project:organizations_or_projects(*), role:roles_needed(*), inviter:profiles(*)'
+        )
+        .eq('candidate_id', userId)
+        .order('created_at', { ascending: false });
+      if (!error && data) return data;
+    }
+
+    const invitations = getLocalItem<Invitation[]>(STORAGE_KEY_INVITATIONS, INITIAL_INVITATIONS);
+    return invitations.filter((i) => i.candidate_id === userId);
+  },
+
+  async updateInvitationStatus(invitationId: string, status: InvitationStatus): Promise<void> {
+    if (isSupabaseConfigured()) {
+      await supabase.from('invitations').update({ status }).eq('id', invitationId);
+      return;
+    }
+
+    const invitations = getLocalItem<Invitation[]>(STORAGE_KEY_INVITATIONS, INITIAL_INVITATIONS);
+    const idx = invitations.findIndex((i) => i.id === invitationId);
+    if (idx >= 0) {
+      invitations[idx].status = status;
+      setLocalItem(STORAGE_KEY_INVITATIONS, invitations);
     }
   },
 
@@ -466,5 +703,6 @@ export const dataService = {
     localStorage.removeItem(STORAGE_KEY_PROJECTS);
     localStorage.removeItem(STORAGE_KEY_ROLES);
     localStorage.removeItem(STORAGE_KEY_APPLICATIONS);
+    localStorage.removeItem(STORAGE_KEY_INVITATIONS);
   },
 };
