@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/lib/supabaseClient';
 import { ProjectCategory } from '@/types/database';
-import { POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
+import { POPULAR_CAMPUS_SKILLS, CATEGORIZED_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import {
   PlusCircle,
   Trash2,
@@ -16,6 +16,8 @@ import {
   Briefcase,
   CheckCircle2,
   X,
+  Globe2,
+  Building2,
 } from 'lucide-react';
 
 interface RoleFormState {
@@ -26,11 +28,12 @@ interface RoleFormState {
 
 export default function CreateProjectPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<ProjectCategory>('Student Project');
+  const [category, setCategory] = useState<ProjectCategory>('Hackathon Team');
+  const [isCrossCampus, setIsCrossCampus] = useState(false);
 
   const [roles, setRoles] = useState<RoleFormState[]>([
     {
@@ -116,10 +119,12 @@ export default function CreateProjectPage() {
       const createdProject = await dataService.createProject(
         {
           creator_id: user.id,
+          university_id: profile?.university_id,
           title: title.trim(),
           description: description.trim(),
           category,
           status: 'Open',
+          is_cross_campus: isCrossCampus,
         },
         roles.map((r) => ({
           role_title: r.role_title.trim(),
@@ -135,6 +140,14 @@ export default function CreateProjectPage() {
     }
   };
 
+  const categories: ProjectCategory[] = [
+    'Hackathon Team',
+    'Student Project',
+    'Club/UKM',
+    'Campus Event',
+    'Campus Startup',
+  ];
+
   return (
     <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6">
       {/* Back button */}
@@ -143,10 +156,10 @@ export default function CreateProjectPage() {
         className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-indigo-600 transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
-        Back to Bounty Board
+        Back to Projects Board
       </Link>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2 border border-indigo-200">
             <Sparkles className="w-3.5 h-3.5" />
@@ -156,7 +169,7 @@ export default function CreateProjectPage() {
             Post a Project / Committee Recruitment
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-1">
-            Specify your project details and define multiple sub-positions with required skill tags for smart matchmaking.
+            Specify your project details, campus scoping, and define multiple sub-positions with required skill tags for smart matchmaking.
           </p>
         </div>
 
@@ -171,15 +184,15 @@ export default function CreateProjectPage() {
           {/* Project Title */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Project / Event Title <span className="text-rose-500">*</span>
+              Project / Recruitment Title <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="e.g., Campus Autonomous Drone System or Dies Natalis Music Fest"
+              placeholder="e.g., Campus Autonomous Drone System or National FinTech Hackathon"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder:text-slate-600"
+              className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600"
             />
           </div>
 
@@ -188,25 +201,50 @@ export default function CreateProjectPage() {
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
               Category <span className="text-rose-500">*</span>
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {(['Student Project', 'Club/UKM', 'Campus Event'] as ProjectCategory[]).map(
-                (cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategory(cat)}
-                    className={`p-3 rounded-xl text-xs font-bold border transition-all text-left flex items-center justify-between ${
-                      category === cat
-                        ? 'border-indigo-600 bg-indigo-50/60 text-indigo-700 ring-1 ring-indigo-600'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span>{cat}</span>
-                    {category === cat && <CheckCircle2 className="w-4 h-4 text-indigo-600" />}
-                  </button>
-                )
-              )}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    setCategory(cat);
+                    if (cat === 'Hackathon Team') {
+                      setIsCrossCampus(true);
+                    }
+                  }}
+                  className={`p-3 rounded-xl text-xs font-bold border transition-all text-left flex items-center justify-between ${
+                    category === cat
+                      ? 'border-indigo-600 bg-indigo-50/70 text-indigo-700 ring-1 ring-indigo-600'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <span>{cat}</span>
+                  {category === cat && <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />}
+                </button>
+              ))}
             </div>
+          </div>
+
+          {/* Cross-Campus Toggle */}
+          <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 flex items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <span className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+                <Globe2 className="w-4 h-4 text-indigo-600" />
+                Inter-University / Cross-Campus Scope
+              </span>
+              <p className="text-xs text-slate-600">
+                Allow students from other universities to discover and apply (recommended for national hackathons & competitions).
+              </p>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={isCrossCampus}
+                onChange={(e) => setIsCrossCampus(e.target.checked)}
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+            </label>
           </div>
 
           {/* Description */}
@@ -220,7 +258,7 @@ export default function CreateProjectPage() {
               placeholder="Describe your project, objectives, expected timeline, and meeting cadence..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder:text-slate-600 resize-none"
+              className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600 resize-none"
             />
           </div>
 
@@ -233,13 +271,13 @@ export default function CreateProjectPage() {
                   Positions / Roles Needed ({roles.length})
                 </h3>
                 <p className="text-xs text-slate-600">
-                  Add each specific position you need to recruit for.
+                  Add each specific position you need to recruit for with required skills.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={addRole}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-xs font-bold text-slate-700 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-xs font-bold text-slate-700 transition-colors"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 Add Another Role
@@ -254,73 +292,93 @@ export default function CreateProjectPage() {
                   className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4 relative"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-indigo-700 bg-indigo-100/80 px-2 py-0.5 rounded">
+                    <span className="text-xs font-bold text-indigo-700 bg-indigo-100 px-2.5 py-0.5 rounded-full">
                       Position #{idx + 1}
                     </span>
                     {roles.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeRole(idx)}
-                        className="text-xs text-slate-600 hover:text-rose-600 flex items-center gap-1"
-                        title="Remove this role"
+                        className="text-slate-600 hover:text-rose-600 p-1 rounded-lg transition-colors"
+                        title="Remove role"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Remove
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     )}
                   </div>
 
-                  {/* Role Title */}
-                  <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-slate-700">
-                      Role Title <span className="text-rose-500">*</span>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Role / Position Title <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Frontend Developer, PDD / Graphic Designer, Sponsorship Lead"
+                      required
+                      placeholder="e.g., Lead Frontend Developer, UI/UX Product Designer, Head of Sponsorship"
                       value={role.role_title}
                       onChange={(e) => updateRoleTitle(idx, e.target.value)}
-                      className="w-full text-sm p-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600"
-                      required
+                      className="w-full text-sm p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
                     />
                   </div>
 
-                  {/* Required Skills Tag Input */}
+                  {/* Required Skills for this role */}
                   <div className="space-y-2">
-                    <label className="block text-xs font-semibold text-slate-700">
-                      Required Skills & Tools <span className="text-rose-500">*</span>
+                    <label className="block text-xs font-bold text-slate-700">
+                      Required Skills for this Position <span className="text-rose-500">*</span>
                     </label>
 
-                    {/* Selected skills pills */}
-                    <div className="flex flex-wrap gap-1.5 min-h-[30px] p-2 rounded-xl bg-white border border-slate-200">
-                      {role.required_skills.map((skill) => (
-                        <span
-                          key={skill}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-200"
-                        >
-                          {skill}
-                          <button
-                            type="button"
-                            onClick={() => removeSkillFromRole(idx, skill)}
-                            className="hover:text-indigo-900"
+                    {/* Skill tags list */}
+                    <div className="flex flex-wrap gap-1.5 min-h-[32px] p-2 bg-white rounded-xl border border-slate-200">
+                      {role.required_skills.length === 0 ? (
+                        <span className="text-xs text-slate-600 italic">
+                          No skills selected yet. Click quick suggestions below or type a custom skill.
+                        </span>
+                      ) : (
+                        role.required_skills.map((skill) => (
+                          <span
+                            key={skill}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold shadow-xs"
                           >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </span>
-                      ))}
-
-                      {role.required_skills.length === 0 && (
-                        <span className="text-xs text-slate-600 italic py-0.5">
-                          No skills attached yet. Select suggestions below or type custom skill.
-                        </span>
+                            {skill}
+                            <button
+                              type="button"
+                              onClick={() => removeSkillFromRole(idx, skill)}
+                              className="hover:text-indigo-200"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))
                       )}
                     </div>
 
+                    {/* Quick suggestion pills */}
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {POPULAR_CAMPUS_SKILLS.slice(0, 15).map((s) => {
+                        const isAdded = role.required_skills.includes(s);
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            disabled={isAdded}
+                            onClick={() => addSkillToRole(idx, s)}
+                            className={`text-[11px] px-2 py-0.5 rounded-lg border transition-all ${
+                              isAdded
+                                ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed opacity-50'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-400 hover:text-indigo-600'
+                            }`}
+                          >
+                            + {s}
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     {/* Custom Skill Input */}
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 pt-1">
                       <input
                         type="text"
-                        placeholder="Add custom skill or tool tag..."
+                        placeholder="Add custom skill requirement..."
                         value={role.skillInput}
                         onChange={(e) => {
                           const updated = [...roles];
@@ -333,34 +391,15 @@ export default function CreateProjectPage() {
                             addSkillToRole(idx, role.skillInput);
                           }
                         }}
-                        className="flex-1 text-xs p-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600"
+                        className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
                       />
                       <button
                         type="button"
                         onClick={() => addSkillToRole(idx, role.skillInput)}
-                        className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition-colors"
+                        className="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold hover:bg-slate-900 transition-colors"
                       >
-                        Add Tag
+                        Add
                       </button>
-                    </div>
-
-                    {/* Quick suggestion chips */}
-                    <div className="space-y-1">
-                      <span className="text-[11px] text-slate-600 font-medium">
-                        Quick Suggestions:
-                      </span>
-                      <div className="flex flex-wrap gap-1">
-                        {POPULAR_CAMPUS_SKILLS.slice(0, 8).map((suggestion) => (
-                          <button
-                            key={suggestion}
-                            type="button"
-                            onClick={() => addSkillToRole(idx, suggestion)}
-                            className="text-[11px] px-2 py-0.5 rounded bg-slate-200/80 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 transition-colors"
-                          >
-                            + {suggestion}
-                          </button>
-                        ))}
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -368,27 +407,21 @@ export default function CreateProjectPage() {
             </div>
           </div>
 
-          {/* Form Actions */}
+          {/* Submit Action */}
           <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
             <Link
               href="/"
-              className="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+              className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-200 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-200 transition-all disabled:opacity-50 hover:scale-[1.02]"
             >
-              {isSubmitting ? (
-                'Publishing Post...'
-              ) : (
-                <>
-                  <PlusCircle className="w-4 h-4" />
-                  Publish Recruitment Post
-                </>
-              )}
+              <PlusCircle className="w-4 h-4" />
+              {isSubmitting ? 'Publishing Post...' : 'Publish Recruitment Post'}
             </button>
           </div>
         </form>
