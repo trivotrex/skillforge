@@ -117,6 +117,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) {
         return { success: false, error: error.message };
       }
+      // Check if user already exists (Supabase returns empty identities array or null user)
+      if (!data.user || (data.user.identities && data.user.identities.length === 0)) {
+        return {
+          success: false,
+          error: 'This email is already registered! Please switch to the Sign In tab and log in with your password.',
+        };
+      }
       if (data.user) {
         setUser({ id: data.user.id, email: data.user.email });
         await loadUserProfile(data.user.id, data.user.email);
