@@ -158,7 +158,7 @@ export function InviteWorkmateModal({
                   <select
                     value={selectedProjectId}
                     onChange={(e) => handleProjectChange(e.target.value)}
-                    className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                    className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
                   >
                     {myProjects.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -180,7 +180,7 @@ export function InviteWorkmateModal({
                     <select
                       value={selectedRoleId}
                       onChange={(e) => setSelectedRoleId(e.target.value)}
-                      className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                      className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
                     >
                       {availableRoles.map((r) => (
                         <option key={r.id} value={r.id}>
@@ -200,7 +200,7 @@ export function InviteWorkmateModal({
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tell the candidate why their specific skills fit your project..."
-                    className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600"
+                    className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs resize-none transition-all"
                   />
                 </div>
 
