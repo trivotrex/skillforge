@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { POPULAR_CAMPUS_SKILLS, POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
+import { POPULAR_CAMPUS_SKILLS, POPULAR_CAMPUS_MAJORS, CATEGORIZED_CAMPUS_SKILLS } from '@/lib/matchmaking';
+import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
   Sparkles,
   GraduationCap,
@@ -13,6 +14,8 @@ import {
   AlertCircle,
   FileText,
   Link as LinkIcon,
+  Building2,
+  Phone,
 } from 'lucide-react';
 
 export default function OnboardingPage() {
@@ -20,9 +23,11 @@ export default function OnboardingPage() {
   const { profile, updateProfile } = useAuth();
 
   const [fullName, setFullName] = useState('');
+  const [selectedUnivId, setSelectedUnivId] = useState('');
   const [major, setMajor] = useState('');
   const [customMajor, setCustomMajor] = useState('');
   const [cohortYear, setCohortYear] = useState<number>(2024);
+  const [whatsappNumber, setWhatsappNumber] = useState('');
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [customSkillInput, setCustomSkillInput] = useState('');
   const [bio, setBio] = useState('');
@@ -34,6 +39,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (profile) {
       if (profile.full_name) setFullName(profile.full_name);
+      if (profile.university_id) setSelectedUnivId(profile.university_id);
       if (profile.major) {
         if (POPULAR_CAMPUS_MAJORS.includes(profile.major)) {
           setMajor(profile.major);
@@ -45,6 +51,7 @@ export default function OnboardingPage() {
         setMajor(POPULAR_CAMPUS_MAJORS[0]);
       }
       if (profile.cohort_year) setCohortYear(profile.cohort_year);
+      if (profile.whatsapp_number) setWhatsappNumber(profile.whatsapp_number);
       if (profile.skill_tags && profile.skill_tags.length > 0) {
         setSelectedSkills(profile.skill_tags);
       }
@@ -89,13 +96,19 @@ export default function OnboardingPage() {
     try {
       setIsSaving(true);
       setError(null);
+      const matchedUniv = PRESEEDED_UNIVERSITIES.find((u) => u.id === selectedUnivId);
+
       await updateProfile({
         full_name: fullName.trim(),
+        university_id: selectedUnivId || profile?.university_id,
+        university: matchedUniv || profile?.university,
         major: finalMajor,
         cohort_year: Number(cohortYear),
+        whatsapp_number: whatsappNumber.trim(),
         skill_tags: selectedSkills,
         bio: bio.trim(),
         portfolio_url: portfolioUrl.trim(),
+        is_available_for_workmates: true,
       });
 
       router.push('/');
@@ -118,7 +131,7 @@ export default function OnboardingPage() {
             Complete Your Student Profile
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
-            Set your major and skill tags so our Smart Match algorithm can pair you with open project & UKM opportunities.
+            Set your college affiliation, major, and skill tags so our Smart Match algorithm can pair you with projects and teammates.
           </p>
         </div>
 
@@ -143,6 +156,41 @@ export default function OnboardingPage() {
               onChange={(e) => setFullName(e.target.value)}
               className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600"
             />
+          </div>
+
+          {/* University & WhatsApp Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+                Affiliated University
+              </label>
+              <select
+                value={selectedUnivId}
+                onChange={(e) => setSelectedUnivId(e.target.value)}
+                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                {PRESEEDED_UNIVERSITIES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} ({u.short_name})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-indigo-600" />
+                WhatsApp (For Accepted Teammates)
+              </label>
+              <input
+                type="text"
+                placeholder="081234567890"
+                value={whatsappNumber}
+                onChange={(e) => setWhatsappNumber(e.target.value)}
+                className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
           </div>
 
           {/* Major & Cohort Row */}
@@ -187,7 +235,7 @@ export default function OnboardingPage() {
                 onChange={(e) => setCohortYear(Number(e.target.value))}
                 className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                {[2026, 2025, 2024, 2023, 2022, 2021].map((yr) => (
+                {[2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => (
                   <option key={yr} value={yr}>
                     Class of {yr}
                   </option>
@@ -205,7 +253,7 @@ export default function OnboardingPage() {
                   Skill Tags <span className="text-rose-500">*</span>
                 </label>
                 <span className="text-xs text-slate-600">
-                  Select your strongest technical & soft skills ({selectedSkills.length} selected).
+                  Select your skills ({selectedSkills.length} selected).
                 </span>
               </div>
             </div>
@@ -329,7 +377,7 @@ export default function OnboardingPage() {
                 'Saving Profile...'
               ) : (
                 <>
-                  Save Profile & Go to Bounty Board
+                  Save Profile & Go to Projects Board
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
