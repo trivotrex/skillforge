@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { RoleNeeded, Project } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/lib/supabaseClient';
@@ -30,7 +31,7 @@ export function RoleApplyModal({
   project,
   onSuccess,
 }: RoleApplyModalProps) {
-  const { user, profile } = useAuth();
+  const { user, profile, needsOnboarding } = useAuth();
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +104,22 @@ export function RoleApplyModal({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {needsOnboarding && (
+                <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+                    <span>Your profile is missing major/skills. Complete it to unlock applying!</span>
+                  </div>
+                  <Link
+                    href="/onboarding"
+                    onClick={onClose}
+                    className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-extrabold rounded-xl text-center text-xs shrink-0"
+                  >
+                    Complete Profile &rarr;
+                  </Link>
+                </div>
+              )}
+
               {/* Skill Match Breakdown Box */}
               <div className="p-4 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] space-y-2">
                 <div className="flex items-center justify-between">
@@ -176,7 +193,7 @@ export function RoleApplyModal({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || needsOnboarding}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting ? (

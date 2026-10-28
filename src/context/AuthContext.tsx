@@ -149,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email,
         options: {
           shouldCreateUser: true,
+          emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
         },
       });
       if (error) return { success: false, error: error.message };
@@ -223,6 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email,
         password,
         options: {
+          emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
           data: {
             full_name: fullName || '',
             university_id: detectedUniv?.id,

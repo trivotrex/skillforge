@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Profile } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 
 export default function TalentDirectoryPage() {
+  const router = useRouter();
   const { user, profile } = useAuth();
   const [talents, setTalents] = useState<Profile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -94,7 +96,7 @@ export default function TalentDirectoryPage() {
 
   const handleOpenInvite = (candidate: Profile) => {
     if (!user) {
-      window.location.href = '/login';
+      router.push('/login');
       return;
     }
     setSelectedCandidate(candidate);

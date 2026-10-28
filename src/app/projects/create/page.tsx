@@ -27,7 +27,7 @@ interface RoleFormState {
 
 export default function CreateProjectPage() {
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { user, profile, needsOnboarding } = useAuth();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -171,6 +171,22 @@ export default function CreateProjectPage() {
             Specify your project details, campus scoping, and define multiple sub-positions with required skill tags for smart matchmaking.
           </p>
         </div>
+
+        
+        {needsOnboarding && (
+          <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 shrink-0 text-amber-400" />
+              <span>Complete your profile first so applicants can see your major and background!</span>
+            </div>
+            <Link
+              href="/onboarding"
+              className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-extrabold rounded-xl text-center text-xs shrink-0"
+            >
+              Complete Profile &rarr;
+            </Link>
+          </div>
+        )}
 
         {error && (
           <div className="p-4 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs sm:text-sm flex items-center gap-2">

@@ -31,6 +31,7 @@ import {
   Users,
   Building2,
   Check,
+  GraduationCap,
 } from 'lucide-react';
 
 export default function DashboardPage() {
