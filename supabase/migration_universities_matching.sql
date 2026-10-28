@@ -1,5 +1,5 @@
 -- ====================================================================
--- SKILLFORGE: Supabase Migration Script
+-- SKILLFORGE: Supabase PostgreSQL Migration Script
 -- University Domain Matching, Multi-Tenancy Scoping & Workmates Engine
 -- Project: tcahgsqthimjpqwiyjan
 -- ====================================================================
@@ -80,30 +80,49 @@ CREATE INDEX IF NOT EXISTS idx_projects_cross_campus ON public.organizations_or_
 CREATE INDEX IF NOT EXISTS idx_invitations_candidate ON public.invitations(candidate_id);
 CREATE INDEX IF NOT EXISTS idx_invitations_inviter ON public.invitations(inviter_id);
 
--- 8. ROW LEVEL SECURITY (RLS) FOR NEW TABLES & COLUMNS
+-- 8. ROW LEVEL SECURITY (RLS) FOR NEW TABLES
 ALTER TABLE public.universities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Universities are viewable by all users"
-  ON public.universities FOR SELECT
-  USING (true);
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE tablename = 'universities' AND policyname = 'Universities are viewable by all users'
+  ) THEN
+    CREATE POLICY "Universities are viewable by all users" ON public.universities FOR SELECT USING (true);
+  END IF;
+END $$;
 
-CREATE POLICY "Candidates can view their invitations"
-  ON public.invitations FOR SELECT
-  USING (auth.uid() = candidate_id OR auth.uid() = inviter_id);
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE tablename = 'invitations' AND policyname = 'Candidates and inviters can view invitations'
+  ) THEN
+    CREATE POLICY "Candidates and inviters can view invitations" ON public.invitations FOR SELECT
+    USING (auth.uid() = candidate_id OR auth.uid() = inviter_id);
+  END IF;
+END $$;
 
-CREATE POLICY "Project leads can insert invitations"
-  ON public.invitations FOR INSERT
-  WITH CHECK (auth.uid() = inviter_id);
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE tablename = 'invitations' AND policyname = 'Project leads can insert invitations'
+  ) THEN
+    CREATE POLICY "Project leads can insert invitations" ON public.invitations FOR INSERT
+    WITH CHECK (auth.uid() = inviter_id);
+  END IF;
+END $$;
 
-CREATE POLICY "Candidates can update invitation status"
-  ON public.invitations FOR UPDATE
-  USING (auth.uid() = candidate_id)
-  WITH CHECK (auth.uid() = candidate_id);
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE tablename = 'invitations' AND policyname = 'Candidates can update invitation status'
+  ) THEN
+    CREATE POLICY "Candidates can update invitation status" ON public.invitations FOR UPDATE
+    USING (auth.uid() = candidate_id)
+    WITH CHECK (auth.uid() = candidate_id);
+  END IF;
+END $$;
 
 -- 9. AUTOMATIC DOMAIN MATCH TRIGGER ON AUTH SIGNUP
 CREATE OR REPLACE FUNCTION public.handle_new_user_with_domain()
-RETURNS TRIGGER AS $$
+RETURNS trigger AS $$
 DECLARE
   email_domain TEXT;
   matched_univ_id TEXT;
@@ -111,11 +130,10 @@ BEGIN
   -- Extract domain from email (e.g. 'adrian@student.ub.ac.id' -> 'student.ub.ac.id')
   email_domain := lower(split_part(NEW.email, '@', 2));
 
-  -- Match against registered universities
-  SELECT id INTO matched_univ_id
-  FROM public.universities
-  WHERE email_domain = ANY(domains)
-     OR email_domain LIKE ANY(SELECT '%.' || d FROM unnest(domains) AS d)
+  -- Match against registered universities using unnest
+  SELECT u.id INTO matched_univ_id
+  FROM public.universities u, unnest(u.domains) AS d
+  WHERE email_domain = d OR email_domain LIKE ('%.' || d)
   LIMIT 1;
 
   -- Insert profile with auto-matched university
@@ -137,7 +155,7 @@ BEGIN
     NEW.email,
     matched_univ_id,
     COALESCE(NEW.raw_user_meta_data->>'major', ''),
-    COALESCE((NEW.raw_user_meta_data->>'cohort_year')::integer, EXTRACT(YEAR FROM CURRENT_DATE)::integer),
+    COALESCE((NEW.raw_user_meta_data->>'cohort_year')::integer, 2024),
     ARRAY[]::TEXT[],
     '',
     '',
@@ -145,7 +163,7 @@ BEGIN
   )
   ON CONFLICT (id) DO UPDATE
   SET college_email = EXCLUDED.college_email,
-      university_id = COALESCE(EXCLUDED.university_id, profiles.university_id);
+      university_id = COALESCE(EXCLUDED.university_id, public.profiles.university_id);
 
   RETURN NEW;
 END;
