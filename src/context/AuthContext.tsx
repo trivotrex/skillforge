@@ -235,23 +235,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: false, error: error.message };
       }
       if (data.user) {
-        setUser({ id: data.user.id, email: data.user.email });
-        const newProf = await dataService.upsertProfile({
-          id: data.user.id,
-          full_name: fullName || '',
-          college_email: email,
-          university_id: detectedUniv?.id,
-          university: detectedUniv || undefined,
-          major: '',
-          cohort_year: new Date().getFullYear(),
-          skill_tags: [],
-          bio: '',
-          portfolio_url: '',
-          is_available_for_workmates: true,
-        });
-        setProfile(newProf);
+        if (data.session) {
+          // Immediately authenticated (Email Confirmation disabled in Supabase)
+          setUser({ id: data.user.id, email: data.user.email });
+          try {
+            const newProf = await dataService.upsertProfile({
+              id: data.user.id,
+              full_name: fullName || '',
+              college_email: email,
+              university_id: detectedUniv?.id,
+              university: detectedUniv || undefined,
+              major: '',
+              cohort_year: new Date().getFullYear(),
+              skill_tags: [],
+              bio: '',
+              portfolio_url: '',
+              is_available_for_workmates: true,
+            });
+            setProfile(newProf);
+          } catch (profileErr) {
+            console.warn('Profile provisioning will occur on first authenticated session:', profileErr);
+          }
+          return { success: true, requiresVerification: false };
+        } else {
+          // Email confirmation is required by Supabase settings.
+          // DO NOT call setUser! DO NOT call upsertProfile unauthenticated!
+          return {
+            success: true,
+            requiresVerification: true,
+            message: 'Account registered! Please enter the 6-digit verification code sent to your email to activate your account.',
+          };
+        }
       }
-      return { success: true };
+      return { success: true, requiresVerification: false };
     }
 
     // Demo Mode sign up
