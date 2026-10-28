@@ -5,15 +5,18 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { INITIAL_PROFILES } from '@/lib/initialData';
+import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
   Compass,
   PlusCircle,
   LayoutDashboard,
+  Users,
   User,
   LogOut,
   ChevronDown,
   Sparkles,
   AlertTriangle,
+  Building2,
 } from 'lucide-react';
 
 export function Navbar() {
@@ -22,6 +25,7 @@ export function Navbar() {
   const [personaOpen, setPersonaOpen] = useState(false);
 
   const isActive = (path: string) => pathname === path;
+  const currentUniv = profile?.university || (profile?.university_id ? PRESEEDED_UNIVERSITIES.find((u) => u.id === profile.university_id) : undefined);
 
   return (
     <>
@@ -57,12 +61,18 @@ export function Navbar() {
                   <span className="font-extrabold text-slate-900 tracking-tight text-lg leading-tight">
                     Skill<span className="text-indigo-600">Forge</span>
                   </span>
-                  <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    Campus Oprec
-                  </span>
+                  {currentUniv ? (
+                    <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      {currentUniv.short_name}
+                    </span>
+                  ) : (
+                    <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      Campus Network
+                    </span>
+                  )}
                 </div>
                 <span className="text-[11px] text-slate-600 hidden sm:block">
-                  Skill-Matching & Recruitment Board
+                  Campus Skill-Matching & Workmates
                 </span>
               </div>
             </Link>
@@ -78,7 +88,19 @@ export function Navbar() {
                 }`}
               >
                 <Compass className="w-4 h-4" />
-                Bounty Board
+                Projects Board
+              </Link>
+
+              <Link
+                href="/talent"
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors ${
+                  isActive('/talent')
+                    ? 'text-indigo-600 bg-indigo-50 font-semibold'
+                    : 'hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                Find Workmates
               </Link>
 
               <Link
@@ -109,18 +131,20 @@ export function Navbar() {
 
           {/* Right Action Tools & Auth */}
           <div className="flex items-center gap-3">
-            {/* Demo Sandbox Persona Switcher (when Supabase keys not set) */}
+            {/* Demo Sandbox Persona Switcher */}
             {!isConfigured && (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setPersonaOpen(!personaOpen)}
                   className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors"
-                  title="Switch between test student accounts"
+                  title="Switch between test student accounts across universities"
                 >
                   <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                  <span className="hidden sm:inline">Demo Persona:</span>
-                  <span className="font-bold">{profile?.full_name?.split(' ')[0] || 'Guest'}</span>
+                  <span className="hidden sm:inline">Demo Campus:</span>
+                  <span className="font-bold">
+                    {profile?.university?.short_name || 'UI'} ({profile?.full_name?.split(' ')[0] || 'Adrian'})
+                  </span>
                   <ChevronDown className="w-3.5 h-3.5 ml-0.5 text-amber-700" />
                 </button>
 
@@ -130,7 +154,7 @@ export function Navbar() {
                     onClick={() => setPersonaOpen(false)}
                   >
                     <div className="px-3 py-1.5 border-b border-slate-100 font-bold text-slate-700">
-                      Switch Active Student Persona:
+                      Switch Student Persona & College:
                     </div>
                     {INITIAL_PROFILES.map((p) => (
                       <button
@@ -142,10 +166,12 @@ export function Navbar() {
                         }`}
                       >
                         <div className="flex justify-between items-center">
-                          <span className="font-medium text-slate-900">{p.full_name}</span>
-                          <span className="text-[10px] text-slate-600">{p.cohort_year}</span>
+                          <span className="font-bold text-slate-900">{p.full_name}</span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800">
+                            {p.university?.short_name || 'Campus'}
+                          </span>
                         </div>
-                        <span className="text-[11px] text-slate-600">{p.major}</span>
+                        <span className="text-[11px] text-slate-600">{p.college_email}</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {p.skill_tags.slice(0, 3).map((st) => (
                             <span key={st} className="text-[9px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">
@@ -155,9 +181,6 @@ export function Navbar() {
                         </div>
                       </button>
                     ))}
-                    <div className="p-2 border-t border-slate-100 text-[10px] text-slate-600 bg-slate-50">
-                      ℹ️ Connect Supabase via <code className="text-slate-800">.env.local</code> to enable persistent live database!
-                    </div>
                   </div>
                 )}
               </div>
@@ -186,7 +209,7 @@ export function Navbar() {
                       {profile?.full_name || 'My Profile'}
                     </span>
                     <span className="text-[10px] text-slate-600">
-                      {profile?.major || 'Set Major'}
+                      {currentUniv?.short_name || 'Verified Student'}
                     </span>
                   </div>
                 </Link>
@@ -228,7 +251,16 @@ export function Navbar() {
             }`}
           >
             <Compass className="w-4 h-4" />
-            <span>Feed</span>
+            <span>Projects</span>
+          </Link>
+          <Link
+            href="/talent"
+            className={`flex flex-col items-center gap-1 ${
+              isActive('/talent') ? 'text-indigo-600 font-bold' : ''
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>Workmates</span>
           </Link>
           <Link
             href="/projects/create"
@@ -247,15 +279,6 @@ export function Navbar() {
           >
             <LayoutDashboard className="w-4 h-4" />
             <span>Dashboard</span>
-          </Link>
-          <Link
-            href="/profile"
-            className={`flex flex-col items-center gap-1 ${
-              isActive('/profile') ? 'text-indigo-600 font-bold' : ''
-            }`}
-          >
-            <User className="w-4 h-4" />
-            <span>Profile</span>
           </Link>
         </div>
       </header>
