@@ -253,7 +253,7 @@ export default function ProfilePage() {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
               />
             </div>
 
@@ -265,7 +265,7 @@ export default function ProfilePage() {
                 type="email"
                 value={collegeEmail}
                 onChange={(e) => setCollegeEmail(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
               />
             </div>
           </div>
@@ -279,7 +279,7 @@ export default function ProfilePage() {
               <select
                 value={selectedUnivId}
                 onChange={(e) => setSelectedUnivId(e.target.value)}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
               >
                 {PRESEEDED_UNIVERSITIES.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -298,7 +298,7 @@ export default function ProfilePage() {
                 placeholder="e.g. Faculty of Computer Science"
                 value={faculty}
                 onChange={(e) => setFaculty(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
               />
             </div>
           </div>
@@ -312,7 +312,7 @@ export default function ProfilePage() {
               <select
                 value={major}
                 onChange={(e) => setMajor(e.target.value)}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
               >
                 <option value="">Select your major...</option>
                 {POPULAR_CAMPUS_MAJORS.map((m) => (
@@ -328,7 +328,7 @@ export default function ProfilePage() {
                   placeholder="Specify your major"
                   value={customMajor}
                   onChange={(e) => setCustomMajor(e.target.value)}
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-slate-300 mt-2"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs mt-2"
                 />
               )}
             </div>
@@ -340,7 +340,7 @@ export default function ProfilePage() {
               <select
                 value={cohortYear}
                 onChange={(e) => setCohortYear(Number(e.target.value))}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
               >
                 {[2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => (
                   <option key={yr} value={yr}>
@@ -362,13 +362,13 @@ export default function ProfilePage() {
                   WhatsApp Number
                 </label>
                 <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="081234567890"
                     value={whatsappNumber}
                     onChange={(e) => setWhatsappNumber(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
                   />
                 </div>
               </div>
@@ -378,13 +378,13 @@ export default function ProfilePage() {
                   Telegram Username
                 </label>
                 <div className="relative">
-                  <MessageCircle className="w-3.5 h-3.5 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <MessageCircle className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="@username"
                     value={telegramHandle}
                     onChange={(e) => setTelegramHandle(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
                   />
                 </div>
               </div>
@@ -394,13 +394,13 @@ export default function ProfilePage() {
                   LinkedIn URL
                 </label>
                 <div className="relative">
-                  <Linkedin className="w-3.5 h-3.5 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Linkedin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="url"
                     placeholder="https://linkedin.com/in/..."
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
                   />
                 </div>
               </div>
@@ -418,7 +418,7 @@ export default function ProfilePage() {
                 placeholder="Introduce yourself, your academic interests, and past project or club experience..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs resize-none transition-all"
               />
             </div>
 
@@ -431,7 +431,7 @@ export default function ProfilePage() {
                 placeholder="https://github.com/your-username or behance.net/..."
                 value={portfolioUrl}
                 onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
               />
             </div>
           </div>
@@ -510,12 +510,12 @@ export default function ProfilePage() {
                   placeholder="e.g. Solidity, After Effects, Sponsorship Pitching"
                   value={customSkillInput}
                   onChange={(e) => setCustomSkillInput(e.target.value)}
-                  className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomSkill}
-                  className="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold hover:bg-slate-900 transition-colors"
+                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors shadow-2xs"
                 >
                   Add Skill
                 </button>
