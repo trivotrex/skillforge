@@ -154,7 +154,7 @@ export default function OnboardingPage() {
               placeholder="e.g. Adrian Pratama"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600"
+              className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
             />
           </div>
 
@@ -168,7 +168,7 @@ export default function OnboardingPage() {
               <select
                 value={selectedUnivId}
                 onChange={(e) => setSelectedUnivId(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
               >
                 {PRESEEDED_UNIVERSITIES.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -188,7 +188,7 @@ export default function OnboardingPage() {
                 placeholder="081234567890"
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
               />
             </div>
           </div>
@@ -203,7 +203,7 @@ export default function OnboardingPage() {
               <select
                 value={major}
                 onChange={(e) => setMajor(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
               >
                 {POPULAR_CAMPUS_MAJORS.map((m) => (
                   <option key={m} value={m}>
@@ -219,7 +219,7 @@ export default function OnboardingPage() {
                   placeholder="Enter your custom major name..."
                   value={customMajor}
                   onChange={(e) => setCustomMajor(e.target.value)}
-                  className="w-full text-sm p-2.5 mt-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full text-sm p-2.5 mt-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
                   required
                 />
               )}
@@ -233,7 +233,7 @@ export default function OnboardingPage() {
               <select
                 value={cohortYear}
                 onChange={(e) => setCohortYear(Number(e.target.value))}
-                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
               >
                 {[2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => (
                   <option key={yr} value={yr}>
@@ -323,12 +323,12 @@ export default function OnboardingPage() {
                     handleAddCustomSkill(e);
                   }
                 }}
-                className="flex-1 text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600"
+                className="flex-1 text-xs p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
               />
               <button
                 type="button"
                 onClick={handleAddCustomSkill}
-                className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800"
+                className="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 shadow-2xs"
               >
                 Add Skill
               </button>
@@ -339,7 +339,7 @@ export default function OnboardingPage() {
           <div className="space-y-4 pt-2">
             <div className="space-y-1.5">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-slate-600" />
+                <FileText className="w-3.5 h-3.5 text-indigo-600" />
                 Short Bio
               </label>
               <textarea
@@ -347,13 +347,13 @@ export default function OnboardingPage() {
                 placeholder="A couple of sentences about what you study, your past project experiences, or your interests..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600 resize-none"
+                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs resize-none transition-all"
               />
             </div>
 
             <div className="space-y-1.5">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                <LinkIcon className="w-3.5 h-3.5 text-slate-600" />
+                <LinkIcon className="w-3.5 h-3.5 text-indigo-600" />
                 Portfolio URL / GitHub / LinkedIn
               </label>
               <input
@@ -361,7 +361,7 @@ export default function OnboardingPage() {
                 placeholder="https://github.com/your-username or https://behance.net/..."
                 value={portfolioUrl}
                 onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600"
+                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
               />
             </div>
           </div>
