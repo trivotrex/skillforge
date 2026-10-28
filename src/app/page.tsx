@@ -7,6 +7,7 @@ import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { ProjectCard } from '@/components/ProjectCard';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
+import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
   Search,
   PlusCircle,
@@ -14,6 +15,10 @@ import {
   Compass,
   Filter,
   X,
+  Building2,
+  Globe2,
+  Users,
+  ArrowRight,
 } from 'lucide-react';
 
 export default function BountyBoardPage() {
@@ -23,9 +28,12 @@ export default function BountyBoardPage() {
 
   // Filters state
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCampusScope, setSelectedCampusScope] = useState<'my-campus' | 'cross-campus' | 'all'>('my-campus');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedSkill, setSelectedSkill] = useState<string>('All');
   const [onlyMyMatches, setOnlyMyMatches] = useState(false);
+
+  const userUnivId = profile?.university_id || 'univ-ui';
 
   const loadProjects = useCallback(async () => {
     try {
@@ -48,7 +56,19 @@ export default function BountyBoardPage() {
   // Filter and search logic
   const filteredProjects = useMemo(() => {
     return projects.filter((project) => {
-      // Search query filter (title, description, role titles, required skills)
+      // 1. Campus Scoping Filter
+      if (selectedCampusScope === 'my-campus') {
+        // Scoped to student's own campus, but also include cross-campus hackathons hosted by or open to all
+        if (project.university_id && project.university_id !== userUnivId && !project.is_cross_campus) {
+          return false;
+        }
+      } else if (selectedCampusScope === 'cross-campus') {
+        if (!project.is_cross_campus) {
+          return false;
+        }
+      }
+
+      // 2. Search query filter
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchesTitle = project.title.toLowerCase().includes(query);
@@ -64,12 +84,12 @@ export default function BountyBoardPage() {
         }
       }
 
-      // Category filter
+      // 3. Category filter
       if (selectedCategory !== 'All' && project.category !== selectedCategory) {
         return false;
       }
 
-      // Skill filter
+      // 4. Skill filter
       if (selectedSkill !== 'All') {
         const hasSkill = project.roles.some((r) =>
           r.required_skills.some(
@@ -79,19 +99,19 @@ export default function BountyBoardPage() {
         if (!hasSkill) return false;
       }
 
-      // "Only matching my skills" filter
+      // 5. "Only matching my skills" filter
       if (onlyMyMatches && userSkills.length > 0) {
         const hasMatch = project.roles.some((r) => {
           if (r.status !== 'Open') return false;
           const match = calculateSkillMatch(userSkills, r.required_skills);
-          return match.scorePercentage > 0;
+          return match.scorePercentage >= 35;
         });
         if (!hasMatch) return false;
       }
 
       return true;
     });
-  }, [projects, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, userSkills]);
+  }, [projects, selectedCampusScope, userUnivId, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, userSkills]);
 
   // Overall statistics
   const totalOpenRoles = useMemo(() => {
@@ -101,16 +121,23 @@ export default function BountyBoardPage() {
     );
   }, [projects]);
 
-  const categories = ['All', 'Student Project', 'Club/UKM', 'Campus Event'];
+  const categories = [
+    'All',
+    'Hackathon Team',
+    'Student Project',
+    'Club/UKM',
+    'Campus Event',
+    'Campus Startup',
+  ];
 
   return (
     <div className="flex-1 pb-16">
       {/* Hero & Announcement Header */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-indigo-50/60 via-slate-50/40 to-white pt-10 pb-12 border-b border-slate-200">
+      <section className="relative overflow-hidden bg-gradient-to-b from-indigo-50/70 via-slate-50/40 to-white pt-10 pb-12 border-b border-slate-200">
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100/80 text-indigo-700 text-xs font-semibold mb-3 border border-indigo-200">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-semibold mb-3 border border-indigo-200">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Internal Campus Talent & Recruitment Network</span>
               </div>
@@ -118,8 +145,7 @@ export default function BountyBoardPage() {
                 Find your dream campus project or assemble your team.
               </h1>
               <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
-                Connect with student-led initiatives, UKM committees, and hackathon teams.
-                Our <span className="font-semibold text-slate-800">Smart Match</span> algorithm pairs your verified skills with open positions.
+                Connect with student-led initiatives, UKM committees, and hackathon teams. Our <span className="font-semibold text-slate-800">Smart Match</span> algorithm pairs your verified college skills with open positions.
               </p>
             </div>
 
@@ -152,65 +178,117 @@ export default function BountyBoardPage() {
         </div>
       </section>
 
-      {/* Main Filter & Feed Container */}
-      <section className="container mx-auto px-4 max-w-6xl mt-8">
-        {/* Search & Filter Bar */}
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 mb-8">
-          {/* Search Row */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search by project name, role title (e.g. Frontend, Designer), or required skill..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder:text-slate-600"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-600"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
+      {/* Two-Way Marketplace Switcher Banner */}
+      <section className="container mx-auto px-4 max-w-6xl mt-6">
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-sky-600 text-white shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-white shrink-0">
+              <Users className="w-5 h-5" />
             </div>
-
-            {/* Skill Selector Filter */}
-            <div className="w-full sm:w-64">
-              <select
-                aria-label="Filter projects by required skill"
-                value={selectedSkill}
-                onChange={(e) => setSelectedSkill(e.target.value)}
-                className="w-full py-2.5 px-3 text-sm rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              >
-                <option value="All">All Required Skills</option>
-                {POPULAR_CAMPUS_SKILLS.map((skill) => (
-                  <option key={skill} value={skill}>
-                    {skill}
-                  </option>
-                ))}
-              </select>
+            <div>
+              <h4 className="font-bold text-sm sm:text-base">Looking for specific workmates or teammates?</h4>
+              <p className="text-xs text-indigo-100">
+                Browse our student talent directory directly and send personalized collaboration invites.
+              </p>
             </div>
           </div>
+          <Link
+            href="/talent"
+            className="shrink-0 px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-bold shadow-sm transition-all flex items-center gap-1.5"
+          >
+            <span>Explore Workmates</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </section>
 
-          {/* Category Tabs & Toggle Controls */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-100">
-            {/* Category Pill Filters */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-semibold text-slate-600 mr-1 flex items-center gap-1">
-                <Filter className="w-3.5 h-3.5" />
-                Category:
+      {/* Main Filter & Project Feed */}
+      <section className="container mx-auto px-4 max-w-6xl mt-6">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 mb-8">
+          {/* Search bar */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search by project name, role title, or skill (e.g. Frontend, Figma, Sponsorship)..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm placeholder:text-slate-600"
+            />
+          </div>
+
+          {/* Campus Scoping Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-slate-700 flex items-center gap-1">
+                <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+                Campus Scope:
               </span>
+              <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCampusScope('my-campus')}
+                  className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+                    selectedCampusScope === 'my-campus'
+                      ? 'bg-white text-indigo-700 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>My Campus ({profile?.university?.short_name || 'UI'})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCampusScope('cross-campus')}
+                  className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+                    selectedCampusScope === 'cross-campus'
+                      ? 'bg-white text-indigo-700 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Globe2 className="w-3.5 h-3.5" />
+                  <span>Inter-Univ Hackathons</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCampusScope('all')}
+                  className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                    selectedCampusScope === 'all'
+                      ? 'bg-white text-indigo-700 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  All Campuses
+                </button>
+              </div>
+            </div>
+
+            {/* Smart Match Toggle for Logged In User */}
+            {userSkills.length > 0 && (
+              <label className="flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-700 bg-indigo-50/70 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg border border-indigo-100 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={onlyMyMatches}
+                  onChange={(e) => setOnlyMyMatches(e.target.checked)}
+                  className="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
+                />
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Show Only Matching My Skills ({userSkills.length})</span>
+              </label>
+            )}
+          </div>
+
+          {/* Category Chips and Skill Select */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <div className="flex flex-wrap gap-1.5">
               {categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     selectedCategory === cat
-                      ? 'bg-slate-900 text-white shadow-sm'
+                      ? 'bg-indigo-600 text-white shadow-sm'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -219,101 +297,67 @@ export default function BountyBoardPage() {
               ))}
             </div>
 
-            {/* Smart Match Personalized Toggle */}
-            <div className="flex items-center gap-2">
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={onlyMyMatches}
-                  onChange={(e) => setOnlyMyMatches(e.target.checked)}
-                  disabled={userSkills.length === 0}
-                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4"
-                />
-                <span className="flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                  Only roles matching my skills
-                </span>
-              </label>
-              {userSkills.length === 0 && (
-                <Link
-                  href="/onboarding"
-                  className="text-[11px] text-indigo-600 underline font-medium"
-                >
-                  (Set skills)
-                </Link>
-              )}
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-semibold text-slate-600">Filter Skill:</span>
+              <select
+                value={selectedSkill}
+                onChange={(e) => setSelectedSkill(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 font-medium"
+              >
+                <option value="All">All Skills</option>
+                {POPULAR_CAMPUS_SKILLS.slice(0, 25).map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>
 
-        {/* Results Header */}
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-bold text-slate-700 flex items-center gap-2">
-            <span>Bounty Board Posts</span>
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
-              {filteredProjects.length}
-            </span>
-          </h2>
-          {(selectedCategory !== 'All' || selectedSkill !== 'All' || searchQuery || onlyMyMatches) && (
-            <button
-              onClick={() => {
-                setSelectedCategory('All');
-                setSelectedSkill('All');
-                setSearchQuery('');
-                setOnlyMyMatches(false);
-              }}
-              className="text-xs text-indigo-600 hover:underline font-medium"
-            >
-              Reset filters
-            </button>
-          )}
-        </div>
-
-        {/* Content Loading Skeleton or Grid */}
+        {/* Project Cards Grid */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[1, 2, 3, 4].map((n) => (
-              <div
-                key={n}
-                className="h-64 rounded-2xl bg-white border border-slate-200 p-6 animate-pulse space-y-4"
-              >
-                <div className="flex justify-between">
-                  <div className="h-5 w-24 bg-slate-200 rounded-full" />
-                  <div className="h-4 w-16 bg-slate-200 rounded" />
-                </div>
-                <div className="h-6 w-3/4 bg-slate-200 rounded" />
-                <div className="h-12 w-full bg-slate-100 rounded" />
-                <div className="h-16 w-full bg-slate-100 rounded-xl" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="h-72 bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
+                <div className="h-4 bg-slate-200 rounded w-1/3" />
+                <div className="h-6 bg-slate-200 rounded w-3/4" />
+                <div className="h-16 bg-slate-100 rounded-xl" />
               </div>
             ))}
           </div>
         ) : filteredProjects.length === 0 ? (
-          /* Empty State */
-          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center max-w-lg mx-auto space-y-4">
-            <div className="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+          <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
               <Compass className="w-6 h-6" />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                No matching recruitment posts found
-              </h3>
-              <p className="text-xs text-slate-600 mt-1">
-                Try adjusting your search keywords, clear skill filters, or post the first recruitment opportunity yourself!
-              </p>
-            </div>
-            <div className="pt-2">
+            <h3 className="font-extrabold text-slate-900 text-lg">No Projects Found</h3>
+            <p className="text-xs text-slate-600 max-w-md mx-auto">
+              No open listings match your current filters. Try changing your campus scope, clearing skill filters, or post a new recruitment yourself!
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                onClick={() => {
+                  setSelectedCampusScope('all');
+                  setSelectedCategory('All');
+                  setSelectedSkill('All');
+                  setOnlyMyMatches(false);
+                  setSearchQuery('');
+                }}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+              >
+                Reset Filters
+              </button>
               <Link
                 href="/projects/create"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-md shadow-indigo-100 hover:bg-indigo-700"
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
               >
-                <PlusCircle className="w-3.5 h-3.5" />
-                Post New Project
+                Post Recruitment
               </Link>
             </div>
           </div>
         ) : (
-          /* Projects Grid */
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProjects.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
