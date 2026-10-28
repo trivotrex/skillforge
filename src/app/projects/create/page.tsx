@@ -192,7 +192,7 @@ export default function CreateProjectPage() {
               placeholder="e.g., Campus Autonomous Drone System or National FinTech Hackathon"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600"
+              className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
             />
           </div>
 
@@ -258,7 +258,7 @@ export default function CreateProjectPage() {
               placeholder="Describe your project, objectives, expected timeline, and meeting cadence..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-600 resize-none"
+              className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs resize-none transition-all"
             />
           </div>
 
@@ -317,7 +317,7 @@ export default function CreateProjectPage() {
                       placeholder="e.g., Lead Frontend Developer, UI/UX Product Designer, Head of Sponsorship"
                       value={role.role_title}
                       onChange={(e) => updateRoleTitle(idx, e.target.value)}
-                      className="w-full text-sm p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                      className="w-full text-sm p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
                     />
                   </div>
 
@@ -330,7 +330,7 @@ export default function CreateProjectPage() {
                     {/* Skill tags list */}
                     <div className="flex flex-wrap gap-1.5 min-h-[32px] p-2 bg-white rounded-xl border border-slate-200">
                       {role.required_skills.length === 0 ? (
-                        <span className="text-xs text-slate-600 italic">
+                        <span className="text-xs text-slate-400 italic">
                           No skills selected yet. Click quick suggestions below or type a custom skill.
                         </span>
                       ) : (
@@ -364,7 +364,7 @@ export default function CreateProjectPage() {
                             onClick={() => addSkillToRole(idx, s)}
                             className={`text-[11px] px-2 py-0.5 rounded-lg border transition-all ${
                               isAdded
-                                ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed opacity-50'
+                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-50'
                                 : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-400 hover:text-indigo-600'
                             }`}
                           >
@@ -391,12 +391,12 @@ export default function CreateProjectPage() {
                             addSkillToRole(idx, role.skillInput);
                           }
                         }}
-                        className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                        className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
                       />
                       <button
                         type="button"
                         onClick={() => addSkillToRole(idx, role.skillInput)}
-                        className="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold hover:bg-slate-900 transition-colors"
+                        className="px-3 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors shadow-2xs"
                       >
                         Add
                       </button>
