@@ -149,7 +149,7 @@ export function RoleApplyModal({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Introduce yourself, your relevant coursework or projects, and why you are excited to contribute to this team..."
-                  className="w-full text-sm p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 placeholder:text-slate-600 resize-none"
+                  className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs resize-none transition-all"
                   required
                 />
                 <div className="flex justify-between text-[11px] text-slate-600">
