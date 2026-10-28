@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ProjectWithRoles, RoleNeeded, ApplicationWithDetails } from '@/types/database';
@@ -8,6 +8,7 @@ import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
+import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
   Calendar,
   User,
@@ -19,6 +20,8 @@ import {
   CheckCircle,
   AlertCircle,
   ArrowRight,
+  Globe2,
+  Building2,
 } from 'lucide-react';
 
 function ProjectDetailContent() {
@@ -34,7 +37,7 @@ function ProjectDetailContent() {
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
 
-  const loadProjectData = React.useCallback(async () => {
+  const loadProjectData = useCallback(async () => {
     if (!projectId) return;
     try {
       setIsLoading(true);
@@ -47,7 +50,7 @@ function ProjectDetailContent() {
     }
   }, [projectId]);
 
-  const loadUserApps = React.useCallback(async () => {
+  const loadUserApps = useCallback(async () => {
     if (!user) return;
     try {
       const apps = await dataService.getUserApplications(user.id);
@@ -91,7 +94,7 @@ function ProjectDetailContent() {
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
         >
           <ChevronLeft className="w-4 h-4" />
-          Back to Bounty Board
+          Back to Projects Board
         </Link>
       </div>
     );
@@ -104,12 +107,15 @@ function ProjectDetailContent() {
     'Student Project': 'bg-indigo-50 text-indigo-700 border-indigo-200',
     'Club/UKM': 'bg-purple-50 text-purple-700 border-purple-200',
     'Campus Event': 'bg-amber-50 text-amber-800 border-amber-200',
+    'Hackathon Team': 'bg-rose-50 text-rose-700 border-rose-200',
+    'Campus Startup': 'bg-emerald-50 text-emerald-700 border-emerald-200',
   };
 
-  // Find if user already applied to a role
   const getApplicationForRole = (roleId: string) => {
     return userApplications.find((a) => a.role_id === roleId);
   };
+
+  const univ = project.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === project.university_id);
 
   return (
     <div className="container mx-auto px-4 max-w-4xl py-8 space-y-8">
@@ -119,13 +125,25 @@ function ProjectDetailContent() {
         className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-indigo-600 transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
-        Back to Bounty Board
+        Back to Projects Board
       </Link>
 
       {/* Project Overview Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {univ && (
+              <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-800 border border-slate-200 flex items-center gap-1">
+                <Building2 className="w-3.5 h-3.5 text-slate-600" />
+                {univ.name} ({univ.short_name})
+              </span>
+            )}
+            {project.is_cross_campus && (
+              <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 flex items-center gap-1">
+                <Globe2 className="w-3.5 h-3.5 text-sky-600" />
+                Inter-University Scope
+              </span>
+            )}
             <span
               className={`text-xs font-semibold px-3 py-1 rounded-full border ${
                 categoryStyles[project.category] || 'bg-slate-100 text-slate-700'
@@ -146,7 +164,7 @@ function ProjectDetailContent() {
 
           <span className="text-xs text-slate-600 flex items-center gap-1.5">
             <Calendar className="w-4 h-4" />
-            Posted on {new Date(project.created_at).toLocaleDateString()}
+            Posted {new Date(project.created_at).toLocaleDateString()}
           </span>
         </div>
 
@@ -156,12 +174,12 @@ function ProjectDetailContent() {
           </h1>
 
           {/* Project Creator Card */}
-          <div className="mt-3 flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100 max-w-md">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+          <div className="mt-4 flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100 max-w-md">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
               {project.creator?.full_name?.charAt(0) || <User className="w-4 h-4" />}
             </div>
             <div className="text-xs">
-              <span className="font-bold text-slate-900 block">
+              <span className="font-bold text-slate-900 block text-sm">
                 Lead: {project.creator?.full_name || 'Campus Student'}
               </span>
               <span className="text-slate-600">
@@ -195,11 +213,11 @@ function ProjectDetailContent() {
 
         {/* Creator Management Notice */}
         {isCreator && (
-          <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-indigo-900">
               <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
               <span>
-                <strong>You are the project leader.</strong> Manage incoming applications and status in your dashboard.
+                <strong>You are the project leader.</strong> Manage incoming candidate applications in your dashboard.
               </span>
             </div>
             <Link
@@ -225,7 +243,7 @@ function ProjectDetailContent() {
             </p>
           </div>
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-            {project.roles.length} Roles
+            {project.roles.length} Position{project.roles.length === 1 ? '' : 's'}
           </span>
         </div>
 
@@ -237,7 +255,7 @@ function ProjectDetailContent() {
             return (
               <div
                 key={role.id}
-                className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm hover:border-slate-300 transition-all flex flex-col md:flex-row md:items-center justify-between gap-5"
+                className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm hover:border-slate-300 transition-all flex flex-col md:flex-row md:items-center justify-between gap-5"
               >
                 <div className="space-y-3 flex-1">
                   <div className="flex items-center gap-2.5">
@@ -245,7 +263,7 @@ function ProjectDetailContent() {
                       {role.role_title}
                     </h3>
                     <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                         isRoleOpen
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-slate-100 text-slate-600'
@@ -264,7 +282,7 @@ function ProjectDetailContent() {
                       {role.required_skills.map((skill) => (
                         <span
                           key={skill}
-                          className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-medium"
+                          className="text-xs px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 font-medium"
                         >
                           {skill}
                         </span>
@@ -298,7 +316,9 @@ function ProjectDetailContent() {
                           className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
                             existingApplication.status === 'Accepted'
                               ? 'bg-emerald-100 text-emerald-800'
-                              : existingApplication.status === 'Rejected'
+                              : existingApplication.status === 'Shortlisted'
+                              ? 'bg-sky-100 text-sky-800'
+                              : existingApplication.status === 'Declined'
                               ? 'bg-slate-200 text-slate-700'
                               : 'bg-amber-100 text-amber-800'
                           }`}
@@ -307,15 +327,15 @@ function ProjectDetailContent() {
                         </span>
                       </div>
                       <span className="text-[11px] text-slate-600">
-                        Submitted on {new Date(existingApplication.created_at).toLocaleDateString()}
+                        Submitted {new Date(existingApplication.created_at).toLocaleDateString()}
                       </span>
                     </div>
                   ) : isCreator ? (
-                    <span className="text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
+                    <span className="text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl">
                       Your Project Role
                     </span>
                   ) : !isRoleOpen ? (
-                    <span className="text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
+                    <span className="text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl">
                       Position Closed
                     </span>
                   ) : (
