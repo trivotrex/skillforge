@@ -161,13 +161,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyOtp = async (email: string, token: string) => {
     if (configured) {
-      const { data, error } = await supabase.auth.verifyOtp({
+      let { data, error } = await supabase.auth.verifyOtp({
         email,
         token,
         type: 'email',
       });
+      // Fallback to signup confirmation type if 'email' type does not match new user state
+      if (error) {
+        const signupRes = await supabase.auth.verifyOtp({
+          email,
+          token,
+          type: 'signup',
+        });
+        if (!signupRes.error) {
+          data = signupRes.data;
+          error = null;
+        }
+      }
       if (error) return { success: false, error: error.message };
-      if (data.user) {
+      if (data?.user) {
         setUser({ id: data.user.id, email: data.user.email });
         await loadUserProfile(data.user.id, data.user.email);
       }

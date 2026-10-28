@@ -31,15 +31,15 @@ export function Navbar() {
     <>
       {/* Onboarding Alert Banner */}
       {needsOnboarding && (
-        <div className="bg-amber-500 text-amber-950 px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-between shadow-inner">
+        <div className="bg-amber-500/20 text-amber-300 border-b border-amber-500/30 px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-between backdrop-blur-sm">
           <div className="container mx-auto flex items-center justify-center gap-2 text-center">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-950" />
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
             <span>
-              Your profile is incomplete! Add your Major and Skill Tags so project leaders can match with you.
+              Your student profile is incomplete! Set your Major and Skill Tags so project leaders can match with you.
             </span>
             <Link
               href="/onboarding"
-              className="underline font-bold ml-2 hover:text-white transition-colors"
+              className="underline font-bold ml-2 text-amber-200 hover:text-white transition-colors"
             >
               Complete Profile &rarr;
             </Link>
@@ -48,43 +48,43 @@ export function Navbar() {
       )}
 
       {/* Main Navbar */}
-      <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
+      <header className="sticky top-0 z-40 w-full border-b border-[#1e2d4a] bg-[#0a1020]/95 backdrop-blur-md">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           {/* Logo & Campus Tag */}
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-sky-500 flex items-center justify-center text-white shadow-md shadow-indigo-100 group-hover:scale-105 transition-transform">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-sky-400 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
                 <Sparkles className="w-5 h-5 fill-white/20" />
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-slate-900 tracking-tight text-lg leading-tight">
-                    Skill<span className="text-indigo-600">Forge</span>
+                  <span className="font-extrabold text-white tracking-tight text-lg leading-tight">
+                    Skill<span className="text-sky-400">Forge</span>
                   </span>
                   {currentUniv ? (
-                    <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-blue-950/80 text-blue-300 border border-blue-700/50">
                       {currentUniv.short_name}
                     </span>
                   ) : (
-                    <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
                       Campus Network
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] text-slate-600 hidden sm:block">
+                <span className="text-[11px] text-slate-400 hidden sm:block">
                   Campus Skill-Matching & Workmates
                 </span>
               </div>
             </Link>
 
             {/* Main Nav Links */}
-            <nav className="hidden md:flex items-center gap-1 ml-4 text-sm font-medium text-slate-600">
+            <nav className="hidden md:flex items-center gap-1 ml-4 text-sm font-medium text-slate-300">
               <Link
                 href="/"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
                   isActive('/')
-                    ? 'text-indigo-600 bg-indigo-50 font-semibold'
-                    : 'hover:text-slate-900 hover:bg-slate-100'
+                    ? 'text-sky-400 bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    : 'hover:text-white hover:bg-[#131f3b]'
                 }`}
               >
                 <Compass className="w-4 h-4" />
@@ -93,10 +93,10 @@ export function Navbar() {
 
               <Link
                 href="/talent"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
                   isActive('/talent')
-                    ? 'text-indigo-600 bg-indigo-50 font-semibold'
-                    : 'hover:text-slate-900 hover:bg-slate-100'
+                    ? 'text-sky-400 bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    : 'hover:text-white hover:bg-[#131f3b]'
                 }`}
               >
                 <Users className="w-4 h-4" />
@@ -105,10 +105,10 @@ export function Navbar() {
 
               <Link
                 href="/projects/create"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
                   isActive('/projects/create')
-                    ? 'text-indigo-600 bg-indigo-50 font-semibold'
-                    : 'hover:text-slate-900 hover:bg-slate-100'
+                    ? 'text-sky-400 bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    : 'hover:text-white hover:bg-[#131f3b]'
                 }`}
               >
                 <PlusCircle className="w-4 h-4" />
@@ -117,10 +117,10 @@ export function Navbar() {
 
               <Link
                 href="/dashboard"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
                   isActive('/dashboard')
-                    ? 'text-indigo-600 bg-indigo-50 font-semibold'
-                    : 'hover:text-slate-900 hover:bg-slate-100'
+                    ? 'text-sky-400 bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    : 'hover:text-white hover:bg-[#131f3b]'
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4" />
@@ -137,23 +137,23 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => setPersonaOpen(!personaOpen)}
-                  className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors"
+                  className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-amber-950/40 text-amber-300 border border-amber-700/50 hover:bg-amber-900/40 transition-colors"
                   title="Switch between test student accounts across universities"
                 >
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                   <span className="hidden sm:inline">Demo Campus:</span>
                   <span className="font-bold">
                     {profile?.university?.short_name || 'UI'} ({profile?.full_name?.split(' ')[0] || 'Adrian'})
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 ml-0.5 text-amber-700" />
+                  <ChevronDown className="w-3.5 h-3.5 ml-0.5 text-amber-400" />
                 </button>
 
                 {personaOpen && (
                   <div
-                    className="absolute right-0 mt-2 w-72 rounded-xl bg-white border border-slate-200 shadow-xl py-2 z-50 text-xs"
+                    className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-2xl py-2 z-50 text-xs"
                     onClick={() => setPersonaOpen(false)}
                   >
-                    <div className="px-3 py-1.5 border-b border-slate-100 font-bold text-slate-700">
+                    <div className="px-3.5 py-2 border-b border-[#1e2d4a] font-bold text-slate-300">
                       Switch Student Persona & College:
                     </div>
                     {INITIAL_PROFILES.map((p) => (
@@ -161,20 +161,20 @@ export function Navbar() {
                         key={p.id}
                         type="button"
                         onClick={() => switchDemoUser(p.id)}
-                        className={`w-full text-left px-3 py-2 flex flex-col hover:bg-slate-50 transition-colors ${
-                          profile?.id === p.id ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-700'
+                        className={`w-full text-left px-3.5 py-2.5 flex flex-col hover:bg-[#182645] transition-colors ${
+                          profile?.id === p.id ? 'bg-sky-950/60 text-sky-300 font-semibold border-l-2 border-sky-400' : 'text-slate-300'
                         }`}
                       >
                         <div className="flex justify-between items-center">
-                          <span className="font-bold text-slate-900">{p.full_name}</span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800">
+                          <span className="font-bold text-white">{p.full_name}</span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800">
                             {p.university?.short_name || 'Campus'}
                           </span>
                         </div>
-                        <span className="text-[11px] text-slate-600">{p.college_email}</span>
+                        <span className="text-[11px] text-slate-400">{p.college_email}</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {p.skill_tags.slice(0, 3).map((st) => (
-                            <span key={st} className="text-[9px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">
+                            <span key={st} className="text-[9px] px-1.5 py-0.5 rounded bg-[#1e293b] text-slate-300">
                               {st}
                             </span>
                           ))}
@@ -188,9 +188,9 @@ export function Navbar() {
 
             {/* Supabase status indicator */}
             {isConfigured && (
-              <span className="hidden xl:inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Supabase Live
+              <span className="hidden xl:inline-flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-950/50 px-2.5 py-1 rounded-xl border border-emerald-700/50 font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                Supabase Connected
               </span>
             )}
 
@@ -199,16 +199,16 @@ export function Navbar() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/profile"
-                  className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all text-xs"
+                  className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] hover:border-slate-600 hover:bg-[#14203d] transition-all text-xs"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs uppercase">
+                  <div className="w-7 h-7 rounded-lg bg-sky-950 border border-sky-700/60 text-sky-300 flex items-center justify-center font-bold text-xs uppercase shadow-xs">
                     {profile?.full_name?.charAt(0) || 'U'}
                   </div>
                   <div className="hidden lg:flex flex-col text-left">
-                    <span className="font-semibold text-slate-900 leading-tight">
+                    <span className="font-semibold text-white leading-tight">
                       {profile?.full_name || 'My Profile'}
                     </span>
-                    <span className="text-[10px] text-slate-600">
+                    <span className="text-[10px] text-slate-400">
                       {currentUniv?.short_name || 'Verified Student'}
                     </span>
                   </div>
@@ -217,7 +217,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => signOut()}
-                  className="p-2 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                  className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 transition-colors"
                   title="Sign Out"
                 >
                   <LogOut className="w-4 h-4" />
@@ -227,13 +227,13 @@ export function Navbar() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/login"
-                  className="text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-950 px-3 py-1.5"
+                  className="text-xs sm:text-sm font-semibold text-slate-300 hover:text-white px-3 py-1.5 transition-colors"
                 >
                   Log In
                 </Link>
                 <Link
                   href="/login?mode=signup"
-                  className="text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg shadow-sm shadow-indigo-200 transition-all"
+                  className="text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-xl shadow-md shadow-blue-600/30 transition-all"
                 >
                   Sign Up
                 </Link>
@@ -243,11 +243,11 @@ export function Navbar() {
         </div>
 
         {/* Mobile Sub-Navigation Bar */}
-        <div className="md:hidden flex items-center justify-around border-t border-slate-100 bg-white py-2 text-xs font-medium text-slate-600">
+        <div className="md:hidden flex items-center justify-around border-t border-[#1e2d4a] bg-[#0c1427] py-2 text-xs font-medium text-slate-400">
           <Link
             href="/"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/') ? 'text-indigo-600 font-bold' : ''
+              isActive('/') ? 'text-sky-400 font-bold' : 'hover:text-slate-200'
             }`}
           >
             <Compass className="w-4 h-4" />
@@ -256,7 +256,7 @@ export function Navbar() {
           <Link
             href="/talent"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/talent') ? 'text-indigo-600 font-bold' : ''
+              isActive('/talent') ? 'text-sky-400 font-bold' : 'hover:text-slate-200'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -265,7 +265,7 @@ export function Navbar() {
           <Link
             href="/projects/create"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/projects/create') ? 'text-indigo-600 font-bold' : ''
+              isActive('/projects/create') ? 'text-sky-400 font-bold' : 'hover:text-slate-200'
             }`}
           >
             <PlusCircle className="w-4 h-4" />
@@ -274,7 +274,7 @@ export function Navbar() {
           <Link
             href="/dashboard"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/dashboard') ? 'text-indigo-600 font-bold' : ''
+              isActive('/dashboard') ? 'text-sky-400 font-bold' : 'hover:text-slate-200'
             }`}
           >
             <LayoutDashboard className="w-4 h-4" />

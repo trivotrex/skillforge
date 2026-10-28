@@ -58,7 +58,6 @@ export default function BountyBoardPage() {
     return projects.filter((project) => {
       // 1. Campus Scoping Filter
       if (selectedCampusScope === 'my-campus') {
-        // Scoped to student's own campus, but also include cross-campus hackathons hosted by or open to all
         if (project.university_id && project.university_id !== userUnivId && !project.is_cross_campus) {
           return false;
         }
@@ -131,21 +130,21 @@ export default function BountyBoardPage() {
   ];
 
   return (
-    <div className="flex-1 pb-16">
+    <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
       {/* Hero & Announcement Header */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-slate-100/80 via-indigo-50/20 to-transparent pt-10 pb-12 border-b border-slate-200/80">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#0e162a] via-[#0a0f1d] to-[#0a0f1d] pt-10 pb-12 border-b border-[#1e2d4a]">
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-3 border border-indigo-200/80">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/70 text-sky-300 text-xs font-semibold mb-3 border border-blue-800/60 shadow-xs">
+                <Sparkles className="w-3.5 h-3.5 text-sky-400" />
                 <span>Internal Campus Talent & Recruitment Network</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
                 Find your dream campus project or assemble your team.
               </h1>
-              <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
-                Connect with student-led initiatives, UKM committees, and hackathon teams. Our <span className="font-semibold text-slate-900">Smart Match</span> algorithm pairs your verified college skills with open positions.
+              <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
+                Connect with student-led initiatives, UKM committees, and hackathon teams. Our <span className="font-semibold text-sky-400">Smart Match</span> algorithm pairs your verified college skills with open positions.
               </p>
             </div>
 
@@ -153,24 +152,24 @@ export default function BountyBoardPage() {
             <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
               <Link
                 href="/projects/create"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-md shadow-slate-900/10 transition-all hover:scale-[1.01]"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg shadow-blue-600/30 transition-all hover:scale-[1.01]"
               >
-                <PlusCircle className="w-4 h-4 text-indigo-400" />
+                <PlusCircle className="w-4 h-4 text-sky-200" />
                 Post Project / Oprec
               </Link>
-              <div className="flex items-center gap-4 px-4 py-2.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs text-xs text-slate-600">
+              <div className="flex items-center gap-4 px-4 py-2.5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-xs text-xs text-slate-300">
                 <div>
-                  <span className="font-extrabold text-slate-900 block text-base leading-none">
+                  <span className="font-black text-white block text-base leading-none">
                     {projects.length}
                   </span>
-                  <span>Active Posts</span>
+                  <span className="text-slate-400">Active Posts</span>
                 </div>
-                <div className="h-6 w-px bg-slate-200" />
+                <div className="h-6 w-px bg-[#1e2d4a]" />
                 <div>
-                  <span className="font-extrabold text-indigo-600 block text-base leading-none">
+                  <span className="font-black text-sky-400 block text-base leading-none">
                     {totalOpenRoles}
                   </span>
-                  <span>Open Roles</span>
+                  <span className="text-slate-400">Open Roles</span>
                 </div>
               </div>
             </div>
@@ -180,9 +179,9 @@ export default function BountyBoardPage() {
 
       {/* Two-Way Marketplace Switcher Banner */}
       <section className="container mx-auto px-4 max-w-6xl mt-6">
-        <div className="p-5 rounded-3xl bg-slate-900 text-white shadow-lg shadow-slate-900/5 flex flex-col sm:flex-row items-center justify-between gap-4 border border-slate-800">
+        <div className="p-5 rounded-3xl bg-[#0f172a] text-white shadow-xl shadow-black/20 flex flex-col sm:flex-row items-center justify-between gap-4 border border-[#1e2d4a]">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur flex items-center justify-center text-indigo-300 shrink-0 border border-white/10">
+            <div className="w-11 h-11 rounded-2xl bg-[#16223e] flex items-center justify-center text-sky-400 shrink-0 border border-[#24375b]">
               <Users className="w-5 h-5" />
             </div>
             <div>
@@ -194,7 +193,7 @@ export default function BountyBoardPage() {
           </div>
           <Link
             href="/talent"
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-indigo-50 text-xs font-bold shadow-sm transition-all flex items-center gap-1.5"
+            className="shrink-0 px-4 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-500 text-xs font-bold shadow-md shadow-blue-600/30 transition-all flex items-center gap-1.5"
           >
             <span>Explore Workmates</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -204,7 +203,7 @@ export default function BountyBoardPage() {
 
       {/* Main Filter & Project Feed */}
       <section className="container mx-auto px-4 max-w-6xl mt-6">
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-sm space-y-4 mb-8">
+        <div className="bg-[#0f172a] p-5 rounded-3xl border border-[#1e2d4a] shadow-lg space-y-4 mb-8">
           {/* Search bar */}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -213,25 +212,25 @@ export default function BountyBoardPage() {
               placeholder="Search by project name, role title, or skill (e.g. Frontend, Figma, Sponsorship)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-sm shadow-2xs transition-all"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm transition-all"
             />
           </div>
 
           {/* Campus Scoping Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1e2d4a] text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-700 flex items-center gap-1">
-                <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+              <span className="font-bold text-slate-300 flex items-center gap-1">
+                <Building2 className="w-3.5 h-3.5 text-sky-400" />
                 Campus Scope:
               </span>
-              <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <div className="inline-flex rounded-xl bg-[#0c1427] p-1 border border-[#1e2d4a]">
                 <button
                   type="button"
                   onClick={() => setSelectedCampusScope('my-campus')}
                   className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
                     selectedCampusScope === 'my-campus'
-                      ? 'bg-white text-indigo-700 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   <Building2 className="w-3.5 h-3.5" />
@@ -242,8 +241,8 @@ export default function BountyBoardPage() {
                   onClick={() => setSelectedCampusScope('cross-campus')}
                   className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
                     selectedCampusScope === 'cross-campus'
-                      ? 'bg-white text-indigo-700 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   <Globe2 className="w-3.5 h-3.5" />
@@ -254,8 +253,8 @@ export default function BountyBoardPage() {
                   onClick={() => setSelectedCampusScope('all')}
                   className={`px-3 py-1 rounded-lg font-bold transition-all ${
                     selectedCampusScope === 'all'
-                      ? 'bg-white text-indigo-700 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   All Campuses
@@ -265,31 +264,31 @@ export default function BountyBoardPage() {
 
             {/* Smart Match Toggle for Logged In User */}
             {userSkills.length > 0 && (
-              <label className="flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-700 bg-indigo-50/70 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg border border-indigo-100 transition-colors">
+              <label className="flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-200 bg-[#14203d] hover:bg-[#1a2b50] px-3 py-1.5 rounded-xl border border-blue-900/50 transition-colors">
                 <input
                   type="checkbox"
                   checked={onlyMyMatches}
                   onChange={(e) => setOnlyMyMatches(e.target.checked)}
-                  className="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5"
+                  className="rounded text-sky-500 focus:ring-sky-500 w-3.5 h-3.5"
                 />
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                <Sparkles className="w-3.5 h-3.5 text-sky-400" />
                 <span>Show Only Matching My Skills ({userSkills.length})</span>
               </label>
             )}
           </div>
 
           {/* Category Chips and Skill Select */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1e2d4a]">
             <div className="flex flex-wrap gap-1.5">
               {categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                     selectedCategory === cat
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-blue-600 text-white shadow-sm font-bold'
+                      : 'bg-[#0c1427] text-slate-300 hover:bg-[#16223e] hover:text-white border border-[#1e2d4a]'
                   }`}
                 >
                   {cat}
@@ -298,16 +297,16 @@ export default function BountyBoardPage() {
             </div>
 
             <div className="flex items-center gap-2 text-xs">
-              <span className="font-semibold text-slate-600">Filter Skill:</span>
+              <span className="text-slate-400 font-medium">Filter by Skill:</span>
               <select
                 value={selectedSkill}
                 onChange={(e) => setSelectedSkill(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
+                className="bg-[#0c1427] text-white border border-[#1e2d4a] rounded-xl px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
               >
-                <option value="All">All Skills</option>
-                {POPULAR_CAMPUS_SKILLS.slice(0, 25).map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                <option value="All">All Campus Skills</option>
+                {POPULAR_CAMPUS_SKILLS.map((skill) => (
+                  <option key={skill} value={skill}>
+                    {skill}
                   </option>
                 ))}
               </select>
@@ -315,49 +314,46 @@ export default function BountyBoardPage() {
           </div>
         </div>
 
-        {/* Project Cards Grid */}
+        {/* Project Feed List */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-72 bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
-                <div className="h-4 bg-slate-200 rounded w-1/3" />
-                <div className="h-6 bg-slate-200 rounded w-3/4" />
-                <div className="h-16 bg-slate-100 rounded-xl" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-6 space-y-4 animate-pulse"
+              >
+                <div className="h-4 bg-[#16223e] rounded w-1/4" />
+                <div className="h-6 bg-[#16223e] rounded w-3/4" />
+                <div className="h-16 bg-[#16223e] rounded" />
+                <div className="h-10 bg-[#16223e] rounded" />
               </div>
             ))}
           </div>
         ) : filteredProjects.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+          <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-12 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#16223e] text-slate-400 flex items-center justify-center mx-auto">
               <Compass className="w-6 h-6" />
             </div>
-            <h3 className="font-extrabold text-slate-900 text-lg">No Projects Found</h3>
-            <p className="text-xs text-slate-600 max-w-md mx-auto">
-              No open listings match your current filters. Try changing your campus scope, clearing skill filters, or post a new recruitment yourself!
+            <h3 className="text-lg font-bold text-white">No Matching Campus Opportunities</h3>
+            <p className="text-xs text-slate-400 max-w-sm mx-auto">
+              Try resetting your search query, changing your campus scope, or exploring other skill categories.
             </p>
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <button
-                onClick={() => {
-                  setSelectedCampusScope('all');
-                  setSelectedCategory('All');
-                  setSelectedSkill('All');
-                  setOnlyMyMatches(false);
-                  setSearchQuery('');
-                }}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
-              >
-                Reset Filters
-              </button>
-              <Link
-                href="/projects/create"
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
-              >
-                Post Recruitment
-              </Link>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCampusScope('all');
+                setSelectedCategory('All');
+                setSelectedSkill('All');
+                setOnlyMyMatches(false);
+              }}
+              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-md shadow-blue-600/30"
+            >
+              Reset All Filters
+            </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredProjects.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}

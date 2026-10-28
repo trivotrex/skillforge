@@ -28,11 +28,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
   // Determine category badge styling
   const categoryStyles: Record<string, string> = {
-    'Student Project': 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    'Club/UKM': 'bg-purple-50 text-purple-700 border-purple-200',
-    'Campus Event': 'bg-amber-50 text-amber-800 border-amber-200',
-    'Hackathon Team': 'bg-rose-50 text-rose-700 border-rose-200',
-    'Campus Startup': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    'Student Project': 'bg-blue-950/80 text-blue-300 border-blue-800/60',
+    'Club/UKM': 'bg-purple-950/80 text-purple-300 border-purple-800/60',
+    'Campus Event': 'bg-amber-950/80 text-amber-300 border-amber-800/60',
+    'Hackathon Team': 'bg-rose-950/80 text-rose-300 border-rose-800/60',
+    'Campus Startup': 'bg-emerald-950/80 text-emerald-300 border-emerald-800/60',
   };
 
   const openRoles = project.roles.filter((r) => r.status === 'Open');
@@ -60,37 +60,37 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const univ = project.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === project.university_id);
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-indigo-200/80 transition-all duration-200 flex flex-col justify-between overflow-hidden group">
+    <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] hover:border-sky-500/50 hover:shadow-xl hover:shadow-blue-950/40 transition-all duration-200 flex flex-col justify-between overflow-hidden group">
       {/* Top Banner & Metadata */}
       <div className="p-5 sm:p-6 pb-4">
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {/* University Tag */}
             {univ && (
-              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200 flex items-center gap-1">
-                <Building2 className="w-3 h-3 text-slate-600" />
+              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#16223e] text-slate-200 border border-[#25375c] flex items-center gap-1">
+                <Building2 className="w-3 h-3 text-sky-400" />
                 {univ.short_name}
               </span>
             )}
 
             {/* Cross Campus Badge */}
             {project.is_cross_campus && (
-              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 flex items-center gap-1">
-                <Globe2 className="w-3 h-3 text-sky-600" />
+              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-800/60 flex items-center gap-1">
+                <Globe2 className="w-3 h-3 text-sky-400" />
                 Inter-Univ
               </span>
             )}
 
             <span
               className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
-                categoryStyles[project.category] || 'bg-slate-100 text-slate-700'
+                categoryStyles[project.category] || 'bg-slate-800 text-slate-300 border-slate-700'
               }`}
             >
               {project.category}
             </span>
           </div>
 
-          <span className="text-xs text-slate-600 flex items-center gap-1 shrink-0">
+          <span className="text-xs text-slate-400 flex items-center gap-1 shrink-0">
             <Calendar className="w-3.5 h-3.5" />
             {formattedDate}
           </span>
@@ -98,14 +98,14 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
         {/* Project Title */}
         <Link href={`/projects/${project.id}`}>
-          <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">
+          <h3 className="text-lg sm:text-xl font-extrabold text-white group-hover:text-sky-400 transition-colors line-clamp-1">
             {project.title}
           </h3>
         </Link>
 
         {/* Creator Info */}
-        <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-600">
-          <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-600">
+        <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-400">
+          <div className="w-5 h-5 rounded-full bg-[#1e2d4a] flex items-center justify-center text-[10px] font-bold text-slate-300">
             <User className="w-3 h-3" />
           </div>
           <span>
@@ -115,16 +115,16 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
 
         {/* Description Excerpt */}
-        <p className="mt-3 text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed">
+        <p className="mt-3 text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed font-normal">
           {project.description}
         </p>
 
         {/* Best Match Highlight if user has skills */}
         {userSkills.length > 0 && highestScore >= 0 && openRoles.length > 0 && (
-          <div className="mt-4 p-2.5 rounded-2xl bg-gradient-to-r from-indigo-50/70 to-sky-50/70 border border-indigo-100 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-slate-700 truncate">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span className="font-semibold text-slate-900 truncate">
+          <div className="mt-4 p-2.5 rounded-2xl bg-gradient-to-r from-blue-950/60 to-indigo-950/60 border border-blue-800/50 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs text-slate-200 truncate">
+              <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span className="font-semibold text-white truncate">
                 Best fit: {bestMatchRole?.role_title}
               </span>
             </div>
@@ -137,14 +137,14 @@ export function ProjectCard({ project }: ProjectCardProps) {
         )}
 
         {/* Roles Needed List */}
-        <div className="mt-4 pt-4 border-t border-slate-100">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+        <div className="mt-4 pt-4 border-t border-[#1e2d4a]">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
             <span className="flex items-center gap-1">
-              <Briefcase className="w-3.5 h-3.5" />
+              <Briefcase className="w-3.5 h-3.5 text-sky-400" />
               Open Positions ({openRoles.length})
             </span>
             {filledRoles.length > 0 && (
-              <span className="text-slate-600 font-normal">
+              <span className="text-slate-500 font-normal">
                 {filledRoles.length} filled
               </span>
             )}
@@ -154,16 +154,16 @@ export function ProjectCard({ project }: ProjectCardProps) {
             {project.roles.slice(0, 3).map((role) => (
               <div
                 key={role.id}
-                className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                className="p-2.5 rounded-xl bg-[#0c1427] border border-[#1e2d4a] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900">{role.role_title}</span>
+                    <span className="font-bold text-white">{role.role_title}</span>
                     <span
                       className={`text-[10px] px-1.5 py-0.2 rounded font-semibold ${
                         role.status === 'Open'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-slate-200 text-slate-600'
+                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
+                          : 'bg-slate-800 text-slate-400 border border-slate-700'
                       }`}
                     >
                       {role.status}
@@ -173,7 +173,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
                     {role.required_skills.map((skill) => (
                       <span
                         key={skill}
-                        className="text-[10px] px-1.5 py-0.2 rounded bg-white text-slate-600 border border-slate-200"
+                        className="text-[10px] px-1.5 py-0.5 rounded bg-[#16223e] text-slate-300 border border-[#24375b]"
                       >
                         {skill}
                       </span>
@@ -191,7 +191,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
               </div>
             ))}
             {project.roles.length > 3 && (
-              <p className="text-[11px] text-slate-600 text-center pt-1 font-medium">
+              <p className="text-[11px] text-slate-400 text-center pt-1 font-medium">
                 +{project.roles.length - 3} more open role{project.roles.length - 3 > 1 ? 's' : ''}
               </p>
             )}
@@ -200,13 +200,13 @@ export function ProjectCard({ project }: ProjectCardProps) {
       </div>
 
       {/* Footer / CTA Link */}
-      <div className="p-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs">
-        <span className="text-slate-600 font-medium">
+      <div className="p-4 bg-[#0a1020] border-t border-[#1e2d4a] flex items-center justify-between text-xs">
+        <span className="text-slate-400 font-medium">
           {openRoles.length} open position{openRoles.length === 1 ? '' : 's'}
         </span>
         <Link
           href={`/projects/${project.id}`}
-          className="inline-flex items-center gap-1 font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
+          className="inline-flex items-center gap-1 font-bold text-sky-400 hover:text-sky-300 transition-colors"
         >
           View & Apply
           <ChevronRight className="w-3.5 h-3.5" />

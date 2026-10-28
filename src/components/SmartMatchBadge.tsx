@@ -19,7 +19,7 @@ export function SmartMatchBadge({
 }: SmartMatchBadgeProps) {
   if (!userSkills || userSkills.length === 0) {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800/80 text-slate-400 border border-slate-700/60">
         Sign in to view match
       </span>
     );
@@ -27,20 +27,20 @@ export function SmartMatchBadge({
 
   const match = calculateSkillMatch(userSkills, requiredSkills);
 
-  let badgeColor = 'bg-slate-100 text-slate-700 border-slate-200';
-  let badgeIcon = <AlertCircle className="w-3.5 h-3.5 text-slate-500" />;
+  let badgeColor = 'bg-slate-800/80 text-slate-300 border-slate-700';
+  let badgeIcon = <AlertCircle className="w-3.5 h-3.5 text-slate-400" />;
 
   if (match.matchLevel === 'perfect') {
-    badgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-300 ring-1 ring-emerald-200';
-    badgeIcon = <Sparkles className="w-3.5 h-3.5 text-emerald-600 fill-emerald-100" />;
+    badgeColor = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 ring-1 ring-emerald-500/20';
+    badgeIcon = <Sparkles className="w-3.5 h-3.5 text-emerald-400 fill-emerald-500/20" />;
   } else if (match.matchLevel === 'strong') {
-    badgeColor = 'bg-teal-50 text-teal-700 border-teal-300';
-    badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-teal-600" />;
+    badgeColor = 'bg-teal-500/15 text-teal-300 border-teal-500/40';
+    badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-teal-400" />;
   } else if (match.matchLevel === 'moderate') {
-    badgeColor = 'bg-amber-50 text-amber-800 border-amber-300';
-    badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-amber-600" />;
+    badgeColor = 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+    badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />;
   } else if (match.matchLevel === 'low') {
-    badgeColor = 'bg-blue-50 text-blue-700 border-blue-200';
+    badgeColor = 'bg-blue-500/15 text-blue-300 border-blue-500/40';
   }
 
   return (
@@ -62,18 +62,18 @@ export function SmartMatchBadge({
           {match.matchedSkills.map((s) => (
             <span
               key={s}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium border border-emerald-200"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-medium border border-emerald-500/30"
             >
-              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
               {s}
             </span>
           ))}
           {match.missingSkills.map((s) => (
             <span
               key={s}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-500 font-normal border border-dashed border-slate-300"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800/60 text-slate-400 font-normal border border-dashed border-slate-700"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
               {s} (missing)
             </span>
           ))}

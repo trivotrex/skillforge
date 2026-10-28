@@ -15,10 +15,17 @@ import {
   ExternalLink,
   Phone,
   MessageCircle,
-  Linkedin,
   Building2,
   Sparkles,
 } from 'lucide-react';
+
+function LinkedInIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+    </svg>
+  );
+}
 
 export default function ProfilePage() {
   const { user, profile, updateProfile } = useAuth();
@@ -49,6 +56,15 @@ export default function ProfilePage() {
       setCollegeEmail(profile.college_email || '');
       setSelectedUnivId(profile.university_id || 'univ-ui');
       setFaculty(profile.faculty || '');
+      setCohortYear(profile.cohort_year || 2024);
+      setSelectedSkills(profile.skill_tags || []);
+      setBio(profile.bio || '');
+      setWhatsappNumber(profile.whatsapp_number || '');
+      setTelegramHandle(profile.telegram_handle || '');
+      setLinkedinUrl(profile.linkedin_url || '');
+      setPortfolioUrl(profile.portfolio_url || '');
+      setIsAvailable(profile.is_available_for_workmates !== false);
+
       if (profile.major) {
         if (POPULAR_CAMPUS_MAJORS.includes(profile.major)) {
           setMajor(profile.major);
@@ -57,14 +73,6 @@ export default function ProfilePage() {
           setCustomMajor(profile.major);
         }
       }
-      setCohortYear(profile.cohort_year || 2024);
-      setSelectedSkills(profile.skill_tags || []);
-      setBio(profile.bio || '');
-      setWhatsappNumber(profile.whatsapp_number || '');
-      setTelegramHandle(profile.telegram_handle || '');
-      setLinkedinUrl(profile.linkedin_url || '');
-      setPortfolioUrl(profile.portfolio_url || '');
-      setIsAvailable(profile.is_available_for_workmates ?? true);
     }
   }, [profile]);
 
@@ -76,8 +84,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handleAddCustomSkill = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddCustomSkill = () => {
     const trimmed = customSkillInput.trim();
     if (trimmed && !selectedSkills.includes(trimmed)) {
       setSelectedSkills([...selectedSkills, trimmed]);
@@ -87,22 +94,19 @@ export default function ProfilePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const finalMajor = major === 'Other' ? customMajor.trim() : major;
+    setError(null);
+    setSaveSuccess(false);
+    setIsSaving(true);
+
+    const resolvedMajor = major === 'Other' ? customMajor.trim() : major;
 
     try {
-      setIsSaving(true);
-      setError(null);
-      setSaveSuccess(false);
-
-      const matchedUniv = PRESEEDED_UNIVERSITIES.find((u) => u.id === selectedUnivId);
-
       await updateProfile({
         full_name: fullName.trim(),
         college_email: collegeEmail.trim(),
         university_id: selectedUnivId,
-        university: matchedUniv,
         faculty: faculty.trim(),
-        major: finalMajor,
+        major: resolvedMajor,
         cohort_year: Number(cohortYear),
         skill_tags: selectedSkills,
         bio: bio.trim(),
@@ -124,11 +128,11 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4">
-        <h2 className="text-xl font-bold text-slate-900">Sign in to view your Profile</h2>
+      <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4 bg-[#0a0f1d] min-h-screen text-slate-100">
+        <h2 className="text-xl font-bold text-white">Sign in to view your Profile</h2>
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30"
         >
           Sign In
         </Link>
@@ -139,39 +143,39 @@ export default function ProfilePage() {
   const currentUniv = PRESEEDED_UNIVERSITIES.find((u) => u.id === selectedUnivId) || profile?.university;
 
   return (
-    <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6">
+    <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6 bg-[#0a0f1d] min-h-screen text-slate-100">
       <Link
         href="/dashboard"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-indigo-600 transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
         Back to Dashboard
       </Link>
 
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden p-6 sm:p-8 space-y-6">
+      <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] shadow-xl overflow-hidden p-6 sm:p-8 space-y-6">
         {/* Profile Card Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1e2d4a]">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-600 text-white font-black text-2xl flex items-center justify-center shadow-md shadow-indigo-100">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black text-2xl flex items-center justify-center shadow-md shadow-blue-600/30">
               {profile?.full_name?.charAt(0) || <User className="w-8 h-8" />}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-black text-white">
                   {profile?.full_name || 'Student Profile'}
                 </h1>
                 {currentUniv && (
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800">
                     {currentUniv.short_name}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-600 flex items-center gap-1.5 mt-0.5">
-                <GraduationCap className="w-3.5 h-3.5" />
+              <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
+                <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
                 {profile?.major || 'Major Not Set'} • Class of {profile?.cohort_year}
               </p>
               {profile?.college_email && (
-                <span className="text-xs text-slate-600 block mt-0.5 font-medium">
+                <span className="text-xs text-slate-400 block mt-0.5 font-medium">
                   {profile.college_email}
                 </span>
               )}
@@ -184,7 +188,7 @@ export default function ProfilePage() {
                 href={profile.portfolio_url}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1"
+                className="px-3 py-1.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] hover:bg-[#14203d] text-xs font-semibold text-slate-300 flex items-center gap-1 transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Portfolio
@@ -195,9 +199,9 @@ export default function ProfilePage() {
                 href={profile.linkedin_url}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1"
+                className="px-3 py-1.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] hover:bg-[#14203d] text-xs font-semibold text-slate-300 flex items-center gap-1 transition-colors"
               >
-                <Linkedin className="w-3.5 h-3.5 text-blue-600" />
+                <LinkedInIcon className="w-3.5 h-3.5 text-sky-400" />
                 LinkedIn
               </a>
             )}
@@ -205,15 +209,15 @@ export default function ProfilePage() {
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
             <span>{error}</span>
           </div>
         )}
 
         {saveSuccess && (
-          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div className="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-200 text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
             <span>Profile and skills saved successfully!</span>
           </div>
         )}
@@ -221,31 +225,31 @@ export default function ProfilePage() {
         {/* Profile Edit Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Availability Toggle */}
-          <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100 flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-blue-950/40 border border-blue-900/50 flex items-center justify-between">
             <div className="space-y-0.5">
-              <span className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-indigo-600" />
+              <span className="font-extrabold text-sm text-white flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-sky-400" />
                 Open for Workmates & Hackathon Teams
               </span>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-400">
                 Show my profile in the Campus Talent Directory so project leads can discover and invite me.
               </p>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer">
+            <label className="relative inline-flex items-center cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={isAvailable}
                 onChange={(e) => setIsAvailable(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+              <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
             </label>
           </div>
 
           {/* Basic Identity */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 Full Name
               </label>
               <input
@@ -253,19 +257,19 @@ export default function ProfilePage() {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 Campus Email Address
               </label>
               <input
                 type="email"
                 value={collegeEmail}
                 onChange={(e) => setCollegeEmail(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-slate-200 font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
           </div>
@@ -273,13 +277,13 @@ export default function ProfilePage() {
           {/* University Tenant & Faculty */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 Affiliated University
               </label>
               <select
                 value={selectedUnivId}
                 onChange={(e) => setSelectedUnivId(e.target.value)}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 {PRESEEDED_UNIVERSITIES.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -290,7 +294,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 Faculty / School (Optional)
               </label>
               <input
@@ -298,7 +302,7 @@ export default function ProfilePage() {
                 placeholder="e.g. Faculty of Computer Science"
                 value={faculty}
                 onChange={(e) => setFaculty(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
               />
             </div>
           </div>
@@ -306,13 +310,13 @@ export default function ProfilePage() {
           {/* Academic Info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 Major / Field of Study
               </label>
               <select
                 value={major}
                 onChange={(e) => setMajor(e.target.value)}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <option value="">Select your major...</option>
                 {POPULAR_CAMPUS_MAJORS.map((m) => (
@@ -328,19 +332,19 @@ export default function ProfilePage() {
                   placeholder="Specify your major"
                   value={customMajor}
                   onChange={(e) => setCustomMajor(e.target.value)}
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs mt-2"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 mt-2"
                 />
               )}
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 Class / Cohort Year
               </label>
               <select
                 value={cohortYear}
                 onChange={(e) => setCohortYear(Number(e.target.value))}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 {[2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => (
                   <option key={yr} value={yr}>
@@ -352,13 +356,13 @@ export default function ProfilePage() {
           </div>
 
           {/* Contact Details (WhatsApp, Telegram, LinkedIn) */}
-          <div className="space-y-2 pt-2 border-t border-slate-100">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
+          <div className="space-y-2 pt-2 border-t border-[#1e2d4a]">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-300 block">
               Direct Contact & Socials (Unlocked on Accepted Applications)
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-600">
+                <label className="block text-[11px] font-semibold text-slate-400">
                   WhatsApp Number
                 </label>
                 <div className="relative">
@@ -368,13 +372,13 @@ export default function ProfilePage() {
                     placeholder="081234567890"
                     value={whatsappNumber}
                     onChange={(e) => setWhatsappNumber(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-600">
+                <label className="block text-[11px] font-semibold text-slate-400">
                   Telegram Username
                 </label>
                 <div className="relative">
@@ -384,23 +388,23 @@ export default function ProfilePage() {
                     placeholder="@username"
                     value={telegramHandle}
                     onChange={(e) => setTelegramHandle(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-600">
+                <label className="block text-[11px] font-semibold text-slate-400">
                   LinkedIn URL
                 </label>
                 <div className="relative">
-                  <Linkedin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <LinkedInIcon className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="url"
                     placeholder="https://linkedin.com/in/..."
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                   />
                 </div>
               </div>
@@ -408,9 +412,9 @@ export default function ProfilePage() {
           </div>
 
           {/* Bio & Portfolio */}
-          <div className="space-y-4 pt-2 border-t border-slate-100">
+          <div className="space-y-4 pt-2 border-t border-[#1e2d4a]">
             <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 Short Bio / Pitch
               </label>
               <textarea
@@ -418,12 +422,12 @@ export default function ProfilePage() {
                 placeholder="Introduce yourself, your academic interests, and past project or club experience..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs resize-none transition-all"
+                className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 Portfolio or GitHub URL
               </label>
               <input
@@ -431,35 +435,35 @@ export default function ProfilePage() {
                 placeholder="https://github.com/your-username or behance.net/..."
                 value={portfolioUrl}
                 onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
               />
             </div>
           </div>
 
           {/* Skills Management */}
-          <div className="space-y-3 pt-4 border-t border-slate-100">
+          <div className="space-y-3 pt-4 border-t border-[#1e2d4a]">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 My Skills & Proficiencies ({selectedSkills.length} selected)
               </label>
-              <p className="text-xs text-slate-600 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5">
                 Select your verified skills. The Smart Match algorithm will score your compatibility with projects and workmate roles.
               </p>
             </div>
 
             {/* Selected Skills Chips */}
             {selectedSkills.length > 0 && (
-              <div className="flex flex-wrap gap-2 p-3 bg-indigo-50/50 rounded-2xl border border-indigo-100">
+              <div className="flex flex-wrap gap-2 p-3 bg-blue-950/40 rounded-2xl border border-blue-900/50">
                 {selectedSkills.map((skill) => (
                   <span
                     key={skill}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-xs"
                   >
                     {skill}
                     <button
                       type="button"
                       onClick={() => toggleSkill(skill)}
-                      className="hover:text-indigo-200"
+                      className="hover:text-sky-200 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -472,7 +476,7 @@ export default function ProfilePage() {
             <div className="space-y-3 pt-2">
               {Object.entries(CATEGORIZED_CAMPUS_SKILLS).map(([category, skills]) => (
                 <div key={category} className="space-y-1.5">
-                  <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                     {category}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -483,10 +487,10 @@ export default function ProfilePage() {
                           key={skill}
                           type="button"
                           onClick={() => toggleSkill(skill)}
-                          className={`text-xs px-2.5 py-1 rounded-xl border transition-all ${
+                          className={`text-xs px-2.5 py-1 rounded-xl border transition-all cursor-pointer ${
                             isSelected
-                              ? 'bg-indigo-600 text-white border-indigo-600 font-bold'
-                              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                              ? 'bg-blue-600 text-white border-blue-500 font-bold'
+                              : 'bg-[#0c1427] text-slate-300 border-[#1e2d4a] hover:border-slate-500 hover:bg-[#14203d]'
                           }`}
                         >
                           {isSelected ? '✓ ' : '+ '}
@@ -501,7 +505,7 @@ export default function ProfilePage() {
 
             {/* Add Custom Skill Tag */}
             <div className="pt-2">
-              <span className="text-xs font-semibold text-slate-600 block mb-1">
+              <span className="text-xs font-semibold text-slate-400 block mb-1">
                 Add Custom Skill:
               </span>
               <div className="flex gap-2">
@@ -510,12 +514,12 @@ export default function ProfilePage() {
                   placeholder="e.g. Solidity, After Effects, Sponsorship Pitching"
                   value={customSkillInput}
                   onChange={(e) => setCustomSkillInput(e.target.value)}
-                  className="flex-1 text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-2xs transition-all"
+                  className="flex-1 text-xs px-3 py-2 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomSkill}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors shadow-2xs"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors shadow-xs cursor-pointer"
                 >
                   Add Skill
                 </button>
@@ -524,11 +528,11 @@ export default function ProfilePage() {
           </div>
 
           {/* Submit Button */}
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
+          <div className="pt-4 border-t border-[#1e2d4a] flex items-center justify-end">
             <button
               type="submit"
               disabled={isSaving}
-              className="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-200 transition-all disabled:opacity-50"
+              className="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-600/30 transition-all disabled:opacity-50 cursor-pointer"
             >
               {isSaving ? 'Saving Changes...' : 'Save Profile & Skills'}
             </button>
