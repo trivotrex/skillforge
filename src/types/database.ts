@@ -1,26 +1,56 @@
-export type ProjectCategory = 'Student Project' | 'Club/UKM' | 'Campus Event';
+export type ProjectCategory =
+  | 'Student Project'
+  | 'Club/UKM'
+  | 'Campus Event'
+  | 'Hackathon Team'
+  | 'Campus Startup';
+
 export type ProjectStatus = 'Open' | 'Closed';
 export type RoleStatus = 'Open' | 'Filled';
-export type ApplicationStatus = 'Pending' | 'Accepted' | 'Rejected';
+export type ApplicationStatus = 'Pending' | 'Shortlisted' | 'Accepted' | 'Declined' | 'Rejected';
+export type InvitationStatus = 'Pending' | 'Accepted' | 'Declined';
+
+export interface University {
+  id: string;
+  name: string;
+  short_name: string;
+  domains: string[];
+  city: string;
+  logo_url?: string;
+  badge_color?: string;
+}
 
 export interface Profile {
   id: string;
   full_name: string;
+  college_email?: string;
+  university_id?: string;
+  university?: University;
   major: string;
+  faculty?: string;
   cohort_year: number;
   skill_tags: string[];
   bio: string | null;
   portfolio_url: string | null;
+  whatsapp_number?: string;
+  telegram_handle?: string;
+  linkedin_url?: string;
+  github_url?: string;
+  is_available_for_workmates?: boolean;
   created_at?: string;
 }
 
 export interface Project {
   id: string;
   creator_id: string;
+  university_id?: string;
+  university?: University;
   title: string;
   description: string;
   category: ProjectCategory;
   status: ProjectStatus;
+  is_cross_campus?: boolean;
+  application_deadline?: string;
   created_at: string;
   creator?: Profile;
 }
@@ -31,6 +61,7 @@ export interface RoleNeeded {
   role_title: string;
   required_skills: string[];
   status: RoleStatus;
+  open_slots?: number;
   created_at: string;
 }
 
@@ -41,6 +72,22 @@ export interface Application {
   message: string;
   status: ApplicationStatus;
   created_at: string;
+  updated_at?: string;
+}
+
+export interface Invitation {
+  id: string;
+  project_id: string;
+  role_id: string;
+  candidate_id: string;
+  inviter_id: string;
+  custom_message?: string;
+  status: InvitationStatus;
+  created_at: string;
+  project?: Project;
+  role?: RoleNeeded;
+  candidate?: Profile;
+  inviter?: Profile;
 }
 
 export interface ProjectWithRoles extends Project {
@@ -60,4 +107,6 @@ export interface SmartMatchResult {
   matchedSkills: string[];
   missingSkills: string[];
   matchLevel: 'perfect' | 'strong' | 'moderate' | 'low' | 'none';
+  majorBonus?: boolean;
+  recommendationReason?: string;
 }
