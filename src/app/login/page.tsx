@@ -86,6 +86,7 @@ function LoginContent() {
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMsg(null);
     setIsLoading(true);
 
     try {
@@ -96,11 +97,25 @@ function LoginContent() {
           setIsLoading(false);
           return;
         }
+        if (res.requiresVerification) {
+          setSuccessMsg(
+            res.message ||
+              'Account created! A confirmation email has been dispatched. Please confirm it or use the 6-Digit Email OTP tab to log in.'
+          );
+          setMode('signin');
+          setIsLoading(false);
+          return;
+        }
         router.push('/onboarding');
       } else {
         const res = await signIn(email.trim(), password);
         if (!res.success) {
-          setError(res.error || 'Failed to sign in');
+          let errMsg = res.error || 'Failed to sign in';
+          if (errMsg.toLowerCase().includes('invalid login credentials')) {
+            errMsg =
+              'Invalid login credentials. If you just signed up, your Supabase project requires you to confirm your email link first, or verify via the 6-Digit Email OTP tab.';
+          }
+          setError(errMsg);
           setIsLoading(false);
           return;
         }

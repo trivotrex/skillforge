@@ -4,7 +4,12 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { POPULAR_CAMPUS_MAJORS, CATEGORIZED_CAMPUS_SKILLS } from '@/lib/matchmaking';
-import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import {
+  PRESEEDED_UNIVERSITIES,
+  verifyUniversity,
+  UniversityVerificationResult,
+} from '@/lib/universities';
+import { University } from '@/types/database';
 import {
   User,
   GraduationCap,
@@ -17,6 +22,9 @@ import {
   MessageCircle,
   Building2,
   Sparkles,
+  Globe,
+  ShieldCheck,
+  Search,
 } from 'lucide-react';
 
 function LinkedInIcon({ className }: { className?: string }) {
@@ -33,6 +41,13 @@ export default function ProfilePage() {
   const [fullName, setFullName] = useState('');
   const [collegeEmail, setCollegeEmail] = useState('');
   const [selectedUnivId, setSelectedUnivId] = useState('');
+  const [customUnivName, setCustomUnivName] = useState('');
+  const [customUnivDomain, setCustomUnivDomain] = useState('');
+  const [isVerifyingUniv, setIsVerifyingUniv] = useState(false);
+  const [univVerification, setUnivVerification] = useState<
+    (UniversityVerificationResult & { university?: University }) | null
+  >(null);
+
   const [faculty, setFaculty] = useState('');
   const [major, setMajor] = useState('');
   const [customMajor, setCustomMajor] = useState('');
@@ -92,6 +107,28 @@ export default function ProfilePage() {
     }
   };
 
+  const handleVerifyCustomUniv = async () => {
+    if (!customUnivDomain.trim() && !customUnivName.trim()) return;
+    setIsVerifyingUniv(true);
+    try {
+      const result = await verifyUniversity(customUnivDomain.trim(), customUnivName.trim());
+      setUnivVerification(result);
+      if (result.isReal && result.institutionName && !customUnivName.trim()) {
+        setCustomUnivName(result.institutionName);
+      }
+    } catch (e: any) {
+      setUnivVerification({
+        isReal: false,
+        institutionName: customUnivName || 'Unverified Campus',
+        domain: customUnivDomain,
+        confidence: 'unverified_commercial',
+        message: e?.message || 'Could not verify campus against educational registry.',
+      });
+    } finally {
+      setIsVerifyingUniv(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -101,10 +138,38 @@ export default function ProfilePage() {
     const resolvedMajor = major === 'Other' ? customMajor.trim() : major;
 
     try {
+      let matchedUniv = PRESEEDED_UNIVERSITIES.find((u) => u.id === selectedUnivId);
+      let targetUnivId = selectedUnivId;
+
+      if (selectedUnivId === '__other__') {
+        if (!customUnivName.trim() && !customUnivDomain.trim()) {
+          setError('Please provide your custom university name or campus email domain.');
+          setIsSaving(false);
+          return;
+        }
+
+        let verifiedResult = univVerification;
+        if (!verifiedResult) {
+          verifiedResult = await verifyUniversity(customUnivDomain.trim(), customUnivName.trim());
+          setUnivVerification(verifiedResult);
+        }
+
+        matchedUniv = verifiedResult?.university || {
+          id: 'univ-other',
+          name: customUnivName.trim() || 'Independent / Community Campus',
+          short_name: (customUnivName.trim().split(' ')[0] || 'UNIV').slice(0, 10),
+          domains: customUnivDomain ? [customUnivDomain.trim()] : ['other.edu'],
+          city: verifiedResult?.country || 'Global / Other',
+          badge_color: 'bg-indigo-600 text-white border-indigo-700',
+        };
+        targetUnivId = matchedUniv.id;
+      }
+
       await updateProfile({
         full_name: fullName.trim(),
         college_email: collegeEmail.trim(),
-        university_id: selectedUnivId,
+        university_id: targetUnivId,
+        university: matchedUniv,
         faculty: faculty.trim(),
         major: resolvedMajor,
         cohort_year: Number(cohortYear),
@@ -140,7 +205,21 @@ export default function ProfilePage() {
     );
   }
 
-  const currentUniv = PRESEEDED_UNIVERSITIES.find((u) => u.id === selectedUnivId) || profile?.university;
+  const currentUniv =
+    PRESEEDED_UNIVERSITIES.find((u) => u.id === selectedUnivId) || profile?.university;
+
+  // Grouped catalogs
+  const publicUnivs = PRESEEDED_UNIVERSITIES.filter((u) =>
+    ['univ-ui', 'univ-itb', 'univ-ugm', 'univ-unair', 'univ-its', 'univ-ub', 'univ-unpad', 'univ-undip', 'univ-uns', 'univ-ipb', 'univ-unhas', 'univ-usu', 'univ-unud', 'univ-uny', 'univ-unj'].includes(u.id)
+  );
+
+  const privateUnivs = PRESEEDED_UNIVERSITIES.filter((u) =>
+    ['univ-ciputra', 'univ-binus', 'univ-telkom', 'univ-uph', 'univ-trisakti', 'univ-untar', 'univ-atmajaya', 'univ-unpar', 'univ-petra', 'univ-umn', 'univ-president', 'univ-ubaya', 'univ-uii'].includes(u.id)
+  );
+
+  const intlUnivs = PRESEEDED_UNIVERSITIES.filter((u) =>
+    ['univ-nus', 'univ-ntu', 'univ-um', 'univ-unimelb', 'univ-sydney', 'univ-monash', 'univ-harvard', 'univ-mit', 'univ-stanford', 'univ-oxford', 'univ-cambridge', 'univ-tokyo', 'univ-tsinghua'].includes(u.id)
+  );
 
   return (
     <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6 bg-[#0a0f1d] min-h-screen text-slate-100">
@@ -277,7 +356,8 @@ export default function ProfilePage() {
           {/* University Tenant & Faculty */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-sky-400" />
                 Affiliated University
               </label>
               <select
@@ -285,11 +365,33 @@ export default function ProfilePage() {
                 onChange={(e) => setSelectedUnivId(e.target.value)}
                 className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
-                {PRESEEDED_UNIVERSITIES.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.short_name})
-                  </option>
-                ))}
+                <optgroup label="Indonesian Public Universities (PTN)">
+                  {publicUnivs.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.short_name})
+                    </option>
+                  ))}
+                </optgroup>
+
+                <optgroup label="Indonesian Private Universities (PTS)">
+                  {privateUnivs.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.short_name})
+                    </option>
+                  ))}
+                </optgroup>
+
+                <optgroup label="International Universities">
+                  {intlUnivs.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.short_name}) - {u.city}
+                    </option>
+                  ))}
+                </optgroup>
+
+                <optgroup label="Other / Unlisted">
+                  <option value="__other__">➕ Other / Unlisted Campus (Custom Verification)...</option>
+                </optgroup>
               </select>
             </div>
 
@@ -306,6 +408,95 @@ export default function ProfilePage() {
               />
             </div>
           </div>
+
+          {/* Custom University Section */}
+          {selectedUnivId === '__other__' && (
+            <div className="p-4 rounded-2xl bg-[#0c1427] border border-sky-900/60 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-sky-300">
+                <Globe className="w-4 h-4 text-sky-400" />
+                <span>Verify Unlisted or International Campus</span>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                SkillForge verifies student affiliations against the global higher-education registry and accredited academic TLDs (.ac.id, .edu, etc.).
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-slate-300">
+                    Institution / University Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Universitas Ciputra or Monash University"
+                    value={customUnivName}
+                    onChange={(e) => setCustomUnivName(e.target.value)}
+                    className="w-full text-xs p-2.5 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-slate-300">
+                    Campus Email or Web Domain
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      placeholder="e.g. ciputra.ac.id or student@monash.edu"
+                      value={customUnivDomain}
+                      onChange={(e) => setCustomUnivDomain(e.target.value)}
+                      className="flex-1 text-xs p-2.5 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleVerifyCustomUniv}
+                      disabled={isVerifyingUniv || (!customUnivDomain.trim() && !customUnivName.trim())}
+                      className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-[11px] font-bold text-white shrink-0 cursor-pointer disabled:opacity-40 transition-all flex items-center gap-1"
+                    >
+                      {isVerifyingUniv ? (
+                        'Checking...'
+                      ) : (
+                        <>
+                          <Search className="w-3 h-3" />
+                          Verify
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Live Verification Result Box */}
+              {univVerification && (
+                <div
+                  className={`p-3 rounded-xl text-xs flex items-start gap-2.5 transition-all ${
+                    univVerification.isReal
+                      ? 'bg-emerald-950/60 border border-emerald-800/80 text-emerald-200'
+                      : 'bg-amber-950/60 border border-amber-800/80 text-amber-200'
+                  }`}
+                >
+                  {univVerification.isReal ? (
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  )}
+                  <div className="space-y-0.5">
+                    <div className="font-extrabold text-white flex items-center gap-2">
+                      <span>{univVerification.institutionName}</span>
+                      {univVerification.isReal && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-900/80 border border-emerald-600 text-emerald-300 font-bold">
+                          ✓ Verified Institution
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] opacity-90">{univVerification.message}</p>
+                    {univVerification.country && (
+                      <p className="text-[10px] text-slate-400">Location: {univVerification.country}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Academic Info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

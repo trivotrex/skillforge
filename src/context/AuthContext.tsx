@@ -13,7 +13,7 @@ interface AuthContextType {
   isConfigured: boolean;
   needsOnboarding: boolean;
   signIn: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
-  signUp: (email: string, password?: string, fullName?: string) => Promise<{ success: boolean; error?: string }>;
+  signUp: (email: string, password?: string, fullName?: string) => Promise<{ success: boolean; error?: string; requiresVerification?: boolean; message?: string }>;
   sendOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
   verifyOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
