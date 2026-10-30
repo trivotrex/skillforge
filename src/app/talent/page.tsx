@@ -296,7 +296,7 @@ export default function TalentDirectoryPage() {
               const univ = t.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === t.university_id);
 
               return (
-                <ScrollReveal key={t.id} delay={(idx % 6) * 60}>
+                <ScrollReveal key={t.id} delay={(idx % 6) * 60} scrollLinked>
                   <div
                   className="sf-interactive-card group flex flex-col justify-between space-y-4 rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-6 shadow-lg"
                 >
@@ -380,7 +380,7 @@ export default function TalentDirectoryPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenInvite(t)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all hover:scale-[1.02] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all hover:scale-[1.04] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent cursor-pointer"
                     >
                       <Sparkles className="w-3 h-3 text-sky-200" />
                       Invite to Team

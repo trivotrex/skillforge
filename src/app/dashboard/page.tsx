@@ -214,7 +214,7 @@ export default function DashboardPage() {
       </ScrollReveal>
 
       {/* Metrics Cards */}
-      <ScrollReveal delay={70}>
+      <ScrollReveal delay={70} scrollLinked>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-lg">
           <div>
