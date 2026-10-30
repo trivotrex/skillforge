@@ -4,6 +4,7 @@ import React, { useState, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { INITIAL_PROFILES } from '@/lib/initialData';
+import { NextNIcon } from '@/components/NextNIcon';
 import { resolveUniversityByEmail } from '@/lib/universities';
 import {
   Sparkles,
@@ -146,7 +147,7 @@ function LoginContent() {
         {/* Brand Header */}
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center mx-auto shadow-md shadow-blue-500/20">
-            <Sparkles className="w-6 h-6 text-sky-200" />
+            <NextNIcon className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-black text-white tracking-tight">
             {mode === 'signin' ? 'Sign in to SkillForge' : 'Create Student Account'}
