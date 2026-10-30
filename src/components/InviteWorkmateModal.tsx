@@ -1,17 +1,15 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Profile, ProjectWithRoles, RoleNeeded } from '@/types/database';
+import { Profile, ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import {
   X,
   Send,
   Sparkles,
-  Building2,
   CheckCircle2,
   AlertCircle,
-  Briefcase,
 } from 'lucide-react';
 
 interface InviteWorkmateModalProps {

@@ -7,7 +7,6 @@ import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { ProjectCard } from '@/components/ProjectCard';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
-import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { RotatingOpportunityBadge } from '@/components/RotatingOpportunityBadge';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import {
@@ -15,7 +14,6 @@ import {
   PlusCircle,
   Sparkles,
   Compass,
-  Filter,
   X,
   Building2,
   Globe2,
@@ -122,6 +120,10 @@ export default function BountyBoardPage() {
       0
     );
   }, [projects]);
+  const activePostCount = useMemo(
+    () => projects.filter((project) => project.status === 'Open').length,
+    [projects]
+  );
 
   const categories = [
     'All',
@@ -184,7 +186,7 @@ export default function BountyBoardPage() {
               <div className="flex items-center gap-4 px-5 py-3 rounded-2xl bg-[#0f172a]/90 backdrop-blur-md border border-[#1e2d4a] shadow-md text-xs text-slate-300 hover:border-slate-600 transition-colors">
                 <div>
                   <span className="font-black text-white block text-lg leading-none">
-                    {projects.length}
+                    {activePostCount}
                   </span>
                   <span className="text-slate-400 text-[11px] font-medium">Active Posts</span>
                 </div>
@@ -236,12 +238,14 @@ export default function BountyBoardPage() {
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="project-search"
                 type="text"
                 placeholder="Search by project name, role title, or skill (e.g. Frontend, Figma, Sponsorship)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm transition-all"
               />
+              <label htmlFor="project-search" className="sr-only">Search campus opportunities</label>
             </div>
 
             {/* Campus Scoping Tabs */}
@@ -325,8 +329,9 @@ export default function BountyBoardPage() {
               </div>
 
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-400 font-medium">Filter by Skill:</span>
+                <label htmlFor="project-skill-filter" className="text-slate-400 font-medium">Filter by Skill:</label>
                 <select
+                  id="project-skill-filter"
                   value={selectedSkill}
                   onChange={(e) => setSelectedSkill(e.target.value)}
                   className="bg-[#0c1427] text-white border border-[#1e2d4a] rounded-xl px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
@@ -340,6 +345,25 @@ export default function BountyBoardPage() {
                 </select>
               </div>
             </div>
+            <p className="flex items-center justify-between gap-3 border-t border-[#1e2d4a] pt-3 text-xs text-slate-400" aria-live="polite" aria-atomic="true">
+              <span>{filteredProjects.length} {filteredProjects.length === 1 ? 'opportunity' : 'opportunities'} in this view</span>
+              {(searchQuery || selectedCategory !== 'All' || selectedSkill !== 'All' || selectedCampusScope !== 'my-campus' || onlyMyMatches) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCampusScope('my-campus');
+                    setSelectedCategory('All');
+                    setSelectedSkill('All');
+                    setOnlyMyMatches(false);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-sky-300 transition-colors hover:bg-sf-raised hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear filters
+                </button>
+              )}
+            </p>
           </div>
         </ScrollReveal>
 

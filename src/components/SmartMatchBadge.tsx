@@ -27,10 +27,14 @@ export function SmartMatchBadge({
 
   const match = calculateSkillMatch(userSkills, requiredSkills);
 
+  const hasNoRequirements = match.totalCount === 0;
   let badgeColor = 'bg-slate-800/80 text-slate-300 border-slate-700';
   let badgeIcon = <AlertCircle className="w-3.5 h-3.5 text-slate-400" />;
 
-  if (match.matchLevel === 'perfect') {
+  if (hasNoRequirements) {
+    badgeColor = 'bg-slate-800/80 text-slate-300 border-slate-700';
+    badgeIcon = <Sparkles className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />;
+  } else if (match.matchLevel === 'perfect') {
     badgeColor = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 ring-1 ring-emerald-500/20';
     badgeIcon = <Sparkles className="w-3.5 h-3.5 text-emerald-400 fill-emerald-500/20" />;
   } else if (match.matchLevel === 'strong') {
@@ -47,17 +51,21 @@ export function SmartMatchBadge({
     <div className="inline-flex flex-col gap-1.5">
       <div
         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${badgeColor} transition-all`}
-        title={`${match.matchedCount} of ${match.totalCount} required skills matched`}
+        title={hasNoRequirements
+          ? 'This role has no required skills, so a skill overlap score is not available.'
+          : 'Skill overlap is a guide based on the listed requirements, not a prediction of application success.'}
       >
         {badgeIcon}
         <span>
-          {compact
-            ? `${match.scorePercentage}% Match`
-            : `${match.matchedCount}/${match.totalCount} Skills Match (${match.scorePercentage}%)`}
+          {hasNoRequirements
+            ? 'Open to all skill backgrounds'
+            : compact
+              ? `${match.scorePercentage}% skill overlap`
+              : `${match.matchedCount} of ${match.totalCount} skills overlap (${match.scorePercentage}%)`}
         </span>
       </div>
 
-      {showBreakdown && (
+      {showBreakdown && !hasNoRequirements && (
         <div className="flex flex-wrap gap-1.5 mt-1 text-xs">
           {match.matchedSkills.map((s) => (
             <span
@@ -78,6 +86,9 @@ export function SmartMatchBadge({
             </span>
           ))}
         </div>
+      )}
+      {showBreakdown && !hasNoRequirements && (
+        <p className="text-xs text-slate-400">A guide to listed skills; experience and interests matter too.</p>
       )}
     </div>
   );

@@ -22,7 +22,6 @@ import {
   Building2,
   Phone,
   Globe,
-  CheckCircle2,
   ShieldCheck,
   Search,
 } from 'lucide-react';

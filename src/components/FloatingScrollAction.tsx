@@ -38,7 +38,7 @@ export function FloatingScrollAction() {
         type="button"
         onClick={scrollToTop}
         aria-label="Scroll to top"
-        className="w-11 h-11 rounded-2xl bg-[#0f172a]/90 backdrop-blur-md border border-[#1e2d4a] hover:border-sky-500/60 text-slate-300 hover:text-white flex items-center justify-center shadow-xl shadow-black/40 hover:scale-105 transition-all cursor-pointer group"
+        className="w-11 h-11 rounded-2xl bg-sf-surface/90 backdrop-blur-md border border-sf-border hover:border-sky-500/60 text-slate-300 hover:text-white flex items-center justify-center shadow-xl shadow-black/40 hover:scale-105 transition-all cursor-pointer group"
       >
         <ArrowUp className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />
       </button>

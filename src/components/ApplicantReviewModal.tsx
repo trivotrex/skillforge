@@ -14,10 +14,8 @@ import {
   Sparkles,
   MessageSquare,
   User,
-  Building2,
   Bookmark,
   Phone,
-  Send,
 } from 'lucide-react';
 
 interface ApplicantReviewModalProps {

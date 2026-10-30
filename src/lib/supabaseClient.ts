@@ -136,7 +136,8 @@ export const dataService = {
     };
 
     if (isSupabaseConfigured()) {
-      const { university, ...dbPayload } = enrichedProfile;
+      const dbPayload = { ...enrichedProfile };
+      delete dbPayload.university;
       const { data, error } = await supabase
         .from('profiles')
         .upsert(dbPayload)

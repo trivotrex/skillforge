@@ -1,4 +1,4 @@
-import { SmartMatchResult, Profile } from '@/types/database';
+import { SmartMatchResult } from '@/types/database';
 
 function normalizeSkill(skill: string): string {
   return skill
@@ -36,12 +36,9 @@ export function calculateSkillMatch(
 
   requiredSkills.forEach((reqSkill) => {
     const normalizedReq = normalizeSkill(reqSkill);
-    const hasMatch = normalizedUserSkills.some(
-      (userSkill) =>
-        userSkill === normalizedReq ||
-        userSkill.includes(normalizedReq) ||
-        normalizedReq.includes(userSkill)
-    );
+    // Match complete normalized skill labels so broad substrings (for example,
+    // "art" inside "marketing") cannot inflate the displayed coverage score.
+    const hasMatch = normalizedUserSkills.includes(normalizedReq);
 
     if (hasMatch) {
       matchedSkills.push(reqSkill);

@@ -19,23 +19,18 @@ import {
   User,
   Clock,
   CheckCircle2,
-  XCircle,
   PlusCircle,
   Send,
-  ChevronRight,
   Eye,
   Settings,
-  Mail,
   Phone,
-  Bookmark,
   Users,
-  Building2,
   Check,
   GraduationCap,
 } from 'lucide-react';
 
 export default function DashboardPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, isLoading: isAuthLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<'running' | 'applied' | 'invitations'>('running');
 
   const [myProjects, setMyProjects] = useState<ProjectWithRoles[]>([]);
@@ -49,7 +44,15 @@ export default function DashboardPage() {
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
 
   const loadDashboardData = useCallback(async () => {
-    if (!user) return;
+    if (isAuthLoading) return;
+    if (!user) {
+      setMyProjects([]);
+      setIncomingApplications([]);
+      setMySubmittedApplications([]);
+      setMyInvitations([]);
+      setIsLoading(false);
+      return;
+    }
     try {
       setIsLoading(true);
       const allProjects = await dataService.getProjects();
@@ -69,7 +72,7 @@ export default function DashboardPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [user]);
+  }, [isAuthLoading, user]);
 
   useEffect(() => {
     loadDashboardData();
@@ -102,6 +105,26 @@ export default function DashboardPage() {
     } catch (err) {
       console.error('Failed to update invitation status', err);
     }
+  };
+
+  const handleDashboardTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentTab: 'running' | 'applied' | 'invitations'
+  ) => {
+    const tabs = ['running', 'applied', 'invitations'] as const;
+    const currentIndex = tabs.indexOf(currentTab);
+    let nextIndex = currentIndex;
+
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    else return;
+
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    setActiveTab(nextTab);
+    document.getElementById(`dashboard-tab-${nextTab}`)?.focus();
   };
 
   if (isLoading) {
@@ -247,10 +270,16 @@ export default function DashboardPage() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#1e2d4a] pb-px">
+      <div role="tablist" aria-label="Dashboard sections" className="flex items-center gap-2 border-b border-[#1e2d4a] pb-px">
         <button
+          id="dashboard-tab-running"
+          role="tab"
+          aria-selected={activeTab === 'running'}
+          aria-controls="dashboard-panel-running"
+          tabIndex={activeTab === 'running' ? 0 : -1}
           type="button"
           onClick={() => setActiveTab('running')}
+          onKeyDown={(event) => handleDashboardTabKeyDown(event, 'running')}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
             activeTab === 'running'
               ? 'border-sky-400 text-sky-400'
@@ -265,8 +294,14 @@ export default function DashboardPage() {
         </button>
 
         <button
+          id="dashboard-tab-applied"
+          role="tab"
+          aria-selected={activeTab === 'applied'}
+          aria-controls="dashboard-panel-applied"
+          tabIndex={activeTab === 'applied' ? 0 : -1}
           type="button"
           onClick={() => setActiveTab('applied')}
+          onKeyDown={(event) => handleDashboardTabKeyDown(event, 'applied')}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
             activeTab === 'applied'
               ? 'border-sky-400 text-sky-400'
@@ -281,8 +316,14 @@ export default function DashboardPage() {
         </button>
 
         <button
+          id="dashboard-tab-invitations"
+          role="tab"
+          aria-selected={activeTab === 'invitations'}
+          aria-controls="dashboard-panel-invitations"
+          tabIndex={activeTab === 'invitations' ? 0 : -1}
           type="button"
           onClick={() => setActiveTab('invitations')}
+          onKeyDown={(event) => handleDashboardTabKeyDown(event, 'invitations')}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
             activeTab === 'invitations'
               ? 'border-sky-400 text-sky-400'
@@ -305,7 +346,7 @@ export default function DashboardPage() {
 
       {/* Tab 1: Projects I'm Running & Incoming Applicants */}
       {activeTab === 'running' && (
-        <div className="space-y-8">
+        <div id="dashboard-panel-running" role="tabpanel" aria-labelledby="dashboard-tab-running" tabIndex={0} className="space-y-8">
           {/* Section: Incoming Applicant Review */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -506,7 +547,7 @@ export default function DashboardPage() {
 
       {/* Tab 2: Applications I've Submitted */}
       {activeTab === 'applied' && (
-        <div className="space-y-4">
+        <div id="dashboard-panel-applied" role="tabpanel" aria-labelledby="dashboard-tab-applied" tabIndex={0} className="space-y-4">
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Send className="w-5 h-5 text-sky-400" />
@@ -618,7 +659,7 @@ export default function DashboardPage() {
 
       {/* Tab 3: Workmate Invitations Received */}
       {activeTab === 'invitations' && (
-        <div className="space-y-4">
+        <div id="dashboard-panel-invitations" role="tabpanel" aria-labelledby="dashboard-tab-invitations" tabIndex={0} className="space-y-4">
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Users className="w-5 h-5 text-sky-400" />

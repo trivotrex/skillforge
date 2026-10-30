@@ -158,12 +158,14 @@ export default function TalentDirectoryPage() {
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
+              id="talent-search"
               type="text"
               placeholder="Search by student name, major, or skill tag (e.g. Next.js, Figma, Sponsorship)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm transition-all"
             />
+            <label htmlFor="talent-search" className="sr-only">Search students by name, major, or skill</label>
           </div>
 
           {/* Scope & Quick Filters */}
@@ -203,6 +205,7 @@ export default function TalentDirectoryPage() {
             {/* University Dropdown & Available checkbox */}
             <div className="flex flex-wrap items-center gap-3">
               <select
+                id="talent-university-filter"
                 value={selectedUniv}
                 onChange={(e) => setSelectedUniv(e.target.value)}
                 className="px-3 py-1.5 rounded-xl border border-[#1e2d4a] text-xs bg-[#0c1427] text-white font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -215,8 +218,10 @@ export default function TalentDirectoryPage() {
                   </option>
                 ))}
               </select>
+              <label htmlFor="talent-university-filter" className="sr-only">Filter by university</label>
 
               <select
+                id="talent-skill-filter"
                 value={selectedSkill}
                 onChange={(e) => setSelectedSkill(e.target.value)}
                 className="px-3 py-1.5 rounded-xl border border-[#1e2d4a] text-xs bg-[#0c1427] text-white font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -228,6 +233,7 @@ export default function TalentDirectoryPage() {
                   </option>
                 ))}
               </select>
+              <label htmlFor="talent-skill-filter" className="sr-only">Filter by skill</label>
 
               <label className="flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-300 bg-[#0c1427] px-3 py-1.5 rounded-xl border border-[#1e2d4a] hover:bg-[#14203d] transition-colors">
                 <input

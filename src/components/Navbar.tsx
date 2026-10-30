@@ -11,12 +11,10 @@ import {
   PlusCircle,
   LayoutDashboard,
   Users,
-  User,
   LogOut,
   ChevronDown,
   Sparkles,
   AlertTriangle,
-  Building2,
 } from 'lucide-react';
 
 export function Navbar() {
@@ -48,7 +46,7 @@ export function Navbar() {
       )}
 
       {/* Main Navbar */}
-      <header className="sticky top-0 z-40 w-full border-b border-[#1e2d4a] bg-[#0a1020]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 w-full border-b border-sf-border bg-sf-rail/95 backdrop-blur-md">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           {/* Logo & Campus Tag */}
           <div className="flex items-center gap-6">
@@ -59,10 +57,10 @@ export function Navbar() {
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
                   <span className="font-extrabold text-white tracking-tight text-lg leading-tight">
-                    Skill<span className="text-sky-400">Forge</span>
+                    Skill<span className="text-sf-accent">Forge</span>
                   </span>
                   {currentUniv ? (
-                    <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-blue-950/80 text-blue-300 border border-blue-700/50">
+                    <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-sf-action-subtle/80 text-blue-300 border border-blue-700/50">
                       {currentUniv.short_name}
                     </span>
                   ) : (
@@ -83,7 +81,7 @@ export function Navbar() {
                 href="/"
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
                   isActive('/')
-                    ? 'text-sky-400 bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
                     : 'hover:text-white hover:bg-[#131f3b]'
                 }`}
               >
@@ -95,7 +93,7 @@ export function Navbar() {
                 href="/talent"
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
                   isActive('/talent')
-                    ? 'text-sky-400 bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
                     : 'hover:text-white hover:bg-[#131f3b]'
                 }`}
               >
@@ -107,7 +105,7 @@ export function Navbar() {
                 href="/projects/create"
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
                   isActive('/projects/create')
-                    ? 'text-sky-400 bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
                     : 'hover:text-white hover:bg-[#131f3b]'
                 }`}
               >
@@ -119,7 +117,7 @@ export function Navbar() {
                 href="/dashboard"
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
                   isActive('/dashboard')
-                    ? 'text-sky-400 bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
                     : 'hover:text-white hover:bg-[#131f3b]'
                 }`}
               >
@@ -150,10 +148,10 @@ export function Navbar() {
 
                 {personaOpen && (
                   <div
-                    className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-2xl py-2 z-50 text-xs"
+                    className="absolute right-0 mt-2 w-72 rounded-2xl bg-sf-surface border border-sf-border shadow-2xl py-2 z-50 text-xs"
                     onClick={() => setPersonaOpen(false)}
                   >
-                    <div className="px-3.5 py-2 border-b border-[#1e2d4a] font-bold text-slate-300">
+                    <div className="px-3.5 py-2 border-b border-sf-border font-bold text-slate-300">
                       Switch Student Persona & College:
                     </div>
                     {INITIAL_PROFILES.map((p) => (
@@ -162,12 +160,12 @@ export function Navbar() {
                         type="button"
                         onClick={() => switchDemoUser(p.id)}
                         className={`w-full text-left px-3.5 py-2.5 flex flex-col hover:bg-[#182645] transition-colors ${
-                          profile?.id === p.id ? 'bg-sky-950/60 text-sky-300 font-semibold border-l-2 border-sky-400' : 'text-slate-300'
+                          profile?.id === p.id ? 'bg-sky-950/60 text-sf-accent-soft font-semibold border-l-2 border-sky-400' : 'text-slate-300'
                         }`}
                       >
                         <div className="flex justify-between items-center">
                           <span className="font-bold text-white">{p.full_name}</span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sf-action-subtle text-blue-300 border border-blue-800">
                             {p.university?.short_name || 'Campus'}
                           </span>
                         </div>
@@ -199,9 +197,9 @@ export function Navbar() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/profile"
-                  className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] hover:border-slate-600 hover:bg-[#14203d] transition-all text-xs"
+                  className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-sf-border bg-sf-inset hover:border-slate-600 hover:bg-[#14203d] transition-all text-xs"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-sky-950 border border-sky-700/60 text-sky-300 flex items-center justify-center font-bold text-xs uppercase shadow-xs">
+                  <div className="w-7 h-7 rounded-lg bg-sky-950 border border-sky-700/60 text-sf-accent-soft flex items-center justify-center font-bold text-xs uppercase shadow-xs">
                     {profile?.full_name?.charAt(0) || 'U'}
                   </div>
                   <div className="hidden lg:flex flex-col text-left">
@@ -233,7 +231,7 @@ export function Navbar() {
                 </Link>
                 <Link
                   href="/login?mode=signup"
-                  className="text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-xl shadow-md shadow-blue-600/30 transition-all"
+                  className="text-xs sm:text-sm font-bold bg-sf-action hover:bg-sf-action-hover text-white px-3.5 py-1.5 rounded-xl shadow-md shadow-blue-600/30 transition-all"
                 >
                   Sign Up
                 </Link>
@@ -243,11 +241,11 @@ export function Navbar() {
         </div>
 
         {/* Mobile Sub-Navigation Bar */}
-        <div className="md:hidden flex items-center justify-around border-t border-[#1e2d4a] bg-[#0c1427] py-2 text-xs font-medium text-slate-400">
+        <div className="md:hidden flex items-center justify-around border-t border-sf-border bg-sf-inset py-2 text-xs font-medium text-slate-400">
           <Link
             href="/"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/') ? 'text-sky-400 font-bold' : 'hover:text-slate-200'
+              isActive('/') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
             }`}
           >
             <Compass className="w-4 h-4" />
@@ -256,7 +254,7 @@ export function Navbar() {
           <Link
             href="/talent"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/talent') ? 'text-sky-400 font-bold' : 'hover:text-slate-200'
+              isActive('/talent') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -265,7 +263,7 @@ export function Navbar() {
           <Link
             href="/projects/create"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/projects/create') ? 'text-sky-400 font-bold' : 'hover:text-slate-200'
+              isActive('/projects/create') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
             }`}
           >
             <PlusCircle className="w-4 h-4" />
@@ -274,7 +272,7 @@ export function Navbar() {
           <Link
             href="/dashboard"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/dashboard') ? 'text-sky-400 font-bold' : 'hover:text-slate-200'
+              isActive('/dashboard') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
             }`}
           >
             <LayoutDashboard className="w-4 h-4" />
