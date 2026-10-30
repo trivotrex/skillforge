@@ -561,7 +561,7 @@ export async function verifyUniversity(
       if (res.ok) {
         return await res.json();
       }
-    } catch (e) {
+    } catch {
       // Fallback
     }
   }

@@ -1,15 +1,86 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0a0f1d;
-  --foreground: #f8fafc;
+  /* SkillForge standard interface tokens (the /test-scroll prototype keeps its own visual surface). */
+  --sf-canvas: #0a0f1d;
+  --sf-rail: #0a1020;
+  --sf-surface: #0f172a;
+  --sf-inset: #0c1427;
+  --sf-raised: #16223e;
+  --sf-border: #1e2d4a;
+  --sf-border-strong: #24375b;
+  --sf-field-border: #1e2e4f;
+  --sf-foreground: #f8fafc;
+  --sf-text-muted: #cbd5e1;
+  --sf-text-subtle: #94a3b8;
+  --sf-text-quiet: #64748b;
+  --sf-action: #2563eb;
+  --sf-action-hover: #3b82f6;
+  --sf-action-subtle: #172554;
+  --sf-accent: #38bdf8;
+  --sf-accent-soft: #7dd3fc;
+  --background: var(--sf-canvas);
+  --foreground: var(--sf-foreground);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-sf-canvas: var(--sf-canvas);
+  --color-sf-rail: var(--sf-rail);
+  --color-sf-surface: var(--sf-surface);
+  --color-sf-inset: var(--sf-inset);
+  --color-sf-raised: var(--sf-raised);
+  --color-sf-border: var(--sf-border);
+  --color-sf-border-strong: var(--sf-border-strong);
+  --color-sf-field-border: var(--sf-field-border);
+  --color-sf-muted: var(--sf-text-muted);
+  --color-sf-subtle: var(--sf-text-subtle);
+  --color-sf-quiet: var(--sf-text-quiet);
+  --color-sf-action: var(--sf-action);
+  --color-sf-action-hover: var(--sf-action-hover);
+  --color-sf-action-subtle: var(--sf-action-subtle);
+  --color-sf-accent: var(--sf-accent);
+  --color-sf-accent-soft: var(--sf-accent-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Shared semantic patterns; use only where the interaction intent matches. */
+.sf-surface {
+  background-color: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+}
+
+.sf-surface-inset {
+  background-color: var(--sf-inset);
+  border: 1px solid var(--sf-border);
+}
+
+.sf-button-primary {
+  background-color: var(--sf-action);
+  color: var(--sf-foreground);
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.sf-button-primary:hover:not(:disabled) {
+  background-color: var(--sf-action-hover);
+}
+
+.sf-button-primary:focus-visible {
+  outline: 2px solid var(--sf-accent);
+  outline-offset: 2px;
+}
+
+.sf-button-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.sf-chip {
+  background-color: var(--sf-raised);
+  color: var(--sf-text-muted);
+  border: 1px solid var(--sf-border-strong);
 }
 
 /* 
@@ -20,25 +91,25 @@
 input,
 textarea,
 select {
-  color: #f8fafc !important;
-  -webkit-text-fill-color: #f8fafc !important;
-  caret-color: #38bdf8 !important;
-  background-color: #0c1427 !important;
-  border-color: #1e2e4f !important;
+  color: var(--sf-foreground) !important;
+  -webkit-text-fill-color: var(--sf-foreground) !important;
+  caret-color: var(--sf-accent) !important;
+  background-color: var(--sf-inset) !important;
+  border-color: var(--sf-field-border) !important;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #64748b !important;
-  -webkit-text-fill-color: #64748b !important;
+  color: var(--sf-text-quiet) !important;
+  -webkit-text-fill-color: var(--sf-text-quiet) !important;
 }
 
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: #38bdf8 !important;
+  border-color: var(--sf-accent) !important;
   outline: none !important;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sf-accent) 25%, transparent) !important;
 }
 
 /* Autofill styling override for Chrome / Edge / Safari */
@@ -51,19 +122,19 @@ textarea:-webkit-autofill:focus,
 select:-webkit-autofill,
 select:-webkit-autofill:hover,
 select:-webkit-autofill:focus {
-  -webkit-text-fill-color: #f8fafc !important;
-  -webkit-box-shadow: 0 0 0px 1000px #0c1427 inset !important;
+  -webkit-text-fill-color: var(--sf-foreground) !important;
+  -webkit-box-shadow: 0 0 0px 1000px var(--sf-inset) inset !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
 option {
-  color: #f8fafc !important;
-  background-color: #0c1427 !important;
+  color: var(--sf-foreground) !important;
+  background-color: var(--sf-inset) !important;
 }
 
 body {
-  background-color: #0a0f1d;
-  color: #f8fafc;
+  background-color: var(--sf-canvas);
+  color: var(--sf-foreground);
   letter-spacing: -0.012em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -75,121 +146,63 @@ body {
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0f1d;
+  background: var(--sf-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e2d4a;
+  background: var(--sf-border);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2b3f66;
+  background: var(--sf-border-strong);
 }
 
-/* =========================================================================
-   SPECIAL ANIMATIONS & SCROLL-DRIVEN VISUAL EFFECTS
-   ========================================================================= */
-
-@keyframes fadeInUp {
-  0% {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes popIn {
-  0% {
-    opacity: 0;
-    transform: scale(0.92) translateY(12px);
-  }
-  70% {
-    transform: scale(1.02) translateY(-2px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(18px, -14px) scale(1.05);
-  }
-}
-
-@keyframes floatSubtle {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
-@keyframes glowPulse {
-  0%, 100% {
-    box-shadow: 0 0 16px rgba(56, 189, 248, 0.25), 0 0 30px rgba(59, 130, 246, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 32px rgba(56, 189, 248, 0.5), 0 0 50px rgba(59, 130, 246, 0.3);
-  }
-}
-
-@keyframes beaconPing {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.9;
-  }
-  75%, 100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-pop-in {
-  animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-float-slow {
-  animation: floatSlow 8s ease-in-out infinite;
-}
-
-.animate-float-subtle {
-  animation: floatSubtle 4s ease-in-out infinite;
-}
-
-.animate-glow-pulse {
-  animation: glowPulse 3s ease-in-out infinite;
-}
-
-.animate-beacon {
-  animation: beaconPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
+/* The prototype keeps its own visual texture; standard app surfaces stay still. */
 .bg-grid-pattern {
   background-image: radial-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
-.bg-radial-glow {
-  background: radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.12), rgba(30, 58, 138, 0.05) 55%, transparent 75%);
+@media (prefers-reduced-motion: reduce) {
+  .kinetic-prototype *,
+  .kinetic-prototype *::before,
+  .kinetic-prototype *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .kinetic-prototype .igloo-deck-container {
+    height: auto !important;
+  }
+
+  .kinetic-prototype .igloo-deck-viewport {
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding-block: 2rem;
+  }
+
+  .kinetic-prototype .igloo-deck-cards {
+    display: grid;
+    height: auto !important;
+    gap: 1rem;
+  }
+
+  .kinetic-prototype .igloo-deck-card {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    opacity: 1 !important;
+    z-index: auto !important;
+  }
+
+  .kinetic-prototype .igloo-deck-card > .pointer-events-none {
+    display: none !important;
+  }
+
+  .kinetic-prototype .igloo-magnetic-button {
+    transform: none !important;
+  }
 }
