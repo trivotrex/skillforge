@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { POPULAR_CAMPUS_SKILLS, POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
+import { NextNIcon } from '@/components/NextNIcon';
 import {
   PRESEEDED_UNIVERSITIES,
   verifyUniversity,
@@ -205,7 +206,7 @@ export default function OnboardingPage() {
         {/* Onboarding Header */}
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center mx-auto shadow-md shadow-blue-600/30">
-            <Sparkles className="w-6 h-6 text-sky-200" />
+            <NextNIcon className="w-6 h-6" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             Complete Your Student Profile
