@@ -94,15 +94,16 @@ components:
 
 **Creative North Star: "The Campus Operations Console"**
 
-SkillForge’s standard interface is a focused workspace for finding campus opportunities and forming teams. The dark navy base keeps the board, profiles, and application details legible during extended use. Blue is the action color: it marks the next step, while sky blue provides a quieter signal for links, selected navigation, and match-related emphasis. Geist supplies a consistent, compact voice across headings, controls, and data.
+SkillForge’s standard interface is a focused workspace for finding campus opportunities and forming teams. The dark navy base keeps the board, profiles, and application details legible during extended use. Blue is the action color: it marks the next step, while sky blue provides a quieter signal for links, selected navigation, and match-related emphasis. Matte blue and indigo gradients give discovery and project surfaces a stronger focal point without replacing the action color. Geist supplies a consistent, compact voice across headings, controls, and data.
 
-The `/test-scroll` route is a separate experimental expression: **the Specular Kinetic Exhibit**. It stages project cards as a layered deck against a near-black field, using translucent surfaces, cursor-following reflections, perspective, and scroll-driven movement. Keep this material language inside the prototype. The shared application navigation remains recognizable there; the glass, glow, and kinetic effects belong to the prototype stage and its deck.
+The `/test-scroll` route is a separate experimental expression: **the Specular Kinetic Exhibit**. It stages project cards as a layered deck against a near-black field, using translucent surfaces, cursor-following reflections, perspective, and scroll-driven movement. Keep the full 3D deck and specular pointer lighting inside the prototype. The standard app may use scroll progress, short content reveals, route arrivals, and direct state feedback, while retaining matte surfaces and task-first hierarchy.
 
 **Key Characteristics:**
 - Task-first hierarchy and compact metadata in the standard app.
 - Dark navy surfaces with blue actions and restrained sky-blue accents.
 - Clear borders and tonal layers define app surfaces.
-- `/test-scroll` is the contained home for specular lighting and 3D kinetic motion.
+- Scroll cues and transitions make discovery, project review, and dashboard state changes feel connected.
+- `/test-scroll` is the contained home for specular lighting and the full 3D kinetic deck.
 
 ## Colors
 
@@ -158,9 +159,9 @@ The prototype uses a wider centered stage, generous vertical space, and a pinned
 
 ## Elevation & Depth
 
-The standard app communicates depth primarily through distinct navy tones and thin borders; shadows add restrained lift to cards, menus, and primary actions. The prototype deliberately uses stronger depth cues: layered shadows, translucent blue surfaces, backdrop blur, gradient lighting, and perspective transforms. Those effects are route-specific and do not establish a global default.
+The standard app communicates depth through distinct navy tones, matte blue gradients, thin borders, and short card lift on pointer hover. Shadows reinforce interactive states and primary actions. The prototype deliberately uses stronger depth cues: layered shadows, translucent blue surfaces, backdrop blur, specular lighting, and perspective transforms.
 
-**The Prototype Boundary Rule.** Specular shine, parallax, magnetic movement, and 3D card peeling belong to the `/test-scroll` prototype; everyday application tasks use restrained state transitions and surface changes.
+**The Motion Boundary Rule.** Scroll progress, one-time content reveals, and state transitions may appear in standard task flows. Specular shine, magnetic movement, and 3D card peeling remain specific to the `/test-scroll` prototype.
 
 ## Shapes
 
@@ -209,7 +210,8 @@ The prototype deck expresses scroll progress through stacked cards that peel awa
 - **Do** use the semantic `sf-*` colors and shared surface, inset, chip, and primary-button patterns for new standard UI.
 - **Do** use blue as the main action signal and sky blue for secondary emphasis and focus.
 - **Do** retain distinct status colors where they communicate role state or outcome.
-- **Do** keep prototype lighting and movement specific to `/test-scroll`.
+- **Do** keep specular pointer lighting and the 3D card deck specific to `/test-scroll`.
+- **Do** use reduced-motion alternatives and leave content visible before enhancement.
 
 ### Don't:
 - **Don't** spread the prototype’s glass, cursor shine, or kinetic card deck across routine application screens.

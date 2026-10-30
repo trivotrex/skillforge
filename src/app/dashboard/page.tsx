@@ -12,6 +12,7 @@ import {
   RoleStatus,
 } from '@/types/database';
 import { ApplicantReviewModal } from '@/components/ApplicantReviewModal';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import {
   LayoutDashboard,
@@ -167,7 +168,8 @@ export default function DashboardPage() {
   return (
     <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 bg-[#0a0f1d] min-h-screen text-slate-100">
       {/* Dashboard Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#1e2d4a]">
+      <ScrollReveal>
+      <div className="flex flex-col justify-between gap-4 border-b border-[#1e2d4a] pb-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
             <LayoutDashboard className="w-7 h-7 text-sky-400" />
@@ -209,10 +211,12 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Metrics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-[#0f172a] p-5 rounded-3xl border border-[#1e2d4a] shadow-lg flex items-center justify-between">
+      <ScrollReveal delay={70}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-lg">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               Projects I am Leading
@@ -226,7 +230,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="bg-[#0f172a] p-5 rounded-3xl border border-[#1e2d4a] shadow-lg flex items-center justify-between">
+        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-lg">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               Applications for My Roles
@@ -247,7 +251,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="bg-[#0f172a] p-5 rounded-3xl border border-[#1e2d4a] shadow-lg flex items-center justify-between">
+        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-lg">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               My Applications & Invites
@@ -268,9 +272,11 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Navigation Tabs */}
-      <div role="tablist" aria-label="Dashboard sections" className="flex items-center gap-2 border-b border-[#1e2d4a] pb-px">
+      <ScrollReveal delay={110}>
+      <div role="tablist" aria-label="Dashboard sections" className="flex items-center gap-2 overflow-x-auto border-b border-[#1e2d4a] pb-px">
         <button
           id="dashboard-tab-running"
           role="tab"
@@ -343,10 +349,11 @@ export default function DashboardPage() {
           )}
         </button>
       </div>
+      </ScrollReveal>
 
       {/* Tab 1: Projects I'm Running & Incoming Applicants */}
       {activeTab === 'running' && (
-        <div id="dashboard-panel-running" role="tabpanel" aria-labelledby="dashboard-tab-running" tabIndex={0} className="space-y-8">
+        <div id="dashboard-panel-running" role="tabpanel" aria-labelledby="dashboard-tab-running" tabIndex={0} className="sf-tab-enter space-y-8">
           {/* Section: Incoming Applicant Review */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -547,7 +554,7 @@ export default function DashboardPage() {
 
       {/* Tab 2: Applications I've Submitted */}
       {activeTab === 'applied' && (
-        <div id="dashboard-panel-applied" role="tabpanel" aria-labelledby="dashboard-tab-applied" tabIndex={0} className="space-y-4">
+        <div id="dashboard-panel-applied" role="tabpanel" aria-labelledby="dashboard-tab-applied" tabIndex={0} className="sf-tab-enter space-y-4">
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Send className="w-5 h-5 text-sky-400" />
@@ -659,7 +666,7 @@ export default function DashboardPage() {
 
       {/* Tab 3: Workmate Invitations Received */}
       {activeTab === 'invitations' && (
-        <div id="dashboard-panel-invitations" role="tabpanel" aria-labelledby="dashboard-tab-invitations" tabIndex={0} className="space-y-4">
+        <div id="dashboard-panel-invitations" role="tabpanel" aria-labelledby="dashboard-tab-invitations" tabIndex={0} className="sf-tab-enter space-y-4">
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Users className="w-5 h-5 text-sky-400" />

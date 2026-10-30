@@ -6,6 +6,7 @@ import { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { ProjectCard } from '@/components/ProjectCard';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import {
   Search,
@@ -133,34 +134,55 @@ export default function BountyBoardPage() {
 
   return (
     <div className="flex-1 pb-16 bg-sf-canvas min-h-screen text-slate-100">
-      <section className="border-b border-sf-border bg-sf-canvas py-14 sm:py-18">
+      <section className="sf-hero-surface border-b border-sf-border py-14 sm:py-20">
         <div className="container mx-auto max-w-6xl px-4">
-          <div className="max-w-3xl">
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
-              Find a campus project.
-              <span className="block text-sf-accent-soft">Build your team.</span>
-            </h1>
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Browse student projects, campus events, and open roles across Indonesia. Compare the listed skills, then apply with a short introduction.
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <a
-                href="#opportunities"
-                className="sf-button-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold"
-              >
-                Browse opportunities
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <Link
-                href="/talent"
-                className="inline-flex items-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-slate-300 underline decoration-sf-border-strong underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sf-accent"
-              >
-                Find student teammates
-              </Link>
-            </div>
-            <p className="mt-6 text-xs text-slate-400" aria-live="polite">
-              {activePostCount} active projects <span aria-hidden="true">·</span> {totalOpenRoles} open roles
-            </p>
+          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)] lg:gap-14">
+            <ScrollReveal>
+              <div className="max-w-3xl">
+                <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl">
+                  Find a campus project.
+                  <span className="block pb-1 text-sky-200">Build your team.</span>
+                </h1>
+                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+                  Browse student projects, campus events, and open roles across Indonesia. Compare the listed skills, then apply with a short introduction.
+                </p>
+                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <a
+                    href="#opportunities"
+                    className="sf-button-primary group inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold"
+                  >
+                    Browse opportunities
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  </a>
+                  <Link
+                    href="/talent"
+                    className="inline-flex items-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-slate-300 underline decoration-sf-border-strong underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sf-accent"
+                  >
+                    Find student teammates
+                  </Link>
+                </div>
+              </div>
+            </ScrollReveal>
+
+            <ScrollReveal delay={100}>
+              <aside className="sf-highlight-panel rounded-2xl p-6 sm:p-7">
+                <h2 className="text-xl font-bold leading-tight text-white sm:text-2xl">Make a place for your skills.</h2>
+                <p className="mt-2 text-sm leading-relaxed text-blue-100/80">
+                  Explore student-led work and connect with teams looking for your strengths.
+                </p>
+                <div className="mt-6 grid grid-cols-2 divide-x divide-blue-200/15 border-y border-blue-200/15 py-4">
+                  <div className="pr-4">
+                    <span className="block text-3xl font-extrabold tabular-nums text-white">{activePostCount}</span>
+                    <span className="mt-1 block text-xs font-medium text-blue-100/70">Active projects</span>
+                  </div>
+                  <div className="pl-4">
+                    <span className="block text-3xl font-extrabold tabular-nums text-sky-200">{totalOpenRoles}</span>
+                    <span className="mt-1 block text-xs font-medium text-blue-100/70">Open roles</span>
+                  </div>
+                </div>
+                <p className="mt-4 text-xs text-blue-100/70" aria-live="polite">Across student teams and campuses in Indonesia</p>
+              </aside>
+            </ScrollReveal>
           </div>
         </div>
       </section>
@@ -173,7 +195,8 @@ export default function BountyBoardPage() {
           </div>
         </div>
 
-        <div className="mb-8 space-y-3 rounded-2xl border border-sf-border bg-sf-surface p-4 sm:p-5">
+        <ScrollReveal className="mb-8">
+        <div className="space-y-3 rounded-2xl border border-sf-border bg-sf-surface p-4 sm:p-5">
             {/* Search bar */}
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -305,6 +328,7 @@ export default function BountyBoardPage() {
               )}
             </p>
         </div>
+        </ScrollReveal>
 
         {/* Project Feed */}
         {isLoading ? (
@@ -346,10 +370,10 @@ export default function BountyBoardPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            {filteredProjects.map((project) => (
-              <div key={project.id}>
+            {filteredProjects.map((project, index) => (
+              <ScrollReveal key={project.id} delay={(index % 4) * 55}>
                 <ProjectCard project={project} />
-              </div>
+              </ScrollReveal>
             ))}
           </div>
         )}

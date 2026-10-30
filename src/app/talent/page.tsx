@@ -107,7 +107,8 @@ export default function TalentDirectoryPage() {
   return (
     <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#0e162a] via-[#0a0f1d] to-[#0a0f1d] pt-10 pb-12 border-b border-[#1e2d4a]">
+      <section className="sf-hero-surface border-b border-sf-border py-12 sm:py-16">
+        <ScrollReveal>
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-2xl">
@@ -149,11 +150,13 @@ export default function TalentDirectoryPage() {
             </div>
           </div>
         </div>
+        </ScrollReveal>
       </section>
 
       {/* Main Content & Filters */}
       <section className="container mx-auto px-4 max-w-6xl mt-8">
-        <div className="bg-[#0f172a] p-5 rounded-3xl border border-[#1e2d4a] shadow-lg space-y-4 mb-8">
+        <ScrollReveal className="mb-8">
+        <div className="space-y-4 rounded-2xl border border-sf-border bg-sf-surface p-4 shadow-lg sm:p-5">
           {/* Search bar */}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -203,12 +206,12 @@ export default function TalentDirectoryPage() {
             </div>
 
             {/* University Dropdown & Available checkbox */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
               <select
                 id="talent-university-filter"
                 value={selectedUniv}
                 onChange={(e) => setSelectedUniv(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-[#1e2d4a] text-xs bg-[#0c1427] text-white font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full min-w-0 max-w-full rounded-xl border border-[#1e2d4a] bg-[#0c1427] px-3 py-1.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-sky-500 sm:w-auto"
               >
                 <option value="my-campus">🏛️ Scoped: My Campus</option>
                 <option value="all">🌐 All Universities</option>
@@ -224,7 +227,7 @@ export default function TalentDirectoryPage() {
                 id="talent-skill-filter"
                 value={selectedSkill}
                 onChange={(e) => setSelectedSkill(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-[#1e2d4a] text-xs bg-[#0c1427] text-white font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full min-w-0 max-w-full rounded-xl border border-[#1e2d4a] bg-[#0c1427] px-3 py-1.5 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-sky-500 sm:w-auto"
               >
                 <option value="All">All Skill Tags</option>
                 {POPULAR_CAMPUS_SKILLS.slice(0, 20).map((s) => (
@@ -247,6 +250,7 @@ export default function TalentDirectoryPage() {
             </div>
           </div>
         </div>
+        </ScrollReveal>
 
         {/* Talent Cards Grid */}
         {isLoading ? (
@@ -294,7 +298,7 @@ export default function TalentDirectoryPage() {
               return (
                 <ScrollReveal key={t.id} delay={(idx % 6) * 60}>
                   <div
-                  className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] shadow-lg hover:border-sky-500/50 hover:shadow-xl hover:shadow-blue-950/40 transition-all p-6 flex flex-col justify-between space-y-4 group"
+                  className="sf-interactive-card group flex flex-col justify-between space-y-4 rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-6 shadow-lg"
                 >
                   {/* Top Bar with Avatar & Univ Badge */}
                   <div>
