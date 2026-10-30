@@ -378,3 +378,307 @@ body {
     transform: none !important;
   }
 }
+
+/* Featured-role kinetic deck: 3D motion is bounded to this one home section. */
+.sf-pinned-track {
+  --deck-count: 1;
+  --deck-mobile-height: 75vh;
+  --deck-mobile-height-svh: 75svh;
+  position: relative;
+  isolation: isolate;
+  background: #070b14;
+}
+
+.sf-pinned-stage {
+  height: 100vh;
+  height: 100svh;
+  background:
+    radial-gradient(ellipse at 58% 42%, rgb(24 42 83 / 50%), transparent 52%),
+    linear-gradient(145deg, #070b14 2%, #0b1324 54%, #080d18 100%);
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+
+.sf-pinned-vignette {
+  background:
+    radial-gradient(ellipse at center, transparent 38%, rgb(3 7 16 / 58%) 100%),
+    linear-gradient(180deg, rgb(4 8 17 / 22%), transparent 26%, transparent 75%, rgb(4 8 17 / 32%));
+}
+
+.sf-pinned-content {
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+
+.sf-pinned-rail-track {
+  background: rgb(148 163 184 / 20%);
+}
+
+.sf-pinned-rail-fill {
+  background: linear-gradient(180deg, #38bdf8, #2563eb);
+  transform: scaleY(0);
+  will-change: transform;
+}
+
+.sf-pinned-rail-step {
+  min-height: 44px;
+  border: 1px solid transparent;
+}
+
+.sf-pinned-rail-step.is-active {
+  border-color: rgb(56 189 248 / 18%);
+  background: linear-gradient(105deg, rgb(37 99 235 / 22%), rgb(15 23 42 / 52%));
+  box-shadow: 0 8px 24px rgb(2 6 23 / 24%);
+}
+
+.sf-pinned-mobile-step {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.sf-pinned-mobile-step::before {
+  position: absolute;
+  top: 18px;
+  left: 7px;
+  width: 30px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(148 163 184 / 35%);
+  content: '';
+  transition: width 220ms ease, left 220ms ease, background-color 220ms ease;
+}
+
+.sf-pinned-mobile-step.is-active::before {
+  left: 0;
+  width: 44px;
+  background: #38bdf8;
+}
+
+.sf-pinned-card-stage {
+  height: min(64svh, 610px);
+  min-height: 340px;
+  transform-style: preserve-3d;
+}
+
+.sf-pinned-card-glow {
+  background: radial-gradient(ellipse at 50% 40%, rgb(37 99 235 / 15%), transparent 68%);
+  filter: blur(24px);
+  opacity: 0.82;
+  transform: translateZ(-60px);
+}
+
+.sf-pinned-cards {
+  height: 100%;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+
+.sf-pinned-card {
+  background:
+    radial-gradient(ellipse at 84% 0%, rgb(37 99 235 / 12%), transparent 46%),
+    linear-gradient(145deg, rgb(16 27 48 / 97%), rgb(9 15 28 / 98%));
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  pointer-events: none;
+  transition: border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.sf-pinned-card:hover,
+.sf-pinned-card:focus-within {
+  border-color: rgb(125 211 252 / 48%);
+  box-shadow: 0 34px 90px rgb(0 0 0 / 48%), 0 12px 30px rgb(37 99 235 / 12%);
+}
+
+.sf-pinned-card-glare {
+  background: radial-gradient(460px circle at var(--glare-x, 50%) var(--glare-y, 50%), rgb(125 211 252 / 13%), transparent 56%);
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+.sf-pinned-card:hover .sf-pinned-card-glare,
+.sf-pinned-card:focus-within .sf-pinned-card-glare {
+  opacity: 1;
+}
+
+.sf-pinned-match {
+  border-color: rgb(56 189 248 / 24%);
+  background: rgb(8 47 73 / 46%);
+  color: #bae6fd;
+}
+
+.sf-pinned-match.sf-match-snap {
+  animation: sf-match-snap 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sf-pinned-skill {
+  border: 1px solid rgb(148 163 184 / 17%);
+  border-radius: 12px;
+  background: rgb(30 41 59 / 60%);
+  padding: 7px 10px;
+  color: #dbe5f2;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sf-pinned-skill.is-matched {
+  border-color: rgb(56 189 248 / 32%);
+  background: rgb(14 116 144 / 20%);
+  color: #bae6fd;
+}
+
+.sf-pinned-hud {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 280ms ease, transform 280ms ease;
+}
+
+.sf-pinned-stage[data-pinned='true'] .sf-pinned-hud {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.sf-pinned-key-hint {
+  min-width: 88px;
+}
+
+@keyframes sf-match-snap {
+  0% { transform: scale(0.94); box-shadow: 0 0 0 0 rgb(56 189 248 / 0%); }
+  48% { transform: scale(1.055); box-shadow: 0 0 0 7px rgb(56 189 248 / 10%); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(56 189 248 / 0%); }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .sf-pinned-track {
+    height: calc(100vh + var(--deck-mobile-height)) !important;
+  }
+
+  @supports (height: 100svh) {
+    .sf-pinned-track {
+      height: calc(100svh + var(--deck-mobile-height-svh)) !important;
+    }
+  }
+
+  .sf-pinned-content {
+    gap: 12px;
+    padding-top: 5rem;
+  }
+
+  .sf-pinned-mobile-rail {
+    align-self: flex-start;
+    width: 100%;
+  }
+
+  .sf-pinned-card-stage {
+    width: 100%;
+    min-height: 0;
+    height: min(54svh, 500px);
+  }
+
+  .sf-pinned-card {
+    backdrop-filter: none;
+  }
+
+  .sf-pinned-card-body {
+    flex: 0 1 auto;
+  }
+
+  .sf-pinned-card-glow {
+    filter: blur(18px);
+  }
+
+  .sf-pinned-hud {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) and (max-width: 767px) {
+  .sf-pinned-content {
+    padding-top: 4.5rem;
+    padding-bottom: 1rem;
+  }
+
+  .sf-pinned-card-stage {
+    height: min(64svh, 480px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-pinned-track {
+    height: auto !important;
+  }
+
+  .sf-pinned-stage {
+    position: relative !important;
+    top: auto !important;
+    height: auto !important;
+    min-height: 0;
+    overflow: visible !important;
+    padding: 2.5rem 0;
+    perspective: none;
+  }
+
+  .sf-pinned-content {
+    height: auto;
+    align-items: stretch;
+    padding: 1rem;
+  }
+
+  .sf-pinned-rail,
+  .sf-pinned-mobile-rail,
+  .sf-pinned-key-hint,
+  .sf-pinned-hud,
+  .sf-pinned-card-glow {
+    display: none !important;
+  }
+
+  .sf-pinned-card-stage,
+  .sf-pinned-cards {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+
+  .sf-pinned-cards {
+    display: grid;
+    gap: 1rem;
+    perspective: none;
+  }
+
+  .sf-pinned-card {
+    position: relative !important;
+    inset: auto !important;
+    display: flex;
+    height: auto;
+    min-height: 0;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .sf-pinned-card-inner,
+  .sf-pinned-card-body,
+  .sf-pinned-card-footer {
+    flex: initial;
+  }
+
+  .sf-pinned-card-glare {
+    display: none;
+  }
+
+  .sf-pinned-match.sf-match-snap {
+    animation: none !important;
+  }
+
+  .sf-pinned-mobile-step::before {
+    transition: none;
+  }
+}
