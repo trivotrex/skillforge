@@ -23,6 +23,12 @@ colors:
   prototype-glass: "#0d162a"
   prototype-border: "#22355a"
   prototype-indigo: "#4f46e5"
+  pinned-shadow-ink: "#000000"
+  role-match-surface: "#082f49"
+  role-match-text: "#bae6fd"
+  role-skill-surface: "#1e293b"
+  role-skill-text: "#dbe5f2"
+  role-skill-match-surface: "#0e7490"
 typography:
   display:
     fontFamily: "Geist, Arial, sans-serif"
@@ -96,18 +102,19 @@ components:
 
 SkillForge’s standard interface is a focused workspace for finding campus opportunities and forming teams. The dark navy base keeps the board, profiles, and application details legible during extended use. Blue is the action color: it marks the next step, while sky blue provides a quieter signal for links, selected navigation, and match-related emphasis. Matte blue and indigo gradients give discovery and project surfaces a stronger focal point without replacing the action color. Geist supplies a consistent, compact voice across headings, controls, and data.
 
-The `/test-scroll` route is a separate experimental expression: **the Specular Kinetic Exhibit**. It stages project cards as a layered deck against a near-black field, using translucent surfaces, cursor-following reflections, perspective, and scroll-driven movement. Keep the full 3D deck and specular pointer lighting inside the prototype. The standard app may use scroll progress, short content reveals, route arrivals, and direct state feedback, while retaining matte surfaces and task-first hierarchy.
+The `/test-scroll` route remains a separate experimental expression: **the Specular Kinetic Exhibit**. It stages project cards as a layered deck against a near-black field, using translucent surfaces, cursor-following reflections, perspective, and scroll-driven movement. The home Bulletin Board now has one bounded exception: a featured-role deck uses a pinned, scroll-driven card stack to help students compare open roles and their skill match. Keep the full prototype atmosphere on `/test-scroll`; the home deck stays focused on role information and actions. The rest of the standard app retains matte surfaces and task-first hierarchy.
 
 **Key Characteristics:**
 - Task-first hierarchy and compact metadata in the standard app.
 - Dark navy surfaces with blue actions and restrained sky-blue accents.
 - Clear borders and tonal layers define app surfaces.
 - Scroll cues and transitions make discovery, project review, and dashboard state changes feel connected.
-- `/test-scroll` is the contained home for specular lighting and the full 3D kinetic deck.
+- The home Bulletin Board may use a bounded pinned deck for up to five featured open roles, with a clear bypass to the full opportunity list.
+- `/test-scroll` remains the full kinetic exhibit; home deck lighting and depth stay subtle and focused on the featured role card.
 
 ## Colors
 
-The standard palette layers navy surfaces and cool slate text, with saturated blue reserved for primary actions and sky blue for secondary emphasis. The prototype shifts to a near-black canvas and translucent blue-indigo lighting while retaining the same general cool spectrum.
+The standard palette layers navy surfaces and cool slate text, with saturated blue reserved for primary actions and sky blue for secondary emphasis. The home role deck uses the documented match and skill tones for profile fit and skill chips. The prototype shifts to a near-black canvas and translucent blue-indigo lighting while retaining the same general cool spectrum.
 
 ### Primary
 - **Action Blue** (`{colors.primary-action}`): Main submit, create, and confirm actions.
@@ -161,7 +168,7 @@ The prototype uses a wider centered stage, generous vertical space, and a pinned
 
 The standard app communicates depth through distinct navy tones, matte blue gradients, thin borders, and short card lift on pointer hover. Shadows reinforce interactive states and primary actions. The prototype deliberately uses stronger depth cues: layered shadows, translucent blue surfaces, backdrop blur, specular lighting, and perspective transforms.
 
-**The Motion Boundary Rule.** Scroll progress, one-time content reveals, and state transitions may appear in standard task flows. Specular shine, magnetic movement, and 3D card peeling remain specific to the `/test-scroll` prototype.
+**The Motion Boundary Rule.** Scroll progress, one-time content reveals, and state transitions may appear in standard task flows. A bounded 3D role deck is allowed on the home Bulletin Board because it directly supports role discovery. Keep magnetic controls and the full specular exhibit specific to `/test-scroll`.
 
 ## Shapes
 
@@ -201,8 +208,11 @@ The dialog organizes role context, skill compatibility, applicant identity, pitc
 ### Opportunity Badge
 The rotating opportunity badge is a signature board element. It cycles through campus opportunity types with a short fade and vertical shift; preserve its compact pill form and keep its message readable while changing.
 
-### Igloo Kinetic Deck
-The prototype deck expresses scroll progress through stacked cards that peel away, change scale and depth, and respond to pointer movement with tilt and a radial reflection. Keep this behavior bound to `/test-scroll` and provide a usable non-pointer route through the card controls.
+### Kinetic Role Deck
+The home Bulletin Board can feature up to five open roles in a sticky scroll track. Its left rail shows the current role and provides direct card jumps; Arrow Up and Arrow Down work while the stage is focused. Cards show the project, university, required skills, profile-based match, and an apply action. Keep a visible path to the full opportunity list. On touch screens, use 75vh of scroll travel per card and simpler depth; with reduced motion, present all cards in normal document flow.
+
+### Igloo Kinetic Exhibit
+The `/test-scroll` prototype expresses scroll progress through stacked cards that peel away, change scale and depth, and respond to pointer movement with tilt and a radial reflection. Preserve the full exhibit there and keep it usable without pointer movement.
 
 ## Do's and Don'ts
 
@@ -210,11 +220,11 @@ The prototype deck expresses scroll progress through stacked cards that peel awa
 - **Do** use the semantic `sf-*` colors and shared surface, inset, chip, and primary-button patterns for new standard UI.
 - **Do** use blue as the main action signal and sky blue for secondary emphasis and focus.
 - **Do** retain distinct status colors where they communicate role state or outcome.
-- **Do** keep specular pointer lighting and the 3D card deck specific to `/test-scroll`.
+- **Do** keep the full specular exhibit specific to `/test-scroll`, with only the bounded featured-role deck on the home board.
 - **Do** use reduced-motion alternatives and leave content visible before enhancement.
 
 ### Don't:
-- **Don't** spread the prototype’s glass, cursor shine, or kinetic card deck across routine application screens.
+- **Don't** spread the prototype’s glass, cursor shine, or kinetic card deck across routine application screens beyond the featured-role deck on the home board.
 - **Don't** use a badge or chip as a substitute for an action button.
 - **Don't** add a new neutral or accent color when an existing semantic token already expresses the same role.
 - **Don't** remove the visible keyboard focus treatment from interactive controls.

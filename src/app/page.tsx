@@ -6,6 +6,7 @@ import { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { ProjectCard } from '@/components/ProjectCard';
+import { PinnedProjectDeck, type FeaturedRoleCard } from '@/components/PinnedProjectDeck';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import {
@@ -47,6 +48,19 @@ export default function BountyBoardPage() {
   }, [loadProjects]);
 
   const userSkills = useMemo(() => profile?.skill_tags || [], [profile?.skill_tags]);
+
+  const featuredRoles = useMemo<FeaturedRoleCard[]>(() =>
+    projects
+      .filter((project) => project.status === 'Open')
+      .flatMap((project) =>
+        project.roles
+          .filter((role) => role.status === 'Open')
+          .map((role) => ({ project, role }))
+      )
+      .sort((a, b) => new Date(b.project.created_at).getTime() - new Date(a.project.created_at).getTime())
+      .slice(0, 5),
+    [projects]
+  );
 
   // Filter and search logic
   const filteredProjects = useMemo(() => {
@@ -186,6 +200,10 @@ export default function BountyBoardPage() {
           </div>
         </div>
       </section>
+
+      {!isLoading && featuredRoles.length > 0 && (
+        <PinnedProjectDeck cards={featuredRoles} onApplied={loadProjects} />
+      )}
 
       <section id="opportunities" className="container mx-auto mt-8 max-w-6xl scroll-mt-24 px-4">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
