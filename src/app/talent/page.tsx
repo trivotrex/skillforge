@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import { InviteWorkmateModal } from '@/components/InviteWorkmateModal';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import {
   Search,
   Users,
@@ -281,12 +282,12 @@ export default function TalentDirectoryPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredTalents.map((t) => {
+            {filteredTalents.map((t, idx) => {
               const univ = t.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === t.university_id);
 
               return (
-                <div
-                  key={t.id}
+                <ScrollReveal key={t.id} delay={(idx % 6) * 60}>
+                  <div
                   className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] shadow-lg hover:border-sky-500/50 hover:shadow-xl hover:shadow-blue-950/40 transition-all p-6 flex flex-col justify-between space-y-4 group"
                 >
                   {/* Top Bar with Avatar & Univ Badge */}
@@ -376,7 +377,8 @@ export default function TalentDirectoryPage() {
                     </button>
                   </div>
                 </div>
-              );
+              </ScrollReveal>
+            );
             })}
           </div>
         )}
