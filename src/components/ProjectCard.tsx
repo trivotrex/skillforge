@@ -43,7 +43,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
     .join(' · ') || 'Campus';
 
   return (
-    <article className="sf-surface flex h-full flex-col overflow-hidden rounded-2xl transition-colors hover:border-sf-border-strong">
+    <article className="sf-surface sf-interactive-card flex h-full flex-col overflow-hidden rounded-2xl">
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <span className="sf-chip rounded-lg px-2 py-1 text-[11px]">{campusLabel}</span>
@@ -55,8 +55,8 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </span>
         </div>
 
-        <Link href={`/projects/${project.id}`} className="rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-sf-accent">
-          <h3 className="line-clamp-1 text-lg font-bold text-white transition-colors hover:text-sf-accent sm:text-xl">
+        <Link href={`/projects/${project.id}`} className="group rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-sf-accent">
+          <h3 className="line-clamp-1 text-lg font-bold text-white transition-colors group-hover:text-sf-accent sm:text-xl">
             {project.title}
           </h3>
         </Link>

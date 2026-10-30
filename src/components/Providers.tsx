@@ -11,7 +11,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <AuthProvider>
       <ScrollProgressBar />
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main className="sf-route-stage flex-1">{children}</main>
       <FloatingScrollAction />
     </AuthProvider>
   );

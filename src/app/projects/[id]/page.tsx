@@ -7,6 +7,7 @@ import { ProjectWithRoles, RoleNeeded, Application } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
+import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
@@ -125,7 +126,8 @@ function ProjectDetailContent() {
       </Link>
 
       {/* Project Overview Card */}
-      <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-6 sm:p-8 shadow-xl space-y-6">
+      <ScrollReveal>
+      <div className="sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {univ && (
@@ -225,6 +227,7 @@ function ProjectDetailContent() {
           </div>
         )}
       </div>
+      </ScrollReveal>
 
       {/* Roles Needed Section */}
       <div className="space-y-4">
@@ -244,15 +247,13 @@ function ProjectDetailContent() {
         </div>
 
         <div className="grid grid-cols-1 gap-4">
-          {project.roles.map((role) => {
+          {project.roles.map((role, index) => {
             const existingApplication = getApplicationForRole(role.id);
             const isRoleOpen = role.status === 'Open';
 
             return (
-              <div
-                key={role.id}
-                className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-5 sm:p-6 shadow-md hover:border-sky-500/50 transition-all flex flex-col md:flex-row md:items-center justify-between gap-5"
-              >
+              <ScrollReveal key={role.id} delay={(index % 4) * 55}>
+              <div className="sf-interactive-card flex flex-col justify-between gap-5 rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-md sm:p-6 md:flex-row md:items-center">
                 <div className="space-y-3 flex-1">
                   <div className="flex items-center gap-2.5">
                     <h3 className="text-base sm:text-lg font-bold text-white">
@@ -349,6 +350,7 @@ function ProjectDetailContent() {
                   )}
                 </div>
               </div>
+              </ScrollReveal>
             );
           })}
         </div>

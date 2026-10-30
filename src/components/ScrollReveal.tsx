@@ -9,15 +9,16 @@ interface ScrollRevealProps {
 }
 
 export function ScrollReveal({ children, delay = 0, className = '' }: ScrollRevealProps) {
+  const [isArmed, setIsArmed] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const elementRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const el = elementRef.current;
-    if (!el) return;
+    const element = elementRef.current;
+    if (!element) return;
 
-    // Fallback if IntersectionObserver isn't available
-    if (typeof IntersectionObserver === 'undefined') {
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionPreference.matches || typeof IntersectionObserver === 'undefined') {
       setIsVisible(true);
       return;
     }
@@ -29,31 +30,20 @@ export function ScrollReveal({ children, delay = 0, className = '' }: ScrollReve
           observer.unobserve(entry.target);
         }
       },
-      {
-        threshold: 0.08,
-        rootMargin: '0px 0px -40px 0px',
-      }
+      { threshold: 0.12, rootMargin: '0px 0px -5% 0px' }
     );
 
-    observer.observe(el);
+    observer.observe(element);
+    setIsArmed(true);
 
-    return () => {
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 
   return (
     <div
       ref={elementRef}
-      style={{
-        transitionDuration: '650ms',
-        transitionDelay: `${delay}ms`,
-      }}
-      className={`transition-all cubic-bezier(0.16, 1, 0.3, 1) transform ${
-        isVisible
-          ? 'opacity-100 translate-y-0 scale-100'
-          : 'opacity-0 translate-y-8 scale-[0.97] pointer-events-none'
-      } ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={`sf-scroll-reveal ${isArmed && !isVisible ? 'sf-scroll-reveal-pending' : ''} ${isVisible ? 'sf-scroll-reveal-visible' : ''} ${className}`}
     >
       {children}
     </div>
