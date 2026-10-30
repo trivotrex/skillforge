@@ -252,7 +252,7 @@ function ProjectDetailContent() {
             const isRoleOpen = role.status === 'Open';
 
             return (
-              <ScrollReveal key={role.id} delay={(index % 4) * 55}>
+              <ScrollReveal key={role.id} delay={(index % 4) * 55} scrollLinked>
               <div className="sf-interactive-card flex flex-col justify-between gap-5 rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-md sm:p-6 md:flex-row md:items-center">
                 <div className="space-y-3 flex-1">
                   <div className="flex items-center gap-2.5">

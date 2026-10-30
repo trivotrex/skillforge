@@ -371,7 +371,7 @@ export default function BountyBoardPage() {
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {filteredProjects.map((project, index) => (
-              <ScrollReveal key={project.id} delay={(index % 4) * 55}>
+              <ScrollReveal key={project.id} delay={(index % 4) * 55} scrollLinked>
                 <ProjectCard project={project} />
               </ScrollReveal>
             ))}

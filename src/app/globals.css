@@ -121,15 +121,46 @@
 }
 
 .sf-interactive-card {
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 220ms ease, box-shadow 220ms ease;
+  position: relative;
+  isolation: isolate;
+  transition:
+    transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .sf-interactive-card:hover {
-    transform: translateY(-4px);
-    border-color: rgb(56 189 248 / 52%);
-    box-shadow: 0 18px 38px rgb(2 6 23 / 32%), 0 5px 18px rgb(37 99 235 / 12%);
+    transform: translate3d(0, -8px, 0) scale(1.012);
+    border-color: rgb(56 189 248 / 78%);
+    box-shadow: 0 22px 44px rgb(2 6 23 / 42%), 0 8px 24px rgb(37 99 235 / 20%);
   }
+
+  .sf-interactive-card:hover .sf-card-arrow {
+    transform: translateX(4px);
+  }
+}
+
+.sf-interactive-card:focus-visible,
+.sf-interactive-card:focus-within {
+  outline: 2px solid var(--sf-accent);
+  outline-offset: 3px;
+  border-color: rgb(56 189 248 / 78%);
+  box-shadow: 0 14px 32px rgb(2 6 23 / 36%), 0 0 0 4px rgb(56 189 248 / 12%);
+}
+
+.sf-interactive-card:active {
+  transform: translate3d(0, -1px, 0) scale(0.985);
+  transition-duration: 90ms;
+}
+
+.sf-interactive-card button:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+.sf-interactive-card[href] {
+  cursor: pointer;
 }
 
 .sf-scroll-reveal {
@@ -151,6 +182,22 @@
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0) scale(1);
+}
+
+@supports (animation-timeline: view()) and (animation-range: entry 0% exit 100%) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sf-scroll-linked {
+      animation: sf-scroll-linked-pass 1s linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% exit 100%;
+    }
+
+    .sf-scroll-linked:focus-within {
+      animation-name: none;
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 .sf-route-stage > :first-child {
@@ -175,6 +222,12 @@
 @keyframes sf-tab-arrive {
   from { opacity: 0.7; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sf-scroll-linked-pass {
+  0% { opacity: 0.2; transform: translate3d(0, 52px, 0) scale(0.97); }
+  18%, 80% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0.62; transform: translate3d(0, -24px, 0) scale(0.985); }
 }
 
 /* 

@@ -43,7 +43,12 @@ export function ProjectCard({ project }: ProjectCardProps) {
     .join(' · ') || 'Campus';
 
   return (
-    <article className="sf-surface sf-interactive-card flex h-full flex-col overflow-hidden rounded-2xl">
+    <Link
+      href={`/projects/${project.id}`}
+      aria-label={`View project: ${project.title}`}
+      className="sf-surface sf-interactive-card group block h-full overflow-hidden rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-sf-accent"
+    >
+      <article className="flex h-full flex-col">
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <span className="sf-chip rounded-lg px-2 py-1 text-[11px]">{campusLabel}</span>
@@ -55,11 +60,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </span>
         </div>
 
-        <Link href={`/projects/${project.id}`} className="group rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-sf-accent">
-          <h3 className="line-clamp-1 text-lg font-bold text-white transition-colors group-hover:text-sf-accent sm:text-xl">
-            {project.title}
-          </h3>
-        </Link>
+        <h3 className="line-clamp-1 text-lg font-bold text-white transition-colors group-hover:text-sf-accent-soft sm:text-xl">
+          {project.title}
+        </h3>
 
         <p className="mt-1.5 text-xs text-slate-400">
           By {project.creator?.full_name || 'Campus Student'}
@@ -111,14 +114,12 @@ export function ProjectCard({ project }: ProjectCardProps) {
       </div>
 
       <div className="flex justify-end border-t border-sf-border px-5 py-3 sm:px-6">
-        <Link
-          href={`/projects/${project.id}`}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-sf-accent transition-colors hover:text-sf-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-sf-accent"
-        >
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-sf-accent transition-colors group-hover:text-sf-accent-soft">
           View project
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+          <ChevronRight className="sf-card-arrow h-4 w-4 transition-transform duration-200" aria-hidden="true" />
+        </span>
       </div>
-    </article>
+      </article>
+    </Link>
   );
 }

@@ -6,9 +6,10 @@ interface ScrollRevealProps {
   children: React.ReactNode;
   delay?: number;
   className?: string;
+  scrollLinked?: boolean;
 }
 
-export function ScrollReveal({ children, delay = 0, className = '' }: ScrollRevealProps) {
+export function ScrollReveal({ children, delay = 0, className = '', scrollLinked = false }: ScrollRevealProps) {
   const [isArmed, setIsArmed] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const elementRef = useRef<HTMLDivElement>(null);
@@ -18,7 +19,12 @@ export function ScrollReveal({ children, delay = 0, className = '' }: ScrollReve
     if (!element) return;
 
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (motionPreference.matches || typeof IntersectionObserver === 'undefined') {
+    const supportsScrollTimeline =
+      scrollLinked &&
+      CSS.supports('animation-timeline: view()') &&
+      CSS.supports('animation-range: entry 0% exit 100%');
+
+    if (motionPreference.matches || supportsScrollTimeline || typeof IntersectionObserver === 'undefined') {
       setIsVisible(true);
       return;
     }
@@ -37,13 +43,13 @@ export function ScrollReveal({ children, delay = 0, className = '' }: ScrollReve
     setIsArmed(true);
 
     return () => observer.disconnect();
-  }, []);
+  }, [scrollLinked]);
 
   return (
     <div
       ref={elementRef}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`sf-scroll-reveal ${isArmed && !isVisible ? 'sf-scroll-reveal-pending' : ''} ${isVisible ? 'sf-scroll-reveal-visible' : ''} ${className}`}
+      className={`sf-scroll-reveal ${scrollLinked ? 'sf-scroll-linked' : ''} ${isArmed && !isVisible ? 'sf-scroll-reveal-pending' : ''} ${isVisible ? 'sf-scroll-reveal-visible' : ''} ${className}`}
     >
       {children}
     </div>
