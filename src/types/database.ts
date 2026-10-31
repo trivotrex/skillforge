@@ -7,7 +7,7 @@ export type ProjectCategory =
 
 export type ProjectStatus = 'Open' | 'Closed';
 export type RoleStatus = 'Open' | 'Filled';
-export type ApplicationStatus = 'Pending' | 'Shortlisted' | 'Accepted' | 'Declined' | 'Rejected';
+export type ApplicationStatus = 'Pending' | 'Shortlisted' | 'Accepted' | 'Declined' | 'Rejected' | 'Withdrawn';
 export type InvitationStatus = 'Pending' | 'Accepted' | 'Declined';
 
 export interface University {

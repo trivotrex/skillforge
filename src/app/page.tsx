@@ -18,6 +18,10 @@ import {
   ChevronDown,
 } from 'lucide-react';
 
+// Module-scoped cache so repeat client visits render real hero counts on the
+// first paint instead of a placeholder. Populated after the first load.
+let lastBoardCounts: { projects: number; roles: number } | null = null;
+
 export default function BountyBoardPage() {
   const router = useRouter();
   const { user, profile } = useAuth();
@@ -30,6 +34,7 @@ export default function BountyBoardPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedSkill, setSelectedSkill] = useState<string>('All');
   const [onlyMyMatches, setOnlyMyMatches] = useState(false);
+  const [showClosedProjects, setShowClosedProjects] = useState(false);
   const [sortBy, setSortBy] = useState<'match' | 'newest' | 'roles'>('newest');
 
   const userUnivId = profile?.university_id;
@@ -39,6 +44,14 @@ export default function BountyBoardPage() {
       setIsLoading(true);
       const data = await dataService.getProjects();
       setProjects(data);
+      const openProjects = data.filter((project) => project.status === 'Open');
+      lastBoardCounts = {
+        projects: openProjects.length,
+        roles: openProjects.reduce(
+          (acc, project) => acc + project.roles.filter((role) => role.status === 'Open').length,
+          0
+        ),
+      };
     } catch (err) {
       console.error('Failed to load projects', err);
     } finally {
@@ -69,6 +82,11 @@ export default function BountyBoardPage() {
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
     return projects.filter((project) => {
+      // 0. Closed projects stay hidden unless the visitor opts in.
+      if (!showClosedProjects && project.status === 'Closed') {
+        return false;
+      }
+
       // 1. Campus Scoping Filter
       if (selectedCampusScope === 'my-campus') {
         if (userUnivId && project.university_id && project.university_id !== userUnivId && !project.is_cross_campus) {
@@ -148,7 +166,7 @@ export default function BountyBoardPage() {
       }
       return 0;
     });
-  }, [projects, selectedCampusScope, userUnivId, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, userSkills, sortBy]);
+  }, [projects, selectedCampusScope, userUnivId, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, showClosedProjects, userSkills, sortBy]);
 
   // Overall statistics
   const totalOpenRoles = useMemo(() => {
@@ -162,6 +180,11 @@ export default function BountyBoardPage() {
     () => (projects ? projects.filter((project) => project.status === 'Open').length : 0),
     [projects]
   );
+
+  // While the first load is in flight, fall back to the last known counts so the
+  // hero never starts blank on repeat visits; a clean skeleton covers first paint.
+  const displayProjectCount = projects !== null ? activePostCount : lastBoardCounts?.projects;
+  const displayRoleCount = projects !== null ? totalOpenRoles : lastBoardCounts?.roles;
 
   const categories = [
     'All',
@@ -217,20 +240,20 @@ export default function BountyBoardPage() {
                 <div className="mt-6 grid grid-cols-2 divide-x divide-blue-200/15 border-y border-blue-200/15 py-4">
                   <div className="pr-4">
                     <span className="block text-3xl font-extrabold tabular-nums text-white">
-                      {isLoading || projects === null ? (
+                      {displayProjectCount === undefined ? (
                         <span className="inline-block h-8 w-14 animate-pulse rounded bg-white/10" />
                       ) : (
-                        activePostCount
+                        displayProjectCount
                       )}
                     </span>
                     <span className="mt-1 block text-xs font-medium text-blue-100/70">Active projects</span>
                   </div>
                   <div className="pl-4">
                     <span className="block text-3xl font-extrabold tabular-nums text-sky-200">
-                      {isLoading || projects === null ? (
+                      {displayRoleCount === undefined ? (
                         <span className="inline-block h-8 w-14 animate-pulse rounded bg-white/10" />
                       ) : (
-                        totalOpenRoles
+                        displayRoleCount
                       )}
                     </span>
                     <span className="mt-1 block text-xs font-medium text-blue-100/70">Open roles</span>
@@ -320,6 +343,16 @@ export default function BountyBoardPage() {
                 </div>
               </div>
 
+              <label className="ml-auto flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={showClosedProjects}
+                  onChange={(event) => setShowClosedProjects(event.target.checked)}
+                  className="h-4 w-4 rounded text-sky-500 focus:ring-sky-500"
+                />
+                Show closed projects
+              </label>
+
             </div>
 
             <details className="group border-t border-sf-border pt-3">
@@ -389,6 +422,7 @@ export default function BountyBoardPage() {
                     setSelectedCategory('All');
                     setSelectedSkill('All');
                     setOnlyMyMatches(false);
+                    setShowClosedProjects(false);
                   }}
                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-sky-300 transition-colors hover:bg-sf-raised hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
                 >
@@ -432,6 +466,7 @@ export default function BountyBoardPage() {
                 setSelectedCategory('All');
                 setSelectedSkill('All');
                 setOnlyMyMatches(false);
+                setShowClosedProjects(false);
               }}
               className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-md shadow-blue-600/30 cursor-pointer"
             >

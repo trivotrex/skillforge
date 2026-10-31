@@ -206,6 +206,8 @@ export default function DashboardPage() {
 
   const pendingIncoming = incomingApplications.filter((a) => a.status === 'Pending').length;
   const pendingInvites = myInvitations.filter((i) => i.status === 'Pending').length;
+  const activeSubmittedApplications = mySubmittedApplications.filter((a) => a.status !== 'Withdrawn');
+  const withdrawnApplications = mySubmittedApplications.filter((a) => a.status === 'Withdrawn');
 
   return (
     <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 bg-[#0a0f1d] min-h-screen text-slate-100">
@@ -300,7 +302,7 @@ export default function DashboardPage() {
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-2xl font-black text-white">
-                {mySubmittedApplications.length}
+                {activeSubmittedApplications.length}
               </span>
               {pendingInvites > 0 && (
                 <span className="text-[11px] font-bold text-sky-300 bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-800/60">
@@ -359,7 +361,7 @@ export default function DashboardPage() {
           <Send className="w-4 h-4" />
           Applications Submitted
           <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#16223e] text-slate-200 font-extrabold border border-[#24375b]">
-            {mySubmittedApplications.length}
+            {activeSubmittedApplications.length}
           </span>
         </button>
 
@@ -469,12 +471,14 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-3 shrink-0">
                       <StatusBadge status={app.status} size="md" />
 
-                      {/* Instant WhatsApp Hand-off button if Accepted */}
-                      {app.status === 'Accepted' && app.applicant?.whatsapp_number && (
+                      {/* Instant WhatsApp Hand-off button once Shortlisted or Accepted */}
+                      {(app.status === 'Accepted' || app.status === 'Shortlisted') && app.applicant?.whatsapp_number && (
                         <a
                           href={getWhatsAppChatUrl(
                             app.applicant.whatsapp_number,
-                            `Hi ${app.applicant.full_name}! We accepted your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge!`
+                            app.status === 'Accepted'
+                              ? `Hi ${app.applicant.full_name}! We accepted your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge!`
+                              : `Hi ${app.applicant.full_name}! Your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge has been shortlisted.`
                           )}
                           target="_blank"
                           rel="noreferrer"
@@ -620,14 +624,14 @@ export default function DashboardPage() {
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Send className="w-5 h-5 text-sky-400" />
-              Applications You Have Submitted ({mySubmittedApplications.length})
+              Applications You Have Submitted ({activeSubmittedApplications.length})
             </h2>
             <p className="text-xs text-slate-400">
-              Track your application status. Once your application is accepted, direct contact links unlock immediately!
+              Track your application status. Contact and message threads unlock once a lead shortlists or accepts you. Withdrawn applications are kept below as history.
             </p>
           </div>
 
-          {mySubmittedApplications.length === 0 ? (
+          {activeSubmittedApplications.length === 0 && withdrawnApplications.length === 0 ? (
             <div className="bg-[#0f172a] rounded-3xl border border-dashed border-[#1e2d4a] p-12 text-center space-y-3">
               <p className="text-xs text-slate-400">You haven&apos;t submitted any applications yet.</p>
               <Link
@@ -638,14 +642,18 @@ export default function DashboardPage() {
               </Link>
             </div>
           ) : (
+            <div className="space-y-6">
+            {activeSubmittedApplications.length > 0 ? (
             <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden shadow-lg divide-y divide-[#1e2d4a]">
-              {mySubmittedApplications.map((app) => {
+              {activeSubmittedApplications.map((app) => {
                 const creator = app.project?.creator;
                 const isAccepted = app.status === 'Accepted';
                 const creatorWhatsApp = creator?.whatsapp_number
                   ? getWhatsAppChatUrl(
                       creator.whatsapp_number,
-                      `Hi ${creator.full_name}! My application for ${app.role?.role_title} was accepted on SkillForge. Excited to coordinate!`
+                      isAccepted
+                        ? `Hi ${creator.full_name}! My application for ${app.role?.role_title} was accepted on SkillForge. Excited to coordinate!`
+                        : `Hi ${creator.full_name}! My application for ${app.role?.role_title} was shortlisted on SkillForge. Happy to discuss next steps!`
                     )
                   : '';
 
@@ -686,7 +694,7 @@ export default function DashboardPage() {
                             <span>{isAccepted ? 'Accepted! Coordinate with your project lead:' : 'Shortlisted! Open candidate thread:'}</span>
                           </div>
                           <div className="flex items-center gap-2">
-                            {isAccepted && creatorWhatsApp && (
+                            {creatorWhatsApp && (
                               <a
                                 href={creatorWhatsApp}
                                 target="_blank"
@@ -715,7 +723,7 @@ export default function DashboardPage() {
 
                     <div className="flex items-center gap-2 shrink-0">
                       <StatusBadge status={app.status} size="md" />
-                      {app.status === 'Pending' && (
+                      {(app.status === 'Pending' || app.status === 'Shortlisted') && (
                         <button
                           type="button"
                           onClick={() => setApplicationToWithdraw(app)}
@@ -729,6 +737,55 @@ export default function DashboardPage() {
                   </div>
                 );
               })}
+            </div>
+            ) : (
+              <div className="bg-[#0f172a] rounded-3xl border border-dashed border-[#1e2d4a] p-8 text-center text-xs text-slate-400">
+                No active applications right now. Live applications will appear here.
+              </div>
+            )}
+
+            {withdrawnApplications.length > 0 && (
+              <div className="space-y-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
+                    <Undo2 className="w-4 h-4 text-slate-500" />
+                    Withdrawn / Past Applications ({withdrawnApplications.length})
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Kept for your records and excluded from active counts. Re-apply while a role is still open to revive it.
+                  </p>
+                </div>
+                <div className="bg-[#0f172a]/60 rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
+                  {withdrawnApplications.map((app) => (
+                    <div
+                      key={app.id}
+                      className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1.5 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/projects/${app.project?.id}`}
+                            className="font-bold text-slate-300 text-sm hover:text-sky-400 transition-colors"
+                          >
+                            {app.project?.title || 'Campus Project'}
+                          </Link>
+                          <span className="text-xs font-semibold text-slate-400 bg-[#0c1427] px-2 py-0.5 rounded-full border border-[#1e2d4a]">
+                            Role: {app.role?.role_title}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          Submitted {new Date(app.created_at).toLocaleDateString()}
+                        </p>
+                        <p className="text-xs text-slate-400 italic bg-[#0c1427] p-2.5 rounded-xl border border-[#1e2d4a] mt-1">
+                          &ldquo;{app.message}&rdquo;
+                        </p>
+                      </div>
+                      <StatusBadge status="Withdrawn" size="md" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             </div>
           )}
         </div>
@@ -889,7 +946,7 @@ export default function DashboardPage() {
             <div>
               <h3 className="text-lg font-bold text-white">Withdraw Application?</h3>
               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Withdraw your application for <strong className="text-white">&ldquo;{applicationToWithdraw.role?.role_title}&rdquo;</strong> in <strong className="text-white">{applicationToWithdraw.project?.title}</strong>? You can apply again later if the role is still open.
+                Withdraw your application for <strong className="text-white">&ldquo;{applicationToWithdraw.role?.role_title}&rdquo;</strong> in <strong className="text-white">{applicationToWithdraw.project?.title}</strong>? It moves to your Withdrawn history, and you can re-apply while the role is still open.
               </p>
             </div>
             <div className="flex items-center justify-end gap-3 pt-2">
