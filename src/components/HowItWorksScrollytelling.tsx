@@ -34,7 +34,7 @@ const STEPS = [
 
 const PROFILE_SKILLS = ['Figma', 'UI/UX Design', 'Wireframing & Prototyping', 'Design Systems', 'Motion Graphics'];
 
-const EASE = 'transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';
+const EASE = 'transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';
 
 /** One visual scene, shared by the pinned stage and the stacked fallback. */
 function SceneContent({ step, active }: { step: number; active: boolean }) {
@@ -113,7 +113,7 @@ function SceneContent({ step, active }: { step: number; active: boolean }) {
   return (
     <div className="grid w-full gap-3 sm:grid-cols-[1.25fr_0.75fr]">
       <div className="rounded-2xl border border-white/[0.1] bg-sf-surface p-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Open role</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Open role</p>
         <p className="mt-1 text-sm font-bold text-white">Frontend Engineer</p>
         <p className="text-xs text-slate-400">Drone Telemetry Dashboard</p>
         <div className="mt-2 flex flex-wrap gap-1">
@@ -124,7 +124,7 @@ function SceneContent({ step, active }: { step: number; active: boolean }) {
           ))}
         </div>
         <span
-          className={`mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white ${EASE} ${
+          className={`mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white transition-[background-color,box-shadow,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             active ? 'bg-blue-600 shadow-[0_0_30px_rgba(37,99,235,0.45)]' : 'bg-slate-800 text-slate-400'
           }`}
         >
@@ -242,9 +242,9 @@ export function HowItWorksScrollytelling() {
         <>
           {/* Desktop pinned scrollytelling */}
           <div className="hidden md:block">
-            <div ref={trackRef} className="relative md:h-[240vh]">
+            <div ref={trackRef} className="relative md:h-[180vh]">
               <div className="md:sticky md:top-20 md:h-[calc(100vh-5rem)]">
-                <div className="container mx-auto flex h-full max-w-6xl flex-col px-4 py-6">
+                <div className="container mx-auto flex h-full max-w-6xl flex-col px-4 py-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-xl font-bold text-white sm:text-2xl">How it works</h2>
@@ -256,7 +256,7 @@ export function HowItWorksScrollytelling() {
                     </a>
                   </div>
 
-                  <div className="mt-6 grid min-h-0 flex-1 gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12">
+                  <div className="mt-5 grid min-h-0 flex-1 gap-8 rounded-[28px] border border-white/[0.08] bg-slate-950/30 p-5 sm:p-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12">
                     {/* Left: pinned steps + progress line */}
                     <div className="relative flex flex-col justify-center">
                       <div className="relative pl-9">
@@ -267,7 +267,7 @@ export function HowItWorksScrollytelling() {
                           style={{ transform: 'scaleY(0)' }}
                           className="absolute bottom-0 left-3 top-0 w-0.5 origin-top rounded-full bg-gradient-to-b from-sky-400 to-blue-600"
                         />
-                        <ol className="space-y-9">
+                        <ol className="space-y-7">
                           {STEPS.map(({ title, body, icon: Icon }, index) => {
                             const isActive = index === active;
                             return (
@@ -279,10 +279,10 @@ export function HowItWorksScrollytelling() {
                                   className="group flex w-full items-start gap-4 text-left"
                                 >
                                   <span
-                                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+                                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-[border-color,background-color,color] duration-300 ${
                                       isActive
                                         ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                                        : 'border-white/[0.12] bg-slate-950/60 text-slate-500'
+                                        : 'border-white/[0.12] bg-slate-950/60 text-slate-400'
                                     }`}
                                   >
                                     <Icon className="h-4 w-4" aria-hidden="true" />
@@ -290,14 +290,14 @@ export function HowItWorksScrollytelling() {
                                   <span>
                                     <span
                                       className={`block text-sm font-bold transition-colors duration-300 ${
-                                        isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-300'
+                                        isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'
                                       }`}
                                     >
                                       {title}
                                     </span>
                                     <span
                                       className={`mt-1 block text-xs transition-colors duration-300 ${
-                                        isActive ? 'text-slate-300' : 'text-slate-600'
+                                        isActive ? 'text-slate-300' : 'text-slate-400'
                                       }`}
                                     >
                                       {body}
@@ -312,7 +312,7 @@ export function HowItWorksScrollytelling() {
                     </div>
 
                     {/* Right: scrubbed scenes */}
-                    <div className="relative h-full min-h-[340px]">
+                    <div className="relative h-full min-h-[300px]">
                       {[0, 1, 2].map((step) => {
                         const isActive = step === active;
                         return (

@@ -82,6 +82,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [sectionVisible, setSectionVisible] = useState(true);
   const [selectedRole, setSelectedRole] = useState<{ project: ProjectWithRoles; role: RoleNeeded } | null>(null);
 
   useEffect(() => {
@@ -172,15 +173,15 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
     });
   }, [cards.length, getStep, reduced]);
 
-  // Autoplay: honest state machine. Any manual interaction flips it off.
+  // Autoplay: honest state machine. Off-screen or any manual interaction stops it.
   useEffect(() => {
-    if (!isPlaying || isHovered || reduced || cards.length < 2) return;
+    if (!isPlaying || isHovered || reduced || !sectionVisible || cards.length < 2) return;
     const timer = window.setTimeout(() => {
       const next = (activeIndexRef.current + 1) % cards.length;
       animateScrollTo(next * getStep());
     }, AUTOPLAY_MS);
     return () => window.clearTimeout(timer);
-  }, [isPlaying, isHovered, reduced, activeIndex, cards.length, animateScrollTo, getStep]);
+  }, [isPlaying, isHovered, reduced, sectionVisible, activeIndex, cards.length, animateScrollTo, getStep]);
 
   // Shift + wheel horizontal intent (native trackpad deltaX already works).
   useEffect(() => {
@@ -237,6 +238,18 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [reduced]);
+
+  // Autoplay must not advance while the section is off screen.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setSectionVisible(entry.isIntersecting),
+      { threshold: 0.15 }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
@@ -367,7 +380,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                     isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <span className={`mt-0.5 font-mono text-xs tabular-nums ${isActive ? 'text-sky-300' : 'text-slate-500'}`}>
+                  <span className={`mt-0.5 font-mono text-xs tabular-nums ${isActive ? 'text-sky-300' : 'text-slate-400'}`}>
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <span className="min-w-0">
@@ -400,7 +413,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
               }
             }}
             onDragStart={(event) => event.preventDefault()}
-            className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="sf-fade-right flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
           >
             {cards.map(({ project, role }, index) => {
@@ -424,7 +437,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                   }}
                 >
                   <div
-                    className={`flex h-full flex-col rounded-[28px] p-3 transition-all duration-200 hover:-translate-y-1.5 hover:border-blue-400/55 hover:bg-slate-900/90 hover:shadow-[0_20px_40px_-15px_rgba(59,130,246,0.28)] ${GLASS} ${
+                    className={`flex h-full flex-col rounded-[28px] p-3 sf-card-hover ${GLASS} ${
                       isActive ? 'ring-1 ring-sky-300/40' : ''
                     }`}
                   >
@@ -456,7 +469,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                       </p>
 
                       <div className="mt-4">
-                        <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                        <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
                           Skills this team needs
                         </h4>
                         {role.required_skills.length > 0 ? (
@@ -464,7 +477,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                             {role.required_skills.slice(0, 3).map((skill, skillIndex) => (
                               <li
                                 key={skill}
-                                className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-all duration-300 ease-out ${
+                                className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-[opacity,transform] duration-300 ease-out ${
                                   hasMatchContext && match.matchedSkills.includes(skill)
                                     ? 'border-sky-500/30 bg-sky-500/10 text-sky-200'
                                     : 'border-white/10 bg-white/[0.04] text-slate-300'
@@ -529,9 +542,14 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
             </article>
           </div>
 
-          {/* Gliding scroll progress */}
-          <div ref={progressTrackRef} className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-            <div ref={fillRef} className="h-full w-0 rounded-full bg-sky-400" />
+          {/* Position progress (horizontal scroll), not an autoplay timer */}
+          <div className="mt-1 flex items-center gap-3">
+            <div ref={progressTrackRef} className="h-1 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+              <div ref={fillRef} className="h-full w-0 rounded-full bg-sky-400" />
+            </div>
+            <span className="shrink-0 text-[11px] font-medium text-slate-400" aria-live="polite">
+              Position {activeIndex + 1} of {cards.length}
+            </span>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
@@ -561,7 +579,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                       onClick={() => goTo(index)}
                       aria-label={`Go to featured role ${index + 1}`}
                       aria-current={index === activeIndex ? 'true' : undefined}
-                      className={`h-2 rounded-full transition-all duration-500 ease-out ${
+                      className={`h-2 rounded-full transition-[width,background-color] duration-500 ease-out ${
                         index === activeIndex ? 'w-6 bg-sky-400' : 'w-2 bg-slate-600 hover:bg-slate-500'
                       }`}
                     />
@@ -586,8 +604,8 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
             </div>
           </div>
 
-          <p className="mt-3 text-xs text-slate-500">
-            {activeIndex + 1} of {cards.length} · drag, swipe, or use the arrows
+          <p className="mt-3 text-[11px] text-slate-400">
+            Drag, swipe, or use the arrows. Autoplay advances every 5s only while this section is on screen.
           </p>
         </div>
       </div>

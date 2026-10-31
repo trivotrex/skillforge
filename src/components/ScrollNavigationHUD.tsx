@@ -9,8 +9,8 @@ const SECTIONS = [
   { id: 'hero', label: 'Hero' },
   { id: 'featured-roles', label: 'Featured' },
   { id: 'opportunities-board', label: 'Opportunities' },
-  { id: 'how-it-works', label: 'How it works' },
   { id: 'campus-carousel', label: 'Spotlight' },
+  { id: 'how-it-works', label: 'How it works' },
   { id: 'site-footer', label: 'Footer' },
 ];
 
@@ -116,17 +116,17 @@ export function ScrollNavigationHUD() {
                   className="group flex w-full items-center justify-end gap-2"
                 >
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition-all duration-300 ${
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition-[opacity,background-color,color] duration-300 ${
                       isActive
                         ? 'bg-slate-950/80 text-sky-200 opacity-100 backdrop-blur-md'
-                        : 'text-slate-500 opacity-0 group-hover:opacity-100'
+                        : 'text-slate-400 opacity-0 group-hover:opacity-100'
                     }`}
                   >
                     {section.label}
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`h-2 rounded-full transition-all duration-300 ${
+                    className={`h-2 rounded-full transition-[width,background-color] duration-300 ${
                       isActive ? 'w-6 bg-sky-400' : 'w-2 bg-slate-600 group-hover:bg-slate-400'
                     }`}
                   />
@@ -141,7 +141,7 @@ export function ScrollNavigationHUD() {
         type="button"
         onClick={() => glideToTop({ reduced })}
         aria-label="Back to top"
-        className={`fixed bottom-5 right-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.12] bg-slate-950/[0.65] text-slate-200 shadow-lg shadow-black/30 backdrop-blur-xl transition-all duration-300 hover:bg-white/10 hover:text-white active:scale-[0.97] ${
+        className={`fixed bottom-5 right-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.12] bg-slate-950/[0.65] text-slate-200 shadow-lg shadow-black/30 backdrop-blur-xl transition-[opacity,transform,background-color,color] duration-300 hover:bg-white/10 hover:text-white active:scale-[0.97] ${
           showTop ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
         }`}
       >

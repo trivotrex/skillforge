@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -25,24 +25,12 @@ export function Navbar() {
   const { reduced } = useMotionPreference();
   const [personaOpen, setPersonaOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isHidden, setIsHidden] = useState(false);
-  const lastScrollY = useRef(0);
 
   useEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const y = window.scrollY;
-      const delta = y - lastScrollY.current;
-      setIsScrolled(y > 48);
-      if (reduced) {
-        setIsHidden(false);
-      } else if (delta > 12 && y > 320 && !personaOpen) {
-        setIsHidden(true);
-      } else if (delta < -4) {
-        setIsHidden(false);
-      }
-      lastScrollY.current = y;
+      setIsScrolled(window.scrollY > 48);
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -53,7 +41,7 @@ export function Navbar() {
       window.removeEventListener('scroll', onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [reduced, personaOpen]);
+  }, []);
 
   const isActive = (path: string) => pathname === path;
   const currentUniv = profile?.university || (profile?.university_id ? PRESEEDED_UNIVERSITIES.find((u) => u.id === profile.university_id) : undefined);
@@ -80,10 +68,11 @@ export function Navbar() {
 
       {/* Main Navbar */}
       <header
-        onFocusCapture={() => setIsHidden(false)}
         className={`sticky top-0 z-40 w-full border-b ${
-          reduced ? '' : 'transition-[transform,background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
-        } ${isHidden && !reduced ? '-translate-y-full' : 'translate-y-0'} ${
+          reduced
+            ? ''
+            : 'transition-[background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+        } ${
           isScrolled
             ? 'border-slate-800/70 bg-slate-950/85 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.65)] backdrop-blur-xl'
             : 'border-sf-border bg-sf-rail/95 backdrop-blur-md'
@@ -123,7 +112,7 @@ export function Navbar() {
             <nav className="hidden md:flex items-center gap-1 ml-4 text-sm font-medium text-slate-300">
               <Link
                 href="/"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/')
                     ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
                     : 'hover:text-white hover:bg-[#131f3b]'
@@ -135,7 +124,7 @@ export function Navbar() {
 
               <Link
                 href="/talent"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/talent')
                     ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
                     : 'hover:text-white hover:bg-[#131f3b]'
@@ -147,7 +136,7 @@ export function Navbar() {
 
               <Link
                 href="/projects/create"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/projects/create')
                     ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
                     : 'hover:text-white hover:bg-[#131f3b]'
@@ -159,7 +148,7 @@ export function Navbar() {
 
               <Link
                 href="/dashboard"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/dashboard')
                     ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
                     : 'hover:text-white hover:bg-[#131f3b]'
@@ -245,7 +234,7 @@ export function Navbar() {
                 ) : (
                   <Link
                     href="/profile"
-                    className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-sf-border bg-sf-inset hover:border-slate-600 hover:bg-[#14203d] transition-all text-xs"
+                    className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-sf-border bg-sf-inset hover:border-slate-600 hover:bg-[#14203d] transition-[background-color,border-color] text-xs"
                   >
                     <div className="w-7 h-7 rounded-lg bg-sky-950 border border-sky-700/60 text-sf-accent-soft flex items-center justify-center font-bold text-xs uppercase shadow-xs">
                       {profile?.full_name?.charAt(0) || 'U'}
@@ -280,7 +269,7 @@ export function Navbar() {
                 </Link>
                 <Link
                   href="/login?mode=signup"
-                  className="text-xs sm:text-sm font-bold bg-sf-action hover:bg-sf-action-hover text-white px-3.5 py-1.5 rounded-xl shadow-md shadow-blue-600/30 transition-all"
+                  className="text-xs sm:text-sm font-bold bg-sf-action hover:bg-sf-action-hover text-white px-3.5 py-1.5 rounded-xl shadow-md shadow-blue-600/30 transition-[background-color,box-shadow]"
                 >
                   Sign Up
                 </Link>
