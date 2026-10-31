@@ -32,7 +32,7 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-[#0a0f1d] text-slate-100 font-sans selection:bg-indigo-500/30 selection:text-indigo-200">
+      <body className="min-h-full flex flex-col bg-[#0a0f1d] text-slate-100 font-sans selection:bg-sky-500/25 selection:text-sky-100">
         <Providers>
           {children}
         </Providers>
@@ -41,7 +41,7 @@ export default function RootLayout({
           <div className="container mx-auto px-4 max-w-6xl space-y-6">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-md shadow-blue-600/30">
+                <div className="w-7 h-7 rounded-lg bg-sf-action text-white flex items-center justify-center ring-1 ring-inset ring-white/15">
                   <NextNIcon className="w-4 h-4" />
                 </div>
                 <div>
@@ -93,7 +93,7 @@ export default function RootLayout({
                 href="https://supabase.com"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-emerald-400 font-semibold text-emerald-400/90 transition-colors"
+                className="hover:text-white font-medium text-slate-400 transition-colors"
               >
                 Powered by Supabase
               </a>

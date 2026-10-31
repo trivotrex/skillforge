@@ -166,7 +166,7 @@ function LoginContent() {
       <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] shadow-2xl shadow-black/60 overflow-hidden p-6 sm:p-8 space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center mx-auto shadow-md shadow-blue-500/20">
+          <div className="w-12 h-12 rounded-xl bg-sf-action text-white flex items-center justify-center mx-auto ring-1 ring-inset ring-white/15">
             <NextNIcon className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-black text-white tracking-tight">

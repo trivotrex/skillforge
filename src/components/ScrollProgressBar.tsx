@@ -33,11 +33,11 @@ export function ScrollProgressBar() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] overflow-hidden bg-transparent"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-transparent"
     >
       <div
         ref={progressRef}
-        className="sf-scroll-progress h-full bg-gradient-to-r from-blue-500 via-sky-400 to-indigo-400 shadow-[0_0_10px_rgba(56,189,248,0.55)]"
+        className="sf-scroll-progress h-full bg-sf-accent"
       />
     </div>
   );

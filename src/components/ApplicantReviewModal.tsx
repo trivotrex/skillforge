@@ -7,6 +7,7 @@ import { SmartMatchBadge } from './SmartMatchBadge';
 import { StatusBadge } from './ui/StatusBadge';
 import {
   X,
+  Check,
   CheckCircle,
   XCircle,
   ExternalLink,
@@ -133,9 +134,6 @@ export function ApplicantReviewModal({
         <div className="px-6 py-4 bg-[#0c1427]/60 border-b border-[#1e2d4a] flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-300 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/20">
-                Candidate Review
-              </span>
               <StatusBadge status={currentStatus} size="sm" />
             </div>
             <h3 className="text-lg font-extrabold text-white mt-1.5">
@@ -333,8 +331,8 @@ export function ApplicantReviewModal({
                     onClick={() => handleUpdateStatus('Shortlisted')}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/10 text-sky-300 border border-sky-500/30 hover:bg-sky-500/20 text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <Bookmark className="w-3.5 h-3.5" />
-                    {isShortlisted ? 'Shortlisted \u2713' : 'Shortlist'}
+                    {isShortlisted ? <Check className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
+                    {isShortlisted ? 'Shortlisted' : 'Shortlist'}
                   </button>
                   <button
                     type="button"

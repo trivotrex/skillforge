@@ -109,19 +109,16 @@ export default function MessagesPage() {
         <ScrollReveal>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1e2d4a] pb-6">
             <div className="space-y-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-sky-400 bg-sky-950/60 border border-sky-800/60 px-3 py-1 rounded-full inline-block">
-                Direct Communication
-              </span>
               <h1 className="text-2xl sm:text-3xl font-black text-white">
                 Application Message Threads
               </h1>
               <p className="text-xs text-slate-400">
-                End-to-end scoped discussions with project creators and verified applicants
+                Scoped discussions with project creators and verified applicants
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-3 py-1.5 rounded-xl shrink-0">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Privacy Protected</span>
+            <div className="flex items-center gap-2 text-xs text-slate-400 bg-white/[0.03] border border-sf-border px-3 py-1.5 rounded-lg shrink-0">
+              <ShieldCheck className="w-4 h-4 text-slate-500" />
+              <span>Privacy protected</span>
             </div>
           </div>
         </ScrollReveal>
@@ -168,10 +165,10 @@ export default function MessagesPage() {
                     setSelectedApp(app);
                     setIsDrawerOpen(true);
                   }}
-                  className="p-5 rounded-2xl bg-[#0f172a] hover:bg-[#131f38] border border-[#1e2d4a] hover:border-sky-500/50 shadow-md transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+                  className="p-5 rounded-2xl bg-[#0f172a] hover:bg-[#131f38] border border-[#1e2d4a] hover:border-sky-500/50 transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
                 >
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-[#16223e] border border-[#253966] text-sky-400 flex items-center justify-center shrink-0 font-bold group-hover:scale-105 transition-transform">
+                    <div className="w-10 h-10 rounded-lg bg-[#16223e] border border-[#253966] text-sky-400 flex items-center justify-center shrink-0 font-bold">
                       <MessageSquare className="w-5 h-5" />
                     </div>
                     <div>
