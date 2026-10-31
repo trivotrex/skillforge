@@ -1,22 +1,23 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { ProjectCard } from '@/components/ProjectCard';
-import { FeaturedRolesCarousel, type FeaturedRoleCard } from '@/components/FeaturedRolesCarousel';
+import { FeaturedRolesSection, type FeaturedRoleCard } from '@/components/FeaturedRolesSection';
+import { RevolvingHero } from '@/components/RevolvingHero';
 import { MatchQuiz } from '@/components/MatchQuiz';
 import { CampusSpotlight } from '@/components/CampusSpotlight';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
+import { INITIAL_PROJECTS, INITIAL_ROLES } from '@/lib/initialData';
+import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
   Search,
   Compass,
   X,
-  ArrowRight,
   ChevronDown,
   ShieldCheck,
   UserRoundSearch,
@@ -28,6 +29,12 @@ import {
 let lastBoardCounts: { projects: number; roles: number } | null = null;
 
 const QUIZ_STORAGE_KEY = 'skillforge_quiz_skills';
+
+// Immediate, honest counts for the hero before live data resolves.
+const SEED_COUNTS = {
+  projects: INITIAL_PROJECTS.filter((project) => project.status === 'Open').length,
+  roles: INITIAL_ROLES.filter((role) => role.status === 'Open').length,
+};
 
 const HOW_IT_WORKS = [
   {
@@ -60,6 +67,7 @@ export default function BountyBoardPage() {
   const [selectedSkill, setSelectedSkill] = useState<string>('All');
   const [onlyMyMatches, setOnlyMyMatches] = useState(false);
   const [showClosedProjects, setShowClosedProjects] = useState(false);
+  const [campusFilter, setCampusFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'match' | 'newest' | 'roles'>('newest');
 
   // Hero match quiz. `null` means the visitor has not touched it, so a signed-in
@@ -134,6 +142,11 @@ export default function BountyBoardPage() {
     return projects.filter((project) => {
       // 0. Closed projects stay hidden unless the visitor opts in.
       if (!showClosedProjects && project.status === 'Closed') {
+        return false;
+      }
+
+      // 0b. Campus selected from the hero chip.
+      if (campusFilter !== 'all' && project.university_id !== campusFilter) {
         return false;
       }
 
@@ -216,7 +229,7 @@ export default function BountyBoardPage() {
       }
       return 0;
     });
-  }, [projects, selectedCampusScope, userUnivId, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, showClosedProjects, userSkills, sortBy]);
+  }, [projects, selectedCampusScope, userUnivId, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, showClosedProjects, campusFilter, userSkills, sortBy]);
 
   // Overall statistics
   const totalOpenRoles = useMemo(() => {
@@ -235,6 +248,21 @@ export default function BountyBoardPage() {
   // hero never starts blank on repeat visits; a clean skeleton covers first paint.
   const displayProjectCount = projects !== null ? activePostCount : lastBoardCounts?.projects;
   const displayRoleCount = projects !== null ? totalOpenRoles : lastBoardCounts?.roles;
+
+  const heroCounts = {
+    projects: displayProjectCount ?? SEED_COUNTS.projects,
+    roles: displayRoleCount ?? SEED_COUNTS.roles,
+  };
+  const campusFilterUniversity =
+    campusFilter === 'all' ? null : PRESEEDED_UNIVERSITIES.find((university) => university.id === campusFilter) ?? null;
+
+  const handleSelectCampus = useCallback((universityId: string) => {
+    setCampusFilter(universityId);
+    setSelectedCampusScope('all');
+    window.requestAnimationFrame(() => {
+      document.getElementById('opportunities-board')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, []);
 
   const categories = [
     'All',
@@ -256,72 +284,16 @@ export default function BountyBoardPage() {
     setSelectedSkill('All');
     setOnlyMyMatches(false);
     setShowClosedProjects(false);
+    setCampusFilter('all');
   };
 
   return (
     <div className="flex-1 pb-16 bg-sf-canvas min-h-screen text-slate-100">
-      <section className="sf-hero-surface border-b border-sf-border py-14 sm:py-20">
-        <div className="container mx-auto max-w-6xl px-4">
-          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)] lg:gap-14">
-            <ScrollReveal>
-              <div className="max-w-3xl">
-                <h1 className="text-4xl font-black leading-[1.06] tracking-tight text-white sm:text-6xl">
-                  Build with your campus.
-                  <span className="block pb-1 text-sky-200">Form your project team.</span>
-                </h1>
-                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base font-normal">
-                  Connect with student engineers, designers, and organizers across UI, ITB, BINUS, UGM, and Indonesian universities. Browse active student projects, find open roles matching your stack, and apply directly.
-                </p>
-                <div className="mt-7 flex flex-wrap items-center gap-4">
-                  <a href="#opportunities-board" className="sf-btn-primary text-sm">
-                    Browse opportunities
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                  <Link href="/talent" className="sf-btn-secondary text-sm">
-                    Find student teammates
-                  </Link>
-                  <a href="#match-quiz" className="sf-link-inline text-sm">
-                    Take the 30s match quiz
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal delay={100}>
-              <aside className="sf-highlight-panel rounded-2xl p-6 sm:p-7">
-                <h2 className="text-xl font-black leading-tight text-white sm:text-2xl">Verified Student Teams.</h2>
-                <p className="mt-2 text-sm leading-relaxed text-blue-100/80">
-                  Join collegiate competitions, UKM initiatives, and student startups with verified academic profiles.
-                </p>
-                <div className="mt-6 grid grid-cols-2 divide-x divide-blue-200/15 border-y border-blue-200/15 py-4">
-                  <div className="pr-4">
-                    <span className="block text-3xl font-extrabold tabular-nums text-white">
-                      {displayProjectCount === undefined ? (
-                        <span className="inline-block h-8 w-14 animate-pulse rounded bg-white/10" />
-                      ) : (
-                        displayProjectCount
-                      )}
-                    </span>
-                    <span className="mt-1 block text-xs font-medium text-blue-100/70">Active projects</span>
-                  </div>
-                  <div className="pl-4">
-                    <span className="block text-3xl font-extrabold tabular-nums text-sky-200">
-                      {displayRoleCount === undefined ? (
-                        <span className="inline-block h-8 w-14 animate-pulse rounded bg-white/10" />
-                      ) : (
-                        displayRoleCount
-                      )}
-                    </span>
-                    <span className="mt-1 block text-xs font-medium text-blue-100/70">Open roles</span>
-                  </div>
-                </div>
-                <p className="mt-4 text-xs text-blue-100/70" aria-live="polite">Across student teams and campuses in Indonesia</p>
-              </aside>
-            </ScrollReveal>
-          </div>
-        </div>
-      </section>
+      <RevolvingHero
+        projects={projects}
+        counts={heroCounts}
+        onSelectCampus={handleSelectCampus}
+      />
 
       <MatchQuiz
         appliedSkills={matchSkills}
@@ -330,7 +302,12 @@ export default function BountyBoardPage() {
       />
 
       {!isLoading && featuredRoles.length > 0 && (
-        <FeaturedRolesCarousel cards={featuredRoles} matchSkills={matchSkills} onApplied={loadProjects} />
+        <FeaturedRolesSection
+          cards={featuredRoles}
+          matchSkills={matchSkills}
+          totalOpenRoles={totalOpenRoles}
+          onApplied={loadProjects}
+        />
       )}
 
       <section id="opportunities-board" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-12">
@@ -338,6 +315,17 @@ export default function BountyBoardPage() {
           <div>
             <h2 className="text-xl font-bold text-white sm:text-2xl">Open opportunities</h2>
             <p className="mt-1 text-sm text-slate-400">Search projects and narrow by campus.</p>
+            {campusFilterUniversity && (
+              <button
+                type="button"
+                onClick={() => setCampusFilter('all')}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-200 transition-transform duration-150 hover:bg-sky-500/20 active:scale-[0.97]"
+              >
+                Campus: {campusFilterUniversity.short_name}
+                <X className="h-3 w-3" aria-hidden="true" />
+                <span className="sr-only">Clear campus filter</span>
+              </button>
+            )}
           </div>
         </div>
 

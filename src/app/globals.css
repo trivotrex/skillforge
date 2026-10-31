@@ -511,3 +511,20 @@ body {
   }
 }
 
+/* Revolving hero: slow Ken Burns pan/zoom and the spotlight countdown ring. */
+@keyframes sf-kenburns {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.07) translate3d(-1.5%, -1%, 0); }
+}
+
+@keyframes sf-progress-ring {
+  from { stroke-dashoffset: 138.23; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Soft edge fade for horizontally scrollable chip rows. */
+.sf-fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+

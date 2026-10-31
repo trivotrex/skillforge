@@ -19,7 +19,7 @@ export function SkillForgeLogo({
   className = '',
   wordmarkClassName = '',
 }: SkillForgeLogoProps) {
-  const gradientId = useId();
+  const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   const mark = (
     <svg
