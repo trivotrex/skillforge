@@ -2,8 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -14,6 +14,7 @@ import {
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { MotionToggle } from '@/components/motion/MotionToggle';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
+import { ProjectCover } from '@/components/ProjectCover';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
@@ -66,6 +67,7 @@ const glideEase = makeCubicBezier(0.22, 1, 0.36, 1);
 
 export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApplied }: FeaturedRolesSectionProps) {
   const { reduced } = useMotionPreference();
+  const router = useRouter();
   const sectionRef = useRef<HTMLElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
   const progressTrackRef = useRef<HTMLDivElement>(null);
@@ -74,8 +76,10 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
   const innerRefs = useRef<Array<HTMLDivElement | null>>([]);
   const glidingRef = useRef(0);
   const scrollRafRef = useRef(0);
-  const dragRef = useRef({ active: false, startX: 0, startScroll: 0, moved: 0, pointerId: -1 });
+  const dragRef = useRef({ active: false, startX: 0, startScroll: 0, moved: 0, pointerId: -1, captured: false });
   const suppressClickRef = useRef(false);
+  const wheelVelocityRef = useRef(0);
+  const wheelRafRef = useRef(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
@@ -130,13 +134,6 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
     [cancelGlide, reduced]
   );
 
-  const scrollToBoard = useCallback(() => {
-    document.getElementById('opportunities-board')?.scrollIntoView({
-      behavior: reduced ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  }, [reduced]);
-
   const goTo = useCallback(
     (index: number, manual = true) => {
       if (cards.length === 0) return;
@@ -183,21 +180,56 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
     return () => window.clearTimeout(timer);
   }, [isPlaying, isHovered, reduced, sectionVisible, activeIndex, cards.length, animateScrollTo, getStep]);
 
-  // Shift + wheel horizontal intent (native trackpad deltaX already works).
+  // Wheel over the cards drives the horizontal carousel with inertia. At the
+  // edges the page keeps its normal vertical scroll.
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
     const onWheel = (event: WheelEvent) => {
-      if (event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-        event.preventDefault();
-        cancelGlide();
-        setIsPlaying(false);
-        track.scrollLeft += event.deltaY;
+      const raw = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (Math.abs(raw) < 0.5) return;
+      const max = track.scrollWidth - track.clientWidth;
+      if (max <= 0) return;
+      if ((raw > 0 && track.scrollLeft >= max - 1) || (raw < 0 && track.scrollLeft <= 1)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      cancelGlide();
+      setIsPlaying(false);
+      const multiplier =
+        event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? track.clientWidth : 1;
+      const pixelDelta = clamp(raw * multiplier, -120, 120);
+      wheelVelocityRef.current += pixelDelta * 0.35;
+      if (!wheelRafRef.current) {
+        let last = performance.now();
+        const tick = (now: number) => {
+          const dt = Math.min(34, now - last) / 16.67;
+          last = now;
+          const currentMax = track.scrollWidth - track.clientWidth;
+          const next = clamp(track.scrollLeft + wheelVelocityRef.current * dt, 0, currentMax);
+          track.scrollLeft = next;
+          wheelVelocityRef.current *= 0.92;
+          if (Math.abs(wheelVelocityRef.current) > 0.35 && next > 0 && next < currentMax) {
+            wheelRafRef.current = requestAnimationFrame(tick);
+          } else {
+            wheelRafRef.current = 0;
+            wheelVelocityRef.current = 0;
+            const step = getStep();
+            if (step > 0) animateScrollTo(Math.round(track.scrollLeft / step) * step);
+          }
+        };
+        wheelRafRef.current = requestAnimationFrame(tick);
       }
     };
     track.addEventListener('wheel', onWheel, { passive: false });
-    return () => track.removeEventListener('wheel', onWheel);
-  }, [cancelGlide]);
+    return () => {
+      track.removeEventListener('wheel', onWheel);
+      if (wheelRafRef.current) cancelAnimationFrame(wheelRafRef.current);
+      wheelRafRef.current = 0;
+      wheelVelocityRef.current = 0;
+    };
+  }, [animateScrollTo, cancelGlide, getStep]);
 
   useEffect(() => {
     return () => {
@@ -264,13 +296,8 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
       startScroll: track.scrollLeft,
       moved: 0,
       pointerId: event.pointerId,
+      captured: false,
     };
-    setIsDragging(true);
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // Capture is best-effort.
-    }
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -278,7 +305,18 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
     if (!drag.active) return;
     const delta = event.clientX - drag.startX;
     drag.moved = Math.max(drag.moved, Math.abs(delta));
-    if (drag.moved > 6) suppressClickRef.current = true;
+    if (drag.moved > 6) {
+      suppressClickRef.current = true;
+      if (!drag.captured) {
+        drag.captured = true;
+        setIsDragging(true);
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Capture is best-effort.
+        }
+      }
+    }
     const track = trackRef.current;
     if (track) track.scrollLeft = drag.startScroll - delta;
   };
@@ -288,10 +326,13 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
     if (!drag.active) return;
     drag.active = false;
     setIsDragging(false);
-    try {
-      event.currentTarget.releasePointerCapture(drag.pointerId);
-    } catch {
-      // Pointer may already be released.
+    if (drag.captured) {
+      try {
+        event.currentTarget.releasePointerCapture(drag.pointerId);
+      } catch {
+        // Pointer may already be released.
+      }
+      drag.captured = false;
     }
     if (drag.moved > 6) {
       const step = getStep();
@@ -310,6 +351,15 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
       event.preventDefault();
       goTo(activeIndexRef.current - 1);
     }
+  };
+
+  const handleSlideClick = (event: React.MouseEvent<HTMLElement>, projectId: string) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    if ((event.target as HTMLElement).closest('a,button')) return;
+    router.push(`/projects/${projectId}`);
   };
 
   if (cards.length === 0) return null;
@@ -351,13 +401,13 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
             className="sf-heading-underline mt-3 block h-0.5 w-16 origin-left rounded-full bg-gradient-to-r from-sky-400 to-blue-600"
           />
         </div>
-        <a
-          href="#opportunities-board"
+        <Link
+          href="/opportunities"
           className="sf-btn-secondary text-xs"
         >
-          Skip to all opportunities
-          <ArrowDown className="h-4 w-4" aria-hidden="true" />
-        </a>
+          See all opportunities
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,220px)_minmax(0,1fr)] lg:gap-10">
@@ -413,7 +463,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
               }
             }}
             onDragStart={(event) => event.preventDefault()}
-            className="sf-fade-right flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="sf-fade-right flex gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
           >
             {cards.map(({ project, role }, index) => {
@@ -428,7 +478,8 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                   data-slide
                   aria-roledescription="slide"
                   aria-label={`${index + 1} of ${cards.length}: ${role.role_title}`}
-                  className="w-[82%] shrink-0 snap-start select-none sm:w-[82%]"
+                  onClick={(event) => handleSlideClick(event, project.id)}
+                  className="group w-[82%] shrink-0 cursor-pointer snap-start select-none sm:w-[82%]"
                   style={{
                     transform: `scale(${isActive ? 1 : 0.92})`,
                     opacity: isActive ? 1 : 0.6,
@@ -437,11 +488,18 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                   }}
                 >
                   <div
-                    className={`flex h-full flex-col rounded-[28px] p-3 sf-card-hover ${GLASS} ${
+                    className={`flex h-full flex-col rounded-[28px] p-3 sf-card-hover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 ${GLASS} ${
                       isActive ? 'ring-1 ring-sky-300/40' : ''
                     }`}
                   >
                     <div className="flex flex-1 flex-col rounded-[16px] border border-white/10 bg-slate-950/40 p-5 sm:p-6">
+                      <div className="mb-4 overflow-hidden rounded-xl border border-white/10">
+                        <ProjectCover
+                          seed={project.cover_seed || project.id}
+                          alt={project.title}
+                          className="h-24 transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                        />
+                      </div>
                       <div ref={(node) => { innerRefs.current[index] = node; }} className="will-change-transform">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-200">
@@ -533,10 +591,10 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                   <p className="mt-2 text-2xl font-extrabold tracking-[-0.02em] text-white">
                     Explore all {totalOpenRoles ?? cards.length} open roles on the board
                   </p>
-                  <button type="button" onClick={scrollToBoard} className="sf-btn-primary mt-5 text-sm">
+                  <Link href="/opportunities" className="sf-btn-primary mt-5 text-sm">
                     Open the full board
-                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
                 </div>
               </div>
             </article>
@@ -605,7 +663,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
           </div>
 
           <p className="mt-3 text-[11px] text-slate-400">
-            Drag, swipe, or use the arrows. Autoplay advances every 5s only while this section is on screen.
+            Scroll, drag, swipe, or use the arrows. Autoplay advances every 5s only while this section is on screen.
           </p>
         </div>
       </div>

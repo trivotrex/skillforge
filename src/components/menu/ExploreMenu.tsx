@@ -1,24 +1,69 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Sparkles, X } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 import CircularCarousel from '@/components/CircularCarousel';
+import BranchedMenu, { type BranchedMenuItem } from '@/components/ui/BranchedMenu';
 import { useAuth } from '@/context/AuthContext';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { EXPLORE_MENU } from './menuItems';
+
+const GROUPS = [
+  {
+    label: 'Discover',
+    hrefs: [
+      '/opportunities',
+      '/talent',
+      '/#match-quiz',
+      '/#campus-carousel',
+      '/#featured-roles',
+      '/#how-it-works',
+    ],
+  },
+  {
+    label: 'Build',
+    hrefs: ['/projects/create', '/dashboard', '/messages', '/settings'],
+  },
+  {
+    label: 'Support',
+    hrefs: ['/help'],
+  },
+];
 
 export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' | 'mobile' }) {
   const { user } = useAuth();
   const { reduced } = useMotionPreference();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const items = EXPLORE_MENU.filter((item) => !item.signedInOnly || user);
-  const activeItem = items[Math.min(active, Math.max(0, items.length - 1))] ?? items[0];
+
+  const menuSections = useMemo<BranchedMenuItem[]>(() => {
+    const flat = GROUPS.flatMap((group) =>
+      group.hrefs.flatMap((href) => {
+        const item = items.find((candidate) => candidate.href === href);
+        return item ? [{ group: group.label, item }] : [];
+      })
+    );
+
+    return GROUPS.map((group) => ({
+      label: group.label,
+      children: flat
+        .map((entry, index) => ({ entry, index }))
+        .filter(({ entry }) => entry.group === group.label)
+        .map(({ entry, index }) => ({
+          value: entry.item.href,
+          label: `${index + 1}. ${entry.item.label}`,
+          icon: (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={entry.item.src} alt="" className="h-4 w-4 rounded-[4px]" />
+          ),
+        })),
+    })).filter((section) => (section.children?.length ?? 0) > 0);
+  }, [items]);
 
   useEffect(() => {
     if (!open) return;
@@ -35,19 +80,9 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
     };
   }, [open]);
 
-  useEffect(() => {
-    if (!open) setActive(0);
-  }, [open]);
-
-  useEffect(() => {
-    if (active >= items.length) setActive(0);
-  }, [active, items.length]);
-
-  const openItem = (index: number) => {
-    const target = items[index];
-    if (!target) return;
+  const navigate = (href: string) => {
     setOpen(false);
-    router.push(target.href);
+    router.push(href);
   };
 
   return (
@@ -60,56 +95,89 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
         title="Open the SkillForge explore menu"
         className={
           variant === 'mobile'
-            ? 'flex flex-col items-center gap-1 text-xs font-medium text-slate-400 transition-colors hover:text-slate-200'
-            : 'inline-flex items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-2.5 py-1.5 text-xs font-semibold text-slate-300 transition-colors duration-200 hover:border-sky-700/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent'
+            ? 'flex flex-col items-center gap-1 text-xs font-bold text-sky-300 transition-colors hover:text-white'
+            : 'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-sky-900/40 ring-1 ring-white/20 transition-[transform,filter,box-shadow] duration-200 hover:brightness-110 hover:shadow-sky-700/50 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent'
         }
       >
-        <Sparkles className={variant === 'mobile' ? 'h-4 w-4' : 'h-4 w-4 text-sky-300'} aria-hidden="true" />
-        <span className={variant === 'mobile' ? '' : 'hidden sm:inline'}>Explore</span>
+        {variant === 'mobile' ? (
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-md shadow-sky-900/40">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+          </span>
+        ) : (
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+        )}
+        <span>Explore</span>
       </button>
 
       {open &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className={`fixed inset-0 z-[80] flex items-center justify-center bg-[#030712]/85 p-3 backdrop-blur-xl sm:p-6 ${
-              reduced ? '' : 'animate-fadeIn'
-            }`}
-            onClick={(event) => {
-              if (event.target === event.currentTarget) setOpen(false);
-            }}
-          >
-          <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="explore-menu-title"
-            className={`relative flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-sf-border bg-[#0a0f1d] text-white shadow-2xl ${
-              reduced ? '' : 'animate-scaleUp'
+            aria-label="Explore SkillForge menu"
+            className={`fixed inset-0 z-[80] overflow-y-auto bg-[#030712]/80 backdrop-blur-2xl ${
+              reduced ? '' : 'animate-fadeIn'
             }`}
+            data-lenis-prevent
+            onClick={(event) => {
+              if (!(event.target as HTMLElement).closest('[data-explore-panel]')) {
+                setOpen(false);
+              }
+            }}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-sf-border px-5 py-4 sm:px-6">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-300">Menu</p>
-                <h2 id="explore-menu-title" className="mt-1 text-lg font-extrabold sm:text-xl">
-                  Explore SkillForge
-                </h2>
-                <p className="mt-1 text-xs text-slate-400">
-                  Spin the ring, drag it, or use the arrow keys. Click a card to open it.
-                </p>
-              </div>
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close explore menu"
-                className="rounded-xl border border-sf-border bg-sf-inset p-2 text-slate-400 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
+            <div className="pointer-events-none absolute left-5 top-5 z-10 sm:left-8 sm:top-7">
+              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-sky-300">
+                Explore SkillForge
+              </p>
+              <p className="mt-1 max-w-xs text-xs text-slate-400">
+                Spin the ring or pick a numbered item. Click the blurred space to close.
+              </p>
             </div>
+            <button
+              ref={closeRef}
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setOpen(false);
+              }}
+              aria-label="Close explore menu"
+              className="absolute right-5 top-5 z-10 rounded-full border border-white/15 bg-slate-950/60 p-2.5 text-slate-300 backdrop-blur-md transition-colors hover:border-white/30 hover:text-white sm:right-8 sm:top-7"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
 
-            <div className="relative min-h-0 flex-1 px-2 py-2 sm:px-4">
-              <div className="relative h-[min(52vh,420px)] sm:h-[min(54vh,480px)]">
+            <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col items-center justify-center gap-8 px-4 pb-14 pt-24 sm:px-8 lg:flex-row lg:items-center lg:gap-12 lg:pt-20">
+              <div
+                data-explore-panel
+                className="order-2 w-full max-w-sm lg:order-1 lg:w-[310px] lg:shrink-0"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <BranchedMenu
+                  items={menuSections}
+                  defaultOpen={[0, 1, 2]}
+                  defaultActive={items[0]?.href ?? ''}
+                  width={310}
+                  rowHeight={36}
+                  indent={44}
+                  fontSize={13}
+                  color="#e2e8f0"
+                  accentColor="#38bdf8"
+                  lineColor="#334155"
+                  onSelect={(value, item) => {
+                    const target = items.find(
+                      (candidate) => candidate.href === (item.value ?? value)
+                    );
+                    navigate(target?.href ?? value);
+                  }}
+                />
+              </div>
+
+              <div
+                data-explore-panel
+                className="relative order-1 h-[min(50vh,400px)] w-full max-w-4xl lg:order-2 lg:h-[min(58vh,500px)]"
+                onClick={(event) => event.stopPropagation()}
+              >
                 {items.length > 0 && (
                   <CircularCarousel
                     items={items.map((item) => ({
@@ -132,35 +200,21 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     innerShade={0.36}
                     cornerRadius={20}
                     depthFade={0.55}
-                    fadeColor="#0a0f1d"
+                    fadeColor="#030712"
                     captions
                     pauseOnHover
                     ariaLabel="Explore SkillForge menu"
-                    onChange={setActive}
-                    onItemClick={(_item: unknown, index: number) => openItem(index)}
+                    onItemClick={(_item: unknown, index: number) => {
+                      const target = items[index];
+                      if (target) navigate(target.href);
+                    }}
                   />
                 )}
               </div>
             </div>
-
-            <div className="flex flex-col gap-3 border-t border-sf-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-white">{activeItem?.label}</p>
-                <p className="truncate text-[11px] text-slate-400">{activeItem?.description}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => openItem(active)}
-                className="sf-btn-primary shrink-0 text-xs"
-              >
-                Open {activeItem?.label}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

@@ -10,6 +10,8 @@ import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { useToast } from '@/components/ui/ToastProvider';
+import { ProjectCover } from '@/components/ProjectCover';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { getCachedProject, clearCachedProject } from '@/lib/projectCache';
 import {
@@ -37,6 +39,7 @@ function ProjectDetailContent() {
 
   const router = useRouter();
   const { user, profile } = useAuth();
+  const { notify } = useToast();
   const cachedProject = getCachedProject(id);
   const [project, setProject] = useState<ProjectWithRoles | null>(cachedProject);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -99,10 +102,19 @@ function ProjectDetailContent() {
     try {
       setIsDeleting(true);
       await dataService.deleteProject(project.id);
+      notify({
+        title: 'Project deleted',
+        description: `${project.title} and its application history were removed.`,
+        tone: 'success',
+      });
       router.push('/dashboard');
     } catch (err) {
       console.error('Failed to delete project', err);
-      alert('Failed to delete project. Please try again.');
+      notify({
+        title: 'Could not delete project',
+        description: 'Please try again in a moment.',
+        tone: 'error',
+      });
       setIsDeleting(false);
     }
   };
@@ -172,6 +184,13 @@ function ProjectDetailContent() {
       {/* Project Overview Card */}
       <ScrollReveal>
       <div className="sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8">
+        <div className="overflow-hidden rounded-2xl border border-[#1e2d4a]">
+          <ProjectCover
+            seed={project.cover_seed || project.id}
+            alt={project.title}
+            className="h-40"
+          />
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {univ && (

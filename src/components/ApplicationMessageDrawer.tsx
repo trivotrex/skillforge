@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ApplicationWithDetails, ApplicationMessage } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useMotionPreference } from '@/components/motion/MotionProvider';
+import { useToast } from '@/components/ui/ToastProvider';
 import { StatusBadge } from './ui/StatusBadge';
 import {
   X,
@@ -47,24 +49,27 @@ export function ApplicationMessageDrawer({
   application,
 }: ApplicationMessageDrawerProps) {
   const { user } = useAuth();
+  const { notify } = useToast();
   const [messages, setMessages] = useState<ApplicationMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const threadRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
+  const lastMessageIdRef = useRef<string | null>(null);
+  const lastCountRef = useRef(0);
+  const { reduced } = useMotionPreference();
 
   const loadMessages = useCallback(async () => {
     if (!application) return;
     try {
       const data = await dataService.getApplicationMessages(application.id);
       setMessages(data);
+      setLoadError(null);
     } catch (err) {
-      console.error('Error loading application messages:', err);
+      setLoadError(err instanceof Error ? err.message : 'Could not load messages.');
     }
   }, [application]);
 
@@ -77,8 +82,35 @@ export function ApplicationMessageDrawer({
   }, [isOpen, application, loadMessages]);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    pinnedRef.current = true;
+    lastCountRef.current = 0;
+    lastMessageIdRef.current = null;
+    setMessages([]);
+  }, [application?.id]);
+
+  useEffect(() => {
+    const container = threadRef.current;
+    if (!container) return;
+    const lastId = messages[messages.length - 1]?.id ?? null;
+    const hasNewMessage =
+      messages.length > lastCountRef.current ||
+      (lastId !== null && lastId !== lastMessageIdRef.current);
+    if (hasNewMessage && (pinnedRef.current || lastCountRef.current === 0)) {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: reduced ? 'auto' : 'smooth',
+      });
+    }
+    lastCountRef.current = messages.length;
+    lastMessageIdRef.current = lastId;
+  }, [messages, reduced]);
+
+  const handleThreadScroll = () => {
+    const container = threadRef.current;
+    if (!container) return;
+    pinnedRef.current =
+      container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+  };
 
   if (!isOpen || !application) return null;
 
@@ -103,7 +135,9 @@ export function ApplicationMessageDrawer({
       setMessages((prev) => [...prev, newMsg]);
       setInputText('');
     } catch (err: any) {
-      setError(err?.message || 'Failed to send message.');
+      const message = err?.message || 'Failed to send message.';
+      setError(message);
+      notify({ title: 'Message not sent', description: message, tone: 'error' });
     } finally {
       setIsSending(false);
     }
@@ -149,7 +183,12 @@ export function ApplicationMessageDrawer({
         </div>
 
         {/* Thread Messages */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div
+          ref={threadRef}
+          onScroll={handleThreadScroll}
+          data-lenis-prevent
+          className="flex-1 overflow-y-auto p-5 space-y-4"
+        >
           {/* Initial Pitch Context Card */}
           <div className="p-4 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
@@ -163,6 +202,13 @@ export function ApplicationMessageDrawer({
               &ldquo;{application.message}&rdquo;
             </p>
           </div>
+
+          {loadError && (
+            <div role="alert" className="rounded-2xl border border-amber-700/50 bg-amber-950/35 p-4 text-xs text-amber-200">
+              <p className="font-bold text-amber-100">Messages are not available yet.</p>
+              <p className="mt-1 leading-relaxed">{loadError}</p>
+            </div>
+          )}
 
           {!isThreadAllowed ? (
             <div className="p-6 rounded-2xl bg-amber-950/30 border border-amber-800/50 text-amber-300 text-xs text-center space-y-2">
@@ -221,7 +267,6 @@ export function ApplicationMessageDrawer({
               );
             })
           )}
-          <div ref={messagesEndRef} />
         </div>
 
         {/* Message Input Footer */}

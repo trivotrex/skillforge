@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/ToastProvider';
 import { POPULAR_CAMPUS_SKILLS, POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import {
@@ -30,6 +31,7 @@ import {
 export default function OnboardingPage() {
   const router = useRouter();
   const { user, profile, isLoading: isAuthLoading, updateProfile } = useAuth();
+  const { notify } = useToast();
 
   const [fullName, setFullName] = useState('');
   const [selectedUnivId, setSelectedUnivId] = useState('');
@@ -185,9 +187,16 @@ export default function OnboardingPage() {
         is_available_for_workmates: true,
       });
 
+      notify({
+        title: 'Profile complete',
+        description: 'You can now apply to projects and receive workmate invites.',
+        tone: 'success',
+      });
       router.push('/');
     } catch (err: any) {
-      setError(err?.message || 'Failed to save student profile.');
+      const message = err?.message || 'Failed to save student profile.';
+      setError(message);
+      notify({ title: 'Could not save profile', description: message, tone: 'error' });
     } finally {
       setIsSaving(false);
     }

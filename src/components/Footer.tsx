@@ -7,7 +7,7 @@ import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 
 const FOOTER_LINKS = [
-  { label: 'Opportunities', href: '/#opportunities-board' },
+  { label: 'Opportunities', href: '/opportunities' },
   { label: 'Talent', href: '/talent' },
   { label: 'Post Project', href: '/projects/create' },
   { label: 'How It Works', href: '/#how-it-works' },

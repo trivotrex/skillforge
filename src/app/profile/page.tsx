@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/ToastProvider';
 import { POPULAR_CAMPUS_MAJORS, CATEGORIZED_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import {
   PRESEEDED_UNIVERSITIES,
@@ -37,6 +38,7 @@ function LinkedInIcon({ className }: { className?: string }) {
 
 export default function ProfilePage() {
   const { user, profile, updateProfile } = useAuth();
+  const { notify } = useToast();
 
   const [fullName, setFullName] = useState('');
   const [collegeEmail, setCollegeEmail] = useState('');
@@ -183,9 +185,16 @@ export default function ProfilePage() {
       });
 
       setSaveSuccess(true);
+      notify({
+        title: 'Profile saved',
+        description: 'Your skills and contact preferences are up to date.',
+        tone: 'success',
+      });
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err: any) {
-      setError(err?.message || 'Failed to update profile');
+      const message = err?.message || 'Failed to update profile';
+      setError(message);
+      notify({ title: 'Could not save profile', description: message, tone: 'error' });
     } finally {
       setIsSaving(false);
     }

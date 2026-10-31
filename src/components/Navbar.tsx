@@ -111,15 +111,15 @@ export function Navbar() {
             {/* Main Nav Links */}
             <nav className="hidden md:flex items-center gap-1 ml-4 text-sm font-medium text-slate-300">
               <Link
-                href="/"
+                href="/opportunities"
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
-                  isActive('/')
+                  isActive('/opportunities')
                     ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
                     : 'hover:text-white hover:bg-[#131f3b]'
                 }`}
               >
                 <Compass className="w-4 h-4" />
-                Projects Board
+                Opportunities
               </Link>
 
               <Link
@@ -285,13 +285,13 @@ export function Navbar() {
         {/* Mobile Sub-Navigation Bar */}
         <div className="md:hidden flex items-center justify-around border-t border-sf-border bg-sf-inset py-2 text-xs font-medium text-slate-400">
           <Link
-            href="/"
+            href="/opportunities"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
+              isActive('/opportunities') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
             }`}
           >
             <Compass className="w-4 h-4" />
-            <span>Projects</span>
+            <span>Opportunities</span>
           </Link>
           <Link
             href="/talent"

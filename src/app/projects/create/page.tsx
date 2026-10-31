@@ -9,6 +9,7 @@ import { ProjectCategory } from '@/types/database';
 import { POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import { cacheProject } from '@/lib/projectCache';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
+import { useToast } from '@/components/ui/ToastProvider';
 import {
   PlusCircle,
   Trash2,
@@ -19,6 +20,7 @@ import {
   CheckCircle2,
   X,
   Globe2,
+  ImagePlus,
 } from 'lucide-react';
 
 interface RoleFormState {
@@ -30,6 +32,7 @@ interface RoleFormState {
 export default function CreateProjectPage() {
   const router = useRouter();
   const { user, profile, isLoading, needsOnboarding } = useAuth();
+  const { notify } = useToast();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -46,6 +49,40 @@ export default function CreateProjectPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [coverImage, setCoverImage] = useState('');
+
+  const handleCoverFile = (file: File | undefined) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      setError('Choose a JPG, PNG, or WebP image for the project banner.');
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const maxWidth = 1400;
+      const maxHeight = 800;
+      const scale = Math.min(1, maxWidth / image.width, maxHeight / image.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) {
+        setError('Could not process that image.');
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      setCoverImage(canvas.toDataURL('image/jpeg', 0.8));
+      setError(null);
+      URL.revokeObjectURL(objectUrl);
+    };
+    image.onerror = () => {
+      setError('Could not read that image.');
+      URL.revokeObjectURL(objectUrl);
+    };
+    image.src = objectUrl;
+  };
 
   // Role management functions
   const addRole = () => {
@@ -126,6 +163,7 @@ export default function CreateProjectPage() {
           category,
           status: 'Open',
           is_cross_campus: isCrossCampus,
+          cover_seed: coverImage || undefined,
         },
         roles.map((r) => ({
           role_title: r.role_title.trim(),
@@ -138,10 +176,26 @@ export default function CreateProjectPage() {
         creator: profile ?? undefined,
         university: profile?.university,
       });
+      notify(
+        coverImage && !createdProject.cover_seed
+          ? {
+              title: 'Project published without its banner',
+              description:
+                'Run supabase/migration_project_cover.sql to enable banner uploads, then edit the project.',
+              tone: 'info',
+              duration: 7000,
+            }
+          : {
+              title: 'Project published',
+              description: `${title.trim()} is now live on the opportunities board.`,
+              tone: 'success',
+            }
+      );
       router.push(`/projects/${createdProject.id}`);
     } catch (err: any) {
       const errMsg = err?.message || err?.details || (typeof err === 'string' ? err : 'Failed to create project post.');
       setError(errMsg);
+      notify({ title: 'Could not publish project', description: errMsg, tone: 'error' });
     } finally {
       setIsSubmitting(false);
     }
@@ -271,6 +325,57 @@ export default function CreateProjectPage() {
                   {category === cat && <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />}
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* Project Banner */}
+          <div className="space-y-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+              Project Banner <span className="text-slate-500">(optional)</span>
+            </label>
+            <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-[#1e2d4a] bg-[#0c1427] p-4 sm:flex-row sm:items-center">
+              <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[#1e2d4a] bg-[#080d1a] sm:w-56">
+                {coverImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={coverImage}
+                    alt="Project banner preview"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-1.5 text-slate-500">
+                    <ImagePlus className="h-5 w-5" aria-hidden="true" />
+                    <span className="text-[11px] font-medium">No banner yet</span>
+                  </div>
+                )}
+              </div>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor="project-cover" className="sf-btn-secondary cursor-pointer text-xs">
+                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                    {coverImage ? 'Replace banner' : 'Upload banner'}
+                  </label>
+                  {coverImage && (
+                    <button
+                      type="button"
+                      onClick={() => setCoverImage('')}
+                      className="text-xs font-semibold text-slate-400 transition-colors hover:text-rose-300"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="project-cover"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(event) => handleCoverFile(event.target.files?.[0])}
+                />
+                <p className="text-[11px] leading-relaxed text-slate-500">
+                  JPG, PNG, or WebP. We resize it to a wide banner for project cards.
+                </p>
+              </div>
             </div>
           </div>
 

@@ -14,6 +14,7 @@ import {
 import { ApplicantReviewModal } from '@/components/ApplicantReviewModal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { useToast } from '@/components/ui/ToastProvider';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
@@ -39,6 +40,7 @@ import {
 
 export default function DashboardPage() {
   const { user, profile, isLoading: isAuthLoading } = useAuth();
+  const { notify } = useToast();
   const [activeTab, setActiveTab] = useState<'running' | 'applied' | 'invitations'>('running');
 
   const [myProjects, setMyProjects] = useState<ProjectWithRoles[]>([]);
@@ -97,28 +99,50 @@ export default function DashboardPage() {
   }, [loadDashboardData]);
 
   const handleDeleteProject = async (projectId: string) => {
+    const title = projectToDelete?.title;
     try {
       setIsActionLoading(true);
       await dataService.deleteProject(projectId);
       setProjectToDelete(null);
+      notify({
+        title: 'Project deleted',
+        description: title ? `${title} and its application history were removed.` : undefined,
+        tone: 'success',
+      });
       await loadDashboardData();
     } catch (err) {
       console.error('Failed to delete project:', err);
-      alert('Failed to delete project. Please try again.');
+      notify({
+        title: 'Could not delete project',
+        description: 'Please try again in a moment.',
+        tone: 'error',
+      });
     } finally {
       setIsActionLoading(false);
     }
   };
 
   const handleWithdrawApplication = async (applicationId: string) => {
+    const roleTitle = applicationToWithdraw?.role?.role_title;
     try {
       setIsActionLoading(true);
       await dataService.withdrawApplication(applicationId);
       setApplicationToWithdraw(null);
+      notify({
+        title: 'Application withdrawn',
+        description: roleTitle
+          ? `${roleTitle} is now in your withdrawn history.`
+          : 'It now lives in your withdrawn history.',
+        tone: 'success',
+      });
       await loadDashboardData();
     } catch (err) {
       console.error('Failed to withdraw application:', err);
-      alert('Failed to withdraw application. Please try again.');
+      notify({
+        title: 'Could not withdraw application',
+        description: 'Please try again in a moment.',
+        tone: 'error',
+      });
     } finally {
       setIsActionLoading(false);
     }
@@ -128,9 +152,18 @@ export default function DashboardPage() {
     const nextStatus: ProjectStatus = currentStatus === 'Open' ? 'Closed' : 'Open';
     try {
       await dataService.updateProjectStatus(projectId, nextStatus);
+      notify({
+        title: nextStatus === 'Closed' ? 'Project closed' : 'Project reopened',
+        description:
+          nextStatus === 'Closed'
+            ? 'Its roles moved to the closed section and new applications are blocked.'
+            : 'Its open roles are accepting applications again.',
+        tone: 'success',
+      });
       loadDashboardData();
     } catch (err) {
       console.error('Failed to update project status', err);
+      notify({ title: 'Could not update the project', tone: 'error' });
     }
   };
 
@@ -138,18 +171,28 @@ export default function DashboardPage() {
     const nextStatus: RoleStatus = currentStatus === 'Open' ? 'Filled' : 'Open';
     try {
       await dataService.updateRoleStatus(roleId, nextStatus);
+      notify({
+        title: nextStatus === 'Filled' ? 'Role closed' : 'Role reopened',
+        tone: 'success',
+      });
       loadDashboardData();
     } catch (err) {
       console.error('Failed to update role status', err);
+      notify({ title: 'Could not update the role', tone: 'error' });
     }
   };
 
   const handleUpdateInvitation = async (invId: string, status: 'Accepted' | 'Declined') => {
     try {
       await dataService.updateInvitationStatus(invId, status);
+      notify({
+        title: status === 'Accepted' ? 'Invitation accepted' : 'Invitation declined',
+        tone: status === 'Accepted' ? 'success' : 'info',
+      });
       loadDashboardData();
     } catch (err) {
       console.error('Failed to update invitation status', err);
+      notify({ title: 'Could not update the invitation', tone: 'error' });
     }
   };
 
@@ -1003,6 +1046,20 @@ export default function DashboardPage() {
         onStatusUpdated={(newStatus) => {
           if (selectedApplication) {
             setSelectedApplication({ ...selectedApplication, status: newStatus });
+            notify({
+              title:
+                newStatus === 'Accepted'
+                  ? 'Candidate accepted'
+                  : newStatus === 'Shortlisted'
+                    ? 'Candidate shortlisted'
+                    : newStatus === 'Declined' || newStatus === 'Rejected'
+                      ? 'Candidate declined'
+                      : `Application ${newStatus}`,
+              description: `${selectedApplication.applicant?.full_name ?? 'Candidate'} · ${
+                selectedApplication.role?.role_title ?? 'Role'
+              }`,
+              tone: newStatus === 'Accepted' ? 'success' : 'info',
+            });
           }
           loadDashboardData();
         }}
@@ -1026,6 +1083,11 @@ export default function DashboardPage() {
         project={reapplyTarget?.project ?? null}
         onSuccess={() => {
           setReapplyTarget(null);
+          notify({
+            title: 'Re-application sent',
+            description: 'The project lead will review your updated pitch.',
+            tone: 'success',
+          });
           loadDashboardData();
         }}
       />

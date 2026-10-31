@@ -2,7 +2,10 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import 'lenis/dist/lenis.css';
 import '@/components/CircularCarousel.css';
+import '@/components/ui/SwipeToast.css';
+import '@/components/ui/BranchedMenu.css';
 import { Providers } from '@/components/Providers';
 
 const geistSans = Geist({

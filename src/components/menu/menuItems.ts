@@ -132,7 +132,7 @@ export const EXPLORE_MENU: ExploreMenuItem[] = [
   {
     label: 'Opportunities Board',
     description: 'Browse open roles by skill and campus.',
-    href: '/#opportunities-board',
+    href: '/opportunities',
     src: emblem(BOARD_GLYPH, '#38bdf8', '#6366f1'),
     alt: 'Opportunities Board emblem',
   },

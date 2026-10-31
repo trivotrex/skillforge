@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Profile, ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/ToastProvider';
 import {
   X,
   Send,
@@ -26,6 +27,7 @@ export function InviteWorkmateModal({
   onSuccess,
 }: InviteWorkmateModalProps) {
   const { user } = useAuth();
+  const { notify } = useToast();
   const [myProjects, setMyProjects] = useState<ProjectWithRoles[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
   const [selectedRoleId, setSelectedRoleId] = useState<string>('');
@@ -84,12 +86,19 @@ export function InviteWorkmateModal({
         customMessage: message.trim(),
       });
       setSuccess(true);
+      notify({
+        title: 'Invitation sent',
+        description: `${candidate.full_name} will see it in their dashboard.`,
+        tone: 'success',
+      });
       setTimeout(() => {
         onClose();
         if (onSuccess) onSuccess();
       }, 1800);
     } catch (err: any) {
-      setError(err?.message || 'Failed to send invitation');
+      const message = err?.message || 'Failed to send invitation';
+      setError(message);
+      notify({ title: 'Could not send invitation', description: message, tone: 'error' });
     } finally {
       setIsSubmitting(false);
     }
