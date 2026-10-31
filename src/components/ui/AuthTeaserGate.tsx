@@ -1,0 +1,197 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, Lock, ShieldCheck } from 'lucide-react';
+
+export interface GateBenefit {
+  icon: LucideIcon;
+  title: string;
+  body: string;
+}
+
+type PreviewKind = 'dashboard' | 'messages' | 'post-project' | 'settings';
+
+interface AuthTeaserGateProps {
+  title: string;
+  subtitle: string;
+  benefits: GateBenefit[];
+  preview: PreviewKind;
+  signInHref?: string;
+  secondaryHref?: string;
+  secondaryLabel?: string;
+}
+
+const GLASS =
+  'border border-white/[0.12] bg-slate-950/[0.55] backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]';
+
+export function AuthTeaserGate({
+  title,
+  subtitle,
+  benefits,
+  preview,
+  signInHref = '/login',
+  secondaryHref = '/',
+  secondaryLabel = 'Explore Open Projects',
+}: AuthTeaserGateProps) {
+  return (
+    <div className="flex-1 bg-sf-canvas min-h-screen text-slate-100">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+        <div className="max-w-2xl">
+          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-sky-100 ${GLASS}`}>
+            <Lock className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+            Verified Campus Member Feature
+          </span>
+          <h1 className="mt-4 text-3xl font-black leading-[1.05] tracking-[-0.03em] text-white sm:text-4xl">
+            {title}
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            {subtitle}
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          {benefits.map(({ icon: Icon, title: benefitTitle, body }) => (
+            <div
+              key={benefitTitle}
+              className={`rounded-2xl p-5 ${GLASS} transition-transform duration-200 hover:-translate-y-1`}
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/5 text-sky-300">
+                <Icon className="h-5 w-5" />
+              </span>
+              <h2 className="mt-3 text-sm font-bold text-white">{benefitTitle}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">{body}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <Link href={signInHref} className="sf-btn-primary text-sm">
+            Sign In with Campus Email
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <Link href={secondaryHref} className="sf-btn-secondary text-sm">
+            {secondaryLabel}
+          </Link>
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            .ac.id &amp; .edu verified only
+          </span>
+        </div>
+
+        {/* Blurred, non-interactive preview of the unlocked experience */}
+        <div className="relative mt-10 overflow-hidden rounded-[28px] border border-white/[0.12] bg-slate-950/40 p-2.5">
+          <div aria-hidden="true" className="pointer-events-none select-none opacity-75 blur-[1.5px] backdrop-blur-md">
+            <Preview kind={preview} />
+          </div>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
+            <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-200 ${GLASS}`}>
+              <Lock className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+              Unlocks after you sign in
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Preview({ kind }: { kind: PreviewKind }) {
+  const shell = 'rounded-[18px] border border-white/[0.1] bg-slate-900/[0.75] p-4';
+
+  if (kind === 'dashboard') {
+    return (
+      <div className={shell}>
+        <div className="mb-4 flex items-center justify-between">
+          <span className="h-3 w-40 rounded-full bg-white/15" />
+          <span className="h-7 w-24 rounded-lg bg-sky-500/25" />
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {['Pending', 'Shortlisted', 'Accepted'].map((column) => (
+            <div key={column} className="space-y-2 rounded-xl bg-slate-950/50 p-2.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{column}</span>
+              {[0, 1].map((card) => (
+                <div key={card} className="space-y-1.5 rounded-lg border border-white/10 bg-slate-900/80 p-2.5">
+                  <span className="block h-2.5 w-3/4 rounded-full bg-white/20" />
+                  <span className="block h-2 w-1/2 rounded-full bg-white/10" />
+                  <div className="flex gap-1 pt-1">
+                    <span className="h-4 w-10 rounded bg-sky-500/20" />
+                    <span className="h-4 w-8 rounded bg-white/10" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'messages') {
+    return (
+      <div className={`${shell} mx-auto max-w-xl`}>
+        <div className="mb-3 flex items-center gap-2 border-b border-white/10 pb-3">
+          <span className="h-8 w-8 rounded-full bg-sky-500/25" />
+          <div className="space-y-1">
+            <span className="block h-2.5 w-28 rounded-full bg-white/20" />
+            <span className="block h-2 w-20 rounded-full bg-white/10" />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <span className="ml-auto block h-8 w-2/3 rounded-2xl rounded-tr-sm bg-sky-500/25" />
+          <span className="block h-8 w-3/5 rounded-2xl rounded-tl-sm bg-white/10" />
+          <span className="ml-auto block h-8 w-1/2 rounded-2xl rounded-tr-sm bg-sky-500/25" />
+        </div>
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950/60 p-2">
+          <span className="h-3 flex-1 rounded-full bg-white/10" />
+          <span className="h-7 w-7 rounded-lg bg-sky-500/30" />
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'post-project') {
+    return (
+      <div className={`${shell} mx-auto max-w-xl`}>
+        <div className="space-y-2.5">
+          <span className="block h-3 w-32 rounded-full bg-white/15" />
+          <span className="block h-9 w-full rounded-xl border border-white/10 bg-slate-950/60" />
+          <div className="flex gap-2">
+            <span className="h-7 w-24 rounded-lg bg-sky-500/25" />
+            <span className="h-7 w-20 rounded-lg bg-white/10" />
+            <span className="h-7 w-16 rounded-lg bg-white/10" />
+          </div>
+          <span className="block h-16 w-full rounded-xl border border-white/10 bg-slate-950/60" />
+          <div className="flex gap-1.5">
+            <span className="h-5 w-16 rounded-md bg-sky-500/20" />
+            <span className="h-5 w-14 rounded-md bg-sky-500/20" />
+            <span className="h-5 w-10 rounded-md bg-white/10" />
+          </div>
+          <span className="block h-9 w-36 rounded-xl bg-sky-500/30" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`${shell} mx-auto max-w-md`}>
+      <div className="flex items-center gap-3 border-b border-white/10 pb-3">
+        <span className="h-10 w-10 rounded-xl bg-sky-500/25" />
+        <div className="space-y-1">
+          <span className="block h-2.5 w-28 rounded-full bg-white/20" />
+          <span className="block h-2 w-20 rounded-full bg-white/10" />
+        </div>
+      </div>
+      <div className="mt-3 space-y-2">
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2.5">
+            <span className="h-2.5 w-32 rounded-full bg-white/15" />
+            <span className="h-5 w-9 rounded-full bg-sky-500/25" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

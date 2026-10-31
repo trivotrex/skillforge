@@ -8,6 +8,7 @@ import { dataService } from '@/lib/supabaseClient';
 import { ApplicationWithDetails } from '@/types/database';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
+import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import {
   MessageSquare,
@@ -19,6 +20,7 @@ import {
   Lock,
   ArrowRight,
   Sparkles,
+  Phone,
 } from 'lucide-react';
 
 export default function MessagesPage() {
@@ -77,21 +79,18 @@ export default function MessagesPage() {
 
   if (!user) {
     return (
-      <div className="container mx-auto px-4 max-w-lg py-20 text-center space-y-5 bg-[#0a0f1d] min-h-screen text-slate-100">
-        <div className="w-14 h-14 rounded-2xl bg-[#16223e] text-sky-400 flex items-center justify-center mx-auto border border-[#24375b]">
-          <Lock className="w-7 h-7" />
-        </div>
-        <h2 className="text-2xl font-black text-white">Sign In to View Messages</h2>
-        <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-          Application messaging threads are private and only open between project leaders and shortlisted or accepted candidates.
-        </p>
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all"
-        >
-          Sign In / Register
-        </Link>
-      </div>
+      <AuthTeaserGate
+        title="One private thread per application"
+        subtitle="Messaging opens only between a project lead and a candidate they have shortlisted or accepted — no inbox spam, no exposed phone numbers."
+        preview="messages"
+        secondaryHref="/"
+        secondaryLabel="Explore Open Projects"
+        benefits={[
+          { icon: Lock, title: 'Unlocks on Shortlist or Accept', body: 'Threads stay sealed until a lead makes a decision, so nothing arrives unsolicited.' },
+          { icon: Phone, title: '1-click WhatsApp handoff', body: 'Once accepted, coordinate over WhatsApp without ever exposing a number publicly.' },
+          { icon: ShieldCheck, title: 'Zero cold spam', body: 'Only people already in the application get a thread with you.' },
+        ]}
+      />
     );
   }
 

@@ -13,6 +13,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
   Calendar,
+  Clock,
+  Users,
   User,
   Sparkles,
   ChevronLeft,
@@ -131,6 +133,9 @@ function ProjectDetailContent() {
   };
 
   const univ = project.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === project.university_id);
+  const deadlineLabel = project.application_deadline
+    ? new Date(project.application_deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : 'Open rolling';
 
   return (
     <div className="container mx-auto px-4 max-w-4xl py-8 space-y-8 bg-[#0a0f1d] min-h-screen text-slate-100">
@@ -222,6 +227,30 @@ function ProjectDetailContent() {
           <p className="text-sm sm:text-base text-slate-300 whitespace-pre-line leading-relaxed font-normal">
             {project.description}
           </p>
+        </div>
+
+        {/* Timeline & team breakdown (kept off the board card face) */}
+        <div className="grid grid-cols-2 gap-3 border-t border-[#1e2d4a] pt-6 sm:grid-cols-3">
+          <div className="rounded-xl border border-[#1e2d4a] bg-[#0c1427] p-3">
+            <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+              <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Apply by
+            </span>
+            <span className="mt-1 block text-sm font-semibold text-white">{deadlineLabel}</span>
+          </div>
+          <div className="rounded-xl border border-[#1e2d4a] bg-[#0c1427] p-3">
+            <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Commitment
+            </span>
+            <span className="mt-1 block text-sm font-semibold text-white">{project.time_commitment ?? 'Flexible'}</span>
+          </div>
+          <div className="rounded-xl border border-[#1e2d4a] bg-[#0c1427] p-3">
+            <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+              <Users className="h-3.5 w-3.5" aria-hidden="true" /> Team
+            </span>
+            <span className="mt-1 block text-sm font-semibold text-white">
+              {project.team_size ? `${project.team_size} students` : 'Small team'}
+            </span>
+          </div>
         </div>
 
         {/* Creator Management Notice */}

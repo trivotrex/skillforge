@@ -1,11 +1,27 @@
 'use client';
 
-import React, { useRef } from 'react';
-import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, MapPin, Plus } from 'lucide-react';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import { CampusScene, type CampusVariant } from '@/components/campus/CampusScene';
+
+const ACTIVE_CAMPUS_IDS = ['univ-ui', 'univ-itb', 'univ-ugm', 'univ-its', 'univ-binus', 'univ-unair'];
 
 export function CampusSpotlight() {
   const trackRef = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  const { active, others } = useMemo(() => {
+    const activeList = ACTIVE_CAMPUS_IDS.map((id) => PRESEEDED_UNIVERSITIES.find((u) => u.id === id)).filter(
+      (u): u is (typeof PRESEEDED_UNIVERSITIES)[number] => Boolean(u)
+    );
+    const remaining = PRESEEDED_UNIVERSITIES.filter((u) => !ACTIVE_CAMPUS_IDS.includes(u.id)).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+    return { active: activeList, others: remaining };
+  }, []);
+
+  const visible = expanded ? [...active, ...others] : active;
 
   const scrollByCard = (direction: 1 | -1) => {
     const track = trackRef.current;
@@ -21,15 +37,29 @@ export function CampusSpotlight() {
         <div>
           <h2 className="text-xl font-bold text-white sm:text-2xl">Campus spotlight</h2>
           <p className="mt-1 text-sm text-slate-400">
-            Verified student communities across Indonesian universities.
+            {expanded ? 'All partner campuses, A–Z.' : 'Six campuses with the most active recruiting right now.'}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="sf-btn-secondary text-xs"
+          >
+            {expanded ? (
+              'Show active campuses'
+            ) : (
+              <>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                View all {PRESEEDED_UNIVERSITIES.length} partner campuses
+              </>
+            )}
+          </button>
+          <button
+            type="button"
             onClick={() => scrollByCard(-1)}
             aria-label="Previous campuses"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sf-border bg-white/[0.03] text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sf-border bg-white/[0.03] text-slate-300 transition-all duration-200 hover:bg-white/[0.08] hover:text-white active:scale-[0.97]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -37,7 +67,7 @@ export function CampusSpotlight() {
             type="button"
             onClick={() => scrollByCard(1)}
             aria-label="Next campuses"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sf-border bg-white/[0.03] text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sf-border bg-white/[0.03] text-slate-300 transition-all duration-200 hover:bg-white/[0.08] hover:text-white active:scale-[0.97]"
           >
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -46,22 +76,28 @@ export function CampusSpotlight() {
 
       <div
         ref={trackRef}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="sf-fade-x flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {PRESEEDED_UNIVERSITIES.map((university) => (
+        {visible.map((university, index) => (
           <article
             key={university.id}
             data-campus-card
-            className="w-[78%] shrink-0 snap-start rounded-2xl border border-sf-border bg-sf-surface p-5 sm:w-[46%] lg:w-[30%]"
+            className="group w-[78%] shrink-0 snap-start overflow-hidden rounded-[24px] border border-white/[0.1] bg-sf-surface transition-all duration-200 hover:-translate-y-1.5 hover:scale-[1.01] hover:border-blue-400/55 hover:bg-slate-900/90 hover:shadow-[0_20px_40px_-15px_rgba(59,130,246,0.28)] sm:w-[46%] lg:w-[30%]"
           >
-            <span className="inline-flex items-center rounded-lg border border-sf-border bg-white/[0.03] px-2.5 py-1 text-xs font-bold tracking-wide text-slate-200">
-              {university.short_name}
-            </span>
-            <h3 className="mt-4 text-base font-bold leading-snug text-white">{university.name}</h3>
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
-              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              {university.city}
-            </p>
+            <div className="relative h-24">
+              <CampusScene variant={(index % 6) as CampusVariant} className="h-full w-full" scrim={false} />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/85 to-transparent" />
+              <span className="absolute left-3 top-3 inline-flex items-center rounded-lg border border-white/20 bg-slate-950/70 px-2.5 py-1 text-xs font-bold tracking-wide text-white backdrop-blur-md">
+                {university.short_name}
+              </span>
+            </div>
+            <div className="p-4">
+              <h3 className="text-base font-bold leading-snug text-white">{university.name}</h3>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                {university.city}
+              </p>
+            </div>
           </article>
         ))}
       </div>

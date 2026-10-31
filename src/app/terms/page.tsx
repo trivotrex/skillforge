@@ -1,76 +1,110 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import { ScrollReveal } from '@/components/ScrollReveal';
-import { FileText, CheckCircle2, AlertTriangle, ShieldCheck, ChevronLeft } from 'lucide-react';
+import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
+import { StickyToc, type TocSection } from '@/components/ui/StickyToc';
+import { FileText, CheckCircle2, AlertTriangle, ShieldCheck, Users } from 'lucide-react';
+
+const SECTIONS: TocSection[] = [
+  { id: 'terms-conduct', title: '1. Code of conduct' },
+  { id: 'terms-posting', title: '2. Posting guidelines' },
+  { id: 'terms-accounts', title: '3. Real student identity' },
+  { id: 'terms-outcomes', title: '4. Outcomes disclaimer' },
+];
+
+const TLDR = [
+  {
+    icon: Users,
+    title: 'Respectful by default',
+    body: 'Harassment, discrimination, and dishonest pitches lead to suspension. This is a collegiate network.',
+  },
+  {
+    icon: CheckCircle2,
+    title: 'Genuine projects only',
+    body: 'Hackathons, UKM committees, campus events, and student startups. No spam, MLMs, or fake assignments.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Real student identity',
+    body: 'One authentic academic email per person. Throwaway domains used to bypass verification are removed.',
+  },
+];
 
 export default function TermsPage() {
   return (
     <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
-      <main className="container mx-auto px-4 max-w-4xl py-12 space-y-8">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Back to Home
-        </Link>
+      <PageHeroHeader
+        badge="Terms of Service · Last updated October 2026"
+        badgeIcon={FileText}
+        title="Terms & community standards."
+        subtitle="The short version: be a real student, post real projects, and treat collaborators with respect."
+        accentVariant={3}
+      />
 
-        <ScrollReveal>
-          <div className="space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-sky-400 bg-sky-950/60 border border-sky-800/60 px-3 py-1 rounded-full inline-block">
-              Terms of Service
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-black text-white">
-              SkillForge Terms & Community Standards
-            </h1>
-            <p className="text-xs text-slate-400">
-              Community guidelines for Indonesian university student collaboration
-            </p>
+      <main className="container mx-auto max-w-6xl px-4 py-14">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {TLDR.map(({ icon: Icon, title, body }) => (
+            <div key={title} className="rounded-2xl border border-white/[0.1] bg-sf-surface p-5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 text-sky-300">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="mt-3 text-sm font-bold text-white">{title}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">{body}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
+          <StickyToc sections={SECTIONS} />
+
+          <div className="space-y-4">
+            <section id="terms-conduct" className="scroll-mt-24 rounded-2xl border border-white/[0.1] bg-sf-surface p-6 sm:p-7">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+                <CheckCircle2 className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+                1. Collegiate code of conduct
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                SkillForge is for academic, extracurricular, and collegiate project recruitment. Discrimination,
+                offensive pitches, harassment, or dishonesty about coursework and technical background lead to
+                immediate profile suspension.
+              </p>
+            </section>
+
+            <section id="terms-posting" className="scroll-mt-24 rounded-2xl border border-white/[0.1] bg-sf-surface p-6 sm:p-7">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+                <FileText className="h-5 w-5 text-sky-400" aria-hidden="true" />
+                2. Project posting guidelines
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                Projects must represent genuine campus initiatives, hackathon teams, club activities, or student-led
+                software development. Commercial spam, multi-level marketing, and fraudulent assignments are
+                prohibited.
+              </p>
+            </section>
+
+            <section id="terms-accounts" className="scroll-mt-24 rounded-2xl border border-white/[0.1] bg-sf-surface p-6 sm:p-7">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+                <AlertTriangle className="h-5 w-5 text-amber-400" aria-hidden="true" />
+                3. Real student identity
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                Members may only register with an authentic student or academic email address. Using temporary
+                throwaway domains to bypass identity checks or spam project boards violates these terms and results in
+                automated cleanup.
+              </p>
+            </section>
+
+            <section id="terms-outcomes" className="scroll-mt-24 rounded-2xl border border-white/[0.1] bg-sf-surface p-6 sm:p-7">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+                <ShieldCheck className="h-5 w-5 text-indigo-400" aria-hidden="true" />
+                4. Academic & competition outcomes
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                SkillForge provides the matching software and communication infrastructure. Decisions to accept or
+                reject candidates remain at the sole discretion of student project leaders and committees.
+              </p>
+            </section>
           </div>
-        </ScrollReveal>
-
-        <div className="p-8 rounded-3xl bg-[#0f172a] border border-[#1e2d4a] shadow-xl space-y-6 text-sm text-slate-300 leading-relaxed">
-          <section className="space-y-3">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-              1. Collegiate Code of Conduct
-            </h2>
-            <p>
-              SkillForge is designed for academic, extracurricular, and collegiate project recruitment. Users must interact respectfully. Discrimination, offensive pitches, harassment, or dishonesty regarding coursework and technical background will lead to immediate profile suspension.
-            </p>
-          </section>
-
-          <section className="space-y-3 border-t border-[#1e2d4a] pt-6">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <FileText className="w-5 h-5 text-sky-400" />
-              2. Project Posting Guidelines
-            </h2>
-            <p>
-              Projects published on the board must represent genuine campus initiatives, hackathon teams, club activities, or student-led software development. Commercial spam, multi-level marketing schemes, or fraudulent assignments are strictly prohibited.
-            </p>
-          </section>
-
-          <section className="space-y-3 border-t border-[#1e2d4a] pt-6">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-amber-400" />
-              3. Prohibition of Disposable Accounts & Impersonation
-            </h2>
-            <p>
-              Members may only register with their authentic student or academic email address. The use of temporary throwaway email domains to bypass identity or spam project boards is a violation of our network terms and results in automated cleanup.
-            </p>
-          </section>
-
-          <section className="space-y-3 border-t border-[#1e2d4a] pt-6">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-indigo-400" />
-              4. Disclaimer of Academic & Competition Outcomes
-            </h2>
-            <p>
-              SkillForge provides the skill-matching software and communication infrastructure. Decisions to accept or reject candidates remain under the sole discretion of student project leaders and committees.
-            </p>
-          </section>
         </div>
       </main>
     </div>
