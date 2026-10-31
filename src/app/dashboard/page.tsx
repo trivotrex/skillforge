@@ -28,6 +28,8 @@ import {
   Users,
   Check,
   GraduationCap,
+  Trash2,
+  Undo2,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -43,6 +45,11 @@ export default function DashboardPage() {
   // Review modal state
   const [selectedApplication, setSelectedApplication] = useState<ApplicationWithDetails | null>(null);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+
+  // Deletion and Withdrawal confirmation modal state
+  const [projectToDelete, setProjectToDelete] = useState<ProjectWithRoles | null>(null);
+  const [applicationToWithdraw, setApplicationToWithdraw] = useState<ApplicationWithDetails | null>(null);
+  const [isActionLoading, setIsActionLoading] = useState(false);
 
   const loadDashboardData = useCallback(async () => {
     if (isAuthLoading) return;
@@ -78,6 +85,34 @@ export default function DashboardPage() {
   useEffect(() => {
     loadDashboardData();
   }, [loadDashboardData]);
+
+  const handleDeleteProject = async (projectId: string) => {
+    try {
+      setIsActionLoading(true);
+      await dataService.deleteProject(projectId);
+      setProjectToDelete(null);
+      await loadDashboardData();
+    } catch (err) {
+      console.error('Failed to delete project:', err);
+      alert('Failed to delete project. Please try again.');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  const handleWithdrawApplication = async (applicationId: string) => {
+    try {
+      setIsActionLoading(true);
+      await dataService.withdrawApplication(applicationId);
+      setApplicationToWithdraw(null);
+      await loadDashboardData();
+    } catch (err) {
+      console.error('Failed to withdraw application:', err);
+      alert('Failed to withdraw application. Please try again.');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
 
   const handleToggleProjectStatus = async (projectId: string, currentStatus: ProjectStatus) => {
     const nextStatus: ProjectStatus = currentStatus === 'Open' ? 'Closed' : 'Open';
@@ -496,17 +531,27 @@ export default function DashboardPage() {
                         <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#16223e] text-slate-300 border border-[#24375b]">
                           {proj.category}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleProjectStatus(proj.id, proj.status)}
-                          className={`text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
-                            proj.status === 'Open'
-                              ? 'bg-emerald-950 text-emerald-300 border-emerald-800/60 hover:bg-emerald-900/60'
-                              : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
-                          }`}
-                        >
-                          {proj.status === 'Open' ? '● Open (Click to Close)' : '○ Closed (Click to Reopen)'}
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleProjectStatus(proj.id, proj.status)}
+                            className={`text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
+                              proj.status === 'Open'
+                                ? 'bg-emerald-950 text-emerald-300 border-emerald-800/60 hover:bg-emerald-900/60'
+                                : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
+                            }`}
+                          >
+                            {proj.status === 'Open' ? '● Open (Click to Close)' : '○ Closed (Click to Reopen)'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setProjectToDelete(proj)}
+                            title="Delete project"
+                            className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 border border-transparent hover:border-rose-900/60 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
 
                       <Link href={`/projects/${proj.id}`}>
@@ -641,7 +686,7 @@ export default function DashboardPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       <span
                         className={`text-xs font-bold px-3 py-1 rounded-full ${
                           app.status === 'Accepted'
@@ -655,6 +700,16 @@ export default function DashboardPage() {
                       >
                         {app.status}
                       </span>
+                      {app.status === 'Pending' && (
+                        <button
+                          type="button"
+                          onClick={() => setApplicationToWithdraw(app)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-slate-700 hover:border-rose-800 bg-[#0c1427] hover:bg-rose-950/40 text-slate-400 hover:text-rose-300 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Undo2 className="w-3 h-3" />
+                          Withdraw
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -764,8 +819,83 @@ export default function DashboardPage() {
         isOpen={isReviewModalOpen}
         onClose={() => setIsReviewModalOpen(false)}
         application={selectedApplication}
-        onStatusUpdated={loadDashboardData}
+        onStatusUpdated={(newStatus) => {
+          if (selectedApplication) {
+            setSelectedApplication({ ...selectedApplication, status: newStatus });
+          }
+          loadDashboardData();
+        }}
       />
+
+      {/* Delete Project Confirmation Modal */}
+      {projectToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-white">Delete Project?</h3>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Are you sure you want to delete <strong className="text-white">&ldquo;{projectToDelete.title}&rdquo;</strong>? This will permanently remove all positions and applicant history associated with this project.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={isActionLoading}
+                onClick={() => setProjectToDelete(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isActionLoading}
+                onClick={() => handleDeleteProject(projectToDelete.id)}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/50 transition-all cursor-pointer"
+              >
+                {isActionLoading ? 'Deleting...' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Withdraw Application Confirmation Modal */}
+      {applicationToWithdraw && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-amber-900/60 p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-950 text-amber-400 border border-amber-800/80 flex items-center justify-center">
+              <Undo2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-white">Withdraw Application?</h3>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Withdraw your application for <strong className="text-white">&ldquo;{applicationToWithdraw.role?.role_title}&rdquo;</strong> in <strong className="text-white">{applicationToWithdraw.project?.title}</strong>? You can apply again later if the role is still open.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={isActionLoading}
+                onClick={() => setApplicationToWithdraw(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isActionLoading}
+                onClick={() => handleWithdrawApplication(applicationToWithdraw.id)}
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-black text-xs font-extrabold shadow-lg shadow-amber-950/50 transition-all cursor-pointer"
+              >
+                {isActionLoading ? 'Withdrawing...' : 'Confirm Withdrawal'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

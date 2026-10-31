@@ -124,7 +124,7 @@ export default function BountyBoardPage() {
   // Overall statistics
   const totalOpenRoles = useMemo(() => {
     return projects.reduce(
-      (acc, p) => acc + p.roles.filter((r) => r.status === 'Open').length,
+      (acc, p) => p.status === 'Open' ? acc + p.roles.filter((r) => r.status === 'Open').length : acc,
       0
     );
   }, [projects]);

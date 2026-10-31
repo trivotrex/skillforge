@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ProjectWithRoles, RoleNeeded, Application } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
@@ -23,14 +23,18 @@ import {
   Building2,
   Send,
   ArrowRight,
+  Trash2,
 } from 'lucide-react';
 
 function ProjectDetailContent() {
   const params = useParams();
   const id = params?.id as string;
 
+  const router = useRouter();
   const { user, profile } = useAuth();
   const [project, setProject] = useState<ProjectWithRoles | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [userApplications, setUserApplications] = useState<Application[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -65,6 +69,19 @@ function ProjectDetailContent() {
     loadProject();
     loadUserApps();
   }, [loadProject, loadUserApps]);
+
+  const handleDeleteProject = async () => {
+    if (!project) return;
+    try {
+      setIsDeleting(true);
+      await dataService.deleteProject(project.id);
+      router.push('/dashboard');
+    } catch (err) {
+      console.error('Failed to delete project', err);
+      alert('Failed to delete project. Please try again.');
+      setIsDeleting(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -218,12 +235,22 @@ function ProjectDetailContent() {
                 <strong>You are the project leader.</strong> Manage incoming candidate applications in your dashboard.
               </span>
             </div>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1 font-bold text-sky-400 hover:text-sky-300 underline shrink-0"
-            >
-              Go to Leader Dashboard <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(true)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/80 font-bold text-xs transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Project
+              </button>
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1 font-bold text-sky-400 hover:text-sky-300 underline"
+              >
+                Go to Leader Dashboard <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
         )}
       </div>
@@ -249,7 +276,8 @@ function ProjectDetailContent() {
         <div className="grid grid-cols-1 gap-4">
           {project.roles.map((role, index) => {
             const existingApplication = getApplicationForRole(role.id);
-            const isRoleOpen = role.status === 'Open';
+            const isProjectOpen = project.status === 'Open';
+            const isRoleOpen = isProjectOpen && role.status === 'Open';
 
             return (
               <ScrollReveal key={role.id} delay={(index % 4) * 55} scrollLinked>
@@ -266,7 +294,11 @@ function ProjectDetailContent() {
                           : 'bg-slate-800 text-slate-400 border border-slate-700'
                       }`}
                     >
-                      {isRoleOpen ? 'Open' : 'Position Filled'}
+                      {!isProjectOpen
+                        ? 'Project Closed'
+                        : role.status === 'Filled'
+                        ? 'Position Filled'
+                        : 'Open'}
                     </span>
                   </div>
 
@@ -333,7 +365,7 @@ function ProjectDetailContent() {
                     </span>
                   ) : !isRoleOpen ? (
                     <span className="text-xs font-medium text-slate-400 bg-[#0c1427] border border-[#1e2d4a] px-3 py-1.5 rounded-xl">
-                      Position Closed
+                      {!project || project.status !== 'Open' ? 'Project Closed' : 'Position Filled'}
                     </span>
                   ) : (
                     <button
@@ -355,6 +387,41 @@ function ProjectDetailContent() {
           })}
         </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-white">Delete Project?</h3>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Are you sure you want to delete <strong className="text-white">&ldquo;{project.title}&rdquo;</strong>? This action will permanently remove all associated roles and applicant records.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setShowDeleteConfirm(false)}
+                className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleDeleteProject}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/50 transition-all cursor-pointer"
+              >
+                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Role Application Modal */}
       <RoleApplyModal
