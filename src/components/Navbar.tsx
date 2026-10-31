@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
@@ -21,7 +22,38 @@ import {
 export function Navbar() {
   const pathname = usePathname();
   const { user, profile, isLoading, isLoadingProfile, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
+  const { reduced } = useMotionPreference();
   const [personaOpen, setPersonaOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const delta = y - lastScrollY.current;
+      setIsScrolled(y > 48);
+      if (reduced) {
+        setIsHidden(false);
+      } else if (delta > 12 && y > 320 && !personaOpen) {
+        setIsHidden(true);
+      } else if (delta < -4) {
+        setIsHidden(false);
+      }
+      lastScrollY.current = y;
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    update();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [reduced, personaOpen]);
 
   const isActive = (path: string) => pathname === path;
   const currentUniv = profile?.university || (profile?.university_id ? PRESEEDED_UNIVERSITIES.find((u) => u.id === profile.university_id) : undefined);
@@ -47,8 +79,21 @@ export function Navbar() {
       )}
 
       {/* Main Navbar */}
-      <header className="sticky top-0 z-40 w-full border-b border-sf-border bg-sf-rail/95 backdrop-blur-md">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+      <header
+        onFocusCapture={() => setIsHidden(false)}
+        className={`sticky top-0 z-40 w-full border-b ${
+          reduced ? '' : 'transition-[transform,background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+        } ${isHidden && !reduced ? '-translate-y-full' : 'translate-y-0'} ${
+          isScrolled
+            ? 'border-slate-800/70 bg-slate-950/85 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.65)] backdrop-blur-xl'
+            : 'border-sf-border bg-sf-rail/95 backdrop-blur-md'
+        }`}
+      >
+        <div
+          className={`container mx-auto flex items-center justify-between px-4 ${
+            reduced ? '' : 'transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+          } ${isScrolled ? 'py-2.5' : 'py-4'}`}
+        >
           {/* Logo & Campus Tag */}
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2.5 group">

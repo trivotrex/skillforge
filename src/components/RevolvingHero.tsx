@@ -6,6 +6,7 @@ import { ArrowRight, MapPin } from 'lucide-react';
 import { CampusScene, type CampusVariant } from '@/components/campus/CampusScene';
 import { MotionToggle } from '@/components/motion/MotionToggle';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
+import { CountUpNumber } from '@/components/ui/CountUpNumber';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 
 export interface HeroCampus {
@@ -113,7 +114,10 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
       frame = 0;
       const y = window.scrollY;
       if (bg) bg.style.transform = `translate3d(0, ${y * 0.15}px, 0)`;
-      if (spot) spot.style.transform = `translate3d(0, ${-y * 0.06}px, 0)`;
+      if (spot) {
+        const tilt = Math.min(1.5, (y / 600) * 1.5);
+        spot.style.transform = `translate3d(0, ${-y * 0.08}px, 0) rotate(${tilt}deg)`;
+      }
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -131,7 +135,7 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
   const spotlightRoles = rolesByCampus[spotlightCampus.id] ?? [];
 
   return (
-    <section className="relative isolate overflow-hidden border-b border-white/10 bg-slate-950 text-white">
+    <section id="hero" className="relative isolate overflow-hidden border-b border-white/10 bg-slate-950 text-white">
       {/* Ken Burns layer */}
       <div ref={bgRef} className="absolute inset-0 -z-10 will-change-transform">
         {SLIDE_CAMPUSES.map((campus, index) => {
@@ -307,11 +311,15 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
               {/* Real counts, hydrated immediately — never blank grey bars */}
               <div className="mt-3 grid grid-cols-2 divide-x divide-white/10 rounded-[16px] border border-white/10 bg-slate-950/40">
                 <div className="px-4 py-3">
-                  <span className="block text-2xl font-extrabold tabular-nums text-white">{counts.projects}</span>
+                  <span className="block text-2xl font-extrabold tabular-nums text-white">
+                    <CountUpNumber value={counts.projects} />
+                  </span>
                   <span className="mt-0.5 block text-[11px] font-medium text-slate-400">Active projects</span>
                 </div>
                 <div className="px-4 py-3">
-                  <span className="block text-2xl font-extrabold tabular-nums text-sky-200">{counts.roles}</span>
+                  <span className="block text-2xl font-extrabold tabular-nums text-sky-200">
+                    <CountUpNumber value={counts.roles} />
+                  </span>
                   <span className="mt-0.5 block text-[11px] font-medium text-slate-400">Open roles</span>
                 </div>
               </div>

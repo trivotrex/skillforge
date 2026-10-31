@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
+import { ScrollReveal } from '@/components/ui/ScrollReveal';
 
 const exploreLinks = [
   { label: 'Opportunities Board', href: '/#opportunities-board' },
@@ -52,8 +53,8 @@ export function Footer() {
   const studentLinks = user ? [...studentBaseLinks, ...signedInLinks] : studentBaseLinks;
 
   return (
-    <footer className="border-t border-sf-border bg-sf-rail">
-      <div className="container mx-auto max-w-6xl px-4 py-14">
+    <footer id="site-footer" className="border-t border-sf-border bg-sf-rail">
+      <ScrollReveal className="container mx-auto max-w-6xl px-4 py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Col 1 — Brand & Mission */}
           <div className="lg:pr-6">
@@ -108,7 +109,7 @@ export function Footer() {
           <p>&copy; {new Date().getFullYear()} SkillForge Campus Network. All rights reserved.</p>
           <p>Built for Indonesian campuses.</p>
         </div>
-      </div>
+      </ScrollReveal>
     </footer>
   );
 }

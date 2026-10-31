@@ -6,7 +6,7 @@ import { CampusScene, type CampusVariant } from '@/components/campus/CampusScene
 
 export interface HeroStat {
   label: string;
-  value: string | number;
+  value: React.ReactNode;
 }
 
 interface PageHeroHeaderProps {

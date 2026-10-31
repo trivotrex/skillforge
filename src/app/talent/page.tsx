@@ -11,6 +11,8 @@ import { POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import { InviteWorkmateModal } from '@/components/InviteWorkmateModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
+import { CountUpNumber } from '@/components/ui/CountUpNumber';
+import { SectionHeading } from '@/components/ui/SectionHeading';
 import {
   Search,
   Users,
@@ -192,8 +194,8 @@ export default function TalentDirectoryPage() {
         title="Find skilled student workmates across colleges."
         subtitle="Need a frontend hacker, UI/UX designer, or sponsorship lead? Search verified student talent by skill and invite them straight to your team."
         stats={[
-          { label: 'Verified builders', value: builderStats.builders },
-          { label: 'Campuses', value: builderStats.campuses },
+          { label: 'Verified builders', value: <CountUpNumber value={builderStats.builders} /> },
+          { label: 'Campuses', value: <CountUpNumber value={builderStats.campuses} /> },
           { label: 'Top skill', value: builderStats.topSkill },
         ]}
         actions={
@@ -213,9 +215,12 @@ export default function TalentDirectoryPage() {
       {featuredBuilders.length > 0 && (
         <section className="container mx-auto max-w-6xl px-4 pt-10">
           <div className="mb-4 flex items-end justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-white">Featured builders this week</h2>
-              <p className="text-xs text-slate-400">Available students with the most recent activity.</p>
+            <div className="min-w-0">
+              <SectionHeading
+                className="flex-1"
+                title="Featured builders this week"
+                subtitle="Available students with the most recent activity."
+              />
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -459,7 +464,7 @@ export default function TalentDirectoryPage() {
               const univ = t.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === t.university_id);
               const skills = t.skill_tags ?? [];
               return (
-                <ScrollReveal key={t.id} delay={(idx % 6) * 60} scrollLinked>
+                <ScrollReveal key={t.id} delay={(idx % 3) * 80}>
                   <div
                     className={`group flex h-full flex-col justify-between space-y-4 rounded-2xl border border-white/[0.1] bg-sf-surface p-6 ${CARD_HOVER}`}
                   >

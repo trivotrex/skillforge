@@ -11,6 +11,7 @@ import { RevolvingHero } from '@/components/RevolvingHero';
 import { MatchQuiz } from '@/components/MatchQuiz';
 import { CampusSpotlight } from '@/components/CampusSpotlight';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { SectionHeading } from '@/components/ui/SectionHeading';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import { INITIAL_PROJECTS, INITIAL_ROLES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -315,26 +316,34 @@ export default function BountyBoardPage() {
         onSelectCampus={handleSelectCampus}
       />
 
-      <MatchQuiz
-        appliedSkills={matchSkills}
-        fromProfile={quizSkills === null && profileSkills.length > 0}
-        onChange={handleQuizChange}
-      />
+      <ScrollReveal>
+        <MatchQuiz
+          appliedSkills={matchSkills}
+          fromProfile={quizSkills === null && profileSkills.length > 0}
+          onChange={handleQuizChange}
+        />
+      </ScrollReveal>
 
       {!isLoading && featuredRoles.length > 0 && (
-        <FeaturedRolesSection
-          cards={featuredRoles}
-          matchSkills={matchSkills}
-          totalOpenRoles={totalOpenRoles}
-          onApplied={loadProjects}
-        />
+        <ScrollReveal>
+          <FeaturedRolesSection
+            cards={featuredRoles}
+            matchSkills={matchSkills}
+            totalOpenRoles={totalOpenRoles}
+            onApplied={loadProjects}
+          />
+        </ScrollReveal>
       )}
 
       <section id="opportunities-board" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-12">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <ScrollReveal className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-white sm:text-2xl">Open opportunities</h2>
             <p className="mt-1 text-sm text-slate-400">Search projects and narrow by campus.</p>
+            <span
+              aria-hidden="true"
+              className="sf-heading-underline mt-3 block h-0.5 w-16 origin-left rounded-full bg-gradient-to-r from-sky-400 to-blue-600"
+            />
             {campusFilterUniversity && (
               <button
                 type="button"
@@ -347,7 +356,7 @@ export default function BountyBoardPage() {
               </button>
             )}
           </div>
-        </div>
+        </ScrollReveal>
 
         <ScrollReveal className="mb-8">
           <div className="space-y-3 rounded-2xl border border-sf-border bg-sf-surface p-4 sm:p-5">
@@ -565,7 +574,7 @@ export default function BountyBoardPage() {
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {filteredProjects.map((project, index) => (
-              <ScrollReveal key={project.id} delay={(index % 4) * 55} scrollLinked>
+              <ScrollReveal key={project.id} delay={(index % 2) * 80}>
                 <ProjectCard project={project} matchSkills={matchSkills} />
               </ScrollReveal>
             ))}
@@ -573,13 +582,15 @@ export default function BountyBoardPage() {
         )}
       </section>
 
-      <CampusSpotlight />
+      <ScrollReveal>
+        <CampusSpotlight />
+      </ScrollReveal>
 
       <section id="how-it-works" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-12">
-        <h2 className="text-xl font-bold text-white sm:text-2xl">How it works</h2>
-        <p className="mt-1 max-w-2xl text-sm text-slate-400">
-          Three steps from a verified account to a working team.
-        </p>
+        <SectionHeading
+          title="How it works"
+          subtitle="Three steps from a verified account to a working team."
+        />
         <ol className="mt-8 grid gap-6 md:grid-cols-3">
           {HOW_IT_WORKS.map(({ icon: Icon, title, body }, index) => (
             <li key={title} className="rounded-2xl border border-sf-border bg-sf-surface p-6">
