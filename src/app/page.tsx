@@ -13,7 +13,7 @@ import { CampusSpotlight } from '@/components/CampusSpotlight';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
-import { INITIAL_PROJECTS, INITIAL_ROLES } from '@/lib/initialData';
+import { computeOpenBoardCounts } from '@/lib/boardCounts';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
   Search,
@@ -22,17 +22,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 
-// Module-scoped cache so repeat client visits render real hero counts on the
-// first paint instead of a placeholder. Populated after the first load.
-let lastBoardCounts: { projects: number; roles: number } | null = null;
-
 const QUIZ_STORAGE_KEY = 'skillforge_quiz_skills';
-
-// Immediate, honest counts for the hero before live data resolves.
-const SEED_COUNTS = {
-  projects: INITIAL_PROJECTS.filter((project) => project.status === 'Open').length,
-  roles: INITIAL_ROLES.filter((role) => role.status === 'Open').length,
-};
 
 export default function BountyBoardPage() {
   const router = useRouter();
@@ -99,14 +89,6 @@ export default function BountyBoardPage() {
       setIsLoading(true);
       const data = await dataService.getProjects();
       setProjects(data);
-      const openProjects = data.filter((project) => project.status === 'Open');
-      lastBoardCounts = {
-        projects: openProjects.length,
-        roles: openProjects.reduce(
-          (acc, project) => acc + project.roles.filter((role) => role.status === 'Open').length,
-          0
-        ),
-      };
     } catch (err) {
       console.error('Failed to load projects', err);
     } finally {
@@ -150,9 +132,9 @@ export default function BountyBoardPage() {
         return false;
       }
 
-      // 1. Campus Scoping Filter
+      // 1. Campus Scoping Filter — "My Campus" means exactly the viewer's campus.
       if (selectedCampusScope === 'my-campus') {
-        if (userUnivId && project.university_id && project.university_id !== userUnivId && !project.is_cross_campus) {
+        if (!userUnivId || project.university_id !== userUnivId) {
           return false;
         }
       } else if (selectedCampusScope === 'cross-campus') {
@@ -231,28 +213,15 @@ export default function BountyBoardPage() {
     });
   }, [projects, selectedCampusScope, userUnivId, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, showClosedProjects, campusFilter, userSkills, sortBy]);
 
-  // Overall statistics
-  const totalOpenRoles = useMemo(() => {
-    if (!projects) return 0;
-    return projects.reduce(
-      (acc, p) => p.status === 'Open' ? acc + p.roles.filter((r) => r.status === 'Open').length : acc,
-      0
-    );
-  }, [projects]);
-  const activePostCount = useMemo(
-    () => (projects ? projects.filter((project) => project.status === 'Open').length : 0),
+  // One shared definition for every count on this page (the same helper is used
+  // by About). While loading the counts are null and the UI shows a skeleton
+  // rather than a stale or partial total.
+  const boardCounts = useMemo(
+    () => (projects ? computeOpenBoardCounts(projects) : null),
     [projects]
   );
-
-  // While the first load is in flight, fall back to the last known counts so the
-  // hero never starts blank on repeat visits; a clean skeleton covers first paint.
-  const displayProjectCount = projects !== null ? activePostCount : lastBoardCounts?.projects;
-  const displayRoleCount = projects !== null ? totalOpenRoles : lastBoardCounts?.roles;
-
-  const heroCounts = {
-    projects: displayProjectCount ?? SEED_COUNTS.projects,
-    roles: displayRoleCount ?? SEED_COUNTS.roles,
-  };
+  const totalOpenRoles = boardCounts?.roles ?? 0;
+  const heroCounts = boardCounts;
   const campusFilterUniversity =
     campusFilter === 'all' ? null : PRESEEDED_UNIVERSITIES.find((university) => university.id === campusFilter) ?? null;
 
@@ -285,7 +254,16 @@ export default function BountyBoardPage() {
     setOnlyMyMatches(false);
     setShowClosedProjects(false);
     setCampusFilter('all');
+    setSortBy('newest');
   };
+
+  // Match Quiz "See matching roles": reorder by fit and jump to the board.
+  const handleSeeMatches = useCallback(() => {
+    setSortBy('match');
+    window.requestAnimationFrame(() => {
+      document.getElementById('opportunities-board')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, []);
 
   return (
     <div className="flex-1 pb-16 bg-sf-canvas min-h-screen text-slate-100">
@@ -300,6 +278,7 @@ export default function BountyBoardPage() {
           appliedSkills={matchSkills}
           fromProfile={quizSkills === null && profileSkills.length > 0}
           onChange={handleQuizChange}
+          onSeeMatches={handleSeeMatches}
         />
       </ScrollReveal>
 
@@ -396,7 +375,7 @@ export default function BountyBoardPage() {
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    <span>My Campus{profile?.university?.short_name ? ` (${profile.university.short_name})` : ''}</span>
+                    <span>My Campus{profile?.university?.short_name ? ` (${profile.university.short_name})` : ''} only</span>
                   </button>
                   <button
                     type="button"

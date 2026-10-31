@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ApplicationWithDetails, ApplicationMessage } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
@@ -11,8 +11,6 @@ import {
   MessageSquare,
   ShieldCheck,
   User,
-  Clock,
-  Briefcase,
   AlertCircle,
 } from 'lucide-react';
 
@@ -22,15 +20,35 @@ interface ApplicationMessageDrawerProps {
   application: ApplicationWithDetails | null;
 }
 
+const MESSAGE_CLOCK = Date.now();
+
+function dayKey(value: string | number) {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function formatMessageDay(value: string) {
+  const date = new Date(value);
+  const now = new Date(MESSAGE_CLOCK);
+  if (dayKey(value) === dayKey(MESSAGE_CLOCK)) return 'Today';
+  const yesterday = new Date(MESSAGE_CLOCK);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (dayKey(value) === dayKey(yesterday.getTime())) return 'Yesterday';
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' as const } : {}),
+  });
+}
+
 export function ApplicationMessageDrawer({
   isOpen,
   onClose,
   application,
 }: ApplicationMessageDrawerProps) {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const [messages, setMessages] = useState<ApplicationMessage[]>([]);
   const [inputText, setInputText] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,18 +58,15 @@ export function ApplicationMessageDrawer({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const loadMessages = async () => {
+  const loadMessages = useCallback(async () => {
     if (!application) return;
     try {
-      setIsLoading(true);
       const data = await dataService.getApplicationMessages(application.id);
       setMessages(data);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error loading application messages:', err);
-    } finally {
-      setIsLoading(false);
     }
-  };
+  }, [application]);
 
   useEffect(() => {
     if (isOpen && application) {
@@ -59,7 +74,7 @@ export function ApplicationMessageDrawer({
       const interval = setInterval(loadMessages, 5000);
       return () => clearInterval(interval);
     }
-  }, [isOpen, application?.id]);
+  }, [isOpen, application, loadMessages]);
 
   useEffect(() => {
     scrollToBottom();
@@ -68,7 +83,6 @@ export function ApplicationMessageDrawer({
   if (!isOpen || !application) return null;
 
   const isCreator = user?.id === application.project?.creator_id;
-  const isApplicant = user?.id === application.applicant_id;
   const otherParty = isCreator ? application.applicant : application.project?.creator;
 
   const isThreadAllowed =
@@ -167,30 +181,43 @@ export function ApplicationMessageDrawer({
               </p>
             </div>
           ) : (
-            messages.map((msg) => {
+            messages.map((msg, index) => {
               const isMine = msg.sender_id === user?.id;
+              const showDate =
+                index === 0 ||
+                dayKey(messages[index - 1].created_at) !== dayKey(msg.created_at);
               return (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
-                >
-                  <div className="text-[10px] text-slate-400 mb-1 px-1">
-                    {isMine ? 'You' : msg.sender?.full_name || otherParty?.full_name || 'Member'} •{' '}
-                    {new Date(msg.created_at).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </div>
+                <React.Fragment key={msg.id}>
+                  {showDate && (
+                    <div className="flex items-center gap-3 py-1" aria-label={`Messages from ${formatMessageDay(msg.created_at)}`}>
+                      <span className="h-px flex-1 bg-[#1e2d4a]" aria-hidden="true" />
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                        {formatMessageDay(msg.created_at)}
+                      </span>
+                      <span className="h-px flex-1 bg-[#1e2d4a]" aria-hidden="true" />
+                    </div>
+                  )}
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs font-medium leading-relaxed shadow-sm ${
-                      isMine
-                        ? 'bg-blue-600 text-white rounded-tr-xs'
-                        : 'bg-[#16223e] text-slate-200 border border-[#24375b] rounded-tl-xs'
-                    }`}
+                    className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                   >
-                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                    <div className="text-[10px] text-slate-400 mb-1 px-1">
+                      {isMine ? 'You' : msg.sender?.full_name || otherParty?.full_name || 'Member'} •{' '}
+                      {new Date(msg.created_at).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </div>
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs font-medium leading-relaxed shadow-sm ${
+                        isMine
+                          ? 'bg-blue-600 text-white rounded-tr-xs'
+                          : 'bg-[#16223e] text-slate-200 border border-[#24375b] rounded-tl-xs'
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                    </div>
                   </div>
-                </div>
+                </React.Fragment>
               );
             })
           )}

@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/lib/supabaseClient';
 import { ProjectCategory } from '@/types/database';
 import { POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
+import { cacheProject } from '@/lib/projectCache';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import {
   PlusCircle,
@@ -132,6 +133,11 @@ export default function CreateProjectPage() {
         }))
       );
 
+      cacheProject({
+        ...createdProject,
+        creator: profile ?? undefined,
+        university: profile?.university,
+      });
       router.push(`/projects/${createdProject.id}`);
     } catch (err: any) {
       const errMsg = err?.message || err?.details || (typeof err === 'string' ? err : 'Failed to create project post.');

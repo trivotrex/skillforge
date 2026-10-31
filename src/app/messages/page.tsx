@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/lib/supabaseClient';
 import { ApplicationWithDetails } from '@/types/database';
@@ -13,19 +12,14 @@ import { ScrollReveal } from '@/components/ScrollReveal';
 import {
   MessageSquare,
   ShieldCheck,
-  User,
-  Clock,
-  Briefcase,
   ChevronLeft,
   Lock,
   ArrowRight,
-  Sparkles,
   Phone,
 } from 'lucide-react';
 
 export default function MessagesPage() {
-  const router = useRouter();
-  const { user, profile, isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const [threads, setThreads] = useState<ApplicationWithDetails[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedApp, setSelectedApp] = useState<ApplicationWithDetails | null>(null);
@@ -87,7 +81,7 @@ export default function MessagesPage() {
         secondaryLabel="Explore Open Projects"
         benefits={[
           { icon: Lock, title: 'Unlocks on Shortlist or Accept', body: 'Threads stay sealed until a lead makes a decision, so nothing arrives unsolicited.' },
-          { icon: Phone, title: '1-click WhatsApp handoff', body: 'Once accepted, coordinate over WhatsApp without ever exposing a number publicly.' },
+          { icon: Phone, title: '1-click WhatsApp handoff', body: 'Once shortlisted or accepted, coordinate over WhatsApp without ever exposing a number publicly.' },
           { icon: ShieldCheck, title: 'Zero cold spam', body: 'Only people already in the application get a thread with you.' },
         ]}
       />

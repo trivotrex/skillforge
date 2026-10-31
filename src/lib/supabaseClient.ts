@@ -857,6 +857,14 @@ export const dataService = {
     status: ApplicationStatus
   ): Promise<void> {
     if (isSupabaseConfigured()) {
+      // Read the previous status so reversing an acceptance can reopen the role.
+      const { data: existingApp, error: existingError } = await supabase
+        .from('applications')
+        .select('role_id, status')
+        .eq('id', applicationId)
+        .single();
+      if (existingError) throw existingError;
+
       const { data: updatedApp, error } = await supabase
         .from('applications')
         .update({ status, updated_at: new Date().toISOString() })
@@ -872,6 +880,26 @@ export const dataService = {
           .update({ status: 'Filled' })
           .eq('id', updatedApp.role_id);
         if (roleErr) console.error('Error filling role on acceptance:', roleErr);
+      } else if (
+        existingApp?.status === 'Accepted' &&
+        status !== 'Accepted' &&
+        updatedApp?.role_id
+      ) {
+        // Reversing an acceptance: reopen the role only when no other accepted
+        // application still holds it. Declined/withdrawn records stay untouched.
+        const { data: otherAccepted } = await supabase
+          .from('applications')
+          .select('id')
+          .eq('role_id', updatedApp.role_id)
+          .eq('status', 'Accepted')
+          .neq('id', applicationId);
+        if (!otherAccepted || otherAccepted.length === 0) {
+          const { error: roleErr } = await supabase
+            .from('roles_needed')
+            .update({ status: 'Open' })
+            .eq('id', updatedApp.role_id);
+          if (roleErr) console.error('Error reopening role after decision change:', roleErr);
+        }
       }
 
       // Bug #9b: Trigger email notification to applicant
@@ -911,6 +939,7 @@ export const dataService = {
     const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS);
     const idx = applications.findIndex((a) => a.id === applicationId);
     if (idx >= 0) {
+      const previousStatus = applications[idx].status;
       applications[idx].status = status;
       applications[idx].updated_at = new Date().toISOString();
       const roleId = applications[idx].role_id;
@@ -922,6 +951,18 @@ export const dataService = {
         if (roleIdx >= 0) {
           roles[roleIdx].status = 'Filled';
           setLocalItem(STORAGE_KEY_ROLES, roles);
+        }
+      } else if (previousStatus === 'Accepted' && roleId) {
+        const stillAccepted = applications.some(
+          (app) => app.role_id === roleId && app.status === 'Accepted' && app.id !== applicationId
+        );
+        if (!stillAccepted) {
+          const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
+          const roleIdx = roles.findIndex((r) => r.id === roleId);
+          if (roleIdx >= 0) {
+            roles[roleIdx].status = 'Open';
+            setLocalItem(STORAGE_KEY_ROLES, roles);
+          }
         }
       }
     }

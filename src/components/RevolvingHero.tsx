@@ -8,6 +8,7 @@ import { CampusOrbit, type CampusRoles, type HeroCampus } from '@/components/Cam
 import { MotionToggle } from '@/components/motion/MotionToggle';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { CountUpNumber } from '@/components/ui/CountUpNumber';
+import type { OpenBoardCounts } from '@/lib/boardCounts';
 import type { ProjectWithRoles } from '@/types/database';
 
 export const HERO_CAMPUSES: HeroCampus[] = [
@@ -21,7 +22,7 @@ export const HERO_CAMPUSES: HeroCampus[] = [
 
 interface RevolvingHeroProps {
   projects: ProjectWithRoles[] | null;
-  counts: { projects: number; roles: number };
+  counts: OpenBoardCounts | null;
   onSelectCampus: (universityId: string) => void;
 }
 
@@ -114,9 +115,19 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
     (project) => project.status === 'Open' && project.university_id === selectedCampus.id
   ).length;
   const hasActivity = selectedRoles.length > 0;
+  const isLoading = projects === null;
 
   return (
-    <section id="hero" className="relative isolate overflow-hidden border-b border-white/10 bg-slate-950 text-white">
+    <section
+      id="hero"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
+      }}
+      className="relative isolate overflow-hidden border-b border-white/10 bg-slate-950 text-white"
+    >
       {/* Ken Burns layer — same selected campus as everything else */}
       <div ref={bgRef} className="absolute inset-0 -z-10 will-change-transform">
         {HERO_CAMPUSES.map((campus, index) => {
@@ -210,12 +221,12 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
-                        hasActivity
+                        hasActivity && !isLoading
                           ? 'border border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
                           : 'border border-white/15 bg-white/10 text-slate-200'
                       }`}
                     >
-                      {hasActivity ? `${selectedRoles.length} open` : 'Coming soon'}
+                      {isLoading ? 'Loading' : hasActivity ? `${selectedRoles.length} open` : 'Coming soon'}
                     </span>
                   </div>
                 </div>
@@ -226,13 +237,23 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
                     <p className="text-xs text-slate-400">{selectedCampus.city} · Verified campus</p>
                     {/* Campus-specific counts only, never global totals */}
                     <p className="mt-1 text-[11px] font-medium text-slate-300">
-                      {selectedRoles.length} open role{selectedRoles.length === 1 ? '' : 's'} ·{' '}
-                      {selectedProjects} active project{selectedProjects === 1 ? '' : 's'}
-                      {!hasActivity && ' · Coming soon'}
+                      {isLoading ? (
+                        'Loading campus activity…'
+                      ) : (
+                        <>
+                          {selectedRoles.length} open role{selectedRoles.length === 1 ? '' : 's'} ·{' '}
+                          {selectedProjects} active project{selectedProjects === 1 ? '' : 's'}
+                          {!hasActivity && ' · Coming soon'}
+                        </>
+                      )}
                     </p>
                   </div>
 
-                  {hasActivity ? (
+                  {isLoading ? (
+                    <p className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-xs text-slate-400">
+                      Loading campus roles…
+                    </p>
+                  ) : hasActivity ? (
                     <ul className="space-y-2">
                       {selectedRoles.slice(0, 3).map(({ project, role }) => (
                         <li key={role.id} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
@@ -247,7 +268,9 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
                     </p>
                   )}
 
-                  {hasActivity ? (
+                  {isLoading ? (
+                    <span className="block h-9 animate-pulse rounded-xl bg-white/10" aria-hidden="true" />
+                  ) : hasActivity ? (
                     <button
                       type="button"
                       onClick={() => onSelectCampus(selectedCampus.id)}
@@ -274,13 +297,21 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
               <div className="mt-2 grid grid-cols-2 divide-x divide-white/10">
                 <div className="pr-4">
                   <span className="block text-xl font-extrabold tabular-nums text-white">
-                    <CountUpNumber value={counts.projects} />
+                    {counts ? (
+                      <CountUpNumber value={counts.projects} />
+                    ) : (
+                      <span className="inline-block h-6 w-10 animate-pulse rounded bg-white/10" aria-hidden="true" />
+                    )}
                   </span>
                   <span className="mt-0.5 block text-[11px] font-medium text-slate-400">Active projects</span>
                 </div>
                 <div className="pl-4">
                   <span className="block text-xl font-extrabold tabular-nums text-sky-200">
-                    <CountUpNumber value={counts.roles} />
+                    {counts ? (
+                      <CountUpNumber value={counts.roles} />
+                    ) : (
+                      <span className="inline-block h-6 w-10 animate-pulse rounded bg-white/10" aria-hidden="true" />
+                    )}
                   </span>
                   <span className="mt-0.5 block text-[11px] font-medium text-slate-400">Open roles</span>
                 </div>

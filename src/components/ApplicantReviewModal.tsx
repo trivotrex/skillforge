@@ -40,6 +40,7 @@ export function ApplicantReviewModal({
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showChangeDecision, setShowChangeDecision] = useState(false);
+  const [pendingChange, setPendingChange] = useState<ApplicationStatus | null>(null);
   const confirmationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -59,6 +60,7 @@ export function ApplicantReviewModal({
       setConfirmation(null);
       setActionError(null);
       setShowChangeDecision(false);
+      setPendingChange(null);
       return;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -94,6 +96,7 @@ export function ApplicantReviewModal({
       await dataService.updateApplicationStatus(application.id, status);
       setCurrentStatus(status);
       setShowChangeDecision(false);
+      setPendingChange(null);
       onStatusUpdated(status);
 
       const messages: Partial<Record<ApplicationStatus, string>> = {
@@ -109,6 +112,14 @@ export function ApplicantReviewModal({
     } finally {
       setIsUpdating(false);
     }
+  };
+
+  const requestStatusChange = (status: ApplicationStatus) => {
+    if (isDecided) {
+      setPendingChange(status);
+      return;
+    }
+    void handleUpdateStatus(status);
   };
 
   const whatsappUrl = applicant?.whatsapp_number
@@ -317,6 +328,34 @@ export function ApplicantReviewModal({
                     Changing a locked decision will notify the applicant.
                   </p>
                 )}
+                {pendingChange && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-100"
+                  >
+                    <p>
+                      Change this decision from <strong>{currentStatus === 'Rejected' ? 'Declined' : currentStatus}</strong> to{' '}
+                      <strong>{pendingChange === 'Rejected' ? 'Declined' : pendingChange}</strong>? The applicant will be notified and the role state will update.
+                    </p>
+                    <div className="mt-2 flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPendingChange(null)}
+                        className="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 font-semibold transition-colors cursor-pointer"
+                      >
+                        Keep current decision
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isUpdating}
+                        onClick={() => handleUpdateStatus(pendingChange)}
+                        className="px-3 py-1.5 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400 transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        Confirm change
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <button
                     type="button"
@@ -328,7 +367,7 @@ export function ApplicantReviewModal({
                   <button
                     type="button"
                     disabled={isUpdating || isShortlisted}
-                    onClick={() => handleUpdateStatus('Shortlisted')}
+                    onClick={() => requestStatusChange('Shortlisted')}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/10 text-sky-300 border border-sky-500/30 hover:bg-sky-500/20 text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {isShortlisted ? <Check className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
@@ -337,7 +376,7 @@ export function ApplicantReviewModal({
                   <button
                     type="button"
                     disabled={isUpdating || currentStatus === 'Declined'}
-                    onClick={() => handleUpdateStatus('Declined')}
+                    onClick={() => requestStatusChange('Declined')}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-bold border border-slate-700 hover:border-rose-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <XCircle className="w-3.5 h-3.5" />
@@ -346,7 +385,7 @@ export function ApplicantReviewModal({
                   <button
                     type="button"
                     disabled={isUpdating || isAccepted}
-                    onClick={() => handleUpdateStatus('Accepted')}
+                    onClick={() => requestStatusChange('Accepted')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <CheckCircle className="w-3.5 h-3.5" />

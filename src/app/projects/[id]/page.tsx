@@ -11,6 +11,7 @@ import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import { getCachedProject, clearCachedProject } from '@/lib/projectCache';
 import {
   Calendar,
   Clock,
@@ -27,6 +28,7 @@ import {
   Send,
   ArrowRight,
   Trash2,
+  Undo2,
 } from 'lucide-react';
 
 function ProjectDetailContent() {
@@ -35,11 +37,12 @@ function ProjectDetailContent() {
 
   const router = useRouter();
   const { user, profile } = useAuth();
-  const [project, setProject] = useState<ProjectWithRoles | null>(null);
+  const cachedProject = getCachedProject(id);
+  const [project, setProject] = useState<ProjectWithRoles | null>(cachedProject);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [userApplications, setUserApplications] = useState<Application[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!cachedProject);
 
   // Apply modal
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
@@ -47,19 +50,37 @@ function ProjectDetailContent() {
 
   const loadProject = useCallback(async () => {
     if (!id) return;
-    try {
+    const cached = getCachedProject(id);
+    if (cached) {
+      setProject(cached);
+      setIsLoading(false);
+    } else {
       setIsLoading(true);
+    }
+    try {
       const data = await dataService.getProjectById(id);
-      setProject(data);
+      if (data) {
+        setProject(data);
+        clearCachedProject(id);
+      } else if (cached) {
+        // A just-published project can be readable a beat later; keep showing
+        // the cached record instead of flashing a 404.
+        setProject(cached);
+      }
     } catch (err) {
       console.error('Failed to load project detail', err);
+      if (!cached) setProject(null);
     } finally {
       setIsLoading(false);
     }
   }, [id]);
 
   const loadUserApps = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      // Signing out must clear per-user application state on an open page.
+      setUserApplications([]);
+      return;
+    }
     try {
       const apps = await dataService.getUserApplications(user.id);
       setUserApplications(apps);
@@ -351,7 +372,7 @@ function ProjectDetailContent() {
 
                 {/* Right Action Column */}
                 <div className="shrink-0 flex flex-col sm:items-end justify-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-[#1e2d4a]">
-                  {existingApplication ? (
+                  {existingApplication && existingApplication.status !== 'Withdrawn' ? (
                     <div className="flex flex-col items-start sm:items-end gap-1">
                       <div className="flex items-center gap-1.5 text-xs font-bold">
                         <CheckCircle className="w-4 h-4 text-emerald-400" />
@@ -361,6 +382,31 @@ function ProjectDetailContent() {
                       <span className="text-[11px] text-slate-400">
                         Submitted {new Date(existingApplication.created_at).toLocaleDateString()}
                       </span>
+                    </div>
+                  ) : existingApplication?.status === 'Withdrawn' ? (
+                    <div className="flex flex-col items-start sm:items-end gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
+                        <Undo2 className="w-4 h-4 text-slate-500" />
+                        <span>Withdrawn</span>
+                        <StatusBadge status="Withdrawn" size="sm" />
+                      </div>
+                      {isRoleOpen ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedRole(role);
+                            setIsApplyModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-sky-700/60 bg-sky-950/40 text-sky-300 hover:bg-sky-900/60 text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          Re-apply for this Role
+                        </button>
+                      ) : (
+                        <span className="text-xs font-medium text-slate-400 bg-[#0c1427] border border-[#1e2d4a] px-3 py-1.5 rounded-xl">
+                          {!isProjectOpen ? 'Project Closed' : 'Position Filled'}
+                        </span>
+                      )}
                     </div>
                   ) : isCreator ? (
                     <span className="text-xs font-medium text-slate-400 bg-[#0c1427] border border-[#1e2d4a] px-3 py-1.5 rounded-xl">

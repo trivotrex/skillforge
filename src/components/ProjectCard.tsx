@@ -271,19 +271,33 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                 openRoles.map((role) => {
                   const expanded = expandedRoleId === role.id;
                   const shownSkills = expanded ? role.required_skills : role.required_skills.slice(0, 3);
+                  const roleMatch =
+                    hasMatchContext && role.required_skills.length > 0
+                      ? calculateSkillMatch(userSkills, role.required_skills)
+                      : null;
                   return (
                     <div
                       key={role.id}
                       data-role-chip
                       className="w-[220px] shrink-0 snap-start rounded-xl border border-white/[0.1] bg-[#0c1427] p-3"
                     >
-                      <p
-                        className="truncate text-xs font-semibold text-white"
-                        title={role.role_title}
-                        aria-label={role.role_title}
-                      >
-                        {role.role_title}
-                      </p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p
+                          className="truncate text-xs font-semibold text-white"
+                          title={role.role_title}
+                          aria-label={role.role_title}
+                        >
+                          {role.role_title}
+                        </p>
+                        {roleMatch && (
+                          <span
+                            className="shrink-0 rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-300"
+                            title={`${roleMatch.scorePercentage}% skill fit`}
+                          >
+                            {roleMatch.scorePercentage}%
+                          </span>
+                        )}
+                      </div>
                       <div className="mt-2 flex flex-wrap gap-1">
                         {shownSkills.map((skill) => (
                           <span
