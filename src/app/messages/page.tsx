@@ -200,7 +200,12 @@ export default function MessagesPage() {
                     <StatusBadge status={app.status} />
                     <button
                       type="button"
-                      className="px-3 py-1.5 rounded-lg bg-[#16223e] group-hover:bg-blue-600 text-slate-200 group-hover:text-white text-xs font-semibold border border-[#253966] group-hover:border-transparent transition-all flex items-center gap-1.5"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSelectedApp(app);
+                        setIsDrawerOpen(true);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#16223e] group-hover:bg-blue-600 text-slate-200 group-hover:text-white text-xs font-semibold border border-[#253966] group-hover:border-transparent transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <span>Open Chat</span>
                       <ArrowRight className="w-3.5 h-3.5" />

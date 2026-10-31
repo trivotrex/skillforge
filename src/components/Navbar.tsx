@@ -20,7 +20,7 @@ import {
 
 export function Navbar() {
   const pathname = usePathname();
-  const { user, profile, isLoading, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
+  const { user, profile, isLoading, isLoadingProfile, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
   const [personaOpen, setPersonaOpen] = useState(false);
 
   const isActive = (path: string) => pathname === path;
@@ -131,7 +131,7 @@ export function Navbar() {
           {/* Right Action Tools & Auth */}
           <div className="flex items-center gap-3">
             {/* Demo Sandbox Persona Switcher */}
-            {!isConfigured && (
+            {!isConfigured && profile && (
               <div className="relative">
                 <button
                   type="button"
@@ -142,7 +142,7 @@ export function Navbar() {
                   <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                   <span className="hidden sm:inline">Demo Campus:</span>
                   <span className="font-bold">
-                    {profile?.university?.short_name || 'UI'} ({profile?.full_name?.split(' ')[0] || 'Adrian'})
+                    {profile.university?.short_name || 'Campus'} ({profile.full_name.split(' ')[0] || 'Member'})
                   </span>
                   <ChevronDown className="w-3.5 h-3.5 ml-0.5 text-amber-400" />
                 </button>
@@ -196,22 +196,35 @@ export function Navbar() {
             {/* User Profile or Auth Button */}
             {user ? (
               <div className="flex items-center gap-2">
-                <Link
-                  href="/profile"
-                  className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-sf-border bg-sf-inset hover:border-slate-600 hover:bg-[#14203d] transition-all text-xs"
-                >
-                  <div className="w-7 h-7 rounded-lg bg-sky-950 border border-sky-700/60 text-sf-accent-soft flex items-center justify-center font-bold text-xs uppercase shadow-xs">
-                    {profile?.full_name?.charAt(0) || 'U'}
-                  </div>
-                  <div className="hidden lg:flex flex-col text-left">
-                    <span className="font-semibold text-white leading-tight">
-                      {profile?.full_name || 'My Profile'}
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      {currentUniv?.short_name || 'Verified Student'}
+                {!profile && isLoadingProfile ? (
+                  <div
+                    aria-hidden="true"
+                    className="flex items-center gap-2 rounded-xl border border-sf-border bg-sf-inset p-1.5 sm:px-2.5 sm:py-1.5"
+                  >
+                    <span className="h-7 w-7 animate-pulse rounded-lg bg-[#1b2947]" />
+                    <span className="hidden lg:flex flex-col gap-1.5">
+                      <span className="h-2.5 w-24 animate-pulse rounded-full bg-[#1b2947]" />
+                      <span className="h-2 w-14 animate-pulse rounded-full bg-[#16223e]" />
                     </span>
                   </div>
-                </Link>
+                ) : (
+                  <Link
+                    href="/profile"
+                    className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-sf-border bg-sf-inset hover:border-slate-600 hover:bg-[#14203d] transition-all text-xs"
+                  >
+                    <div className="w-7 h-7 rounded-lg bg-sky-950 border border-sky-700/60 text-sf-accent-soft flex items-center justify-center font-bold text-xs uppercase shadow-xs">
+                      {profile?.full_name?.charAt(0) || 'U'}
+                    </div>
+                    <div className="hidden lg:flex flex-col text-left">
+                      <span className="font-semibold text-white leading-tight">
+                        {profile?.full_name || 'My Profile'}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {currentUniv?.short_name || 'Verified Student'}
+                      </span>
+                    </div>
+                  </Link>
+                )}
 
                 <button
                   type="button"

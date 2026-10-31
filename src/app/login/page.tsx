@@ -97,15 +97,22 @@ function LoginContent() {
     }
   };
 
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setSuccessMsg(null);
     setIsLoading(true);
 
+    // Read from the live form so browser password autofill can never leave the
+    // submitted values out of sync with what the visitor sees in the fields.
+    const formData = new FormData(e.currentTarget);
+    const submittedEmail = String(formData.get('email') ?? email).trim();
+    const submittedPassword = String(formData.get('password') ?? password);
+    const submittedFullName = String(formData.get('fullName') ?? fullName).trim();
+
     try {
       if (mode === 'signup') {
-        const res = await signUp(email.trim(), password, fullName.trim());
+        const res = await signUp(submittedEmail, submittedPassword, submittedFullName);
         if (!res.success) {
           setError(res.error || 'Failed to sign up');
           setIsLoading(false);
@@ -115,14 +122,14 @@ function LoginContent() {
           setIsOtpSent(true);
           setSuccessMsg(
             res.message ||
-              `Account registered! We've sent a 6-digit verification code to ${email}. Check your inbox or spam folder!`
+              `Account registered! We've sent a 6-digit verification code to ${submittedEmail}. Check your inbox or spam folder!`
           );
           setIsLoading(false);
           return;
         }
         router.push('/onboarding');
       } else {
-        const res = await signIn(email.trim(), password);
+        const res = await signIn(submittedEmail, submittedPassword);
         if (!res.success) {
           let errMsg = res.error || 'Failed to sign in';
           if (errMsg.toLowerCase().includes('invalid login credentials')) {
@@ -305,6 +312,8 @@ function LoginContent() {
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
+                  name="email"
+                  autoComplete="email"
                   required
                   placeholder="student@ciputra.ac.id or student@ui.ac.id"
                   value={email}
@@ -352,6 +361,8 @@ function LoginContent() {
                   <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
+                    name="fullName"
+                    autoComplete="name"
                     required
                     placeholder="e.g. Nathaniel Bonafena"
                     value={fullName}
@@ -370,6 +381,8 @@ function LoginContent() {
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
+                  name="email"
+                  autoComplete="email"
                   required
                   placeholder="student@university.ac.id"
                   value={email}
@@ -396,6 +409,8 @@ function LoginContent() {
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
+                  name="password"
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   required={isConfigured}
                   placeholder="••••••••"
                   value={password}

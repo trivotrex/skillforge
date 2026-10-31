@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ApplicationWithDetails, ApplicationStatus } from '@/types/database';
-import { dataService, getWhatsAppChatUrl } from '@/lib/supabaseClient';
+import { dataService, getWhatsAppChatUrl, describeApplicationError } from '@/lib/supabaseClient';
 import { SmartMatchBadge } from './SmartMatchBadge';
 import { StatusBadge } from './ui/StatusBadge';
 import {
@@ -17,6 +17,8 @@ import {
   User,
   Bookmark,
   Phone,
+  AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
 
 export interface ApplicantReviewModalProps {
@@ -34,12 +36,43 @@ export function ApplicantReviewModal({
 }: ApplicantReviewModalProps) {
   const [isUpdating, setIsUpdating] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<ApplicationStatus>(application?.status || 'Pending');
+  const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [showChangeDecision, setShowChangeDecision] = useState(false);
+  const confirmationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
 
-  React.useEffect(() => {
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
     if (application?.status) {
       setCurrentStatus(application.status);
     }
   }, [application?.status]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setConfirmation(null);
+      setActionError(null);
+      setShowChangeDecision(false);
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCloseRef.current();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    dialogRef.current?.focus();
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (confirmationTimer.current) clearTimeout(confirmationTimer.current);
+    };
+  }, []);
 
   if (!isOpen || !application) return null;
 
@@ -47,30 +80,55 @@ export function ApplicantReviewModal({
   const role = application.role;
   const project = application.project;
 
+  const isAccepted = currentStatus === 'Accepted';
+  const isShortlisted = currentStatus === 'Shortlisted';
+  const isDecided = isAccepted || currentStatus === 'Declined' || currentStatus === 'Rejected';
+  const isContactUnlocked = isAccepted || isShortlisted;
+
   const handleUpdateStatus = async (status: ApplicationStatus) => {
+    if (isUpdating) return;
     try {
       setIsUpdating(true);
+      setActionError(null);
       await dataService.updateApplicationStatus(application.id, status);
       setCurrentStatus(status);
+      setShowChangeDecision(false);
       onStatusUpdated(status);
+
+      const messages: Partial<Record<ApplicationStatus, string>> = {
+        Shortlisted: 'Marked as Shortlisted — contact and message thread unlocked. The role stays open until you accept someone.',
+        Accepted: 'Candidate accepted — the role is now filled and contact channels are unlocked.',
+        Declined: 'Application declined. The role stays open for other candidates.',
+      };
+      setConfirmation(messages[status] || `Status updated to ${status}.`);
+      if (confirmationTimer.current) clearTimeout(confirmationTimer.current);
+      confirmationTimer.current = setTimeout(() => setConfirmation(null), 4500);
     } catch (err: unknown) {
-      alert(`Error updating status: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setActionError(describeApplicationError(err));
     } finally {
       setIsUpdating(false);
     }
   };
 
-  const isAccepted = currentStatus === 'Accepted';
   const whatsappUrl = applicant?.whatsapp_number
     ? getWhatsAppChatUrl(
         applicant.whatsapp_number,
-        `Hi ${applicant.full_name}! We reviewed your application for "${role?.role_title}" in "${project?.title}" on SkillForge, and we are excited to have you on board!`
+        isAccepted
+          ? `Hi ${applicant.full_name}! We accepted your application for "${role?.role_title}" in "${project?.title}" on SkillForge. Welcome aboard!`
+          : `Hi ${applicant.full_name}! Your application for "${role?.role_title}" in "${project?.title}" on SkillForge has been shortlisted. Let's talk!`
       )
     : '';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#030712]/80 backdrop-blur-md animate-fadeIn">
-      <div className="bg-[#0f172a] rounded-3xl max-w-lg w-full border border-[#1e2d4a] shadow-2xl overflow-hidden flex flex-col animate-scaleUp">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Review application from ${applicant?.full_name || 'candidate'}`}
+        className="bg-[#0f172a] rounded-3xl max-w-lg w-full border border-[#1e2d4a] shadow-2xl overflow-hidden flex flex-col animate-scaleUp focus:outline-none"
+      >
         {/* Header */}
         <div className="px-6 py-4 bg-[#0c1427]/60 border-b border-[#1e2d4a] flex items-center justify-between">
           <div>
@@ -78,7 +136,7 @@ export function ApplicantReviewModal({
               <span className="text-[11px] font-bold uppercase tracking-wider text-blue-300 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/20">
                 Candidate Review
               </span>
-<StatusBadge status={currentStatus} size="sm" />
+              <StatusBadge status={currentStatus} size="sm" />
             </div>
             <h3 className="text-lg font-extrabold text-white mt-1.5">
               {role?.role_title || 'Role Candidate'}
@@ -86,8 +144,10 @@ export function ApplicantReviewModal({
             <p className="text-xs text-slate-400 truncate">{project?.title}</p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1e293b] transition-colors"
+            aria-label="Close review dialog"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1e293b] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -101,12 +161,12 @@ export function ApplicantReviewModal({
               {applicant?.full_name?.charAt(0) || <User className="w-6 h-6" />}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h4 className="font-extrabold text-white text-base truncate">
                   {applicant?.full_name || 'Anonymous Student'}
                 </h4>
                 {applicant?.university && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 shrink-0">
                     {applicant.university.short_name}
                   </span>
                 )}
@@ -135,12 +195,16 @@ export function ApplicantReviewModal({
             </div>
           </div>
 
-          {/* Unlocked Contact Details (Visible When Accepted) */}
-          {isAccepted ? (
+          {/* Unlocked Contact Details (Shortlisted or Accepted) */}
+          {isContactUnlocked && (
             <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
               <div className="flex items-center gap-2 text-emerald-300 font-bold text-xs">
                 <CheckCircle className="w-4 h-4 text-emerald-400" />
-                <span>Contact Details Unlocked! Candidate is on your team.</span>
+                <span>
+                  {isAccepted
+                    ? 'Contact details unlocked — candidate is on your team.'
+                    : 'Shortlisted — contact details unlocked for coordination.'}
+                </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {whatsappUrl ? (
@@ -148,14 +212,14 @@ export function ApplicantReviewModal({
                     href={whatsappUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all hover:scale-102"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all"
                   >
                     <Phone className="w-3.5 h-3.5" />
                     Chat on WhatsApp ({applicant?.whatsapp_number})
                   </a>
                 ) : (
                   <span className="text-xs text-slate-300">
-                    Direct Contact: <strong className="text-white">Active in Team Thread & WhatsApp</strong>
+                    Direct contact active via the in-app team thread.
                   </span>
                 )}
                 {applicant?.telegram_handle && (
@@ -165,7 +229,7 @@ export function ApplicantReviewModal({
                 )}
               </div>
             </div>
-          ) : null}
+          )}
 
           {/* Skill Compatibility Indicator */}
           <div className="p-4 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] space-y-2">
@@ -203,41 +267,96 @@ export function ApplicantReviewModal({
           </div>
 
           {/* Decision Actions */}
-          <div className="pt-3 border-t border-[#1e2d4a] flex flex-wrap items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-400 hover:text-white hover:bg-[#1e293b] rounded-xl transition-colors"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              disabled={isUpdating || currentStatus === 'Shortlisted'}
-              onClick={() => handleUpdateStatus('Shortlisted')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/10 text-sky-300 border border-sky-500/30 hover:bg-sky-500/20 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              {currentStatus === 'Shortlisted' ? 'Shortlisted' : 'Shortlist'}
-            </button>
-            <button
-              type="button"
-              disabled={isUpdating || currentStatus === 'Declined'}
-              onClick={() => handleUpdateStatus('Declined')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-bold border border-slate-700 hover:border-rose-500/30 transition-all disabled:opacity-50 cursor-pointer"
-            >
-              <XCircle className="w-3.5 h-3.5" />
-              {currentStatus === 'Declined' ? 'Declined' : 'Decline'}
-            </button>
-            <button
-              type="button"
-              disabled={isUpdating || currentStatus === 'Accepted'}
-              onClick={() => handleUpdateStatus('Accepted')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all disabled:opacity-50 cursor-pointer"
-            >
-              <CheckCircle className="w-3.5 h-3.5" />
-              {currentStatus === 'Accepted' ? 'Accepted' : 'Accept Candidate'}
-            </button>
+          <div className="pt-3 border-t border-[#1e2d4a] space-y-3">
+            {confirmation && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-200"
+              >
+                <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>{confirmation}</span>
+              </div>
+            )}
+            {actionError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-rose-800/70 bg-rose-950/50 px-3 py-2 text-xs font-semibold text-rose-200"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span>{actionError}</span>
+              </div>
+            )}
+
+            {isDecided && !showChangeDecision ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-slate-400">
+                  Decision locked as{' '}
+                  <strong className="text-white">{currentStatus === 'Rejected' ? 'Declined' : currentStatus}</strong>.
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-3.5 py-2 text-xs font-semibold text-slate-400 hover:text-white hover:bg-[#1e293b] rounded-xl transition-colors cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowChangeDecision(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-bold transition-all cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Change Decision
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {isDecided && (
+                  <p className="text-[11px] text-amber-300/90">
+                    Changing a locked decision will notify the applicant.
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => (isDecided ? setShowChangeDecision(false) : onClose())}
+                    className="px-3.5 py-2 text-xs font-semibold text-slate-400 hover:text-white hover:bg-[#1e293b] rounded-xl transition-colors cursor-pointer"
+                  >
+                    {isDecided ? 'Cancel' : 'Close'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isUpdating || isShortlisted}
+                    onClick={() => handleUpdateStatus('Shortlisted')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/10 text-sky-300 border border-sky-500/30 hover:bg-sky-500/20 text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <Bookmark className="w-3.5 h-3.5" />
+                    {isShortlisted ? 'Shortlisted \u2713' : 'Shortlist'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isUpdating || currentStatus === 'Declined'}
+                    onClick={() => handleUpdateStatus('Declined')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-bold border border-slate-700 hover:border-rose-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    {currentStatus === 'Declined' ? 'Declined' : 'Decline'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isUpdating || isAccepted}
+                    onClick={() => handleUpdateStatus('Accepted')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    {isAccepted ? 'Accepted' : 'Accept Candidate'}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

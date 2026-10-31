@@ -59,6 +59,15 @@ export function getWhatsAppChatUrl(rawNumber: string, message?: string): string 
   return `https://wa.me/${cleaned}${encodedMsg}`;
 }
 
+// Translate Supabase / Postgres errors from status updates into actionable copy.
+export function describeApplicationError(err: unknown): string {
+  const dbErr = err as { code?: string; message?: string; details?: string } | null;
+  if (dbErr?.code === '23514') {
+    return 'This status is not yet allowed by the database. Apply supabase/migration_application_status_and_withdraw.sql, then retry.';
+  }
+  return dbErr?.message || 'Something went wrong while updating this application. Please try again.';
+}
+
 // ============================================================================
 // IN-MEMORY / LOCAL STORAGE CLIENT (FALLBACK & ZERO-CONFIG DEMO)
 // ============================================================================
@@ -459,6 +468,13 @@ export const dataService = {
           .update({ status: 'Filled' })
           .eq('project_id', projectId);
         if (roleErr) console.error('Error cascading project closure to roles:', roleErr);
+      } else if (status === 'Open') {
+        // Reopening a project restores its child roles so it can recruit again.
+        const { error: roleErr } = await supabase
+          .from('roles_needed')
+          .update({ status: 'Open' })
+          .eq('project_id', projectId);
+        if (roleErr) console.error('Error reopening roles for project:', roleErr);
       }
       return;
     }
@@ -474,6 +490,14 @@ export const dataService = {
         roles.forEach((r) => {
           if (r.project_id === projectId) {
             r.status = 'Filled';
+          }
+        });
+        setLocalItem(STORAGE_KEY_ROLES, roles);
+      } else if (status === 'Open') {
+        const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
+        roles.forEach((r) => {
+          if (r.project_id === projectId) {
+            r.status = 'Open';
           }
         });
         setLocalItem(STORAGE_KEY_ROLES, roles);
@@ -574,22 +598,47 @@ export const dataService = {
         throw new Error('Cannot apply: This position is closed or already filled.');
       }
 
-      const { data, error } = await supabase
+      // Re-applying to the same role: revive a previously withdrawn record
+      // instead of creating a duplicate (unique_applicant_per_role).
+      const { data: existingApp } = await supabase
         .from('applications')
-        .insert({
-          role_id: roleId,
-          applicant_id: applicantId,
-          message,
-          status: 'Pending',
-        })
-        .select()
-        .single();
+        .select('id, status')
+        .eq('role_id', roleId)
+        .eq('applicant_id', applicantId)
+        .maybeSingle();
 
-      if (error) {
-        if (error.code === '23505') {
-          throw new Error('You have already applied for this role.');
+      let applicationRecord: Application;
+
+      if (existingApp && existingApp.status === 'Withdrawn') {
+        const { data: revived, error: reviveError } = await supabase
+          .from('applications')
+          .update({ message, status: 'Pending', updated_at: new Date().toISOString() })
+          .eq('id', existingApp.id)
+          .select()
+          .single();
+        if (reviveError) throw reviveError;
+        applicationRecord = revived;
+      } else if (existingApp) {
+        throw new Error('You have already applied for this role.');
+      } else {
+        const { data, error } = await supabase
+          .from('applications')
+          .insert({
+            role_id: roleId,
+            applicant_id: applicantId,
+            message,
+            status: 'Pending',
+          })
+          .select()
+          .single();
+
+        if (error) {
+          if (error.code === '23505') {
+            throw new Error('You have already applied for this role.');
+          }
+          throw error;
         }
-        throw error;
+        applicationRecord = data;
       }
 
       // Bug #9b: Trigger email notification to project creator
@@ -621,7 +670,7 @@ export const dataService = {
               roleTitle: roleData.role_title,
               projectTitle: creatorData?.title || 'Campus Project',
               pitchPreview: message.slice(0, 150),
-              applicationId: data.id,
+              applicationId: applicationRecord.id,
             }),
           }).catch((e) => console.warn('Notification dispatch error:', e));
         }
@@ -629,7 +678,7 @@ export const dataService = {
         console.warn('Could not dispatch application notification:', notifErr);
       }
 
-      return data;
+      return applicationRecord;
     }
 
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
@@ -649,6 +698,13 @@ export const dataService = {
       (a) => a.role_id === roleId && a.applicant_id === applicantId
     );
     if (existing) {
+      if (existing.status === 'Withdrawn') {
+        existing.message = message;
+        existing.status = 'Pending';
+        existing.updated_at = new Date().toISOString();
+        setLocalItem(STORAGE_KEY_APPLICATIONS, applications);
+        return existing;
+      }
       throw new Error('You have already applied for this role.');
     }
 
@@ -668,18 +724,23 @@ export const dataService = {
 
   async withdrawApplication(applicationId: string): Promise<void> {
     if (isSupabaseConfigured()) {
+      // Soft-withdraw: keep the row as history and let the applicant revive it
+      // by re-applying while the role is still open.
       const { error } = await supabase
         .from('applications')
-        .delete()
+        .update({ status: 'Withdrawn', updated_at: new Date().toISOString() })
         .eq('id', applicationId);
       if (error) throw error;
       return;
     }
 
-    const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS).filter(
-      (a) => a.id !== applicationId
-    );
-    setLocalItem(STORAGE_KEY_APPLICATIONS, applications);
+    const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS);
+    const idx = applications.findIndex((a) => a.id === applicationId);
+    if (idx >= 0) {
+      applications[idx].status = 'Withdrawn';
+      applications[idx].updated_at = new Date().toISOString();
+      setLocalItem(STORAGE_KEY_APPLICATIONS, applications);
+    }
   },
 
   async getUserApplications(userId: string): Promise<ApplicationWithDetails[]> {

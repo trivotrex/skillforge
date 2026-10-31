@@ -39,6 +39,8 @@ export function normalizeStatus(raw: string): string {
     case 'declined':
     case 'rejected':
       return 'Declined';
+    case 'withdrawn':
+      return 'Withdrawn';
     default:
       return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
   }
@@ -74,6 +76,9 @@ export function StatusBadge({
   } else if (normalized === 'Declined') {
     styleClasses = 'bg-rose-950/60 text-rose-300 border-rose-800/60';
     dotColor = 'bg-rose-400';
+  } else if (normalized === 'Withdrawn') {
+    styleClasses = 'bg-slate-900/70 text-slate-400 border-slate-700/70 border-dashed';
+    dotColor = 'bg-slate-500';
   }
 
   const sizeClasses =
