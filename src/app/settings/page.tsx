@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
-import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
+import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import {
   KeyRound,
@@ -21,7 +20,7 @@ import {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, profile, signOut, isConfigured } = useAuth();
+  const { user, profile, signOut, isLoading: isAuthLoading } = useAuth();
 
   // Password state
   const [newPassword, setNewPassword] = useState('');
@@ -39,6 +38,24 @@ export default function SettingsPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthLoading && !user) {
+      router.push('/login');
+    }
+  }, [isAuthLoading, user, router]);
+
+  if (isAuthLoading || !user) {
+    return (
+      <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
+        <main className="container mx-auto px-4 max-w-3xl py-16 space-y-6 animate-pulse">
+          <div className="h-8 bg-[#16223e] rounded-2xl w-1/3" />
+          <div className="h-32 bg-[#0f172a] border border-[#1e2d4a] rounded-3xl" />
+          <div className="h-64 bg-[#0f172a] border border-[#1e2d4a] rounded-3xl" />
+        </main>
+      </div>
+    );
+  }
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +98,6 @@ export default function SettingsPage() {
       setIsDeletingAccount(true);
       setDeleteError(null);
 
-      // In Supabase, delete profile cascade
       if (isSupabaseConfigured()) {
         await supabase.from('profiles').delete().eq('id', user.id);
       }
@@ -95,8 +111,6 @@ export default function SettingsPage() {
 
   return (
     <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
-      <Navbar />
-
       <main className="container mx-auto px-4 max-w-3xl py-12 space-y-8">
         <Link
           href="/dashboard"
@@ -112,7 +126,7 @@ export default function SettingsPage() {
               Account & Security Settings
             </h1>
             <p className="text-xs text-slate-400">
-              Manage your credentials, notification routing, and data preferences
+              Manage your credentials, notification preferences, and account data
             </p>
           </div>
         </ScrollReveal>
@@ -125,16 +139,16 @@ export default function SettingsPage() {
             </div>
             <div>
               <h3 className="font-extrabold text-white text-base">
-                {profile?.full_name || 'Campus Student'}
+                {profile?.full_name || 'My Profile'}
               </h3>
               <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
                 <Mail className="w-3.5 h-3.5 text-sky-400" />
-                {profile?.college_email || user?.email || 'student@campus.ac.id'}
+                {profile?.college_email || user?.email}
               </p>
             </div>
           </div>
           <Link
-            href="/profile"
+            href="/onboarding"
             className="px-3.5 py-1.5 rounded-xl bg-[#16223e] hover:bg-[#1f3158] text-slate-200 border border-[#253966] text-xs font-bold transition-all"
           >
             Edit Profile
@@ -146,7 +160,7 @@ export default function SettingsPage() {
           <div className="flex items-center gap-2.5">
             <KeyRound className="w-5 h-5 text-sky-400" />
             <h2 className="text-base sm:text-lg font-bold text-white">
-              Update Password
+              Change Password
             </h2>
           </div>
 
@@ -208,7 +222,7 @@ export default function SettingsPage() {
           <div className="flex items-center gap-2.5">
             <Bell className="w-5 h-5 text-indigo-400" />
             <h2 className="text-base sm:text-lg font-bold text-white">
-              Resend Transactional Email Preferences
+              Email Notification Preferences
             </h2>
           </div>
 

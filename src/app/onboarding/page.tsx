@@ -29,7 +29,7 @@ import {
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { profile, updateProfile } = useAuth();
+  const { user, profile, isLoading: isAuthLoading, updateProfile } = useAuth();
 
   const [fullName, setFullName] = useState('');
   const [selectedUnivId, setSelectedUnivId] = useState('');
@@ -53,12 +53,18 @@ export default function OnboardingPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isAuthLoading && !user) {
+      router.push('/login');
+    }
+  }, [isAuthLoading, user, router]);
+
+  useEffect(() => {
     if (profile) {
       if (profile.full_name) setFullName(profile.full_name);
       if (profile.university_id) {
         setSelectedUnivId(profile.university_id);
-      } else {
-        setSelectedUnivId(PRESEEDED_UNIVERSITIES[0]?.id || 'univ-ui');
+      } else if (PRESEEDED_UNIVERSITIES.length > 0) {
+        setSelectedUnivId(PRESEEDED_UNIVERSITIES[0].id);
       }
       if (profile.major) {
         if (POPULAR_CAMPUS_MAJORS.includes(profile.major)) {
@@ -199,6 +205,15 @@ export default function OnboardingPage() {
   const intlUnivs = PRESEEDED_UNIVERSITIES.filter((u) =>
     ['univ-nus', 'univ-ntu', 'univ-um', 'univ-unimelb', 'univ-sydney', 'univ-monash', 'univ-harvard', 'univ-mit', 'univ-stanford', 'univ-oxford', 'univ-cambridge', 'univ-tokyo', 'univ-tsinghua'].includes(u.id)
   );
+
+  if (isAuthLoading || !user) {
+    return (
+      <div className="container mx-auto px-4 max-w-2xl py-16 space-y-6 animate-pulse bg-[#0a0f1d] min-h-screen text-slate-100">
+        <div className="h-10 bg-[#16223e] rounded-2xl w-1/3 mx-auto" />
+        <div className="h-64 bg-[#0f172a] border border-[#1e2d4a] rounded-3xl" />
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto px-4 max-w-2xl py-10 space-y-6 bg-[#0a0f1d] min-h-screen text-slate-100">

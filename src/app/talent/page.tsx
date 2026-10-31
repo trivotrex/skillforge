@@ -39,12 +39,12 @@ function getAvatarGradient(name: string): string {
 export default function TalentDirectoryPage() {
   const router = useRouter();
   const { user, profile } = useAuth();
-  const [talents, setTalents] = useState<Profile[]>([]);
+  const [talents, setTalents] = useState<Profile[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedUniv, setSelectedUniv] = useState<string>('my-campus');
+  const [selectedUniv, setSelectedUniv] = useState<string>('all');
   const [selectedSkill, setSelectedSkill] = useState<string>('All');
   const [onlyAvailable, setOnlyAvailable] = useState<boolean>(true);
   const [sortBy, setSortBy] = useState<'match' | 'recent' | 'university'>('recent');
@@ -72,6 +72,7 @@ export default function TalentDirectoryPage() {
 
   // Ensure the viewer's own completed profile is included in the directory
   const allTalents = useMemo(() => {
+    if (!talents) return [];
     if (profile && profile.skill_tags && profile.skill_tags.length > 0) {
       const exists = talents.some((t) => t.id === profile.id);
       if (!exists) {
@@ -179,7 +180,7 @@ export default function TalentDirectoryPage() {
               <div className="flex items-center gap-4 px-4 py-2.5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-xs text-xs text-slate-300">
                 <div>
                   <span className="font-black text-white block text-base leading-none">
-                    {isLoading ? (
+                    {isLoading || talents === null ? (
                       <span className="inline-block h-5 w-10 animate-pulse rounded bg-white/10" />
                     ) : (
                       filteredTalents.length
@@ -192,7 +193,7 @@ export default function TalentDirectoryPage() {
                 <div className="h-6 w-px bg-[#1e2d4a]" />
                 <div>
                   <span className="font-black text-emerald-400 block text-base leading-none">
-                    {isLoading ? (
+                    {isLoading || talents === null ? (
                       <span className="inline-block h-5 w-10 animate-pulse rounded bg-white/10" />
                     ) : (
                       filteredTalents.filter((t) => t.is_available_for_workmates !== false).length
@@ -236,19 +237,25 @@ export default function TalentDirectoryPage() {
               <div className="inline-flex rounded-xl bg-[#0c1427] p-1 border border-[#1e2d4a]">
                 <button
                   type="button"
-                  onClick={() => setSelectedUniv('my-campus')}
-                  className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                  onClick={() => {
+                    if (!user) {
+                      router.push('/login');
+                      return;
+                    }
+                    setSelectedUniv('my-campus');
+                  }}
+                  className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     selectedUniv === 'my-campus'
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  My Campus ({profile?.university?.short_name || 'My Campus'})
+                  My Campus{profile?.university?.short_name ? ` (${profile.university.short_name})` : ''}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedUniv('all')}
-                  className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                  className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     selectedUniv === 'all'
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-400 hover:text-white'

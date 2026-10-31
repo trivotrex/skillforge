@@ -9,6 +9,20 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        source: '/board',
+        destination: '/',
+        permanent: true,
+      },
+      {
+        source: '/projects',
+        destination: '/',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

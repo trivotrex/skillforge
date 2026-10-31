@@ -190,6 +190,9 @@ export const dataService = {
     search?: string;
     onlyAvailable?: boolean;
   }): Promise<Profile[]> {
+    const isCompletedProfile = (p: Profile) =>
+      Boolean((p.full_name && p.full_name.trim().length > 0) && p.university_id && Array.isArray(p.skill_tags) && p.skill_tags.length > 0);
+
     if (isSupabaseConfigured()) {
       let query = supabase.from('profiles').select('*, university:universities(*)');
       if (filter?.universityId && filter.universityId !== 'all') {
@@ -200,7 +203,7 @@ export const dataService = {
       }
       const { data, error } = await query;
       if (!error && data) {
-        let results = data as Profile[];
+        let results = (data as Profile[]).filter(isCompletedProfile);
         if (filter?.skill && filter.skill !== 'All') {
           results = results.filter((p) =>
             p.skill_tags?.some((st) => st.toLowerCase() === filter.skill?.toLowerCase())
@@ -211,7 +214,7 @@ export const dataService = {
           results = results.filter(
             (p) =>
               p.full_name.toLowerCase().includes(q) ||
-              p.major.toLowerCase().includes(q) ||
+              p.major?.toLowerCase().includes(q) ||
               p.skill_tags?.some((s) => s.toLowerCase().includes(q))
           );
         }
@@ -219,7 +222,7 @@ export const dataService = {
       }
     }
 
-    let profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
+    let profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES).filter(isCompletedProfile);
 
     if (filter?.universityId && filter.universityId !== 'all') {
       profiles = profiles.filter((p) => p.university_id === filter.universityId);
@@ -240,7 +243,7 @@ export const dataService = {
       profiles = profiles.filter(
         (p) =>
           p.full_name.toLowerCase().includes(q) ||
-          p.major.toLowerCase().includes(q) ||
+          p.major?.toLowerCase().includes(q) ||
           p.skill_tags?.some((s) => s.toLowerCase().includes(q))
       );
     }

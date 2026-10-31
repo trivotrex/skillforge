@@ -64,8 +64,17 @@ export default function RootLayout({
                 <Link href="/dashboard" className="hover:text-sky-400 transition-colors">
                   Dashboard
                 </Link>
+                <Link href="/messages" className="hover:text-sky-400 transition-colors">
+                  Messages
+                </Link>
                 <Link href="/about" className="hover:text-sky-400 transition-colors">
                   About
+                </Link>
+                <Link href="/help" className="hover:text-sky-400 transition-colors">
+                  Help & FAQs
+                </Link>
+                <Link href="/contact" className="hover:text-sky-400 transition-colors">
+                  Contact Support
                 </Link>
                 <Link href="/privacy" className="hover:text-sky-400 transition-colors">
                   Privacy Policy

@@ -2,15 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Navbar } from '@/components/Navbar';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { FileText, CheckCircle2, AlertTriangle, ShieldCheck, ChevronLeft } from 'lucide-react';
 
 export default function TermsPage() {
   return (
     <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
-      <Navbar />
-
       <main className="container mx-auto px-4 max-w-4xl py-12 space-y-8">
         <Link
           href="/"
