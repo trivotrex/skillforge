@@ -190,7 +190,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                   onClick={() => scrollByCard(-1)}
                   disabled={!canScrollLeft}
                   aria-label="Scroll roles left"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.12] bg-white/5 text-slate-300 transition-[background-color,color,transform] duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent active:scale-[0.97] disabled:opacity-40 disabled:hover:bg-white/5"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.12] bg-white/5 text-slate-300 transition-[background-color,color,transform] duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent active:scale-[0.97] disabled:opacity-40 disabled:hover:bg-white/5"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -199,7 +199,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                   onClick={() => scrollByCard(1)}
                   disabled={!canScrollRight}
                   aria-label="Scroll roles right"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.12] bg-white/5 text-slate-300 transition-[background-color,color,transform] duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent active:scale-[0.97] disabled:opacity-40 disabled:hover:bg-white/5"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.12] bg-white/5 text-slate-300 transition-[background-color,color,transform] duration-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent active:scale-[0.97] disabled:opacity-40 disabled:hover:bg-white/5"
                 >
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>

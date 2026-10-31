@@ -536,8 +536,8 @@ body {
 
 /* Soft edge fade for horizontally scrollable chip rows. */
 .sf-fade-x {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
 }
 
 /* Intentional right-edge fade so a peeking neighbour reads as "more to explore". */
