@@ -179,12 +179,12 @@ export default function BountyBoardPage() {
           <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)] lg:gap-14">
             <ScrollReveal>
               <div className="max-w-3xl">
-                <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl">
-                  Find a campus project.
-                  <span className="block pb-1 text-sky-200">Build your team.</span>
+                <h1 className="text-4xl font-black leading-[1.06] tracking-tight text-white sm:text-6xl">
+                  Build with your campus.
+                  <span className="block pb-1 text-sky-200">Form your project team.</span>
                 </h1>
-                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-                  Browse student projects, campus events, and open roles across Indonesia. Compare the listed skills, then apply with a short introduction.
+                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base font-normal">
+                  Connect with student engineers, designers, and organizers across UI, ITB, BINUS, UGM, and Indonesian universities. Browse active student projects, find open roles matching your stack, and apply directly.
                 </p>
                 <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
                   <a
@@ -206,9 +206,9 @@ export default function BountyBoardPage() {
 
             <ScrollReveal delay={100}>
               <aside className="sf-highlight-panel rounded-2xl p-6 sm:p-7">
-                <h2 className="text-xl font-bold leading-tight text-white sm:text-2xl">Make a place for your skills.</h2>
+                <h2 className="text-xl font-black leading-tight text-white sm:text-2xl">Verified Student Teams.</h2>
                 <p className="mt-2 text-sm leading-relaxed text-blue-100/80">
-                  Explore student-led work and connect with teams looking for your strengths.
+                  Join collegiate competitions, UKM initiatives, and student startups with verified academic profiles.
                 </p>
                 <div className="mt-6 grid grid-cols-2 divide-x divide-blue-200/15 border-y border-blue-200/15 py-4">
                   <div className="pr-4">

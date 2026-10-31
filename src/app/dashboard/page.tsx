@@ -12,6 +12,7 @@ import {
   RoleStatus,
 } from '@/types/database';
 import { ApplicantReviewModal } from '@/components/ApplicantReviewModal';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
@@ -437,14 +438,21 @@ export default function DashboardPage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <span className="flex items-center gap-1">
-                          <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
-                          {app.applicant?.major || 'Undeclared'} • Class of {app.applicant?.cohort_year}
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                        <span className="flex items-center gap-1.5">
+                          <GraduationCap className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                          <span>{app.applicant?.major || 'Undeclared'}</span>
+                          {app.applicant?.cohort_year && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-600">·</span>
+                              <span>Class of {app.applicant.cohort_year}</span>
+                            </>
+                          )}
                         </span>
+                        <span aria-hidden="true" className="text-slate-600">·</span>
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-slate-500" />
-                          {new Date(app.created_at).toLocaleDateString()}
+                          <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <span>{new Date(app.created_at).toLocaleDateString()}</span>
                         </span>
                       </div>
 
@@ -459,19 +467,7 @@ export default function DashboardPage() {
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      <span
-                        className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                          app.status === 'Accepted'
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
-                            : app.status === 'Shortlisted'
-                            ? 'bg-sky-950 text-sky-300 border border-sky-800/60'
-                            : app.status === 'Declined'
-                            ? 'bg-slate-800 text-slate-400 border border-slate-700'
-                            : 'bg-amber-950 text-amber-300 border border-amber-800/60'
-                        }`}
-                      >
-                        {app.status}
-                      </span>
+                      <StatusBadge status={app.status} size="md" />
 
                       {/* Instant WhatsApp Hand-off button if Accepted */}
                       {app.status === 'Accepted' && app.applicant?.whatsapp_number && (
@@ -671,8 +667,9 @@ export default function DashboardPage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <span>Lead: {creator?.full_name || 'Project Lead'}</span>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                        <span>Lead: <strong className="text-slate-200 font-semibold">{creator?.full_name || 'Project Lead'}</strong></span>
+                        <span aria-hidden="true" className="text-slate-600">·</span>
                         <span>Submitted {new Date(app.created_at).toLocaleDateString()}</span>
                       </div>
 
@@ -717,19 +714,7 @@ export default function DashboardPage() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`text-xs font-bold px-3 py-1 rounded-full ${
-                          app.status === 'Accepted'
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
-                            : app.status === 'Shortlisted'
-                            ? 'bg-sky-950 text-sky-300 border border-sky-800/60'
-                            : app.status === 'Declined'
-                            ? 'bg-slate-800 text-slate-400 border border-slate-700'
-                            : 'bg-amber-950 text-amber-300 border border-amber-800/60'
-                        }`}
-                      >
-                        {app.status}
-                      </span>
+                      <StatusBadge status={app.status} size="md" />
                       {app.status === 'Pending' && (
                         <button
                           type="button"
@@ -826,15 +811,7 @@ export default function DashboardPage() {
                         </button>
                       </>
                     ) : (
-                      <span
-                        className={`text-xs font-bold px-3 py-1 rounded-full ${
-                          inv.status === 'Accepted'
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
-                            : 'bg-slate-800 text-slate-400 border border-slate-700'
-                        }`}
-                      >
-                        {inv.status}
-                      </span>
+                      <StatusBadge status={inv.status} size="md" />
                     )}
                   </div>
                 </div>

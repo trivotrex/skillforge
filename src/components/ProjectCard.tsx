@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ProjectWithRoles } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { SmartMatchBadge } from './SmartMatchBadge';
+import { StatusBadge } from './ui/StatusBadge';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { Calendar, ChevronRight } from 'lucide-react';
@@ -51,31 +52,38 @@ export function ProjectCard({ project }: ProjectCardProps) {
     >
       <article className="flex h-full flex-col">
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-          <div className="flex items-center gap-1.5">
-            <span className="sf-chip rounded-lg px-2 py-1 text-[11px]">{campusLabel}</span>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="sf-chip rounded-lg px-2.5 py-1 text-[11px] font-bold text-slate-200 bg-[#16223e] border border-[#24375b]">
+              {campusLabel}
+            </span>
             {!isProjectOpen && (
-              <span className="rounded-lg bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-400 border border-slate-700">
-                Closed
-              </span>
+              <StatusBadge status="Closed" size="sm" showDot={false} />
             )}
           </div>
-          <span className="flex items-center gap-1.5">
-            <span>{project.category}</span>
-            <span aria-hidden="true">·</span>
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            {formattedDate}
-          </span>
+          <div className="flex items-center gap-1.5 text-xs text-slate-400">
+            <span className="font-medium text-slate-300">{project.category}</span>
+            <span aria-hidden="true" className="text-slate-600">·</span>
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+              <span>{formattedDate}</span>
+            </span>
+          </div>
         </div>
 
         <h3 className="line-clamp-1 text-lg font-bold text-white transition-colors group-hover:text-sf-accent-soft sm:text-xl">
           {project.title}
         </h3>
 
-        <p className="mt-1.5 text-xs text-slate-400">
-          By {project.creator?.full_name || 'Campus Student'}
-          {project.creator?.major ? ` · ${project.creator.major}` : ''}
-        </p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+          <span>By <strong className="text-slate-300 font-medium">{project.creator?.full_name || 'Campus Student'}</strong></span>
+          {project.creator?.major && (
+            <>
+              <span aria-hidden="true" className="text-slate-600">·</span>
+              <span>{project.creator.major}</span>
+            </>
+          )}
+        </div>
 
         <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-300">
           {project.description}
@@ -83,7 +91,10 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
         {bestMatchRole && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sf-border pt-3 text-xs">
-            <span className="text-slate-400">Closest skill overlap · {bestMatchRole.role_title}</span>
+            <span className="text-slate-300 font-medium flex items-center gap-1.5">
+              <span className="text-slate-400 font-normal">Role fit:</span>
+              <span>{bestMatchRole.role_title}</span>
+            </span>
             <SmartMatchBadge
               userSkills={userSkills}
               requiredSkills={bestMatchRole.required_skills}
@@ -94,11 +105,21 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
         <div className="mt-4 border-t border-sf-border pt-4">
           <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-            <span className="font-semibold text-slate-300">Roles</span>
-            <span className="text-slate-400">
-              {!isProjectOpen
-                ? 'Project Closed'
-                : `${openRoles.length} open${filledRoles > 0 ? ` · ${filledRoles} filled` : ''}`}
+            <span className="font-semibold text-slate-300">Positions</span>
+            <span className="text-slate-400 flex items-center gap-1.5">
+              {!isProjectOpen ? (
+                <StatusBadge status="Closed" size="sm" />
+              ) : (
+                <>
+                  <span className="font-semibold text-white">{openRoles.length} open</span>
+                  {filledRoles > 0 && (
+                    <>
+                      <span aria-hidden="true" className="text-slate-600">·</span>
+                      <span>{filledRoles} filled</span>
+                    </>
+                  )}
+                </>
+              )}
             </span>
           </div>
 

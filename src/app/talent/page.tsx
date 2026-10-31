@@ -21,6 +21,21 @@ import {
   PlusCircle,
 } from 'lucide-react';
 
+const AVATAR_GRADIENTS = [
+  'from-blue-600 to-indigo-600 shadow-blue-900/30',
+  'from-emerald-600 to-teal-700 shadow-emerald-900/30',
+  'from-purple-600 to-indigo-700 shadow-purple-900/30',
+  'from-amber-600 to-orange-700 shadow-amber-900/30',
+  'from-sky-600 to-cyan-700 shadow-sky-900/30',
+  'from-rose-600 to-pink-700 shadow-rose-900/30',
+];
+
+function getAvatarGradient(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
+}
+
 export default function TalentDirectoryPage() {
   const router = useRouter();
   const { user, profile } = useAuth();
@@ -356,7 +371,7 @@ export default function TalentDirectoryPage() {
                   <div>
                     <div className="flex items-start justify-between gap-3 mb-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black text-lg flex items-center justify-center shadow-md shadow-blue-600/30 group-hover:scale-105 transition-transform">
+                        <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${getAvatarGradient(t.full_name || 'Student')} text-white font-black text-lg flex items-center justify-center shadow-md group-hover:scale-105 transition-transform shrink-0`}>
                           {t.full_name?.charAt(0) || 'S'}
                         </div>
                         <div>
@@ -370,10 +385,16 @@ export default function TalentDirectoryPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
-                            <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
-                            {t.major || 'Student'} • {t.cohort_year || '2024'}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 mt-0.5">
+                            <GraduationCap className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                            <span>{t.major || 'Undergraduate'}</span>
+                            {t.cohort_year && (
+                              <>
+                                <span aria-hidden="true" className="text-slate-600">·</span>
+                                <span>Class of {t.cohort_year}</span>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
 

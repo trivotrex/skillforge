@@ -1,0 +1,94 @@
+'use client';
+
+import React from 'react';
+
+export type AnyStatus =
+  | 'Open'
+  | 'Closed'
+  | 'Filled'
+  | 'Pending'
+  | 'Shortlisted'
+  | 'Accepted'
+  | 'Declined'
+  | 'Rejected'
+  | string;
+
+interface StatusBadgeProps {
+  status: AnyStatus;
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+  showDot?: boolean;
+}
+
+export function normalizeStatus(raw: string): string {
+  if (!raw) return 'Unknown';
+  const lower = raw.trim().toLowerCase();
+  switch (lower) {
+    case 'open':
+      return 'Open';
+    case 'closed':
+      return 'Closed';
+    case 'filled':
+      return 'Filled';
+    case 'pending':
+      return 'Pending';
+    case 'shortlisted':
+      return 'Shortlisted';
+    case 'accepted':
+      return 'Accepted';
+    case 'declined':
+    case 'rejected':
+      return 'Declined';
+    default:
+      return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+  }
+}
+
+export function StatusBadge({
+  status,
+  size = 'sm',
+  className = '',
+  showDot = true,
+}: StatusBadgeProps) {
+  const normalized = normalizeStatus(status);
+
+  // Semantic color tokens (WCAG AAA contrast on dark navy)
+  let styleClasses = 'bg-slate-800/90 text-slate-300 border-slate-700/80';
+  let dotColor = 'bg-slate-400';
+
+  if (normalized === 'Open') {
+    styleClasses = 'bg-emerald-950/70 text-emerald-300 border-emerald-800/60 shadow-xs shadow-emerald-950/40';
+    dotColor = 'bg-emerald-400';
+  } else if (normalized === 'Accepted') {
+    styleClasses = 'bg-emerald-950/80 text-emerald-300 border-emerald-700/70 shadow-xs shadow-emerald-950/50';
+    dotColor = 'bg-emerald-400';
+  } else if (normalized === 'Shortlisted') {
+    styleClasses = 'bg-sky-950/80 text-sky-300 border-sky-700/60 shadow-xs shadow-sky-950/50';
+    dotColor = 'bg-sky-400';
+  } else if (normalized === 'Pending') {
+    styleClasses = 'bg-amber-950/70 text-amber-300 border-amber-700/60 shadow-xs shadow-amber-950/40';
+    dotColor = 'bg-amber-400';
+  } else if (normalized === 'Filled' || normalized === 'Closed') {
+    styleClasses = 'bg-slate-800/90 text-slate-400 border-slate-700/80';
+    dotColor = 'bg-slate-500';
+  } else if (normalized === 'Declined') {
+    styleClasses = 'bg-rose-950/60 text-rose-300 border-rose-800/60';
+    dotColor = 'bg-rose-400';
+  }
+
+  const sizeClasses =
+    size === 'sm'
+      ? 'px-2.5 py-0.5 text-[11px] gap-1.5'
+      : size === 'lg'
+      ? 'px-3.5 py-1.5 text-xs font-bold gap-2'
+      : 'px-3 py-1 text-xs gap-1.5';
+
+  return (
+    <span
+      className={`inline-flex items-center font-bold tracking-tight rounded-full border transition-colors select-none ${sizeClasses} ${styleClasses} ${className}`}
+    >
+      {showDot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />}
+      <span>{normalized}</span>
+    </span>
+  );
+}

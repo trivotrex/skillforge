@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ApplicationWithDetails, ApplicationMessage } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { StatusBadge } from './ui/StatusBadge';
 import {
   X,
   Send,
@@ -108,15 +109,7 @@ export function ApplicationMessageDrawer({
                 <h3 className="font-extrabold text-white text-sm">
                   {otherParty?.full_name || 'Team Member'}
                 </h3>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                    application.status === 'Accepted'
-                      ? 'bg-emerald-950 text-emerald-300 border-emerald-800/60'
-                      : 'bg-sky-950 text-sky-300 border-sky-800/60'
-                  }`}
-                >
-                  {application.status}
-                </span>
+                <StatusBadge status={application.status} size="sm" />
               </div>
               <p className="text-xs text-slate-400 truncate max-w-xs">
                 {application.role?.role_title} • {application.project?.title}
