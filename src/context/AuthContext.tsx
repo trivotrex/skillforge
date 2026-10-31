@@ -4,18 +4,19 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
 import { Profile } from '@/types/database';
 import { INITIAL_PROFILES } from '@/lib/initialData';
-import { resolveUniversityByEmail } from '@/lib/universities';
+import { resolveUniversityByEmail, validateCampusEmail } from '@/lib/universities';
 
 interface AuthContextType {
   user: { id: string; email?: string } | null;
   profile: Profile | null;
   isLoading: boolean;
+  isLoadingProfile: boolean;
   isConfigured: boolean;
   needsOnboarding: boolean;
   signIn: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (email: string, password?: string, fullName?: string) => Promise<{ success: boolean; error?: string; requiresVerification?: boolean; message?: string }>;
   sendOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
-  verifyOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string }>;
+  verifyOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string; profile?: Profile | null }>;
   signOut: () => Promise<void>;
   updateProfile: (data: Partial<Profile>) => Promise<Profile>;
   switchDemoUser: (userId: string) => Promise<void>;
@@ -27,10 +28,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const configured = isSupabaseConfigured();
 
-  const loadUserProfile = async (userId: string, email?: string) => {
+  const loadUserProfile = async (userId: string, email?: string): Promise<Profile | null> => {
     try {
+      setIsLoadingProfile(true);
       let prof = await dataService.getProfile(userId);
       if (!prof && email) {
         // Auto-provision profile with detected university
@@ -50,8 +53,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       }
       setProfile(prof);
+      return prof;
     } catch (err) {
       console.error('Failed to load user profile', err);
+      return null;
+    } finally {
+      setIsLoadingProfile(false);
     }
   };
 
@@ -151,6 +158,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const sendOtp = async (email: string) => {
+    const validation = validateCampusEmail(email);
+    if (!validation.isValid) {
+      return { success: false, error: validation.error };
+    }
+
     if (configured) {
       const { error } = await supabase.auth.signInWithOtp({
         email,
@@ -187,11 +199,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
       if (error) return { success: false, error: error.message };
+      let loadedProfile: Profile | null = null;
       if (data?.user) {
         setUser({ id: data.user.id, email: data.user.email });
-        await loadUserProfile(data.user.id, data.user.email);
+        loadedProfile = await loadUserProfile(data.user.id, data.user.email);
       }
-      return { success: true };
+      return { success: true, profile: loadedProfile };
     }
 
     // Demo Mode: Any 6 digits works
@@ -217,11 +230,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof window !== 'undefined') {
       localStorage.setItem('skillforge_current_user', newId);
     }
-    return { success: true };
+    return { success: true, profile: newProf };
   };
 
   const signUp = async (email: string, password?: string, fullName?: string) => {
-    const detectedUniv = resolveUniversityByEmail(email);
+    const validation = validateCampusEmail(email);
+    if (!validation.isValid) {
+      return { success: false, error: validation.error };
+    }
+    const detectedUniv = validation.university || resolveUniversityByEmail(email);
 
     if (configured) {
       if (!password) {
@@ -335,9 +352,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Determine if profile is incomplete
+  // Determine if profile is incomplete (suppressed during loading to eliminate flicker)
   const needsOnboarding = Boolean(
-    user && (!profile?.full_name || !profile?.major || !profile?.skill_tags || profile.skill_tags.length === 0)
+    !isLoading &&
+    !isLoadingProfile &&
+    user &&
+    profile &&
+    (!profile.full_name || !profile.university_id || !profile.skill_tags || profile.skill_tags.length === 0)
   );
 
   return (
@@ -346,6 +367,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         isLoading,
+        isLoadingProfile,
         isConfigured: configured,
         needsOnboarding,
         signIn,

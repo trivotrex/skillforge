@@ -1,5 +1,70 @@
 import { University } from '@/types/database';
 
+export const DISPOSABLE_EMAIL_DOMAINS = [
+  'guerrillamail.com',
+  'guerrillamailblock.com',
+  'sharklasers.com',
+  'grr.la',
+  'guerrillamail.biz',
+  'guerrillamail.org',
+  'guerrillamail.de',
+  'spam4.me',
+  'mailinator.com',
+  'tempmail.com',
+  '10minutemail.com',
+  'yopmail.com',
+  'dispostable.com',
+  'throwawaymail.com',
+  'fakeinbox.com',
+  'trashmail.com',
+  'temp-mail.org',
+];
+
+export function isDisposableEmail(domainOrEmail: string): boolean {
+  if (!domainOrEmail) return false;
+  const domain = domainOrEmail.includes('@')
+    ? domainOrEmail.split('@')[1].toLowerCase().trim()
+    : domainOrEmail.toLowerCase().trim();
+  return DISPOSABLE_EMAIL_DOMAINS.some(
+    (d) => domain === d || domain.endsWith(`.${d}`)
+  );
+}
+
+export function validateCampusEmail(email: string): {
+  isValid: boolean;
+  error?: string;
+  university?: University | null;
+} {
+  if (!email || !email.includes('@')) {
+    return { isValid: false, error: 'Please enter a valid email address.' };
+  }
+  const parts = email.split('@');
+  const domain = parts[1]?.toLowerCase().trim();
+  if (!domain) {
+    return { isValid: false, error: 'Invalid email domain.' };
+  }
+
+  if (isDisposableEmail(domain)) {
+    return {
+      isValid: false,
+      error: 'Disposable email providers (e.g., guerrillamail.com, sharklasers.com) are strictly prohibited. Please use your official university or academic email.',
+    };
+  }
+
+  const univ = resolveUniversityByEmail(email);
+  const hasAcademic = hasAcademicTLD(domain);
+
+  if (!univ && !hasAcademic) {
+    return {
+      isValid: false,
+      error: 'Please register with an authorized campus email domain (e.g. .ac.id, .edu, or a recognized university address).',
+    };
+  }
+
+  return { isValid: true, university: univ };
+}
+
+
 export interface UniversityVerificationResult {
   isReal: boolean;
   institutionName: string;

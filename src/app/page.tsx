@@ -186,11 +186,23 @@ export default function BountyBoardPage() {
                 </p>
                 <div className="mt-6 grid grid-cols-2 divide-x divide-blue-200/15 border-y border-blue-200/15 py-4">
                   <div className="pr-4">
-                    <span className="block text-3xl font-extrabold tabular-nums text-white">{activePostCount}</span>
+                    <span className="block text-3xl font-extrabold tabular-nums text-white">
+                      {isLoading ? (
+                        <span className="inline-block h-8 w-14 animate-pulse rounded bg-white/10" />
+                      ) : (
+                        activePostCount
+                      )}
+                    </span>
                     <span className="mt-1 block text-xs font-medium text-blue-100/70">Active projects</span>
                   </div>
                   <div className="pl-4">
-                    <span className="block text-3xl font-extrabold tabular-nums text-sky-200">{totalOpenRoles}</span>
+                    <span className="block text-3xl font-extrabold tabular-nums text-sky-200">
+                      {isLoading ? (
+                        <span className="inline-block h-8 w-14 animate-pulse rounded bg-white/10" />
+                      ) : (
+                        totalOpenRoles
+                      )}
+                    </span>
                     <span className="mt-1 block text-xs font-medium text-blue-100/70">Open roles</span>
                   </div>
                 </div>

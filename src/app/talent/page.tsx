@@ -52,16 +52,26 @@ export default function TalentDirectoryPage() {
     loadTalent();
   }, []);
 
-  const userUnivId = profile?.university_id || 'univ-ui';
+  const currentUserUnivId = profile?.university_id;
+
+  // Ensure the viewer's own completed profile is included in the directory
+  const allTalents = useMemo(() => {
+    if (profile && profile.skill_tags && profile.skill_tags.length > 0) {
+      const exists = talents.some((t) => t.id === profile.id);
+      if (!exists) {
+        return [profile, ...talents];
+      }
+    }
+    return talents;
+  }, [talents, profile]);
 
   const filteredTalents = useMemo(() => {
-    return talents.filter((t) => {
-      // Exclude self from workmate list
-      if (user && t.id === user.id) return false;
-
-      // University Scope Filter
+    return allTalents.filter((t) => {
+      // University Scope Filter (match viewer's university when scoped)
       if (selectedUniv === 'my-campus') {
-        if (t.university_id && t.university_id !== userUnivId) return false;
+        if (currentUserUnivId && t.university_id !== currentUserUnivId) {
+          return false;
+        }
       } else if (selectedUniv !== 'all') {
         if (t.university_id !== selectedUniv) return false;
       }
@@ -93,7 +103,7 @@ export default function TalentDirectoryPage() {
 
       return true;
     });
-  }, [talents, user, userUnivId, selectedUniv, onlyAvailable, selectedSkill, searchQuery]);
+  }, [allTalents, currentUserUnivId, selectedUniv, onlyAvailable, selectedSkill, searchQuery]);
 
   const handleOpenInvite = (candidate: Profile) => {
     if (!user) {
@@ -135,14 +145,24 @@ export default function TalentDirectoryPage() {
               <div className="flex items-center gap-4 px-4 py-2.5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-xs text-xs text-slate-300">
                 <div>
                   <span className="font-black text-white block text-base leading-none">
-                    {talents.length}
+                    {isLoading ? (
+                      <span className="inline-block h-5 w-10 animate-pulse rounded bg-white/10" />
+                    ) : (
+                      filteredTalents.length
+                    )}
                   </span>
-                  <span className="text-slate-400">Registered Students</span>
+                  <span className="text-slate-400">
+                    {selectedUniv === 'my-campus' ? 'Campus Teammates' : 'Matching Students'}
+                  </span>
                 </div>
                 <div className="h-6 w-px bg-[#1e2d4a]" />
                 <div>
                   <span className="font-black text-emerald-400 block text-base leading-none">
-                    {talents.filter((t) => t.is_available_for_workmates !== false).length}
+                    {isLoading ? (
+                      <span className="inline-block h-5 w-10 animate-pulse rounded bg-white/10" />
+                    ) : (
+                      filteredTalents.filter((t) => t.is_available_for_workmates !== false).length
+                    )}
                   </span>
                   <span className="text-slate-400">Available for Teams</span>
                 </div>
@@ -189,7 +209,7 @@ export default function TalentDirectoryPage() {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  My Campus ({profile?.university?.short_name || 'UI'})
+                  My Campus ({profile?.university?.short_name || 'My Campus'})
                 </button>
                 <button
                   type="button"
@@ -308,9 +328,16 @@ export default function TalentDirectoryPage() {
                           {t.full_name?.charAt(0) || 'S'}
                         </div>
                         <div>
-                          <h3 className="font-extrabold text-white text-base leading-tight">
-                            {t.full_name}
-                          </h3>
+                          <div className="flex items-center gap-1.5">
+                            <h3 className="font-extrabold text-white text-base leading-tight">
+                              {t.full_name}
+                            </h3>
+                            {user && t.id === user.id && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                                You
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
                             <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
                             {t.major || 'Student'} • {t.cohort_year || '2024'}
@@ -377,14 +404,23 @@ export default function TalentDirectoryPage() {
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleOpenInvite(t)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all hover:scale-[1.04] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent cursor-pointer"
-                    >
-                      <Sparkles className="w-3 h-3 text-sky-200" />
-                      Invite to Team
-                    </button>
+                    {user && t.id === user.id ? (
+                      <Link
+                        href="/profile"
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-[#16223e] hover:bg-[#1f3158] text-slate-200 border border-[#253966] text-xs font-bold transition-all"
+                      >
+                        Your Profile
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenInvite(t)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all hover:scale-[1.04] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent cursor-pointer"
+                      >
+                        <Sparkles className="w-3 h-3 text-sky-200" />
+                        Invite to Team
+                      </button>
+                    )}
                   </div>
                 </div>
               </ScrollReveal>
