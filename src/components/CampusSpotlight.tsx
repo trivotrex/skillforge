@@ -9,7 +9,18 @@ const ACTIVE_CAMPUS_IDS = ['univ-ui', 'univ-itb', 'univ-ugm', 'univ-its', 'univ-
 
 export function CampusSpotlight() {
   const trackRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+
+  const handleTrackScroll = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    const max = track.scrollWidth - track.clientWidth;
+    const ratio = max > 0 ? track.scrollLeft / max : 1;
+    if (progressRef.current) {
+      progressRef.current.style.width = `${Math.min(100, Math.max(0, ratio * 100))}%`;
+    }
+  };
 
   const { active, others } = useMemo(() => {
     const activeList = ACTIVE_CAMPUS_IDS.map((id) => PRESEEDED_UNIVERSITIES.find((u) => u.id === id)).filter(
@@ -39,6 +50,12 @@ export function CampusSpotlight() {
           <p className="mt-1 text-sm text-slate-400">
             {expanded ? 'All partner campuses, A–Z.' : 'Six campuses with the most active recruiting right now.'}
           </p>
+          <div className="mt-3 h-0.5 w-40 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+            <div
+              ref={progressRef}
+              className="h-full w-0 rounded-full bg-gradient-to-r from-sky-400 to-blue-600 transition-[width] duration-150 ease-out"
+            />
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -76,6 +93,7 @@ export function CampusSpotlight() {
 
       <div
         ref={trackRef}
+        onScroll={handleTrackScroll}
         className="sf-fade-x flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {visible.map((university, index) => (

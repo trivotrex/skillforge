@@ -287,13 +287,13 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
           <p className="mt-1 text-sm text-slate-400">
             Hand-picked open roles across verified campus teams.
           </p>
+          <span
+            aria-hidden="true"
+            className="sf-heading-underline mt-3 block h-0.5 w-16 origin-left rounded-full bg-gradient-to-r from-sky-400 to-blue-600"
+          />
         </div>
         <a
           href="#opportunities-board"
-          onClick={(event) => {
-            event.preventDefault();
-            scrollToBoard();
-          }}
           className="sf-btn-secondary text-xs"
         >
           Skip to all opportunities
@@ -424,7 +424,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                                     : 'border-white/10 bg-white/[0.04] text-slate-300'
                                 }`}
                                 style={{
-                                  transitionDelay: isActive && !reduced ? `${skillIndex * 35}ms` : '0ms',
+                                  transitionDelay: isActive && !reduced ? `${skillIndex * 30}ms` : '0ms',
                                   transform: isActive ? 'translate3d(0, 0, 0)' : 'translate3d(0, 4px, 0)',
                                   opacity: isActive ? 1 : 0.5,
                                 }}
