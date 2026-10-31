@@ -67,7 +67,7 @@ const QA_ACCOUNTS = [
   {
     role: 'Applicant Account',
     email: 'qa-applicant@ui.ac.id',
-    password: 'SkillForgeQA2026!Applicant',
+    password: 'SkillForgeQA2026!Creator',
     profile: {
       full_name: 'Nadia Kusuma',
       college_email: 'qa-applicant@ui.ac.id',
