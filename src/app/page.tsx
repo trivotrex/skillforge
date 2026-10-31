@@ -11,7 +11,7 @@ import { RevolvingHero } from '@/components/RevolvingHero';
 import { MatchQuiz } from '@/components/MatchQuiz';
 import { CampusSpotlight } from '@/components/CampusSpotlight';
 import { ScrollReveal } from '@/components/ScrollReveal';
-import { SectionHeading } from '@/components/ui/SectionHeading';
+import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import { INITIAL_PROJECTS, INITIAL_ROLES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -20,9 +20,6 @@ import {
   Compass,
   X,
   ChevronDown,
-  ShieldCheck,
-  UserRoundSearch,
-  Rocket,
 } from 'lucide-react';
 
 // Module-scoped cache so repeat client visits render real hero counts on the
@@ -36,24 +33,6 @@ const SEED_COUNTS = {
   projects: INITIAL_PROJECTS.filter((project) => project.status === 'Open').length,
   roles: INITIAL_ROLES.filter((role) => role.status === 'Open').length,
 };
-
-const HOW_IT_WORKS = [
-  {
-    icon: ShieldCheck,
-    title: 'Verify your campus email',
-    body: 'Sign up with a recognised .ac.id or .edu address. Disposable providers are blocked, so teams stay real.',
-  },
-  {
-    icon: UserRoundSearch,
-    title: 'Build a skill profile',
-    body: 'Add your major, cohort, skills, and a short bio. The match score reads straight from this profile.',
-  },
-  {
-    icon: Rocket,
-    title: 'Apply or post a project',
-    body: 'Students apply with a pitch; organizers review candidates and unlock contact once they shortlist or accept.',
-  },
-];
 
 export default function BountyBoardPage() {
   const router = useRouter();
@@ -586,26 +565,7 @@ export default function BountyBoardPage() {
         <CampusSpotlight />
       </ScrollReveal>
 
-      <section id="how-it-works" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-12">
-        <SectionHeading
-          title="How it works"
-          subtitle="Three steps from a verified account to a working team."
-        />
-        <ol className="mt-8 grid gap-6 md:grid-cols-3">
-          {HOW_IT_WORKS.map(({ icon: Icon, title, body }, index) => (
-            <li key={title} className="rounded-2xl border border-sf-border bg-sf-surface p-6">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-sf-border bg-white/[0.03] text-sky-300">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="font-mono text-xs tabular-nums text-slate-500">{String(index + 1).padStart(2, '0')}</span>
-              </div>
-              <h3 className="mt-4 text-base font-bold text-white">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-300">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <HowItWorksScrollytelling />
     </div>
   );
 }

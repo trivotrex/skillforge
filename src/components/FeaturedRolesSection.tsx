@@ -66,6 +66,9 @@ const glideEase = makeCubicBezier(0.22, 1, 0.36, 1);
 
 export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApplied }: FeaturedRolesSectionProps) {
   const { reduced } = useMotionPreference();
+  const sectionRef = useRef<HTMLElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const progressTrackRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const innerRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -202,6 +205,39 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
     };
   }, [cancelGlide]);
 
+  // Scroll-scrub assist: a soft glow and progress-track emphasis tied to how
+  // centered this section is in the viewport. Purely decorative, opacity only.
+  useEffect(() => {
+    if (reduced) {
+      if (glowRef.current) glowRef.current.style.opacity = '0';
+      if (progressTrackRef.current) progressTrackRef.current.style.opacity = '1';
+      return;
+    }
+    const section = sectionRef.current;
+    if (!section) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = section.getBoundingClientRect();
+      const viewport = window.innerHeight || 1;
+      const center = rect.top + rect.height / 2;
+      const visibility = Math.max(0, 1 - Math.abs(center - viewport / 2) / (viewport * 0.9));
+      if (glowRef.current) glowRef.current.style.opacity = String(visibility * 0.55);
+      if (progressTrackRef.current) progressTrackRef.current.style.opacity = String(0.45 + visibility * 0.55);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [reduced]);
+
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     const track = trackRef.current;
@@ -267,6 +303,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
 
   return (
     <section
+      ref={sectionRef}
       id="featured-roles"
       aria-labelledby="featured-roles-heading"
       tabIndex={0}
@@ -277,8 +314,17 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsHovered(false);
       }}
-      className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-12 focus:outline-none"
+      className="container relative isolate mx-auto max-w-6xl scroll-mt-24 px-4 py-12 focus:outline-none"
     >
+      <div
+        ref={glowRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-300"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 30%, rgba(37, 99, 235, 0.18), transparent 60%)',
+        }}
+      />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="featured-roles-heading" className="text-xl font-bold text-white sm:text-2xl">
@@ -484,7 +530,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
           </div>
 
           {/* Gliding scroll progress */}
-          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+          <div ref={progressTrackRef} className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
             <div ref={fillRef} className="h-full w-0 rounded-full bg-sky-400" />
           </div>
 
