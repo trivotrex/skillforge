@@ -3,6 +3,8 @@ import React from 'react';
 interface ProjectCoverProps {
   /** Stable seed (usually the project id) so a project always gets the same cover. */
   seed: string;
+  /** Banner alt text when the seed is an uploaded image URL. */
+  alt?: string;
   className?: string;
 }
 
@@ -20,7 +22,22 @@ function hashSeed(seed: string): number {
  * Deterministic geometric cover banner. Crisp vector shapes only — no imitation
  * illustration — so every project card carries a distinct, on-brand header.
  */
-export function ProjectCover({ seed, className = 'h-28' }: ProjectCoverProps) {
+export function ProjectCover({ seed, alt = '', className = 'h-28' }: ProjectCoverProps) {
+  const isUploadedImage =
+    seed.startsWith('data:image/') || /^https?:\/\//i.test(seed);
+
+  if (isUploadedImage) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={seed}
+        alt={alt}
+        loading="lazy"
+        className={`w-full object-cover ${className}`}
+      />
+    );
+  }
+
   const hash = hashSeed(seed);
   const accent = ACCENTS[hash % ACCENTS.length];
   const motif = hash % 4;

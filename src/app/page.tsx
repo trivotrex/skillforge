@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
@@ -20,6 +21,7 @@ import {
   Compass,
   X,
   ChevronDown,
+  ArrowRight,
 } from 'lucide-react';
 
 const QUIZ_STORAGE_KEY = 'skillforge_quiz_skills';
@@ -530,13 +532,23 @@ export default function BountyBoardPage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            {filteredProjects.map((project, index) => (
-              <ScrollReveal key={project.id} delay={(index % 2) * 80}>
-                <ProjectCard project={project} matchSkills={matchSkills} />
-              </ScrollReveal>
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {filteredProjects.slice(0, 4).map((project, index) => (
+                <ScrollReveal key={project.id} delay={(index % 2) * 80}>
+                  <ProjectCard project={project} matchSkills={matchSkills} />
+                </ScrollReveal>
+              ))}
+            </div>
+            {filteredProjects.length > 4 && (
+              <div className="mt-8 flex justify-center">
+                <Link href="/opportunities" className="sf-btn-secondary text-sm">
+                  See all {filteredProjects.length} opportunities
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            )}
+          </>
         )}
       </section>
 

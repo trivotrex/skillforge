@@ -353,7 +353,7 @@ export const dataService = {
     rolesData: Array<{ role_title: string; required_skills: string[] }>
   ): Promise<ProjectWithRoles> {
     if (isSupabaseConfigured()) {
-      const insertPayload = {
+      const basePayload = {
         creator_id: projectData.creator_id,
         university_id: projectData.university_id,
         title: projectData.title,
@@ -363,13 +363,34 @@ export const dataService = {
         is_cross_campus: projectData.is_cross_campus ?? false,
         application_deadline: projectData.application_deadline,
       };
+      let payload: Record<string, unknown> = {
+        ...basePayload,
+        ...(projectData.cover_seed ? { cover_seed: projectData.cover_seed } : {}),
+      };
+      const insertProject = (nextPayload: Record<string, unknown>) =>
+        supabase
+          .from('organizations_or_projects')
+          .insert(nextPayload)
+          .select()
+          .single();
 
       let newProject: any = null;
-      const { data, error: projError } = await supabase
-        .from('organizations_or_projects')
-        .insert(insertPayload)
-        .select()
-        .single();
+      let { data, error: projError } = await insertProject(payload);
+
+      // The live schema may not have the cover column yet. Publish the project
+      // without the banner instead of blocking the whole publish flow.
+      if (
+        projError &&
+        (projError.code === '42703' || projError.code === 'PGRST204') &&
+        /cover_seed/i.test(projError.message ?? '')
+      ) {
+        console.warn('cover_seed column is missing; run supabase/migration_project_cover.sql');
+        const withoutCover = Object.fromEntries(
+          Object.entries(payload).filter(([key]) => key !== 'cover_seed')
+        );
+        payload = withoutCover;
+        ({ data, error: projError } = await insertProject(payload));
+      }
 
       if (projError) {
         // Gracefully handle legacy database category check constraint ('Student Project', 'Club/UKM', 'Campus Event')
@@ -379,14 +400,10 @@ export const dataService = {
         ) {
           console.warn('Database has legacy category check constraint, falling back to Student Project');
           const fallbackPayload = {
-            ...insertPayload,
+            ...payload,
             category: 'Student Project' as ProjectCategory,
           };
-          const { data: retryData, error: retryError } = await supabase
-            .from('organizations_or_projects')
-            .insert(fallbackPayload)
-            .select()
-            .single();
+          const { data: retryData, error: retryError } = await insertProject(fallbackPayload);
 
           if (retryError) throw retryError;
           newProject = retryData;
@@ -852,6 +869,23 @@ export const dataService = {
       });
   },
 
+  async deleteApplication(applicationId: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase
+        .from('applications')
+        .delete()
+        .eq('id', applicationId);
+      if (error) throw error;
+      return;
+    }
+
+    const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS);
+    setLocalItem(
+      STORAGE_KEY_APPLICATIONS,
+      applications.filter((application) => application.id !== applicationId)
+    );
+  },
+
   async updateApplicationStatus(
     applicationId: string,
     status: ApplicationStatus
@@ -971,20 +1005,28 @@ export const dataService = {
   // --- APPLICATION MESSAGING METHODS ---
   async getApplicationMessages(applicationId: string): Promise<ApplicationMessage[]> {
     if (isSupabaseConfigured()) {
-      try {
-        const { data, error } = await supabase
-          .from('application_messages')
-          .select('*, sender:profiles(id, full_name, college_email)')
-          .eq('application_id', applicationId)
-          .order('created_at', { ascending: true });
-        if (!error && data) return data as ApplicationMessage[];
-      } catch {
-        // Fallback to local storage if table is not yet created
+      const { data, error } = await supabase
+        .from('application_messages')
+        .select('*, sender:profiles(id, full_name, college_email)')
+        .eq('application_id', applicationId)
+        .order('created_at', { ascending: true });
+      if (error) {
+        throw new Error(
+          error.code === '42P01' ||
+          error.code === 'PGRST205' ||
+          error.message?.includes('does not exist') ||
+          error.message?.includes('Could not find the table')
+            ? 'Messages are not enabled yet. Run supabase/migration_application_messages.sql.'
+            : `Could not load messages: ${error.message}`
+        );
       }
+      return (data || []) as ApplicationMessage[];
     }
 
     const all = getLocalItem<ApplicationMessage[]>(STORAGE_KEY_APP_MESSAGES, []);
-    return all.filter((m) => m.application_id === applicationId);
+    return all
+      .filter((m) => m.application_id === applicationId)
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
   },
 
   async sendApplicationMessage(
@@ -1001,21 +1043,24 @@ export const dataService = {
     };
 
     if (isSupabaseConfigured()) {
-      try {
-        const { data, error } = await supabase
-          .from('application_messages')
-          .insert({
-            application_id: applicationId,
-            sender_id: senderId,
-            content,
-          })
-          .select('*, sender:profiles(id, full_name, college_email)')
-          .single();
+      const { data, error } = await supabase
+        .from('application_messages')
+        .insert({
+          application_id: applicationId,
+          sender_id: senderId,
+          content,
+        })
+        .select('*, sender:profiles(id, full_name, college_email)')
+        .single();
 
-        if (!error && data) return data as ApplicationMessage;
-      } catch {
-        // Fallback to local storage
+      if (error) {
+        throw new Error(
+          error.code === '42P01'
+            ? 'Messages are not enabled yet. Run supabase/migration_application_messages.sql.'
+            : `Could not send message: ${error.message}`
+        );
       }
+      return data as ApplicationMessage;
     }
 
     const all = getLocalItem<ApplicationMessage[]>(STORAGE_KEY_APP_MESSAGES, []);
@@ -1033,6 +1078,37 @@ export const dataService = {
     customMessage?: string;
   }): Promise<Invitation> {
     if (isSupabaseConfigured()) {
+      // The invitations table has a unique constraint per project/candidate.
+      // Reuse an existing row instead of inserting a duplicate.
+      const { data: existingRows, error: existingError } = await supabase
+        .from('invitations')
+        .select('id, status, role_id')
+        .eq('project_id', invitationData.projectId)
+        .eq('candidate_id', invitationData.candidateId)
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (existingError) throw existingError;
+
+      const existing = existingRows?.[0];
+      if (existing) {
+        if (existing.status === 'Accepted') {
+          throw new Error('This student is already on your team for this project.');
+        }
+        const { data, error } = await supabase
+          .from('invitations')
+          .update({
+            role_id: invitationData.roleId,
+            inviter_id: invitationData.inviterId,
+            custom_message: invitationData.customMessage,
+            status: 'Pending',
+          })
+          .eq('id', existing.id)
+          .select()
+          .single();
+        if (error) throw error;
+        return data;
+      }
+
       const { data, error } = await supabase
         .from('invitations')
         .insert({
@@ -1045,7 +1121,34 @@ export const dataService = {
         })
         .select()
         .single();
-      if (error) throw error;
+      if (error) {
+        if (error.code === '23505') {
+          // A concurrent invite won the race; revive/update that row instead.
+          const { data: racedRows } = await supabase
+            .from('invitations')
+            .select('id, status')
+            .eq('project_id', invitationData.projectId)
+            .eq('candidate_id', invitationData.candidateId)
+            .limit(1);
+          const raced = racedRows?.[0];
+          if (raced) {
+            const { data: updated, error: updateError } = await supabase
+              .from('invitations')
+              .update({
+                role_id: invitationData.roleId,
+                inviter_id: invitationData.inviterId,
+                custom_message: invitationData.customMessage,
+                status: 'Pending',
+              })
+              .eq('id', raced.id)
+              .select()
+              .single();
+            if (updateError) throw updateError;
+            return updated;
+          }
+        }
+        throw error;
+      }
       return data;
     }
 
@@ -1053,6 +1156,27 @@ export const dataService = {
     const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
     const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
+
+    const existingIndex = invitations.findIndex(
+      (invitation) =>
+        invitation.project_id === invitationData.projectId &&
+        invitation.candidate_id === invitationData.candidateId
+    );
+    if (existingIndex >= 0) {
+      const existing = invitations[existingIndex];
+      if (existing.status === 'Accepted') {
+        throw new Error('This student is already on your team for this project.');
+      }
+      invitations[existingIndex] = {
+        ...existing,
+        role_id: invitationData.roleId,
+        inviter_id: invitationData.inviterId,
+        custom_message: invitationData.customMessage,
+        status: 'Pending',
+      };
+      setLocalItem(STORAGE_KEY_INVITATIONS, invitations);
+      return invitations[existingIndex];
+    }
 
     const newInv: Invitation = {
       id: `inv-${Date.now()}`,

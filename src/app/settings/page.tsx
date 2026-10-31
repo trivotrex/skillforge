@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/ToastProvider';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
@@ -22,6 +23,7 @@ import {
 export default function SettingsPage() {
   const router = useRouter();
   const { user, profile, signOut, isLoading: isAuthLoading } = useAuth();
+  const { notify } = useToast();
 
   // Password state
   const [newPassword, setNewPassword] = useState('');
@@ -87,10 +89,13 @@ export default function SettingsPage() {
         if (error) throw error;
       }
       setPasswordStatus({ success: 'Password successfully updated!' });
+      notify({ title: 'Password updated', tone: 'success' });
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
-      setPasswordStatus({ error: err?.message || 'Failed to update password.' });
+      const message = err?.message || 'Failed to update password.';
+      setPasswordStatus({ error: message });
+      notify({ title: 'Could not update password', description: message, tone: 'error' });
     } finally {
       setIsUpdatingPassword(false);
     }
@@ -99,6 +104,7 @@ export default function SettingsPage() {
   const handleSavePreferences = (e: React.FormEvent) => {
     e.preventDefault();
     setPrefsSaved(true);
+    notify({ title: 'Preferences saved', tone: 'success' });
     setTimeout(() => setPrefsSaved(false), 3000);
   };
 
@@ -111,10 +117,17 @@ export default function SettingsPage() {
       if (isSupabaseConfigured()) {
         await supabase.from('profiles').delete().eq('id', user.id);
       }
+      notify({
+        title: 'Account deleted',
+        description: 'Your profile and application history were removed.',
+        tone: 'success',
+      });
       await signOut();
       router.push('/');
     } catch (err: any) {
-      setDeleteError(err?.message || 'Failed to delete account.');
+      const message = err?.message || 'Failed to delete account.';
+      setDeleteError(message);
+      notify({ title: 'Could not delete account', description: message, tone: 'error' });
       setIsDeletingAccount(false);
     }
   };

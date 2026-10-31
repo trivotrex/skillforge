@@ -14,6 +14,7 @@ import {
 import { ApplicantReviewModal } from '@/components/ApplicantReviewModal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { useToast } from '@/components/ui/ToastProvider';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
@@ -39,6 +40,7 @@ import {
 
 export default function DashboardPage() {
   const { user, profile, isLoading: isAuthLoading } = useAuth();
+  const { notify } = useToast();
   const [activeTab, setActiveTab] = useState<'running' | 'applied' | 'invitations'>('running');
 
   const [myProjects, setMyProjects] = useState<ProjectWithRoles[]>([]);
@@ -60,6 +62,7 @@ export default function DashboardPage() {
   const [activeMessageApp, setActiveMessageApp] = useState<ApplicationWithDetails | null>(null);
   const [isMessageDrawerOpen, setIsMessageDrawerOpen] = useState(false);
   const [reapplyTarget, setReapplyTarget] = useState<ApplicationWithDetails | null>(null);
+  const [applicationToRemove, setApplicationToRemove] = useState<ApplicationWithDetails | null>(null);
 
   const loadDashboardData = useCallback(async () => {
     if (isAuthLoading) return;
@@ -97,28 +100,50 @@ export default function DashboardPage() {
   }, [loadDashboardData]);
 
   const handleDeleteProject = async (projectId: string) => {
+    const title = projectToDelete?.title;
     try {
       setIsActionLoading(true);
       await dataService.deleteProject(projectId);
       setProjectToDelete(null);
+      notify({
+        title: 'Project deleted',
+        description: title ? `${title} and its application history were removed.` : undefined,
+        tone: 'success',
+      });
       await loadDashboardData();
     } catch (err) {
       console.error('Failed to delete project:', err);
-      alert('Failed to delete project. Please try again.');
+      notify({
+        title: 'Could not delete project',
+        description: 'Please try again in a moment.',
+        tone: 'error',
+      });
     } finally {
       setIsActionLoading(false);
     }
   };
 
   const handleWithdrawApplication = async (applicationId: string) => {
+    const roleTitle = applicationToWithdraw?.role?.role_title;
     try {
       setIsActionLoading(true);
       await dataService.withdrawApplication(applicationId);
       setApplicationToWithdraw(null);
+      notify({
+        title: 'Application withdrawn',
+        description: roleTitle
+          ? `${roleTitle} is now in your withdrawn history.`
+          : 'It now lives in your withdrawn history.',
+        tone: 'success',
+      });
       await loadDashboardData();
     } catch (err) {
       console.error('Failed to withdraw application:', err);
-      alert('Failed to withdraw application. Please try again.');
+      notify({
+        title: 'Could not withdraw application',
+        description: 'Please try again in a moment.',
+        tone: 'error',
+      });
     } finally {
       setIsActionLoading(false);
     }
@@ -128,9 +153,18 @@ export default function DashboardPage() {
     const nextStatus: ProjectStatus = currentStatus === 'Open' ? 'Closed' : 'Open';
     try {
       await dataService.updateProjectStatus(projectId, nextStatus);
+      notify({
+        title: nextStatus === 'Closed' ? 'Project closed' : 'Project reopened',
+        description:
+          nextStatus === 'Closed'
+            ? 'Its roles moved to the closed section and new applications are blocked.'
+            : 'Its open roles are accepting applications again.',
+        tone: 'success',
+      });
       loadDashboardData();
     } catch (err) {
       console.error('Failed to update project status', err);
+      notify({ title: 'Could not update the project', tone: 'error' });
     }
   };
 
@@ -138,18 +172,54 @@ export default function DashboardPage() {
     const nextStatus: RoleStatus = currentStatus === 'Open' ? 'Filled' : 'Open';
     try {
       await dataService.updateRoleStatus(roleId, nextStatus);
+      notify({
+        title: nextStatus === 'Filled' ? 'Role closed' : 'Role reopened',
+        tone: 'success',
+      });
       loadDashboardData();
     } catch (err) {
       console.error('Failed to update role status', err);
+      notify({ title: 'Could not update the role', tone: 'error' });
+    }
+  };
+
+  const handleRemoveApplication = async (applicationId: string) => {
+    const name = applicationToRemove?.applicant?.full_name;
+    try {
+      setIsActionLoading(true);
+      await dataService.deleteApplication(applicationId);
+      setApplicationToRemove(null);
+      notify({
+        title: 'Applicant removed',
+        description: name
+          ? `${name} was removed from this role's applicant list.`
+          : 'The application record was removed.',
+        tone: 'success',
+      });
+      await loadDashboardData();
+    } catch (err) {
+      console.error('Failed to remove applicant:', err);
+      notify({
+        title: 'Could not remove applicant',
+        description: 'Please try again in a moment.',
+        tone: 'error',
+      });
+    } finally {
+      setIsActionLoading(false);
     }
   };
 
   const handleUpdateInvitation = async (invId: string, status: 'Accepted' | 'Declined') => {
     try {
       await dataService.updateInvitationStatus(invId, status);
+      notify({
+        title: status === 'Accepted' ? 'Invitation accepted' : 'Invitation declined',
+        tone: status === 'Accepted' ? 'success' : 'info',
+      });
       loadDashboardData();
     } catch (err) {
       console.error('Failed to update invitation status', err);
+      notify({ title: 'Could not update the invitation', tone: 'error' });
     }
   };
 
@@ -548,7 +618,7 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
                       <StatusBadge status={app.status} size="md" />
 
                       {/* Instant WhatsApp Hand-off button once Shortlisted or Accepted */}
@@ -595,6 +665,20 @@ export default function DashboardPage() {
                         <Eye className="w-3.5 h-3.5" />
                         Review Pitch
                       </button>
+
+                      {(app.status === 'Declined' ||
+                        app.status === 'Rejected' ||
+                        app.status === 'Withdrawn') && (
+                        <button
+                          type="button"
+                          onClick={() => setApplicationToRemove(app)}
+                          title="Remove this applicant"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-rose-900/60 bg-rose-950/30 text-rose-300 hover:bg-rose-900/40 text-xs font-bold transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Remove
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1003,6 +1087,20 @@ export default function DashboardPage() {
         onStatusUpdated={(newStatus) => {
           if (selectedApplication) {
             setSelectedApplication({ ...selectedApplication, status: newStatus });
+            notify({
+              title:
+                newStatus === 'Accepted'
+                  ? 'Candidate accepted'
+                  : newStatus === 'Shortlisted'
+                    ? 'Candidate shortlisted'
+                    : newStatus === 'Declined' || newStatus === 'Rejected'
+                      ? 'Candidate declined'
+                      : `Application ${newStatus}`,
+              description: `${selectedApplication.applicant?.full_name ?? 'Candidate'} · ${
+                selectedApplication.role?.role_title ?? 'Role'
+              }`,
+              tone: newStatus === 'Accepted' ? 'success' : 'info',
+            });
           }
           loadDashboardData();
         }}
@@ -1026,9 +1124,55 @@ export default function DashboardPage() {
         project={reapplyTarget?.project ?? null}
         onSuccess={() => {
           setReapplyTarget(null);
+          notify({
+            title: 'Re-application sent',
+            description: 'The project lead will review your updated pitch.',
+            tone: 'success',
+          });
           loadDashboardData();
         }}
       />
+
+      {/* Remove Applicant Confirmation Modal */}
+      {applicationToRemove && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-white">Remove Applicant?</h3>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Permanently remove{' '}
+                <strong className="text-white">
+                  {applicationToRemove.applicant?.full_name || 'this applicant'}
+                </strong>
+                &apos;s application for{' '}
+                <strong className="text-white">{applicationToRemove.role?.role_title || 'this role'}</strong>?
+                The pitch and its message thread will be deleted. The role stays open, so they can apply again.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={isActionLoading}
+                onClick={() => setApplicationToRemove(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isActionLoading}
+                onClick={() => handleRemoveApplication(applicationToRemove.id)}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/50 transition-all cursor-pointer disabled:opacity-50"
+              >
+                {isActionLoading ? 'Removing...' : 'Remove Applicant'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Project Confirmation Modal */}
       {projectToDelete && (

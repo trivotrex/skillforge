@@ -1,0 +1,28 @@
+import type { ReactElement, ReactNode } from 'react';
+
+export interface SwipeToastProps {
+  title?: ReactNode;
+  description?: ReactNode;
+  icon?: ReactNode;
+  actionLabel?: ReactNode;
+  onAction?: () => void;
+  open?: boolean;
+  onClose?: (reason: string) => void;
+  background?: string;
+  color?: string;
+  fuseColor?: string;
+  width?: number;
+  radius?: number;
+  slideMs?: number;
+  settleBounce?: number;
+  swipeDistance?: number;
+  duration?: number;
+  fuse?: 'bottom' | 'top' | 'none';
+  pauseOnHover?: boolean;
+  closeButton?: boolean;
+  inline?: boolean;
+  dismissible?: boolean;
+  className?: string;
+}
+
+export default function SwipeToast(props: SwipeToastProps): ReactElement | null;

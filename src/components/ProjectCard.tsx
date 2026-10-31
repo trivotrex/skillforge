@@ -102,7 +102,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.1] bg-sf-surface sf-card-hover">
-      <ProjectCover seed={project.cover_seed || project.id} className="h-24" />
+      <ProjectCover seed={project.cover_seed || project.id} alt={project.title} className="h-24" />
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">

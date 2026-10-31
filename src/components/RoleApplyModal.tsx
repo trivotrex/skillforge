@@ -6,6 +6,7 @@ import { RoleNeeded, Project } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/lib/supabaseClient';
 import { SmartMatchBadge } from './SmartMatchBadge';
+import { useToast } from '@/components/ui/ToastProvider';
 import {
   X,
   Send,
@@ -32,6 +33,7 @@ export function RoleApplyModal({
   onSuccess,
 }: RoleApplyModalProps) {
   const { user, profile, needsOnboarding } = useAuth();
+  const { notify } = useToast();
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,8 +86,15 @@ export function RoleApplyModal({
       setError(null);
       await dataService.submitApplication(role.id, user.id, message.trim());
       setIsSubmitted(true);
+      notify({
+        title: 'Application sent',
+        description: `${role.role_title} · ${project.title}`,
+        tone: 'success',
+      });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to submit application. Please try again.');
+      const message = err instanceof Error ? err.message : 'Failed to submit application. Please try again.';
+      setError(message);
+      notify({ title: 'Could not send application', description: message, tone: 'error' });
     } finally {
       setIsSubmitting(false);
     }
