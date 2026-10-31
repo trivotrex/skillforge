@@ -108,10 +108,7 @@ export function RoleApplyModal({
         {/* Header */}
         <div className="px-6 py-4 bg-sf-inset border-b border-sf-border flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-sf-accent-soft bg-sf-action-subtle px-2 py-0.5 rounded-full border border-blue-800">
-              Role Application
-            </span>
-            <h3 id="role-application-title" className="text-lg font-bold text-white mt-1">
+            <h3 id="role-application-title" className="text-lg font-bold text-white">
               Apply for {role.role_title}
             </h3>
             <p className="text-xs text-slate-400 truncate">{project.title}</p>

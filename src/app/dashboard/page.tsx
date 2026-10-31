@@ -260,7 +260,7 @@ export default function DashboardPage() {
       {/* Metrics Cards */}
       <ScrollReveal delay={70} scrollLinked>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-lg">
+        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               Projects I am Leading
@@ -269,12 +269,12 @@ export default function DashboardPage() {
               {myProjects.length}
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-950 text-sky-400 border border-blue-800/60 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[#0c1427] text-slate-400 border border-[#1e2d4a] flex items-center justify-center">
             <Briefcase className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-lg">
+        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               Applications for My Roles
@@ -290,12 +290,12 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-950 text-purple-400 border border-purple-800/60 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[#0c1427] text-slate-400 border border-[#1e2d4a] flex items-center justify-center">
             <User className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-lg">
+        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               My Applications & Invites
@@ -311,7 +311,7 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-950 text-emerald-400 border border-emerald-800/60 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[#0c1427] text-slate-400 border border-[#1e2d4a] flex items-center justify-center">
             <Send className="w-5 h-5" />
           </div>
         </div>
@@ -417,7 +417,7 @@ export default function DashboardPage() {
                 No applicants have applied to your project roles yet.
               </div>
             ) : (
-              <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden shadow-lg divide-y divide-[#1e2d4a]">
+              <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
                 {incomingApplications.map((app) => (
                   <div
                     key={app.id}
@@ -545,7 +545,7 @@ export default function DashboardPage() {
                 {myProjects.map((proj) => (
                   <div
                     key={proj.id}
-                    className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-5 shadow-lg space-y-4 flex flex-col justify-between"
+                    className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-5 space-y-4 flex flex-col justify-between"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
@@ -556,13 +556,15 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleProjectStatus(proj.id, proj.status)}
-                            className={`text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
+                            title={proj.status === 'Open' ? 'Close this project to new applications' : 'Reopen this project for applications'}
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
                               proj.status === 'Open'
-                                ? 'bg-emerald-950 text-emerald-300 border-emerald-800/60 hover:bg-emerald-900/60'
-                                : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
+                                ? 'bg-[#0c1427] text-slate-300 border-[#1e2d4a] hover:border-emerald-800/60 hover:text-emerald-300'
+                                : 'bg-[#0c1427] text-slate-400 border-[#1e2d4a] hover:border-sky-800/60 hover:text-sky-300'
                             }`}
                           >
-                            {proj.status === 'Open' ? '● Open (Click to Close)' : '○ Closed (Click to Reopen)'}
+                            <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                            {proj.status === 'Open' ? 'Close project' : 'Reopen project'}
                           </button>
                           <button
                             type="button"
@@ -644,7 +646,7 @@ export default function DashboardPage() {
           ) : (
             <div className="space-y-6">
             {activeSubmittedApplications.length > 0 ? (
-            <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden shadow-lg divide-y divide-[#1e2d4a]">
+            <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
               {activeSubmittedApplications.map((app) => {
                 const creator = app.project?.creator;
                 const isAccepted = app.status === 'Accepted';
@@ -815,7 +817,7 @@ export default function DashboardPage() {
               </Link>
             </div>
           ) : (
-            <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden shadow-lg divide-y divide-[#1e2d4a]">
+            <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
               {myInvitations.map((inv) => (
                 <div
                   key={inv.id}

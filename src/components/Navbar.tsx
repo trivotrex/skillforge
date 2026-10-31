@@ -52,7 +52,7 @@ export function Navbar() {
           {/* Logo & Campus Tag */}
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-sky-400 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+              <div className="w-9 h-9 rounded-lg bg-sf-action flex items-center justify-center text-white ring-1 ring-inset ring-white/15">
                 <NextNIcon className="w-5 h-5" />
               </div>
               <div className="flex flex-col">
@@ -139,7 +139,7 @@ export function Navbar() {
                   className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-amber-950/40 text-amber-300 border border-amber-700/50 hover:bg-amber-900/40 transition-colors"
                   title="Switch between test student accounts across universities"
                 >
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-amber-400" />
                   <span className="hidden sm:inline">Demo Campus:</span>
                   <span className="font-bold">
                     {profile.university?.short_name || 'Campus'} ({profile.full_name.split(' ')[0] || 'Member'})
@@ -187,9 +187,9 @@ export function Navbar() {
 
             {/* Supabase status indicator */}
             {isConfigured && (
-              <span className="hidden xl:inline-flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-950/50 px-2.5 py-1 rounded-xl border border-emerald-700/50 font-medium">
+              <span className="hidden xl:inline-flex items-center gap-1.5 text-xs text-slate-400 bg-white/[0.03] px-2.5 py-1 rounded-lg border border-sf-border font-medium">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Supabase Connected
+                Supabase connected
               </span>
             )}
 
