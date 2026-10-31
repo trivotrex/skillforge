@@ -62,6 +62,7 @@ export default function DashboardPage() {
   const [activeMessageApp, setActiveMessageApp] = useState<ApplicationWithDetails | null>(null);
   const [isMessageDrawerOpen, setIsMessageDrawerOpen] = useState(false);
   const [reapplyTarget, setReapplyTarget] = useState<ApplicationWithDetails | null>(null);
+  const [applicationToRemove, setApplicationToRemove] = useState<ApplicationWithDetails | null>(null);
 
   const loadDashboardData = useCallback(async () => {
     if (isAuthLoading) return;
@@ -179,6 +180,32 @@ export default function DashboardPage() {
     } catch (err) {
       console.error('Failed to update role status', err);
       notify({ title: 'Could not update the role', tone: 'error' });
+    }
+  };
+
+  const handleRemoveApplication = async (applicationId: string) => {
+    const name = applicationToRemove?.applicant?.full_name;
+    try {
+      setIsActionLoading(true);
+      await dataService.deleteApplication(applicationId);
+      setApplicationToRemove(null);
+      notify({
+        title: 'Applicant removed',
+        description: name
+          ? `${name} was removed from this role's applicant list.`
+          : 'The application record was removed.',
+        tone: 'success',
+      });
+      await loadDashboardData();
+    } catch (err) {
+      console.error('Failed to remove applicant:', err);
+      notify({
+        title: 'Could not remove applicant',
+        description: 'Please try again in a moment.',
+        tone: 'error',
+      });
+    } finally {
+      setIsActionLoading(false);
     }
   };
 
@@ -591,7 +618,7 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
                       <StatusBadge status={app.status} size="md" />
 
                       {/* Instant WhatsApp Hand-off button once Shortlisted or Accepted */}
@@ -638,6 +665,20 @@ export default function DashboardPage() {
                         <Eye className="w-3.5 h-3.5" />
                         Review Pitch
                       </button>
+
+                      {(app.status === 'Declined' ||
+                        app.status === 'Rejected' ||
+                        app.status === 'Withdrawn') && (
+                        <button
+                          type="button"
+                          onClick={() => setApplicationToRemove(app)}
+                          title="Remove this applicant"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-rose-900/60 bg-rose-950/30 text-rose-300 hover:bg-rose-900/40 text-xs font-bold transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Remove
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1091,6 +1132,47 @@ export default function DashboardPage() {
           loadDashboardData();
         }}
       />
+
+      {/* Remove Applicant Confirmation Modal */}
+      {applicationToRemove && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-white">Remove Applicant?</h3>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Permanently remove{' '}
+                <strong className="text-white">
+                  {applicationToRemove.applicant?.full_name || 'this applicant'}
+                </strong>
+                &apos;s application for{' '}
+                <strong className="text-white">{applicationToRemove.role?.role_title || 'this role'}</strong>?
+                The pitch and its message thread will be deleted. The role stays open, so they can apply again.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={isActionLoading}
+                onClick={() => setApplicationToRemove(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isActionLoading}
+                onClick={() => handleRemoveApplication(applicationToRemove.id)}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/50 transition-all cursor-pointer disabled:opacity-50"
+              >
+                {isActionLoading ? 'Removing...' : 'Remove Applicant'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Project Confirmation Modal */}
       {projectToDelete && (

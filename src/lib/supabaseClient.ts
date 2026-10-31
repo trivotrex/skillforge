@@ -869,6 +869,23 @@ export const dataService = {
       });
   },
 
+  async deleteApplication(applicationId: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase
+        .from('applications')
+        .delete()
+        .eq('id', applicationId);
+      if (error) throw error;
+      return;
+    }
+
+    const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS);
+    setLocalItem(
+      STORAGE_KEY_APPLICATIONS,
+      applications.filter((application) => application.id !== applicationId)
+    );
+  },
+
   async updateApplicationStatus(
     applicationId: string,
     status: ApplicationStatus
