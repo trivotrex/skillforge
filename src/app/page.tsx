@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
@@ -18,8 +19,9 @@ import {
 } from 'lucide-react';
 
 export default function BountyBoardPage() {
-  const { profile } = useAuth();
-  const [projects, setProjects] = useState<ProjectWithRoles[]>([]);
+  const router = useRouter();
+  const { user, profile } = useAuth();
+  const [projects, setProjects] = useState<ProjectWithRoles[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Filters state
@@ -30,7 +32,7 @@ export default function BountyBoardPage() {
   const [onlyMyMatches, setOnlyMyMatches] = useState(false);
   const [sortBy, setSortBy] = useState<'match' | 'newest' | 'roles'>('newest');
 
-  const userUnivId = profile?.university_id || 'univ-ui';
+  const userUnivId = profile?.university_id;
 
   const loadProjects = useCallback(async () => {
     try {
@@ -50,8 +52,9 @@ export default function BountyBoardPage() {
 
   const userSkills = useMemo(() => profile?.skill_tags || [], [profile?.skill_tags]);
 
-  const featuredRoles = useMemo<FeaturedRoleCard[]>(() =>
-    projects
+  const featuredRoles = useMemo<FeaturedRoleCard[]>(() => {
+    if (!projects) return [];
+    return projects
       .filter((project) => project.status === 'Open')
       .flatMap((project) =>
         project.roles
@@ -59,16 +62,16 @@ export default function BountyBoardPage() {
           .map((role) => ({ project, role }))
       )
       .sort((a, b) => new Date(b.project.created_at).getTime() - new Date(a.project.created_at).getTime())
-      .slice(0, 5),
-    [projects]
-  );
+      .slice(0, 5);
+  }, [projects]);
 
   // Filter and search logic
   const filteredProjects = useMemo(() => {
+    if (!projects) return [];
     return projects.filter((project) => {
       // 1. Campus Scoping Filter
       if (selectedCampusScope === 'my-campus') {
-        if (project.university_id && project.university_id !== userUnivId && !project.is_cross_campus) {
+        if (userUnivId && project.university_id && project.university_id !== userUnivId && !project.is_cross_campus) {
           return false;
         }
       } else if (selectedCampusScope === 'cross-campus') {
@@ -149,13 +152,14 @@ export default function BountyBoardPage() {
 
   // Overall statistics
   const totalOpenRoles = useMemo(() => {
+    if (!projects) return 0;
     return projects.reduce(
       (acc, p) => p.status === 'Open' ? acc + p.roles.filter((r) => r.status === 'Open').length : acc,
       0
     );
   }, [projects]);
   const activePostCount = useMemo(
-    () => projects.filter((project) => project.status === 'Open').length,
+    () => (projects ? projects.filter((project) => project.status === 'Open').length : 0),
     [projects]
   );
 
@@ -213,7 +217,7 @@ export default function BountyBoardPage() {
                 <div className="mt-6 grid grid-cols-2 divide-x divide-blue-200/15 border-y border-blue-200/15 py-4">
                   <div className="pr-4">
                     <span className="block text-3xl font-extrabold tabular-nums text-white">
-                      {isLoading ? (
+                      {isLoading || projects === null ? (
                         <span className="inline-block h-8 w-14 animate-pulse rounded bg-white/10" />
                       ) : (
                         activePostCount
@@ -223,7 +227,7 @@ export default function BountyBoardPage() {
                   </div>
                   <div className="pl-4">
                     <span className="block text-3xl font-extrabold tabular-nums text-sky-200">
-                      {isLoading ? (
+                      {isLoading || projects === null ? (
                         <span className="inline-block h-8 w-14 animate-pulse rounded bg-white/10" />
                       ) : (
                         totalOpenRoles
@@ -274,14 +278,20 @@ export default function BountyBoardPage() {
                   <button
                     type="button"
                     aria-pressed={selectedCampusScope === 'my-campus'}
-                    onClick={() => setSelectedCampusScope('my-campus')}
+                    onClick={() => {
+                      if (!user) {
+                        router.push('/login');
+                        return;
+                      }
+                      setSelectedCampusScope('my-campus');
+                    }}
                     className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                       selectedCampusScope === 'my-campus'
                         ? 'bg-blue-600 text-white'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    <span>My Campus ({profile?.university?.short_name || 'UI'})</span>
+                    <span>My Campus{profile?.university?.short_name ? ` (${profile.university.short_name})` : ''}</span>
                   </button>
                   <button
                     type="button"
@@ -365,7 +375,11 @@ export default function BountyBoardPage() {
               </div>
             </details>
             <p className="flex items-center justify-between gap-3 border-t border-[#1e2d4a] pt-3 text-xs text-slate-400" aria-live="polite" aria-atomic="true">
-              <span>{filteredProjects.length} {filteredProjects.length === 1 ? 'opportunity' : 'opportunities'} in this view</span>
+              {isLoading || projects === null ? (
+                <span className="inline-block h-4 w-28 animate-pulse rounded bg-white/10" />
+              ) : (
+                <span>{filteredProjects.length} {filteredProjects.length === 1 ? 'opportunity' : 'opportunities'} in this view</span>
+              )}
               {(searchQuery || selectedCategory !== 'All' || selectedSkill !== 'All' || selectedCampusScope !== 'all' || onlyMyMatches) && (
                 <button
                   type="button"

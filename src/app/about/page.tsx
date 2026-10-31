@@ -2,14 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Navbar } from '@/components/Navbar';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import {
-  Compass,
-  GraduationCap,
   Sparkles,
   ShieldCheck,
-  Users,
   Target,
   ArrowRight,
   Building2,
@@ -18,8 +14,6 @@ import {
 export default function AboutPage() {
   return (
     <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
-      <Navbar />
-
       <main className="container mx-auto px-4 max-w-4xl py-12 space-y-12">
         <ScrollReveal>
           <div className="text-center space-y-4 max-w-2xl mx-auto">
