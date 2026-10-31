@@ -73,6 +73,26 @@ export default function BountyBoardPage() {
   // Hero match quiz. `null` means the visitor has not touched it, so a signed-in
   // profile's skills win; an explicit selection (even empty) overrides them.
   const [quizSkills, setQuizSkills] = useState<string[] | null>(null);
+  const [dismissedMatchHint, setDismissedMatchHint] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('skillforge_match_hint_dismissed') === '1') {
+        setDismissedMatchHint(true);
+      }
+    } catch {
+      // Ignore storage failures.
+    }
+  }, []);
+
+  const dismissMatchHint = useCallback(() => {
+    setDismissedMatchHint(true);
+    try {
+      window.localStorage.setItem('skillforge_match_hint_dismissed', '1');
+    } catch {
+      // Ignore storage failures.
+    }
+  }, []);
 
   const userUnivId = profile?.university_id;
 
@@ -331,6 +351,29 @@ export default function BountyBoardPage() {
 
         <ScrollReveal className="mb-8">
           <div className="space-y-3 rounded-2xl border border-sf-border bg-sf-surface p-4 sm:p-5">
+            {!user && matchSkills.length === 0 && !dismissedMatchHint && (
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-xs text-sky-100">
+                <span className="flex items-start gap-2">
+                  <span aria-hidden="true">🎯</span>
+                  <span>
+                    Want personalized match scores on every card? Pick 3 skills in the{' '}
+                    <a href="#match-quiz" className="font-semibold underline underline-offset-2 hover:text-white">
+                      Match Quiz
+                    </a>{' '}
+                    or sign in.
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={dismissMatchHint}
+                  aria-label="Dismiss match score hint"
+                  className="shrink-0 rounded-lg p-1 text-sky-200 transition-colors hover:bg-sky-500/20 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
             {/* Search bar */}
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

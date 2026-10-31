@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import {
   KeyRound,
   Bell,
@@ -39,13 +40,7 @@ export default function SettingsPage() {
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isAuthLoading && !user) {
-      router.push('/login');
-    }
-  }, [isAuthLoading, user, router]);
-
-  if (isAuthLoading || !user) {
+  if (isAuthLoading) {
     return (
       <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
         <main className="container mx-auto px-4 max-w-3xl py-16 space-y-6 animate-pulse">
@@ -54,6 +49,21 @@ export default function SettingsPage() {
           <div className="h-64 bg-[#0f172a] border border-[#1e2d4a] rounded-3xl" />
         </main>
       </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AuthTeaserGate
+        title="Own your campus identity"
+        subtitle="Settings is where verified students manage their academic badge, matching skills, and account security."
+        preview="settings"
+        benefits={[
+          { icon: ShieldCheck, title: 'Verify your .ac.id campus badge', body: 'Keep a verified institutional badge on your profile and applications.' },
+          { icon: KeyRound, title: 'Customize match skill tags', body: 'Tune the skills that drive every match score across the board.' },
+          { icon: Bell, title: 'Manage notification alerts', body: 'Choose which application and invitation emails reach your inbox.' },
+        ]}
+      />
     );
   }
 

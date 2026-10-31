@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/lib/supabaseClient';
 import { ProjectCategory } from '@/types/database';
 import { POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
+import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import {
   PlusCircle,
   Trash2,
@@ -160,31 +161,17 @@ export default function CreateProjectPage() {
 
   if (!user) {
     return (
-      <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-5 bg-[#0a0f1d] min-h-screen text-slate-100">
-        <div className="w-14 h-14 rounded-2xl bg-blue-950/60 text-sky-400 border border-blue-800/80 flex items-center justify-center mx-auto shadow-lg shadow-blue-950/50">
-          <Briefcase className="w-7 h-7" />
-        </div>
-        <div>
-          <h2 className="text-2xl font-bold text-white">Sign In to Post a Project</h2>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed mt-2">
-            You must be logged in with a campus student account to post recruitment listings, invite teammates, and review applicant pitches.
-          </p>
-        </div>
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Link
-            href="/login?mode=signin"
-            className="w-full sm:w-auto sf-button-primary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold"
-          >
-            Sign In with Campus Account
-          </Link>
-          <Link
-            href="/login?mode=signup"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold bg-[#16223e] hover:bg-[#1c2c50] text-slate-200 border border-[#24375b] transition-colors"
-          >
-            Create New Account
-          </Link>
-        </div>
-      </div>
+      <AuthTeaserGate
+        title="Publish a project in minutes"
+        subtitle="Open a verified recruitment post, define the roles you need, and let matching surface the right campus builders."
+        preview="post-project"
+        signInHref="/login?mode=signin"
+        benefits={[
+          { icon: PlusCircle, title: 'Publish a project in 2 minutes', body: 'Title, description, roles, and required skills — then go live immediately.' },
+          { icon: Sparkles, title: 'Auto-match verified builders', body: 'Applicants see a real skill-overlap score before they pitch.' },
+          { icon: CheckCircle2, title: 'Filter by skill overlap', body: 'Shortlist candidates whose skills actually match the role.' },
+        ]}
+      />
     );
   }
 

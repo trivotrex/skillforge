@@ -7,12 +7,9 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Calendar,
-  Clock,
   GraduationCap,
   Pause,
   Play,
-  Users,
 } from 'lucide-react';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { MotionToggle } from '@/components/motion/MotionToggle';
@@ -329,7 +326,11 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold leading-snug">{role.role_title}</span>
-                    <span className="mt-0.5 block text-xs leading-snug text-slate-500">{project.title}</span>
+                    <span className="mt-1 inline-flex rounded-md border border-white/[0.08] bg-white/[0.03] px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
+                      {project.university?.short_name ??
+                        PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id)?.short_name ??
+                        'Campus'}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -377,7 +378,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                   }}
                 >
                   <div
-                    className={`flex h-full flex-col rounded-[28px] p-3 ${GLASS} ${
+                    className={`flex h-full flex-col rounded-[28px] p-3 transition-all duration-200 hover:-translate-y-1.5 hover:border-blue-400/55 hover:bg-slate-900/90 hover:shadow-[0_20px_40px_-15px_rgba(59,130,246,0.28)] ${GLASS} ${
                       isActive ? 'ring-1 ring-sky-300/40' : ''
                     }`}
                   >
@@ -391,13 +392,9 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                           <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300">
                             {project.is_cross_campus ? 'Cross-campus' : project.category}
                           </span>
-                          {hasMatchContext ? (
+                          {hasMatchContext && (
                             <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300">
                               {match.scorePercentage}% match
-                            </span>
-                          ) : (
-                            <span className="ml-auto rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs font-medium text-slate-400">
-                              Set skills to see match
                             </span>
                           )}
                         </div>
@@ -418,7 +415,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                         </h4>
                         {role.required_skills.length > 0 ? (
                           <ul className="mt-2.5 flex flex-wrap gap-2" aria-label="Required skills">
-                            {role.required_skills.slice(0, 6).map((skill, skillIndex) => (
+                            {role.required_skills.slice(0, 3).map((skill, skillIndex) => (
                               <li
                                 key={skill}
                                 className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-all duration-300 ease-out ${
@@ -435,34 +432,19 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                                 {skill}
                               </li>
                             ))}
+                            {role.required_skills.length > 3 && (
+                              <li
+                                title={role.required_skills.slice(3).join(' · ')}
+                                className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-xs font-semibold text-slate-400"
+                              >
+                                +{role.required_skills.length - 3} more
+                              </li>
+                            )}
                           </ul>
                         ) : (
                           <p className="mt-2.5 text-sm text-slate-400">Open to all skill backgrounds</p>
                         )}
                       </div>
-
-                      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-white/10 pt-4 text-xs sm:grid-cols-3">
-                        <div>
-                          <dt className="flex items-center gap-1.5 text-slate-500">
-                            <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Apply by
-                          </dt>
-                          <dd className="mt-0.5 font-semibold text-slate-200">{formatDate(project.application_deadline) ?? 'Rolling'}</dd>
-                        </div>
-                        <div>
-                          <dt className="flex items-center gap-1.5 text-slate-500">
-                            <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Commitment
-                          </dt>
-                          <dd className="mt-0.5 font-semibold text-slate-200">{project.time_commitment ?? 'Flexible'}</dd>
-                        </div>
-                        <div>
-                          <dt className="flex items-center gap-1.5 text-slate-500">
-                            <Users className="h-3.5 w-3.5" aria-hidden="true" /> Team
-                          </dt>
-                          <dd className="mt-0.5 font-semibold text-slate-200">
-                            {project.team_size ? `${project.team_size} students` : 'Small team'}
-                          </dd>
-                        </div>
-                      </dl>
 
                       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                         <Link href={`/projects/${project.id}`} className="sf-link-inline text-sm">
@@ -578,11 +560,4 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
       )}
     </section>
   );
-}
-
-function formatDate(value?: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }

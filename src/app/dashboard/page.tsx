@@ -12,6 +12,7 @@ import {
   RoleStatus,
 } from '@/types/database';
 import { ApplicantReviewModal } from '@/components/ApplicantReviewModal';
+import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
 import { ScrollReveal } from '@/components/ScrollReveal';
@@ -186,21 +187,16 @@ export default function DashboardPage() {
 
   if (!user) {
     return (
-      <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4 bg-[#0a0f1d] min-h-screen text-slate-100">
-        <div className="w-12 h-12 rounded-2xl bg-[#16223e] text-sky-400 flex items-center justify-center mx-auto border border-[#24375b]">
-          <User className="w-6 h-6" />
-        </div>
-        <h2 className="text-xl font-bold text-white">Sign in to view your Dashboard</h2>
-        <p className="text-xs text-slate-400">
-          Track recruitment posts you lead, manage team applicants, and view collaboration invites.
-        </p>
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all"
-        >
-          Sign In / Register
-        </Link>
-      </div>
+      <AuthTeaserGate
+        title="Your project command center"
+        subtitle="Track every applicant, shortlist the right teammates, and manage the projects you lead — all in one verified campus workspace."
+        preview="dashboard"
+        benefits={[
+          { icon: Send, title: 'Track role pitches in real time', body: 'See every application land with status, pitch, and skill overlap as it happens.' },
+          { icon: CheckCircle2, title: 'Review & shortlist in one click', body: 'Shortlist, accept, or decline from a single review panel with contact handoff.' },
+          { icon: Users, title: 'Manage your team roster', body: 'Keep roles, filled seats, and closed projects tidy from one dashboard.' },
+        ]}
+      />
     );
   }
 

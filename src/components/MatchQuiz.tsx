@@ -41,6 +41,9 @@ const QUIZ_SKILLS = [
 
 export function MatchQuiz({ appliedSkills, fromProfile, onChange }: MatchQuizProps) {
   const [selected, setSelected] = useState<string[]>(appliedSkills);
+  const [showAll, setShowAll] = useState(false);
+
+  const visibleSkills = showAll ? QUIZ_SKILLS : QUIZ_SKILLS.slice(0, 8);
 
   const summary = useMemo(() => {
     if (selected.length === 0) return 'Pick a few skills to rank roles by fit.';
@@ -89,7 +92,7 @@ export function MatchQuiz({ appliedSkills, fromProfile, onChange }: MatchQuizPro
         </div>
 
         <ul className="mt-6 flex flex-wrap gap-2">
-          {QUIZ_SKILLS.map((skill) => {
+          {visibleSkills.map((skill) => {
             const isSelected = selected.includes(skill);
             return (
               <li key={skill}>
@@ -110,6 +113,16 @@ export function MatchQuiz({ appliedSkills, fromProfile, onChange }: MatchQuizPro
             );
           })}
         </ul>
+
+        {QUIZ_SKILLS.length > 8 && (
+          <button
+            type="button"
+            onClick={() => setShowAll((value) => !value)}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 transition-transform duration-150 hover:bg-white/10 hover:text-white active:scale-[0.97]"
+          >
+            {showAll ? 'Show fewer skills' : `+ Show ${QUIZ_SKILLS.length - 8} more skills`}
+          </button>
+        )}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-sf-border pt-5">
           <p className="text-xs text-slate-400" aria-live="polite">

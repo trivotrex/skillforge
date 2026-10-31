@@ -1,18 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import {
   HelpCircle,
   ChevronDown,
   ShieldCheck,
-  Sparkles,
-  Users,
-  Briefcase,
-  Mail,
-  ChevronLeft,
+  GraduationCap,
+  Target,
+  Rocket,
+  MessageSquare,
   ArrowRight,
+  Search,
 } from 'lucide-react';
 
 interface FaqItem {
@@ -32,7 +33,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'Verification',
     question: 'What if my university uses a custom subdomain (e.g., student.ub.ac.id)?',
     answer:
-      'All valid academic subdomains are supported. Our institutional verification heuristic automatically extracts and matches your parent university (such as Universitas Brawijaya or Universitas Indonesia) and links your campus scope accordingly.',
+      'All valid academic subdomains are supported. Our verification heuristic automatically extracts and matches your parent university (such as Universitas Brawijaya or Universitas Indonesia) and links your campus scope accordingly.',
   },
   {
     category: 'Matching',
@@ -50,7 +51,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'Projects',
     question: 'What types of projects can be posted on the board?',
     answer:
-      'You can recruit for student hackathon teams (GEMASTIK, PKM, ICPC), UKM committees, annual campus arts/music fests, campus startups, and capstone software projects. Non-educational commercial spam and MLMs are prohibited.',
+      'You can recruit for student hackathon teams (GEMASTIK, PKM, ICPC), UKM committees, annual campus arts and music festivals, campus startups, and capstone software projects. Commercial spam and MLMs are prohibited.',
   },
   {
     category: 'Projects',
@@ -72,53 +73,96 @@ const FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
+const TOPICS = [
+  { emoji: '🎓', label: 'Campus Email Verification', category: 'Verification', icon: GraduationCap },
+  { emoji: '🎯', label: 'How Skill Match Works', category: 'Matching', icon: Target },
+  { emoji: '🚀', label: 'Posting & Managing Roles', category: 'Projects', icon: Rocket },
+  { emoji: '💬', label: 'Shortlisting & WhatsApp Chat', category: 'Privacy', icon: MessageSquare },
+] as const;
+
+const CATEGORIES = ['All', 'Verification', 'Matching', 'Projects', 'Privacy'] as const;
+
 export default function HelpPage() {
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [query, setQuery] = useState('');
 
-  const categories = ['All', 'Verification', 'Matching', 'Projects', 'Privacy'];
+  const filteredFaqs = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return FAQ_ITEMS.filter((faq) => {
+      if (activeCategory !== 'All' && faq.category !== activeCategory) return false;
+      if (!q) return true;
+      return faq.question.toLowerCase().includes(q) || faq.answer.toLowerCase().includes(q);
+    });
+  }, [activeCategory, query]);
 
-  const filteredFaqs =
-    activeCategory === 'All'
-      ? FAQ_ITEMS
-      : FAQ_ITEMS.filter((f) => f.category === activeCategory);
+  useEffect(() => {
+    setOpenIndex(filteredFaqs.length > 0 ? 0 : null);
+  }, [activeCategory, query, filteredFaqs.length]);
+
+  const jumpToFaq = (category: string) => {
+    setActiveCategory(category);
+    document.getElementById('faq-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
-      <main className="container mx-auto px-4 max-w-4xl py-12 space-y-10">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Back to Projects Board
-        </Link>
+      <PageHeroHeader
+        badge="Help Center & FAQs"
+        badgeIcon={HelpCircle}
+        title="Frequently asked questions."
+        subtitle="Everything about campus domain verification, skill matchmaking, and team recruitment workflows — searchable in one place."
+        accentVariant={4}
+        actions={
+          <div className="relative w-full max-w-md">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search the FAQ instantly…"
+              aria-label="Search frequently asked questions"
+              className="w-full rounded-xl border border-white/[0.12] bg-slate-950/[0.55] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 backdrop-blur-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+        }
+      />
 
+      <main className="container mx-auto max-w-5xl px-4 py-14 space-y-10">
+        {/* Popular topics */}
         <ScrollReveal>
-          <div className="space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-sky-400 bg-sky-950/60 border border-sky-800/60 px-3 py-1 rounded-full inline-block">
-              Help Center & FAQs
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-              Frequently Asked Questions
-            </h1>
-            <p className="text-sm text-slate-400 max-w-xl leading-relaxed">
-              Everything you need to know about campus domain verification, skill compatibility matchmaking, and team recruitment workflows.
-            </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {TOPICS.map(({ emoji, label, category, icon: Icon }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => jumpToFaq(category)}
+                className="group rounded-2xl border border-white/[0.1] bg-sf-surface p-5 text-left transition-all duration-200 hover:-translate-y-1.5 hover:border-blue-400/55 hover:bg-slate-900/90 hover:shadow-[0_20px_40px_-15px_rgba(59,130,246,0.28)] active:scale-[0.99]"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/5 text-sky-300">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="mt-3 flex items-center gap-2 text-sm font-bold text-white">
+                  <span aria-hidden="true">{emoji}</span>
+                  {label}
+                </span>
+                <span className="mt-1 block text-[11px] text-slate-400">Jump to answers</span>
+              </button>
+            ))}
           </div>
         </ScrollReveal>
 
-        {/* Category Pills */}
+        {/* Category pills */}
         <div className="flex flex-wrap gap-2">
-          {categories.map((cat) => (
+          {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setActiveCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.97] ${
                 activeCategory === cat
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                  : 'bg-[#0f172a] text-slate-400 hover:text-white border border-[#1e2d4a]'
+                  : 'border border-[#1e2d4a] bg-[#0f172a] text-slate-400 hover:text-white'
               }`}
             >
               {cat}
@@ -126,55 +170,60 @@ export default function HelpPage() {
           ))}
         </div>
 
-        {/* Accordion FAQ list */}
-        <div className="space-y-3">
-          {filteredFaqs.map((faq, idx) => {
-            const isOpen = openIndex === idx;
-            return (
-              <div
-                key={faq.question}
-                className="rounded-2xl border border-[#1e2d4a] bg-[#0f172a] overflow-hidden transition-colors"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenIndex(isOpen ? null : idx)}
-                  className="w-full text-left p-5 flex items-center justify-between gap-4 font-bold text-sm text-white hover:text-sky-300 transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-[#16223e] text-slate-400 border border-[#24375b]">
-                      {faq.category}
+        {/* Accordion */}
+        <div id="faq-list" className="scroll-mt-24 space-y-3">
+          {filteredFaqs.length === 0 ? (
+            <div className="rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-10 text-center">
+              <p className="text-sm font-semibold text-white">No matching questions</p>
+              <p className="mt-1 text-xs text-slate-400">Try a different search term or category.</p>
+            </div>
+          ) : (
+            filteredFaqs.map((faq, idx) => {
+              const isOpen = openIndex === idx;
+              return (
+                <div key={faq.question} className="overflow-hidden rounded-2xl border border-[#1e2d4a] bg-[#0f172a]">
+                  <button
+                    type="button"
+                    onClick={() => setOpenIndex(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-bold text-white transition-colors hover:text-sky-300"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className="rounded-full border border-[#24375b] bg-[#16223e] px-2 py-0.5 text-xs font-medium text-slate-400">
+                        {faq.category}
+                      </span>
+                      <span>{faq.question}</span>
                     </span>
-                    <span>{faq.question}</span>
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-sky-400' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-[#1e2d4a]/60">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-sky-400' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="border-t border-[#1e2d4a]/60 px-5 pb-5 pt-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                      {faq.answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
 
-        {/* Support Banner */}
-        <div className="p-8 rounded-3xl bg-[#0c1427] border border-[#1e2d4a] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        {/* Support banner */}
+        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-[#1e2d4a] bg-[#0c1427] p-8 sm:flex-row sm:items-center">
           <div className="space-y-1">
-            <h3 className="font-bold text-white text-base">Still have questions or need assistance?</h3>
+            <h3 className="flex items-center gap-2 text-base font-bold text-white">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+              Still need assistance?
+            </h3>
             <p className="text-xs text-slate-400">
-              Our campus support team is available to assist with institutional verification or bug reports.
+              Our campus support team can help with institutional verification or bug reports.
             </p>
           </div>
-          <Link
-            href="/contact"
-            className="sf-button-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shrink-0"
-          >
-            Contact Campus Support <ArrowRight className="w-4 h-4" />
+          <Link href="/contact" className="sf-btn-primary shrink-0 text-xs">
+            Contact campus support
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
       </main>
