@@ -76,7 +76,20 @@ function LoginContent() {
         setIsLoading(false);
         return;
       }
-      router.push('/onboarding');
+      // Bug #8: Route completed profiles to /dashboard, incomplete profiles to /onboarding
+      const p = res.profile;
+      const isComplete = Boolean(
+        p &&
+        (p.full_name || (p as any).username) &&
+        p.university_id &&
+        p.skill_tags &&
+        p.skill_tags.length > 0
+      );
+      if (isComplete) {
+        router.push('/dashboard');
+      } else {
+        router.push('/onboarding');
+      }
     } catch (err: any) {
       setError(err?.message || 'Verification error');
     } finally {

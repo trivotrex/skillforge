@@ -12,6 +12,8 @@ import {
   RoleStatus,
 } from '@/types/database';
 import { ApplicantReviewModal } from '@/components/ApplicantReviewModal';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import {
@@ -30,6 +32,7 @@ import {
   GraduationCap,
   Trash2,
   Undo2,
+  MessageSquare,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -50,6 +53,10 @@ export default function DashboardPage() {
   const [projectToDelete, setProjectToDelete] = useState<ProjectWithRoles | null>(null);
   const [applicationToWithdraw, setApplicationToWithdraw] = useState<ApplicationWithDetails | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
+
+  // Application Messaging Drawer state
+  const [activeMessageApp, setActiveMessageApp] = useState<ApplicationWithDetails | null>(null);
+  const [isMessageDrawerOpen, setIsMessageDrawerOpen] = useState(false);
 
   const loadDashboardData = useCallback(async () => {
     if (isAuthLoading) return;
@@ -431,14 +438,21 @@ export default function DashboardPage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <span className="flex items-center gap-1">
-                          <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
-                          {app.applicant?.major || 'Undeclared'} • Class of {app.applicant?.cohort_year}
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                        <span className="flex items-center gap-1.5">
+                          <GraduationCap className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                          <span>{app.applicant?.major || 'Undeclared'}</span>
+                          {app.applicant?.cohort_year && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-600">·</span>
+                              <span>Class of {app.applicant.cohort_year}</span>
+                            </>
+                          )}
                         </span>
+                        <span aria-hidden="true" className="text-slate-600">·</span>
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-slate-500" />
-                          {new Date(app.created_at).toLocaleDateString()}
+                          <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <span>{new Date(app.created_at).toLocaleDateString()}</span>
                         </span>
                       </div>
 
@@ -453,19 +467,7 @@ export default function DashboardPage() {
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      <span
-                        className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                          app.status === 'Accepted'
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
-                            : app.status === 'Shortlisted'
-                            ? 'bg-sky-950 text-sky-300 border border-sky-800/60'
-                            : app.status === 'Declined'
-                            ? 'bg-slate-800 text-slate-400 border border-slate-700'
-                            : 'bg-amber-950 text-amber-300 border border-amber-800/60'
-                        }`}
-                      >
-                        {app.status}
-                      </span>
+                      <StatusBadge status={app.status} size="md" />
 
                       {/* Instant WhatsApp Hand-off button if Accepted */}
                       {app.status === 'Accepted' && app.applicant?.whatsapp_number && (
@@ -481,6 +483,21 @@ export default function DashboardPage() {
                           <Phone className="w-3.5 h-3.5" />
                           <span>WhatsApp</span>
                         </a>
+                      )}
+
+                      {/* In-app Message Drawer button if Shortlisted or Accepted */}
+                      {(app.status === 'Accepted' || app.status === 'Shortlisted') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveMessageApp(app);
+                            setIsMessageDrawerOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white border border-sky-500/30 text-xs font-bold transition-all cursor-pointer"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>Thread</span>
+                        </button>
                       )}
 
                       <button
@@ -650,8 +667,9 @@ export default function DashboardPage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <span>Lead: {creator?.full_name || 'Project Lead'}</span>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                        <span>Lead: <strong className="text-slate-200 font-semibold">{creator?.full_name || 'Project Lead'}</strong></span>
+                        <span aria-hidden="true" className="text-slate-600">·</span>
                         <span>Submitted {new Date(app.created_at).toLocaleDateString()}</span>
                       </div>
 
@@ -660,46 +678,43 @@ export default function DashboardPage() {
                         &ldquo;{app.message}&rdquo;
                       </p>
 
-                      {/* Unlocked Contact Details for Accepted Student */}
-                      {isAccepted && (
-                        <div className="mt-3 p-3 rounded-xl bg-emerald-950/60 border border-emerald-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-                          <div className="flex items-center gap-2 text-emerald-300 font-bold">
+                      {/* Privacy-Safe Contact Channel & In-App Message Thread for Accepted/Shortlisted Candidate */}
+                      {(isAccepted || app.status === 'Shortlisted') && (
+                        <div className="mt-3 p-3 rounded-xl bg-sf-inset border border-[#1e2d4a] flex flex-wrap items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2 text-sky-300 font-bold">
                             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                            <span>Accepted! Connect with your project lead:</span>
+                            <span>{isAccepted ? 'Accepted! Coordinate with your project lead:' : 'Shortlisted! Open candidate thread:'}</span>
                           </div>
-                          {creatorWhatsApp ? (
-                            <a
-                              href={creatorWhatsApp}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/30 transition-all"
+                          <div className="flex items-center gap-2">
+                            {isAccepted && creatorWhatsApp && (
+                              <a
+                                href={creatorWhatsApp}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/30 transition-all"
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                                WhatsApp
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveMessageApp(app);
+                                setIsMessageDrawerOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md shadow-sky-600/30 transition-all cursor-pointer"
                             >
-                              <Phone className="w-3.5 h-3.5" />
-                              Chat Lead on WhatsApp
-                            </a>
-                          ) : (
-                            <span className="text-slate-200 font-semibold">
-                              Lead Email: {creator?.college_email || 'Contact on Campus'}
-                            </span>
-                          )}
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              Open Team Thread
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={`text-xs font-bold px-3 py-1 rounded-full ${
-                          app.status === 'Accepted'
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
-                            : app.status === 'Shortlisted'
-                            ? 'bg-sky-950 text-sky-300 border border-sky-800/60'
-                            : app.status === 'Declined'
-                            ? 'bg-slate-800 text-slate-400 border border-slate-700'
-                            : 'bg-amber-950 text-amber-300 border border-amber-800/60'
-                        }`}
-                      >
-                        {app.status}
-                      </span>
+                      <StatusBadge status={app.status} size="md" />
                       {app.status === 'Pending' && (
                         <button
                           type="button"
@@ -796,15 +811,7 @@ export default function DashboardPage() {
                         </button>
                       </>
                     ) : (
-                      <span
-                        className={`text-xs font-bold px-3 py-1 rounded-full ${
-                          inv.status === 'Accepted'
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
-                            : 'bg-slate-800 text-slate-400 border border-slate-700'
-                        }`}
-                      >
-                        {inv.status}
-                      </span>
+                      <StatusBadge status={inv.status} size="md" />
                     )}
                   </div>
                 </div>
@@ -825,6 +832,16 @@ export default function DashboardPage() {
           }
           loadDashboardData();
         }}
+      />
+
+      {/* In-App Application Message Drawer */}
+      <ApplicationMessageDrawer
+        isOpen={isMessageDrawerOpen}
+        onClose={() => {
+          setIsMessageDrawerOpen(false);
+          setActiveMessageApp(null);
+        }}
+        application={activeMessageApp}
       />
 
       {/* Delete Project Confirmation Modal */}

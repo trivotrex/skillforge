@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
   Calendar,
@@ -166,15 +167,7 @@ function ProjectDetailContent() {
             >
               {project.category}
             </span>
-            <span
-              className={`text-xs font-medium px-2.5 py-1 rounded-full ${
-                project.status === 'Open'
-                  ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
-                  : 'bg-slate-800 text-slate-400 border border-slate-700'
-              }`}
-            >
-              {project.status === 'Open' ? '● Open for Recruitment' : 'Closed'}
-            </span>
+<StatusBadge status={project.status} size="md" />
           </div>
 
           <span className="text-xs text-slate-400 flex items-center gap-1.5">
@@ -197,10 +190,15 @@ function ProjectDetailContent() {
               <span className="font-bold text-white block text-sm">
                 Lead: {project.creator?.full_name || 'Campus Student'}
               </span>
-              <span className="text-slate-400">
-                {project.creator?.major || 'University Student'}
-                {project.creator?.cohort_year ? ` (Class of ${project.creator.cohort_year})` : ''}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5 text-slate-400 mt-0.5">
+                <span>{project.creator?.major || 'University Student'}</span>
+                {project.creator?.cohort_year && (
+                  <>
+                    <span aria-hidden="true" className="text-slate-600">·</span>
+                    <span>Class of {project.creator.cohort_year}</span>
+                  </>
+                )}
+              </div>
               {project.creator?.portfolio_url && (
                 <a
                   href={project.creator.portfolio_url}
@@ -287,19 +285,7 @@ function ProjectDetailContent() {
                     <h3 className="text-base sm:text-lg font-bold text-white">
                       {role.role_title}
                     </h3>
-                    <span
-                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                        isRoleOpen
-                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
-                          : 'bg-slate-800 text-slate-400 border border-slate-700'
-                      }`}
-                    >
-                      {!isProjectOpen
-                        ? 'Project Closed'
-                        : role.status === 'Filled'
-                        ? 'Position Filled'
-                        : 'Open'}
-                    </span>
+<StatusBadge status={!isProjectOpen ? 'Closed' : role.status} size="sm" />
                   </div>
 
                   {/* Required Skills & Breakdown */}
@@ -341,19 +327,7 @@ function ProjectDetailContent() {
                       <div className="flex items-center gap-1.5 text-xs font-bold">
                         <CheckCircle className="w-4 h-4 text-emerald-400" />
                         <span className="text-slate-200">Applied</span>
-                        <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                            existingApplication.status === 'Accepted'
-                              ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'
-                              : existingApplication.status === 'Shortlisted'
-                              ? 'bg-sky-950 text-sky-300 border border-sky-800/60'
-                              : existingApplication.status === 'Declined'
-                              ? 'bg-slate-800 text-slate-400 border border-slate-700'
-                              : 'bg-amber-950 text-amber-300 border border-amber-800/60'
-                          }`}
-                        >
-                          {existingApplication.status}
-                        </span>
+<StatusBadge status={existingApplication.status} size="sm" />
                       </div>
                       <span className="text-[11px] text-slate-400">
                         Submitted {new Date(existingApplication.created_at).toLocaleDateString()}

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { verifyUniversityLive, PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import { verifyUniversityLive, PRESEEDED_UNIVERSITIES, isDisposableEmail } from '@/lib/universities';
 
 export const runtime = 'nodejs';
 
@@ -25,6 +25,20 @@ export async function GET(request: Request) {
           domain: '',
           confidence: 'unverified_commercial',
           message: 'Please enter your institution name or campus email domain.',
+        },
+        { status: 400 }
+      );
+    }
+
+    // Explicitly block disposable email providers
+    if (domain && isDisposableEmail(domain)) {
+      return NextResponse.json(
+        {
+          isReal: false,
+          institutionName: 'Blocked Disposable Email Provider',
+          domain,
+          confidence: 'unverified_commercial',
+          message: 'Disposable email providers (e.g., guerrillamail.com, sharklasers.com) are strictly prohibited on SkillForge. Please use your academic email.',
         },
         { status: 400 }
       );

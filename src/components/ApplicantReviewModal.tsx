@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ApplicationWithDetails, ApplicationStatus } from '@/types/database';
 import { dataService, getWhatsAppChatUrl } from '@/lib/supabaseClient';
 import { SmartMatchBadge } from './SmartMatchBadge';
+import { StatusBadge } from './ui/StatusBadge';
 import {
   X,
   CheckCircle,
@@ -77,19 +78,7 @@ export function ApplicantReviewModal({
               <span className="text-[11px] font-bold uppercase tracking-wider text-blue-300 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/20">
                 Candidate Review
               </span>
-              <span
-                className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                  currentStatus === 'Accepted'
-                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                    : currentStatus === 'Shortlisted'
-                    ? 'bg-sky-500/10 text-sky-300 border-sky-500/30'
-                    : currentStatus === 'Declined'
-                    ? 'bg-slate-800 text-slate-400 border-slate-700'
-                    : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                }`}
-              >
-                {currentStatus}
-              </span>
+<StatusBadge status={currentStatus} size="sm" />
             </div>
             <h3 className="text-lg font-extrabold text-white mt-1.5">
               {role?.role_title || 'Role Candidate'}
@@ -122,10 +111,16 @@ export function ApplicantReviewModal({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
-                <GraduationCap className="w-3.5 h-3.5 text-blue-400" />
-                {applicant?.major || 'Undeclared'} • Class of {applicant?.cohort_year || '2024'}
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 mt-0.5">
+                <GraduationCap className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <span>{applicant?.major || 'Undeclared'}</span>
+                {applicant?.cohort_year && (
+                  <>
+                    <span aria-hidden="true" className="text-slate-600">·</span>
+                    <span>Class of {applicant.cohort_year}</span>
+                  </>
+                )}
+              </div>
               {applicant?.portfolio_url && (
                 <a
                   href={applicant.portfolio_url}
@@ -160,7 +155,7 @@ export function ApplicantReviewModal({
                   </a>
                 ) : (
                   <span className="text-xs text-slate-300">
-                    Email: <strong className="text-white">{applicant?.college_email || 'Verified Student'}</strong>
+                    Direct Contact: <strong className="text-white">Active in Team Thread & WhatsApp</strong>
                   </span>
                 )}
                 {applicant?.telegram_handle && (

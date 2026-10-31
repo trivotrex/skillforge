@@ -37,32 +37,54 @@ export default function RootLayout({
           {children}
         </Providers>
 
-        <footer className="border-t border-[#1e2d4a] bg-[#0a1020] py-8 text-xs text-slate-400 mt-auto">
-          <div className="container mx-auto px-4 max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-sm shadow-indigo-500/20">
-                <NextNIcon className="w-3.5 h-3.5" />
+        <footer className="border-t border-[#1e2d4a] bg-[#0a1020] py-10 text-xs text-slate-400 mt-auto">
+          <div className="container mx-auto px-4 max-w-6xl space-y-6">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-md shadow-blue-600/30">
+                  <NextNIcon className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="font-extrabold text-white tracking-tight text-sm">SkillForge</span>
+                  <span className="text-slate-400 ml-2 hidden sm:inline">
+                    — Indonesian Campus Talent & Project Matching
+                  </span>
+                </div>
               </div>
-              <span className="font-extrabold text-white tracking-tight">SkillForge</span>
-              <span className="text-slate-400">
-                — Campus Talent & Project Matching Platform
-              </span>
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
+                <Link href="/" className="hover:text-sky-400 transition-colors">
+                  Projects Board
+                </Link>
+                <Link href="/talent" className="hover:text-sky-400 transition-colors">
+                  Find Workmates
+                </Link>
+                <Link href="/projects/create" className="hover:text-sky-400 transition-colors">
+                  Post Recruitment
+                </Link>
+                <Link href="/dashboard" className="hover:text-sky-400 transition-colors">
+                  Dashboard
+                </Link>
+                <Link href="/about" className="hover:text-sky-400 transition-colors">
+                  About
+                </Link>
+                <Link href="/privacy" className="hover:text-sky-400 transition-colors">
+                  Privacy Policy
+                </Link>
+                <Link href="/terms" className="hover:text-sky-400 transition-colors">
+                  Terms
+                </Link>
+                <Link href="/settings" className="hover:text-sky-400 transition-colors">
+                  Settings
+                </Link>
+              </div>
             </div>
-            <div className="flex items-center gap-6">
-              <Link href="/" className="hover:text-white transition-colors">
-                Bounty Board
-              </Link>
-              <Link href="/projects/create" className="hover:text-white transition-colors">
-                Post Recruitment
-              </Link>
-              <Link href="/dashboard" className="hover:text-white transition-colors">
-                Dashboard
-              </Link>
+            <div className="border-t border-[#1e2d4a]/60 pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+              <p>&copy; {new Date().getFullYear()} SkillForge Campus Network. All rights reserved.</p>
               <a
                 href="https://supabase.com"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-emerald-400 font-semibold text-emerald-500 transition-colors"
+                className="hover:text-emerald-400 font-semibold text-emerald-400/90 transition-colors"
               >
                 Powered by Supabase
               </a>

@@ -1,0 +1,236 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { ApplicationWithDetails, ApplicationMessage } from '@/types/database';
+import { dataService } from '@/lib/supabaseClient';
+import { useAuth } from '@/context/AuthContext';
+import { StatusBadge } from './ui/StatusBadge';
+import {
+  X,
+  Send,
+  MessageSquare,
+  ShieldCheck,
+  User,
+  Clock,
+  Briefcase,
+  AlertCircle,
+} from 'lucide-react';
+
+interface ApplicationMessageDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  application: ApplicationWithDetails | null;
+}
+
+export function ApplicationMessageDrawer({
+  isOpen,
+  onClose,
+  application,
+}: ApplicationMessageDrawerProps) {
+  const { user, profile } = useAuth();
+  const [messages, setMessages] = useState<ApplicationMessage[]>([]);
+  const [inputText, setInputText] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const loadMessages = async () => {
+    if (!application) return;
+    try {
+      setIsLoading(true);
+      const data = await dataService.getApplicationMessages(application.id);
+      setMessages(data);
+    } catch (err: any) {
+      console.error('Error loading application messages:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen && application) {
+      loadMessages();
+      const interval = setInterval(loadMessages, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [isOpen, application?.id]);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  if (!isOpen || !application) return null;
+
+  const isCreator = user?.id === application.project?.creator_id;
+  const isApplicant = user?.id === application.applicant_id;
+  const otherParty = isCreator ? application.applicant : application.project?.creator;
+
+  const isThreadAllowed =
+    application.status === 'Shortlisted' || application.status === 'Accepted';
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !inputText.trim()) return;
+
+    try {
+      setIsSending(true);
+      setError(null);
+      const newMsg = await dataService.sendApplicationMessage(
+        application.id,
+        user.id,
+        inputText.trim()
+      );
+      setMessages((prev) => [...prev, newMsg]);
+      setInputText('');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to send message.');
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end animate-fadeIn">
+      <div className="w-full max-w-lg bg-[#0f172a] border-l border-[#1e2d4a] flex flex-col h-full shadow-2xl animate-slideLeft text-slate-100">
+        {/* Drawer Header */}
+        <div className="p-5 bg-[#0c1427] border-b border-[#1e2d4a] flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white font-black flex items-center justify-center text-sm shadow-md shadow-blue-600/30">
+              {otherParty?.full_name?.charAt(0) || <User className="w-5 h-5" />}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-extrabold text-white text-sm">
+                  {otherParty?.full_name || 'Team Member'}
+                </h3>
+                <StatusBadge status={application.status} size="sm" />
+              </div>
+              <p className="text-xs text-slate-400 truncate max-w-xs">
+                {application.role?.role_title} • {application.project?.title}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#1e2d4a] transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Privacy Callout */}
+        <div className="px-5 py-2.5 bg-blue-950/30 border-b border-blue-900/40 text-[11px] text-sky-300 flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0" />
+          <span>
+            Direct privacy-safe messaging active between team creator and applicant.
+          </span>
+        </div>
+
+        {/* Thread Messages */}
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {/* Initial Pitch Context Card */}
+          <div className="p-4 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
+              <span className="flex items-center gap-1.5 text-sky-400">
+                <MessageSquare className="w-3.5 h-3.5" />
+                Original Application Pitch:
+              </span>
+              <span>{new Date(application.created_at).toLocaleDateString()}</span>
+            </div>
+            <p className="text-xs text-slate-200 italic leading-relaxed whitespace-pre-wrap">
+              &ldquo;{application.message}&rdquo;
+            </p>
+          </div>
+
+          {!isThreadAllowed ? (
+            <div className="p-6 rounded-2xl bg-amber-950/30 border border-amber-800/50 text-amber-300 text-xs text-center space-y-2">
+              <AlertCircle className="w-6 h-6 mx-auto text-amber-400" />
+              <p className="font-bold">Messaging Unlocks Once Shortlisted or Accepted</p>
+              <p className="text-slate-400 text-[11px]">
+                To protect student privacy and avoid spam, direct message threads activate once the project leader moves this application to Shortlisted or Accepted.
+              </p>
+            </div>
+          ) : messages.length === 0 ? (
+            <div className="py-12 text-center text-xs text-slate-400 space-y-2">
+              <MessageSquare className="w-8 h-8 mx-auto text-slate-600" />
+              <p className="font-semibold text-slate-300">No messages in this thread yet.</p>
+              <p className="text-[11px] text-slate-500 max-w-xs mx-auto">
+                Say hello, introduce meeting times, or share repository & design links directly.
+              </p>
+            </div>
+          ) : (
+            messages.map((msg) => {
+              const isMine = msg.sender_id === user?.id;
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                >
+                  <div className="text-[10px] text-slate-400 mb-1 px-1">
+                    {isMine ? 'You' : msg.sender?.full_name || otherParty?.full_name || 'Member'} •{' '}
+                    {new Date(msg.created_at).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </div>
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs font-medium leading-relaxed shadow-sm ${
+                      isMine
+                        ? 'bg-blue-600 text-white rounded-tr-xs'
+                        : 'bg-[#16223e] text-slate-200 border border-[#24375b] rounded-tl-xs'
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                  </div>
+                </div>
+              );
+            })
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Message Input Footer */}
+        {isThreadAllowed && (
+          <form
+            onSubmit={handleSendMessage}
+            className="p-4 bg-[#0c1427] border-t border-[#1e2d4a] space-y-2"
+          >
+            {error && (
+              <div className="text-[11px] text-rose-300 bg-rose-950/60 p-2 rounded-lg border border-rose-800">
+                {error}
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder={`Message ${otherParty?.full_name?.split(' ')[0] || 'team mate'}...`}
+                className="flex-1 bg-[#0f172a] border border-[#1e2d4a] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+              />
+              <button
+                type="submit"
+                disabled={isSending || !inputText.trim()}
+                className="sf-button-primary p-2.5 rounded-xl text-white disabled:opacity-50 transition-all cursor-pointer shadow-md shadow-blue-600/30"
+                title="Send message"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-[10px] text-slate-500 px-1">
+              Press Enter to send. Keep discussions collegiate and aligned with campus project goals.
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
