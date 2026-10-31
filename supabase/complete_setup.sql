@@ -30,8 +30,7 @@ VALUES
   ('univ-its', 'Institut Teknologi Sepuluh Nopember', 'ITS', ARRAY['its.ac.id', 'student.its.ac.id'], 'Surabaya, Jawa Timur', 'bg-blue-600 text-white border-blue-700'),
   ('univ-unpad', 'Universitas Padjadjaran', 'UNPAD', ARRAY['unpad.ac.id', 'mail.unpad.ac.id'], 'Sumedang, Jawa Barat', 'bg-yellow-600 text-white border-yellow-700'),
   ('univ-unair', 'Universitas Airlangga', 'UNAIR', ARRAY['unair.ac.id', 'alumni.unair.ac.id'], 'Surabaya, Jawa Timur', 'bg-amber-600 text-white border-amber-700'),
-  ('univ-telkom', 'Telkom University', 'Tel-U', ARRAY['telkomuniversity.ac.id', 'student.telkomuniversity.ac.id'], 'Bandung, Jawa Barat', 'bg-red-600 text-white border-red-700'),
-  ('univ-campus', 'National Campus Network (Demo & Sandbox)', 'Campus', ARRAY['campus.ac.id', 'skillforge.edu'], 'Indonesia', 'bg-emerald-600 text-white border-emerald-700')
+  ('univ-telkom', 'Telkom University', 'Tel-U', ARRAY['telkomuniversity.ac.id', 'student.telkomuniversity.ac.id'], 'Bandung, Jawa Barat', 'bg-red-600 text-white border-red-700')
 ON CONFLICT (id) DO UPDATE
 SET name = EXCLUDED.name,
     short_name = EXCLUDED.short_name,

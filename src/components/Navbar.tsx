@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
-import { NextNIcon } from '@/components/NextNIcon';
+import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import {
   Compass,
   PlusCircle,
@@ -52,13 +52,11 @@ export function Navbar() {
           {/* Logo & Campus Tag */}
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-lg bg-sf-action flex items-center justify-center text-white ring-1 ring-inset ring-white/15">
-                <NextNIcon className="w-5 h-5" />
-              </div>
+              <SkillForgeLogo size={32} />
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-white tracking-tight text-lg leading-tight">
-                    Skill<span className="text-sf-accent">Forge</span>
+                  <span className="font-extrabold text-white tracking-[-0.02em] text-lg leading-tight">
+                    Skill<span className="text-amber-400">Forge</span>
                   </span>
                   {currentUniv ? (
                     <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-sf-action-subtle/80 text-blue-300 border border-blue-700/50">
@@ -183,14 +181,6 @@ export function Navbar() {
                   </div>
                 )}
               </div>
-            )}
-
-            {/* Supabase status indicator */}
-            {isConfigured && (
-              <span className="hidden xl:inline-flex items-center gap-1.5 text-xs text-slate-400 bg-white/[0.03] px-2.5 py-1 rounded-lg border border-sf-border font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Supabase connected
-              </span>
             )}
 
             {/* User Profile or Auth Button */}
