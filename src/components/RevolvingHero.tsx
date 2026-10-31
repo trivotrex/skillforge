@@ -19,8 +19,6 @@ export const HERO_CAMPUSES: HeroCampus[] = [
   { id: 'univ-unair', name: 'Universitas Airlangga', short: 'UNAIR', city: 'Surabaya', variant: 5 },
 ];
 
-const SLIDE_CAMPUSES = HERO_CAMPUSES.slice(0, 5);
-
 interface RevolvingHeroProps {
   projects: ProjectWithRoles[] | null;
   counts: { projects: number; roles: number };
@@ -32,9 +30,10 @@ const GLASS =
 
 export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHeroProps) {
   const { reduced } = useMotionPreference();
-  const [slide, setSlide] = useState(0);
-  const [spotlight, setSpotlight] = useState(0);
-  const [spotPaused, setSpotPaused] = useState(false);
+  // One source of truth for the highlighted campus: background, pill, filter
+  // chip, spotlight card and every campus-specific count derive from it.
+  const [selected, setSelected] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   const bgRef = useRef<HTMLDivElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
@@ -70,23 +69,14 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
     return map;
   }, [rolesByCampus]);
 
-  // Ken Burns slideshow: 7s per scene, frozen when motion is reduced.
+  // 7s rotation for the whole hero world, paused on hover/focus or reduced motion.
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || paused) return;
     const timer = window.setInterval(() => {
-      setSlide((current) => (current + 1) % SLIDE_CAMPUSES.length);
+      setSelected((current) => (current + 1) % HERO_CAMPUSES.length);
     }, 7000);
     return () => window.clearInterval(timer);
-  }, [reduced]);
-
-  // Revolving spotlight: 4.5s, paused on hover/focus or reduced motion.
-  useEffect(() => {
-    if (reduced || spotPaused) return;
-    const timer = window.setInterval(() => {
-      setSpotlight((current) => (current + 1) % HERO_CAMPUSES.length);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [reduced, spotPaused]);
+  }, [reduced, paused]);
 
   // Multi-layer scroll parallax, rAF-throttled and disabled on reduced motion.
   useEffect(() => {
@@ -118,16 +108,19 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
     };
   }, [reduced]);
 
-  const activeSlide = SLIDE_CAMPUSES[slide];
-  const spotlightCampus = HERO_CAMPUSES[spotlight];
-  const spotlightRoles = rolesByCampus[spotlightCampus.id] ?? [];
+  const selectedCampus = HERO_CAMPUSES[selected];
+  const selectedRoles = rolesByCampus[selectedCampus.id] ?? [];
+  const selectedProjects = (projects ?? []).filter(
+    (project) => project.status === 'Open' && project.university_id === selectedCampus.id
+  ).length;
+  const hasActivity = selectedRoles.length > 0;
 
   return (
     <section id="hero" className="relative isolate overflow-hidden border-b border-white/10 bg-slate-950 text-white">
-      {/* Ken Burns layer */}
+      {/* Ken Burns layer — same selected campus as everything else */}
       <div ref={bgRef} className="absolute inset-0 -z-10 will-change-transform">
-        {SLIDE_CAMPUSES.map((campus, index) => {
-          const isActive = index === slide;
+        {HERO_CAMPUSES.map((campus, index) => {
+          const isActive = index === selected;
           return (
             <div
               key={campus.id}
@@ -136,7 +129,7 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
               aria-hidden={!isActive}
             >
               <div
-                key={isActive ? `active-${slide}` : `idle-${index}`}
+                key={isActive ? `active-${selected}` : `idle-${index}`}
                 className="absolute inset-0"
                 style={{ animation: isActive && !reduced ? 'sf-kenburns 7000ms linear both' : 'none' }}
               >
@@ -145,18 +138,16 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
             </div>
           );
         })}
-        {/* Multi-stop contrast scrim keeps the headline razor sharp */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(2,6,23,0.35),rgba(2,6,23,0.8)_70%)]" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/75 to-slate-950/30" />
       </div>
 
       <div className="mx-auto flex min-h-[88svh] max-w-6xl flex-col justify-center px-4 py-20">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-14">
-          {/* Headline / CTAs at 1.0x scroll speed */}
           <div className="max-w-3xl">
             <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-sky-100 ${GLASS}`}>
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              {activeSlide.name} · {activeSlide.city}
+              {selectedCampus.name} · {selectedCampus.city}
             </span>
             <h1 className="mt-5 text-[clamp(2.4rem,6vw,4.75rem)] font-black leading-[1.02] tracking-[-0.035em] text-white">
               Build with your campus.
@@ -179,93 +170,71 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
               </a>
             </div>
 
-            {/* Corner campus filter chip */}
             <button
               type="button"
-              onClick={() => onSelectCampus(activeSlide.id)}
+              onClick={() => onSelectCampus(selectedCampus.id)}
               className={`mt-7 inline-flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-slate-100 transition-transform duration-150 hover:bg-white/10 active:scale-[0.97] ${GLASS}`}
             >
               <MapPin className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
               <span className="truncate">
-                {activeSlide.name} · {activeSlide.city}
+                {selectedCampus.name} · {selectedCampus.city}
               </span>
               <span className="shrink-0 text-sky-300">Filter to this campus →</span>
             </button>
           </div>
 
-          {/* Revolving campus spotlight (1.06x parallax) */}
+          {/* Spotlight column: campus card + separate all-campus totals */}
           <div ref={spotlightRef} className="will-change-transform">
             <aside
               className={`rounded-[28px] p-3 ${GLASS}`}
-              onMouseEnter={() => setSpotPaused(true)}
-              onMouseLeave={() => setSpotPaused(false)}
-              onFocus={() => setSpotPaused(true)}
+              onMouseEnter={() => setPaused(true)}
+              onMouseLeave={() => setPaused(false)}
+              onFocus={() => setPaused(true)}
               onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSpotPaused(false);
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
               }}
               aria-live="polite"
             >
-              {/* Concentric inner radius: 28 - 12 padding = 16 */}
               <div className="overflow-hidden rounded-[16px] border border-white/10 bg-slate-950/40">
                 <div className="relative h-28">
-                  {HERO_CAMPUSES.map((campus) => (
-                    <div
-                      key={campus.id}
-                      className="absolute inset-0 transition-opacity duration-[600ms] ease-out"
-                      style={{ opacity: campus.id === spotlightCampus.id ? 1 : 0 }}
-                      aria-hidden={campus.id !== spotlightCampus.id}
-                    >
-                      <CampusScene variant={campus.variant} className="h-full w-full" scrim={false} />
-                    </div>
-                  ))}
+                  <CampusScene
+                    variant={selectedCampus.variant}
+                    label={`${selectedCampus.name} campus`}
+                    className="h-full w-full"
+                    scrim={false}
+                  />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
                   <div className="absolute left-3 top-3 flex items-center gap-2">
                     <span className="rounded-lg border border-white/20 bg-slate-950/70 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white backdrop-blur-md">
-                      {spotlightCampus.short}
+                      {selectedCampus.short}
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
-                        spotlightRoles.length > 0
+                        hasActivity
                           ? 'border border-emerald-400/30 bg-emerald-500/15 text-emerald-200'
                           : 'border border-white/15 bg-white/10 text-slate-200'
                       }`}
                     >
-                      {spotlightRoles.length > 0 ? `${spotlightRoles.length} open` : 'Recruiting soon'}
+                      {hasActivity ? `${selectedRoles.length} open` : 'Coming soon'}
                     </span>
-                  </div>
-
-                  {/* Countdown ring */}
-                  <div className="absolute right-3 top-3" aria-hidden="true">
-                    <svg viewBox="0 0 52 52" className="h-9 w-9 -rotate-90">
-                      <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="3" />
-                      <circle
-                        key={`ring-${spotlight}-${reduced ? 'off' : 'on'}`}
-                        cx="26"
-                        cy="26"
-                        r="22"
-                        fill="none"
-                        stroke="#7dd3fc"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        strokeDasharray="138.23"
-                        style={{
-                          animation: reduced ? 'none' : 'sf-progress-ring 4500ms linear forwards',
-                          animationPlayState: spotPaused ? 'paused' : 'running',
-                        }}
-                      />
-                    </svg>
                   </div>
                 </div>
 
                 <div className="space-y-3 p-4">
                   <div>
-                    <h2 className="text-base font-bold text-white">{spotlightCampus.name}</h2>
-                    <p className="text-xs text-slate-400">{spotlightCampus.city} · Verified campus</p>
+                    <h2 className="text-base font-bold text-white">{selectedCampus.name}</h2>
+                    <p className="text-xs text-slate-400">{selectedCampus.city} · Verified campus</p>
+                    {/* Campus-specific counts only, never global totals */}
+                    <p className="mt-1 text-[11px] font-medium text-slate-300">
+                      {selectedRoles.length} open role{selectedRoles.length === 1 ? '' : 's'} ·{' '}
+                      {selectedProjects} active project{selectedProjects === 1 ? '' : 's'}
+                      {!hasActivity && ' · Coming soon'}
+                    </p>
                   </div>
 
-                  {spotlightRoles.length > 0 ? (
+                  {hasActivity ? (
                     <ul className="space-y-2">
-                      {spotlightRoles.slice(0, 3).map(({ project, role }) => (
+                      {selectedRoles.slice(0, 3).map(({ project, role }) => (
                         <li key={role.id} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
                           <p className="text-xs font-semibold text-white">{role.role_title}</p>
                           <p className="text-[11px] text-slate-400">{project.title}</p>
@@ -274,52 +243,56 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
                     </ul>
                   ) : (
                     <p className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-xs text-slate-300">
-                      No open roles here yet. Explore verified student talent at {spotlightCampus.short} instead.
+                      No open roles at {selectedCampus.short} right now. Explore verified student talent instead.
                     </p>
                   )}
 
-                  {spotlightRoles.length > 0 ? (
+                  {hasActivity ? (
                     <button
                       type="button"
-                      onClick={() => onSelectCampus(spotlightCampus.id)}
+                      onClick={() => onSelectCampus(selectedCampus.id)}
                       className="sf-btn-primary w-full text-xs"
                     >
-                      See all {spotlightCampus.short} projects
+                      See all {selectedCampus.short} projects
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   ) : (
                     <Link href="/talent" className="sf-btn-secondary w-full text-xs">
-                      Explore talent at {spotlightCampus.short}
+                      Explore talent at {selectedCampus.short}
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   )}
                 </div>
               </div>
+            </aside>
 
-              {/* Real counts, hydrated immediately — never blank grey bars */}
-              <div className="mt-3 grid grid-cols-2 divide-x divide-white/10 rounded-[16px] border border-white/10 bg-slate-950/40">
-                <div className="px-4 py-3">
-                  <span className="block text-2xl font-extrabold tabular-nums text-white">
+            {/* Clearly labelled global totals, outside the campus card */}
+            <div className="mt-3 rounded-[16px] border border-white/[0.12] bg-slate-950/50 p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                All campuses · network totals
+              </p>
+              <div className="mt-2 grid grid-cols-2 divide-x divide-white/10">
+                <div className="pr-4">
+                  <span className="block text-xl font-extrabold tabular-nums text-white">
                     <CountUpNumber value={counts.projects} />
                   </span>
                   <span className="mt-0.5 block text-[11px] font-medium text-slate-400">Active projects</span>
                 </div>
-                <div className="px-4 py-3">
-                  <span className="block text-2xl font-extrabold tabular-nums text-sky-200">
+                <div className="pl-4">
+                  <span className="block text-xl font-extrabold tabular-nums text-sky-200">
                     <CountUpNumber value={counts.roles} />
                   </span>
                   <span className="mt-0.5 block text-[11px] font-medium text-slate-400">Open roles</span>
                 </div>
               </div>
+            </div>
 
-              <div className="mt-3 flex items-center justify-end">
-                <MotionToggle />
-              </div>
-            </aside>
+            <div className="mt-3 flex items-center justify-end">
+              <MotionToggle />
+            </div>
           </div>
         </div>
 
-        {/* Orbit strip fills the lower hero */}
         <CampusOrbit
           campuses={HERO_CAMPUSES}
           rolesByCampus={rolesByCampus}

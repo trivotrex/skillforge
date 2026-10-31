@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
+import { Mail, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
@@ -66,11 +66,27 @@ export function Footer() {
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Verified .ac.id &amp; .edu Campus Network
             </span>
+            <div className="mt-4">
+              <a
+                href="mailto:support@skillforge.my.id"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent"
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                support@skillforge.my.id
+              </a>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Or use the{' '}
+                <Link href="/contact" className="underline underline-offset-2 hover:text-white">
+                  contact page
+                </Link>
+                .
+              </p>
+            </div>
           </div>
 
           {/* Col 2 — Explore */}
           <nav aria-labelledby="footer-explore">
-            <h2 id="footer-explore" className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+            <h2 id="footer-explore" className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
               Explore
             </h2>
             <ul className="mt-4 space-y-3">
@@ -82,7 +98,7 @@ export function Footer() {
 
           {/* Col 3 — For Students & Organizers */}
           <nav aria-labelledby="footer-students">
-            <h2 id="footer-students" className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+            <h2 id="footer-students" className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
               For Students &amp; Organizers
             </h2>
             <ul className="mt-4 space-y-3">
@@ -94,7 +110,7 @@ export function Footer() {
 
           {/* Col 4 — Community & Legal */}
           <nav aria-labelledby="footer-legal">
-            <h2 id="footer-legal" className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+            <h2 id="footer-legal" className="text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
               Community &amp; Legal
             </h2>
             <ul className="mt-4 space-y-3">
@@ -105,7 +121,7 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-2 border-t border-sf-border pt-6 text-xs text-slate-500 sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-2 border-t border-sf-border pt-6 text-xs text-slate-400 sm:flex-row">
           <p>&copy; {new Date().getFullYear()} SkillForge Campus Network. All rights reserved.</p>
           <p>Built for Indonesian campuses.</p>
         </div>

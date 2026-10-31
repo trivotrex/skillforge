@@ -562,7 +562,7 @@ export default function BountyBoardPage() {
       </section>
 
       <ScrollReveal>
-        <CampusSpotlight />
+        <CampusSpotlight projects={projects} onSelectCampus={handleSelectCampus} />
       </ScrollReveal>
 
       <HowItWorksScrollytelling />

@@ -43,8 +43,7 @@ function getAvatarGradient(name: string): string {
   return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
 }
 
-const CARD_HOVER =
-  'transition-all duration-200 hover:-translate-y-1.5 hover:scale-[1.01] active:scale-[0.99] hover:border-blue-400/55 hover:bg-slate-900/90 hover:shadow-[0_20px_40px_-15px_rgba(59,130,246,0.28)]';
+const CARD_HOVER = 'sf-card-hover';
 
 export default function TalentDirectoryPage() {
   const router = useRouter();

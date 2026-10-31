@@ -133,7 +133,7 @@ export function CampusOrbit({ campuses, rolesByCampus, skillsByCampus, onSelectC
     <div className="mt-12">
       <div className="mb-3 flex items-center justify-between gap-4">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Campus orbit</p>
-        <p className="text-[11px] text-slate-500">Drag to explore · click to filter</p>
+        <p className="text-[11px] text-slate-400">Drag to explore · click to filter</p>
       </div>
       <div
         className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
@@ -176,6 +176,7 @@ export function CampusOrbit({ campuses, rolesByCampus, skillsByCampus, onSelectC
                     type="button"
                     tabIndex={copy === 1 ? -1 : undefined}
                     onClick={() => onSelectCampus(campus.id)}
+                    title={campus.name}
                     className={`group w-[248px] shrink-0 cursor-grab rounded-[24px] p-2.5 text-left transition-transform duration-150 active:scale-[0.97] active:cursor-grabbing ${GLASS}`}
                   >
                     <div className="relative h-24 overflow-hidden rounded-[14px] border border-white/10">
@@ -192,7 +193,9 @@ export function CampusOrbit({ campuses, rolesByCampus, skillsByCampus, onSelectC
                         {roles.length > 0 ? `🟢 ${roles.length} open role${roles.length === 1 ? '' : 's'}` : '✨ Coming soon · Explore talent'}
                       </p>
                       {skills.length > 0 && (
-                        <p className="mt-1 truncate text-[10px] text-slate-500">{skills.join(' · ')}</p>
+                        <p className="mt-1 truncate text-[10px] text-slate-400" title={skills.join(' · ')}>
+                          {skills.join(' · ')}
+                        </p>
                       )}
                     </div>
                   </button>
