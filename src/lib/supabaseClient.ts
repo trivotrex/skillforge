@@ -21,6 +21,7 @@ import {
   INITIAL_ROLES,
   INITIAL_APPLICATIONS,
   INITIAL_INVITATIONS,
+  INITIAL_CREATOR_PROFILES,
 } from './initialData';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from './universities';
 
@@ -303,7 +304,7 @@ export const dataService = {
 
     const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
-    const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
+    const profiles = [...getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES), ...INITIAL_CREATOR_PROFILES];
 
     let mapped = projects.map((p) => ({
       ...p,
@@ -766,7 +767,7 @@ export const dataService = {
     const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS);
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
     const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
-    const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
+    const profiles = [...getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES), ...INITIAL_CREATOR_PROFILES];
 
     const userApps = applications.filter((a) => a.applicant_id === userId);
     return userApps.map((a) => {
@@ -829,7 +830,7 @@ export const dataService = {
     const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS);
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
     const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
-    const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
+    const profiles = [...getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES), ...INITIAL_CREATOR_PROFILES];
 
     const myProjects = projects.filter((p) => p.creator_id === creatorId);
     const myProjectIds = myProjects.map((p) => p.id);

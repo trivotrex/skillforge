@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { POPULAR_CAMPUS_SKILLS, POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
-import { NextNIcon } from '@/components/NextNIcon';
+import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import {
   PRESEEDED_UNIVERSITIES,
   verifyUniversity,
@@ -220,9 +220,7 @@ export default function OnboardingPage() {
       <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] shadow-2xl overflow-hidden p-6 sm:p-10 space-y-6">
         {/* Onboarding Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center mx-auto shadow-md shadow-blue-600/30">
-            <NextNIcon className="w-6 h-6" />
-          </div>
+          <SkillForgeLogo size={48} className="mx-auto" />
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             Complete Your Student Profile
           </h1>

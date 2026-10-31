@@ -7,7 +7,9 @@ import { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { ProjectCard } from '@/components/ProjectCard';
-import { PinnedProjectDeck, type FeaturedRoleCard } from '@/components/PinnedProjectDeck';
+import { FeaturedRolesCarousel, type FeaturedRoleCard } from '@/components/FeaturedRolesCarousel';
+import { MatchQuiz } from '@/components/MatchQuiz';
+import { CampusSpotlight } from '@/components/CampusSpotlight';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import {
@@ -16,11 +18,34 @@ import {
   X,
   ArrowRight,
   ChevronDown,
+  ShieldCheck,
+  UserRoundSearch,
+  Rocket,
 } from 'lucide-react';
 
 // Module-scoped cache so repeat client visits render real hero counts on the
 // first paint instead of a placeholder. Populated after the first load.
 let lastBoardCounts: { projects: number; roles: number } | null = null;
+
+const QUIZ_STORAGE_KEY = 'skillforge_quiz_skills';
+
+const HOW_IT_WORKS = [
+  {
+    icon: ShieldCheck,
+    title: 'Verify your campus email',
+    body: 'Sign up with a recognised .ac.id or .edu address. Disposable providers are blocked, so teams stay real.',
+  },
+  {
+    icon: UserRoundSearch,
+    title: 'Build a skill profile',
+    body: 'Add your major, cohort, skills, and a short bio. The match score reads straight from this profile.',
+  },
+  {
+    icon: Rocket,
+    title: 'Apply or post a project',
+    body: 'Students apply with a pitch; organizers review candidates and unlock contact once they shortlist or accept.',
+  },
+];
 
 export default function BountyBoardPage() {
   const router = useRouter();
@@ -37,7 +62,29 @@ export default function BountyBoardPage() {
   const [showClosedProjects, setShowClosedProjects] = useState(false);
   const [sortBy, setSortBy] = useState<'match' | 'newest' | 'roles'>('newest');
 
+  // Hero match quiz. `null` means the visitor has not touched it, so a signed-in
+  // profile's skills win; an explicit selection (even empty) overrides them.
+  const [quizSkills, setQuizSkills] = useState<string[] | null>(null);
+
   const userUnivId = profile?.university_id;
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
+      if (raw) setQuizSkills(JSON.parse(raw));
+    } catch {
+      // Ignore malformed or unavailable storage.
+    }
+  }, []);
+
+  const handleQuizChange = useCallback((skills: string[]) => {
+    setQuizSkills(skills);
+    try {
+      window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(skills));
+    } catch {
+      // Ignore storage failures.
+    }
+  }, []);
 
   const loadProjects = useCallback(async () => {
     try {
@@ -63,7 +110,10 @@ export default function BountyBoardPage() {
     loadProjects();
   }, [loadProjects]);
 
-  const userSkills = useMemo(() => profile?.skill_tags || [], [profile?.skill_tags]);
+  const profileSkills = useMemo(() => profile?.skill_tags ?? [], [profile?.skill_tags]);
+  const effectiveSkills = quizSkills ?? profileSkills;
+  const matchSkills = useMemo(() => effectiveSkills, [effectiveSkills]);
+  const userSkills = useMemo(() => effectiveSkills, [effectiveSkills]);
 
   const featuredRoles = useMemo<FeaturedRoleCard[]>(() => {
     if (!projects) return [];
@@ -199,6 +249,15 @@ export default function BountyBoardPage() {
     Number(selectedSkill !== 'All') +
     Number(onlyMyMatches);
 
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedCampusScope('all');
+    setSelectedCategory('All');
+    setSelectedSkill('All');
+    setOnlyMyMatches(false);
+    setShowClosedProjects(false);
+  };
+
   return (
     <div className="flex-1 pb-16 bg-sf-canvas min-h-screen text-slate-100">
       <section className="sf-hero-surface border-b border-sf-border py-14 sm:py-20">
@@ -213,20 +272,18 @@ export default function BountyBoardPage() {
                 <p className="mt-5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base font-normal">
                   Connect with student engineers, designers, and organizers across UI, ITB, BINUS, UGM, and Indonesian universities. Browse active student projects, find open roles matching your stack, and apply directly.
                 </p>
-                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-                  <a
-                    href="#opportunities"
-                    className="sf-button-primary group inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold"
-                  >
+                <div className="mt-7 flex flex-wrap items-center gap-4">
+                  <a href="#opportunities-board" className="sf-btn-primary text-sm">
                     Browse opportunities
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </a>
-                  <Link
-                    href="/talent"
-                    className="inline-flex items-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-slate-300 underline decoration-sf-border-strong underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sf-accent"
-                  >
+                  <Link href="/talent" className="sf-btn-secondary text-sm">
                     Find student teammates
                   </Link>
+                  <a href="#match-quiz" className="sf-link-inline text-sm">
+                    Take the 30s match quiz
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
                 </div>
               </div>
             </ScrollReveal>
@@ -266,11 +323,17 @@ export default function BountyBoardPage() {
         </div>
       </section>
 
+      <MatchQuiz
+        appliedSkills={matchSkills}
+        fromProfile={quizSkills === null && profileSkills.length > 0}
+        onChange={handleQuizChange}
+      />
+
       {!isLoading && featuredRoles.length > 0 && (
-        <PinnedProjectDeck cards={featuredRoles} onApplied={loadProjects} />
+        <FeaturedRolesCarousel cards={featuredRoles} matchSkills={matchSkills} onApplied={loadProjects} />
       )}
 
-      <section id="opportunities" className="container mx-auto mt-8 max-w-6xl scroll-mt-24 px-4">
+      <section id="opportunities-board" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-12">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-white sm:text-2xl">Open opportunities</h2>
@@ -279,7 +342,7 @@ export default function BountyBoardPage() {
         </div>
 
         <ScrollReveal className="mb-8">
-        <div className="space-y-3 rounded-2xl border border-sf-border bg-sf-surface p-4 sm:p-5">
+          <div className="space-y-3 rounded-2xl border border-sf-border bg-sf-surface p-4 sm:p-5">
             {/* Search bar */}
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -352,7 +415,6 @@ export default function BountyBoardPage() {
                 />
                 Show closed projects
               </label>
-
             </div>
 
             <details className="group border-t border-sf-border pt-3">
@@ -361,77 +423,84 @@ export default function BountyBoardPage() {
                 <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
-              <div className="flex flex-wrap gap-1.5">
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      selectedCategory === cat
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-400 hover:bg-sf-raised hover:text-white'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4">
-                <label htmlFor="project-skill-filter" className="text-slate-400 font-medium">Filter by Skill:</label>
-                <select
-                  id="project-skill-filter"
-                  value={selectedSkill}
-                  onChange={(e) => setSelectedSkill(e.target.value)}
-                  className="rounded-lg border border-sf-field-border bg-sf-inset px-2.5 py-1.5 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
-                >
-                  <option value="All">All Campus Skills</option>
-                  {POPULAR_CAMPUS_SKILLS.map((skill) => (
-                    <option key={skill} value={skill}>
-                      {skill}
-                    </option>
+                <div className="flex flex-wrap gap-1.5">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        selectedCategory === cat
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-400 hover:bg-sf-raised hover:text-white'
+                      }`}
+                    >
+                      {cat}
+                    </button>
                   ))}
-                </select>
-                {userSkills.length > 0 && (
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={onlyMyMatches}
-                      onChange={(event) => setOnlyMyMatches(event.target.checked)}
-                      className="h-4 w-4 rounded text-sky-500 focus:ring-sky-500"
-                    />
-                    Only show roles matching my skills
-                  </label>
-                )}
-              </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4">
+                  <label htmlFor="project-skill-filter" className="text-slate-400 font-medium">Filter by Skill:</label>
+                  <select
+                    id="project-skill-filter"
+                    value={selectedSkill}
+                    onChange={(e) => setSelectedSkill(e.target.value)}
+                    className="rounded-lg border border-sf-field-border bg-sf-inset px-2.5 py-1.5 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
+                  >
+                    <option value="All">All Campus Skills</option>
+                    {POPULAR_CAMPUS_SKILLS.map((skill) => (
+                      <option key={skill} value={skill}>
+                        {skill}
+                      </option>
+                    ))}
+                  </select>
+
+                  <label htmlFor="project-sort" className="text-slate-400 font-medium">Sort by:</label>
+                  <select
+                    id="project-sort"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as 'match' | 'newest' | 'roles')}
+                    className="rounded-lg border border-sf-field-border bg-sf-inset px-2.5 py-1.5 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
+                  >
+                    <option value="newest">Newest first</option>
+                    <option value="roles">Most open roles</option>
+                    <option value="match">Best match</option>
+                  </select>
+
+                  {userSkills.length > 0 && (
+                    <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={onlyMyMatches}
+                        onChange={(event) => setOnlyMyMatches(event.target.checked)}
+                        className="h-4 w-4 rounded text-sky-500 focus:ring-sky-500"
+                      />
+                      Only show roles matching my skills
+                    </label>
+                  )}
+                </div>
               </div>
             </details>
+
             <p className="flex items-center justify-between gap-3 border-t border-[#1e2d4a] pt-3 text-xs text-slate-400" aria-live="polite" aria-atomic="true">
               {isLoading || projects === null ? (
                 <span className="inline-block h-4 w-28 animate-pulse rounded bg-white/10" />
               ) : (
                 <span>{filteredProjects.length} {filteredProjects.length === 1 ? 'opportunity' : 'opportunities'} in this view</span>
               )}
-              {(searchQuery || selectedCategory !== 'All' || selectedSkill !== 'All' || selectedCampusScope !== 'all' || onlyMyMatches) && (
+              {(searchQuery || selectedCategory !== 'All' || selectedSkill !== 'All' || selectedCampusScope !== 'all' || onlyMyMatches || showClosedProjects) && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedCampusScope('all');
-                    setSelectedCategory('All');
-                    setSelectedSkill('All');
-                    setOnlyMyMatches(false);
-                    setShowClosedProjects(false);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-sky-300 transition-colors hover:bg-sf-raised hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400"
+                  onClick={resetFilters}
+                  className="sf-link-inline text-xs"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   Clear filters
                 </button>
               )}
             </p>
-        </div>
+          </div>
         </ScrollReveal>
 
         {/* Project Feed */}
@@ -458,30 +527,42 @@ export default function BountyBoardPage() {
             <p className="mx-auto max-w-sm text-sm text-slate-400">
               Clear a filter or choose a different campus scope to see more projects.
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCampusScope('all');
-                setSelectedCategory('All');
-                setSelectedSkill('All');
-                setOnlyMyMatches(false);
-                setShowClosedProjects(false);
-              }}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all shadow-md shadow-blue-600/30 cursor-pointer"
-            >
-              Reset All Filters
+            <button type="button" onClick={resetFilters} className="sf-btn-secondary mt-5 text-xs">
+              Reset all filters
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {filteredProjects.map((project, index) => (
               <ScrollReveal key={project.id} delay={(index % 4) * 55} scrollLinked>
-                <ProjectCard project={project} />
+                <ProjectCard project={project} matchSkills={matchSkills} />
               </ScrollReveal>
             ))}
           </div>
         )}
+      </section>
+
+      <CampusSpotlight />
+
+      <section id="how-it-works" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-12">
+        <h2 className="text-xl font-bold text-white sm:text-2xl">How it works</h2>
+        <p className="mt-1 max-w-2xl text-sm text-slate-400">
+          Three steps from a verified account to a working team.
+        </p>
+        <ol className="mt-8 grid gap-6 md:grid-cols-3">
+          {HOW_IT_WORKS.map(({ icon: Icon, title, body }, index) => (
+            <li key={title} className="rounded-2xl border border-sf-border bg-sf-surface p-6">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-sf-border bg-white/[0.03] text-sky-300">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="font-mono text-xs tabular-nums text-slate-500">{String(index + 1).padStart(2, '0')}</span>
+              </div>
+              <h3 className="mt-4 text-base font-bold text-white">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-300">{body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
   );

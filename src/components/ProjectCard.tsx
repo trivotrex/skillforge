@@ -6,17 +6,21 @@ import { ProjectWithRoles } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { SmartMatchBadge } from './SmartMatchBadge';
 import { StatusBadge } from './ui/StatusBadge';
+import { ProjectCover } from './ProjectCover';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
-import { Calendar, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronRight, Clock, Users } from 'lucide-react';
 
 interface ProjectCardProps {
   project: ProjectWithRoles;
+  /** Skills used for scoring. Defaults to the signed-in profile's skills. */
+  matchSkills?: string[];
 }
 
-export function ProjectCard({ project }: ProjectCardProps) {
+export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const { profile } = useAuth();
-  const userSkills = profile?.skill_tags || [];
+  const userSkills = matchSkills ?? profile?.skill_tags ?? [];
+  const hasMatchContext = userSkills.length > 0;
   const isProjectOpen = project.status === 'Open';
   const openRoles = isProjectOpen ? project.roles.filter((role) => role.status === 'Open') : [];
   const filledRoles = project.roles.length - openRoles.length;
@@ -25,7 +29,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   let bestMatchRole: (typeof matchableRoles)[number] | undefined;
   let bestMatchScore = -1;
 
-  if (userSkills.length > 0) {
+  if (hasMatchContext) {
     for (const role of matchableRoles) {
       const score = calculateSkillMatch(userSkills, role.required_skills).scorePercentage;
       if (score > bestMatchScore) {
@@ -39,6 +43,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
     month: 'short',
     day: 'numeric',
   });
+  const deadline = project.application_deadline
+    ? new Date(project.application_deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : null;
   const university = project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
   const campusLabel = [university?.short_name, project.is_cross_campus ? 'Cross-campus' : null]
     .filter(Boolean)
@@ -51,105 +58,147 @@ export function ProjectCard({ project }: ProjectCardProps) {
       className="sf-surface sf-interactive-card group block h-full overflow-hidden rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-sf-accent"
     >
       <article className="flex h-full flex-col">
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="sf-chip rounded-lg px-2.5 py-1 text-[11px] font-bold text-slate-200 bg-[#16223e] border border-[#24375b]">
-              {campusLabel}
-            </span>
-            {!isProjectOpen && (
-              <StatusBadge status="Closed" size="sm" showDot={false} />
-            )}
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-slate-400">
-            <span className="font-medium text-slate-300">{project.category}</span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-              <span>{formattedDate}</span>
-            </span>
-          </div>
-        </div>
+        <ProjectCover seed={project.cover_seed || project.id} className="h-24" />
 
-        <h3 className="line-clamp-1 text-lg font-bold text-white transition-colors group-hover:text-sf-accent-soft sm:text-xl">
-          {project.title}
-        </h3>
-
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
-          <span>By <strong className="text-slate-300 font-medium">{project.creator?.full_name || 'Campus Student'}</strong></span>
-          {project.creator?.major && (
-            <>
+        <div className="flex flex-1 flex-col p-5 sm:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg border border-[#24375b] bg-[#16223e] px-2.5 py-1 text-[11px] font-bold text-slate-200">
+                {campusLabel}
+              </span>
+              {!isProjectOpen && <StatusBadge status="Closed" size="sm" showDot={false} />}
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-slate-400">
+              <span className="font-medium text-slate-300">{project.category}</span>
               <span aria-hidden="true" className="text-slate-600">·</span>
-              <span>{project.creator.major}</span>
-            </>
-          )}
-        </div>
+              <span className="flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                <span>{formattedDate}</span>
+              </span>
+            </div>
+          </div>
 
-        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-300">
-          {project.description}
-        </p>
+          <h3 className="line-clamp-2 text-lg font-bold text-white transition-colors group-hover:text-sf-accent-soft">
+            {project.title}
+          </h3>
 
-        {bestMatchRole && (
+          <div className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+            {project.creator?.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={project.creator.avatar_url}
+                alt=""
+                loading="lazy"
+                className="h-6 w-6 shrink-0 rounded-full border border-sf-border object-cover"
+              />
+            ) : (
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sf-border bg-[#16223e] text-[10px] font-bold text-slate-300">
+                {project.creator?.full_name?.charAt(0) ?? '?'}
+              </span>
+            )}
+            <span>
+              By <strong className="font-medium text-slate-300">{project.creator?.full_name || 'Campus Student'}</strong>
+            </span>
+            {project.creator?.major && (
+              <>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <span>{project.creator.major}</span>
+              </>
+            )}
+          </div>
+
+          <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-300">
+            {project.description}
+          </p>
+
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-sf-border pt-3 text-xs">
-            <span className="text-slate-300 font-medium flex items-center gap-1.5">
-              <span className="text-slate-400 font-normal">Role fit:</span>
-              <span>{bestMatchRole.role_title}</span>
+            <span className="flex items-center gap-1.5 text-slate-400">
+              <span className="font-normal">Role fit:</span>
+              <span className="font-medium text-slate-200">{bestMatchRole?.role_title ?? 'Multiple roles'}</span>
             </span>
-            <SmartMatchBadge
-              userSkills={userSkills}
-              requiredSkills={bestMatchRole.required_skills}
-              compact
-            />
-          </div>
-        )}
-
-        <div className="mt-4 border-t border-sf-border pt-4">
-          <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-            <span className="font-semibold text-slate-300">Positions</span>
-            <span className="text-slate-400 flex items-center gap-1.5">
-              {!isProjectOpen ? (
-                <StatusBadge status="Closed" size="sm" />
-              ) : (
-                <>
-                  <span className="font-semibold text-white">{openRoles.length} open</span>
-                  {filledRoles > 0 && (
-                    <>
-                      <span aria-hidden="true" className="text-slate-600">·</span>
-                      <span>{filledRoles} filled</span>
-                    </>
-                  )}
-                </>
-              )}
-            </span>
+            {hasMatchContext && bestMatchRole ? (
+              <SmartMatchBadge
+                userSkills={userSkills}
+                requiredSkills={bestMatchRole.required_skills}
+                compact
+              />
+            ) : (
+              <span className="rounded-full border border-sf-border bg-white/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-slate-400">
+                Set skills to see match
+              </span>
+            )}
           </div>
 
-          <div className="divide-y divide-sf-border">
-            {openRoles.slice(0, 3).map((role) => (
-              <div key={role.id} className="py-2.5 first:pt-2 text-xs">
-                <span className="font-semibold text-white">{role.role_title}</span>
-                {role.required_skills.length > 0 && (
-                  <p className="mt-1 text-slate-400">{role.required_skills.join(' · ')}</p>
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
+            <div>
+              <dt className="flex items-center gap-1.5 text-slate-500">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Apply by
+              </dt>
+              <dd className="mt-0.5 font-semibold text-slate-200">{deadline ?? 'Rolling'}</dd>
+            </div>
+            <div>
+              <dt className="flex items-center gap-1.5 text-slate-500">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Commitment
+              </dt>
+              <dd className="mt-0.5 font-semibold text-slate-200">{project.time_commitment ?? 'Flexible'}</dd>
+            </div>
+            <div>
+              <dt className="flex items-center gap-1.5 text-slate-500">
+                <Users className="h-3.5 w-3.5" aria-hidden="true" /> Team
+              </dt>
+              <dd className="mt-0.5 font-semibold text-slate-200">
+                {project.team_size ? `${project.team_size} students` : 'Small team'}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-4 border-t border-sf-border pt-4">
+            <div className="mb-1 flex items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-slate-300">Positions</span>
+              <span className="flex items-center gap-1.5 text-slate-400">
+                {!isProjectOpen ? (
+                  <StatusBadge status="Closed" size="sm" />
+                ) : (
+                  <>
+                    <span className="font-semibold text-white">{openRoles.length} open</span>
+                    {(filledRoles > 0 || project.filled_roles_count) && (
+                      <>
+                        <span aria-hidden="true" className="text-slate-600">·</span>
+                        <span>{filledRoles || project.filled_roles_count} filled</span>
+                      </>
+                    )}
+                  </>
                 )}
-              </div>
-            ))}
-            {openRoles.length === 0 && (
-              <p className="py-2.5 text-xs text-slate-400">No open roles right now.</p>
-            )}
-            {openRoles.length > 3 && (
-              <p className="pt-2.5 text-xs text-slate-400">
-                +{openRoles.length - 3} more open role{openRoles.length - 3 === 1 ? '' : 's'}
-              </p>
-            )}
+              </span>
+            </div>
+
+            <div className="divide-y divide-sf-border">
+              {openRoles.slice(0, 3).map((role) => (
+                <div key={role.id} className="py-2.5 text-xs first:pt-2">
+                  <span className="font-semibold text-white">{role.role_title}</span>
+                  {role.required_skills.length > 0 && (
+                    <p className="mt-1 text-slate-400">{role.required_skills.join(' · ')}</p>
+                  )}
+                </div>
+              ))}
+              {openRoles.length === 0 && (
+                <p className="py-2.5 text-xs text-slate-400">No open roles right now.</p>
+              )}
+              {openRoles.length > 3 && (
+                <p className="pt-2.5 text-xs text-slate-400">
+                  +{openRoles.length - 3} more open role{openRoles.length - 3 === 1 ? '' : 's'}
+                </p>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="flex justify-end border-t border-sf-border px-5 py-3 sm:px-6">
-        <span className="inline-flex items-center gap-1 text-sm font-semibold text-sf-accent transition-colors group-hover:text-sf-accent-soft">
-          View project
-          <ChevronRight className="sf-card-arrow h-4 w-4 transition-transform duration-200" aria-hidden="true" />
-        </span>
-      </div>
+        <div className="flex justify-end border-t border-sf-border px-5 py-3 sm:px-6">
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-sf-accent transition-colors group-hover:text-sf-accent-soft">
+            View project
+            <ChevronRight className="sf-card-arrow h-4 w-4 transition-transform duration-200" aria-hidden="true" />
+          </span>
+        </div>
       </article>
     </Link>
   );

@@ -31,7 +31,8 @@ export interface Profile {
   cohort_year: number;
   skill_tags: string[];
   bio: string | null;
-  portfolio_url: string | null;
+  portfolio_url?: string | null;
+  avatar_url?: string;
   whatsapp_number?: string;
   telegram_handle?: string;
   linkedin_url?: string;
@@ -51,6 +52,10 @@ export interface Project {
   status: ProjectStatus;
   is_cross_campus?: boolean;
   application_deadline?: string;
+  time_commitment?: string;
+  team_size?: number;
+  filled_roles_count?: number;
+  cover_seed?: string;
   created_at: string;
   creator?: Profile;
 }

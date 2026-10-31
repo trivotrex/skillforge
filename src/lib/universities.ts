@@ -408,14 +408,6 @@ export const PRESEEDED_UNIVERSITIES: University[] = [
     city: 'Beijing, China',
     badge_color: 'bg-purple-800 text-white border-purple-900',
   },
-  {
-    id: 'univ-campus',
-    name: 'National & Global Campus Network (Demo & Sandbox)',
-    short_name: 'Campus',
-    domains: ['campus.ac.id', 'skillforge.edu'],
-    city: 'Indonesia / Global',
-    badge_color: 'bg-emerald-600 text-white border-emerald-700',
-  },
 ];
 
 /**
