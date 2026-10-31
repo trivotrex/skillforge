@@ -25,6 +25,9 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const openRoles = isProjectOpen ? project.roles.filter((role) => role.status === 'Open') : [];
   const filledRoles = project.roles.length - openRoles.length;
 
+  const chipDrag = React.useRef({ active: false, startX: 0, startScroll: 0, moved: 0 });
+  const chipSuppressClick = React.useRef(false);
+
   const matchableRoles = openRoles.filter((role) => role.required_skills.length > 0);
   let bestMatchRole: (typeof matchableRoles)[number] | undefined;
   let bestMatchScore = -1;
@@ -172,22 +175,54 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               </span>
             </div>
 
-            <div className="divide-y divide-sf-border">
-              {openRoles.slice(0, 3).map((role) => (
-                <div key={role.id} className="py-2.5 text-xs first:pt-2">
-                  <span className="font-semibold text-white">{role.role_title}</span>
-                  {role.required_skills.length > 0 && (
-                    <p className="mt-1 text-slate-400">{role.required_skills.join(' · ')}</p>
-                  )}
-                </div>
-              ))}
-              {openRoles.length === 0 && (
-                <p className="py-2.5 text-xs text-slate-400">No open roles right now.</p>
-              )}
-              {openRoles.length > 3 && (
-                <p className="pt-2.5 text-xs text-slate-400">
-                  +{openRoles.length - 3} more open role{openRoles.length - 3 === 1 ? '' : 's'}
-                </p>
+            <div
+              className="sf-fade-x -mx-1 flex cursor-grab snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              onPointerDown={(event) => {
+                if (event.pointerType !== 'mouse' || event.button !== 0) return;
+                chipDrag.current = {
+                  active: true,
+                  startX: event.clientX,
+                  startScroll: event.currentTarget.scrollLeft,
+                  moved: 0,
+                };
+                chipSuppressClick.current = false;
+              }}
+              onPointerMove={(event) => {
+                const drag = chipDrag.current;
+                if (!drag.active) return;
+                const delta = event.clientX - drag.startX;
+                drag.moved = Math.max(drag.moved, Math.abs(delta));
+                if (drag.moved > 6) chipSuppressClick.current = true;
+                event.currentTarget.scrollLeft = drag.startScroll - delta;
+              }}
+              onPointerUp={() => {
+                chipDrag.current.active = false;
+              }}
+              onPointerCancel={() => {
+                chipDrag.current.active = false;
+              }}
+              onClickCapture={(event) => {
+                if (chipSuppressClick.current) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  chipSuppressClick.current = false;
+                }
+              }}
+            >
+              {openRoles.length === 0 ? (
+                <p className="py-1 text-xs text-slate-400">No open roles right now.</p>
+              ) : (
+                openRoles.map((role) => (
+                  <div
+                    key={role.id}
+                    className="min-w-[176px] shrink-0 snap-start rounded-xl border border-sf-border bg-[#0c1427] px-3 py-2"
+                  >
+                    <p className="text-xs font-semibold text-white">{role.role_title}</p>
+                    {role.required_skills.length > 0 && (
+                      <p className="mt-1 truncate text-[11px] text-slate-400">{role.required_skills.join(' · ')}</p>
+                    )}
+                  </div>
+                ))
               )}
             </div>
           </div>

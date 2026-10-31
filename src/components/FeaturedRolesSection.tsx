@@ -1,0 +1,588 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Calendar,
+  Clock,
+  GraduationCap,
+  Pause,
+  Play,
+  Users,
+} from 'lucide-react';
+import { RoleApplyModal } from '@/components/RoleApplyModal';
+import { MotionToggle } from '@/components/motion/MotionToggle';
+import { useMotionPreference } from '@/components/motion/MotionProvider';
+import { calculateSkillMatch } from '@/lib/matchmaking';
+import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
+
+export interface FeaturedRoleCard {
+  project: ProjectWithRoles;
+  role: RoleNeeded;
+}
+
+interface FeaturedRolesSectionProps {
+  cards: FeaturedRoleCard[];
+  matchSkills: string[];
+  totalOpenRoles?: number;
+  onApplied?: () => void;
+}
+
+const GLIDE_MS = 550;
+const AUTOPLAY_MS = 5000;
+const GAP = 20;
+const GLIDE_EASE = 'transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 550ms cubic-bezier(0.22, 1, 0.36, 1)';
+const GLASS =
+  'border border-white/12 bg-slate-950/65 backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]';
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** Cubic-bezier evaluator so glides use the exact authored curve, not linear. */
+function makeCubicBezier(x1: number, y1: number, x2: number, y2: number) {
+  const a = (p1: number, p2: number) => 1 - 3 * p2 + 3 * p1;
+  const b = (p1: number, p2: number) => 3 * p2 - 6 * p1;
+  const c = (p1: number) => 3 * p1;
+  const calc = (t: number, p1: number, p2: number) => ((a(p1, p2) * t + b(p1, p2)) * t + c(p1)) * t;
+  return (t: number) => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    let lo = 0;
+    let hi = 1;
+    let mid = t;
+    for (let i = 0; i < 10; i += 1) {
+      const x = calc(mid, x1, x2);
+      if (Math.abs(x - t) < 1e-5) break;
+      if (x < t) lo = mid;
+      else hi = mid;
+      mid = (lo + hi) / 2;
+    }
+    return calc(mid, y1, y2);
+  };
+}
+
+const glideEase = makeCubicBezier(0.22, 1, 0.36, 1);
+
+export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApplied }: FeaturedRolesSectionProps) {
+  const { reduced } = useMotionPreference();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  const innerRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const glidingRef = useRef(0);
+  const scrollRafRef = useRef(0);
+  const dragRef = useRef({ active: false, startX: 0, startScroll: 0, moved: 0, pointerId: -1 });
+  const suppressClickRef = useRef(false);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<{ project: ProjectWithRoles; role: RoleNeeded } | null>(null);
+
+  useEffect(() => {
+    activeIndexRef.current = activeIndex;
+  }, [activeIndex]);
+
+  const matches = useMemo(
+    () => cards.map(({ role }) => calculateSkillMatch(matchSkills, role.required_skills)),
+    [cards, matchSkills]
+  );
+  const hasMatchContext = matchSkills.length > 0;
+
+  const getStep = useCallback(() => {
+    const first = trackRef.current?.querySelector<HTMLElement>('[data-slide]');
+    return first ? first.offsetWidth + GAP : 0;
+  }, []);
+
+  const cancelGlide = useCallback(() => {
+    if (glidingRef.current) {
+      window.cancelAnimationFrame(glidingRef.current);
+      glidingRef.current = 0;
+    }
+  }, []);
+
+  const animateScrollTo = useCallback(
+    (left: number) => {
+      const track = trackRef.current;
+      if (!track) return;
+      cancelGlide();
+      if (reduced) {
+        track.scrollLeft = left;
+        return;
+      }
+      const start = track.scrollLeft;
+      const delta = left - start;
+      if (Math.abs(delta) < 1) return;
+      const startedAt = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - startedAt) / GLIDE_MS);
+        track.scrollLeft = start + delta * glideEase(progress);
+        if (progress < 1) glidingRef.current = window.requestAnimationFrame(tick);
+      };
+      glidingRef.current = window.requestAnimationFrame(tick);
+    },
+    [cancelGlide, reduced]
+  );
+
+  const scrollToBoard = useCallback(() => {
+    document.getElementById('opportunities-board')?.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }, [reduced]);
+
+  const goTo = useCallback(
+    (index: number, manual = true) => {
+      if (cards.length === 0) return;
+      const target = ((index % cards.length) + cards.length) % cards.length;
+      if (manual) setIsPlaying(false);
+      animateScrollTo(target * getStep());
+    },
+    [animateScrollTo, cards.length, getStep]
+  );
+
+  const onScroll = useCallback(() => {
+    if (scrollRafRef.current) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = 0;
+      const track = trackRef.current;
+      if (!track) return;
+      const step = getStep();
+      const progress = step > 0 ? track.scrollLeft / step : 0;
+      const index = clamp(Math.round(progress), 0, cards.length - 1);
+      if (index !== activeIndexRef.current) {
+        activeIndexRef.current = index;
+        setActiveIndex(index);
+      }
+      const max = track.scrollWidth - track.clientWidth;
+      if (fillRef.current) {
+        fillRef.current.style.width = `${max > 0 ? clamp((track.scrollLeft / max) * 100, 0, 100) : 0}%`;
+      }
+      for (let i = 0; i < cards.length; i += 1) {
+        const el = innerRefs.current[i];
+        if (!el) continue;
+        const offset = reduced ? 0 : clamp(-(i - progress) * 18, -22, 22);
+        el.style.transform = `translate3d(${offset}px, 0, 0)`;
+      }
+    });
+  }, [cards.length, getStep, reduced]);
+
+  // Autoplay: honest state machine. Any manual interaction flips it off.
+  useEffect(() => {
+    if (!isPlaying || isHovered || reduced || cards.length < 2) return;
+    const timer = window.setTimeout(() => {
+      const next = (activeIndexRef.current + 1) % cards.length;
+      animateScrollTo(next * getStep());
+    }, AUTOPLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, isHovered, reduced, activeIndex, cards.length, animateScrollTo, getStep]);
+
+  // Shift + wheel horizontal intent (native trackpad deltaX already works).
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+        event.preventDefault();
+        cancelGlide();
+        setIsPlaying(false);
+        track.scrollLeft += event.deltaY;
+      }
+    };
+    track.addEventListener('wheel', onWheel, { passive: false });
+    return () => track.removeEventListener('wheel', onWheel);
+  }, [cancelGlide]);
+
+  useEffect(() => {
+    return () => {
+      cancelGlide();
+      if (scrollRafRef.current) window.cancelAnimationFrame(scrollRafRef.current);
+    };
+  }, [cancelGlide]);
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const track = trackRef.current;
+    if (!track) return;
+    cancelGlide();
+    setIsPlaying(false);
+    suppressClickRef.current = false;
+    dragRef.current = {
+      active: true,
+      startX: event.clientX,
+      startScroll: track.scrollLeft,
+      moved: 0,
+      pointerId: event.pointerId,
+    };
+    setIsDragging(true);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Capture is best-effort.
+    }
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active) return;
+    const delta = event.clientX - drag.startX;
+    drag.moved = Math.max(drag.moved, Math.abs(delta));
+    if (drag.moved > 6) suppressClickRef.current = true;
+    const track = trackRef.current;
+    if (track) track.scrollLeft = drag.startScroll - delta;
+  };
+
+  const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active) return;
+    drag.active = false;
+    setIsDragging(false);
+    try {
+      event.currentTarget.releasePointerCapture(drag.pointerId);
+    } catch {
+      // Pointer may already be released.
+    }
+    if (drag.moved > 6) {
+      const step = getStep();
+      const nearest = Math.round((trackRef.current?.scrollLeft ?? 0) / (step || 1));
+      animateScrollTo(clamp(nearest, 0, cards.length) * step);
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+    if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(target.tagName)) return;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      goTo(activeIndexRef.current + 1);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      goTo(activeIndexRef.current - 1);
+    }
+  };
+
+  if (cards.length === 0) return null;
+
+  return (
+    <section
+      id="featured-roles"
+      aria-labelledby="featured-roles-heading"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsHovered(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsHovered(false);
+      }}
+      className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-12 focus:outline-none"
+    >
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="featured-roles-heading" className="text-xl font-bold text-white sm:text-2xl">
+            Featured roles this week
+          </h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Hand-picked open roles across verified campus teams.
+          </p>
+        </div>
+        <a
+          href="#opportunities-board"
+          onClick={(event) => {
+            event.preventDefault();
+            scrollToBoard();
+          }}
+          className="sf-btn-secondary text-xs"
+        >
+          Skip to all opportunities
+          <ArrowDown className="h-4 w-4" aria-hidden="true" />
+        </a>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,220px)_minmax(0,1fr)] lg:gap-10">
+        <ol className="hidden lg:block" aria-label="Featured roles">
+          <li className="mb-3 flex items-baseline justify-between border-b border-sf-border pb-2">
+            <span className="text-xs font-semibold text-slate-400">Roles</span>
+            <span className="font-mono text-xs tabular-nums text-sky-300">
+              {String(activeIndex + 1).padStart(2, '0')} / {String(cards.length).padStart(2, '0')}
+            </span>
+          </li>
+          {cards.map(({ project, role }, index) => {
+            const isActive = index === activeIndex;
+            return (
+              <li key={role.id} className="border-t border-sf-border first:border-t-0">
+                <button
+                  type="button"
+                  aria-current={isActive ? 'true' : undefined}
+                  onClick={() => goTo(index)}
+                  className={`group flex w-full items-start gap-3 py-4 text-left transition-colors ${
+                    isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <span className={`mt-0.5 font-mono text-xs tabular-nums ${isActive ? 'text-sky-300' : 'text-slate-500'}`}>
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold leading-snug">{role.role_title}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-slate-500">{project.title}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="min-w-0">
+          <div
+            ref={trackRef}
+            onScroll={onScroll}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onClickCapture={(event) => {
+              if (suppressClickRef.current) {
+                event.preventDefault();
+                event.stopPropagation();
+                suppressClickRef.current = false;
+              }
+            }}
+            onDragStart={(event) => event.preventDefault()}
+            className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+          >
+            {cards.map(({ project, role }, index) => {
+              const university =
+                project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
+              const match = matches[index];
+              const isActive = index === activeIndex;
+
+              return (
+                <article
+                  key={role.id}
+                  data-slide
+                  aria-roledescription="slide"
+                  aria-label={`${index + 1} of ${cards.length}: ${role.role_title}`}
+                  className="w-[82%] shrink-0 snap-start select-none sm:w-[82%]"
+                  style={{
+                    transform: `scale(${isActive ? 1 : 0.92})`,
+                    opacity: isActive ? 1 : 0.6,
+                    transition: reduced ? 'none' : GLIDE_EASE,
+                    transformOrigin: 'center center',
+                  }}
+                >
+                  <div
+                    className={`flex h-full flex-col rounded-[28px] p-3 ${GLASS} ${
+                      isActive ? 'ring-1 ring-sky-300/40' : ''
+                    }`}
+                  >
+                    <div className="flex flex-1 flex-col rounded-[16px] border border-white/10 bg-slate-950/40 p-5 sm:p-6">
+                      <div ref={(node) => { innerRefs.current[index] = node; }} className="will-change-transform">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-200">
+                            <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+                            {university?.short_name ?? 'Campus'}
+                          </span>
+                          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300">
+                            {project.is_cross_campus ? 'Cross-campus' : project.category}
+                          </span>
+                          {hasMatchContext ? (
+                            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300">
+                              {match.scorePercentage}% match
+                            </span>
+                          ) : (
+                            <span className="ml-auto rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs font-medium text-slate-400">
+                              Set skills to see match
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className="mt-4 text-2xl font-extrabold leading-tight tracking-[-0.02em] text-white sm:text-[1.75rem]">
+                          {role.role_title}
+                        </h3>
+                        <p className="mt-1 text-sm font-semibold text-slate-300">{project.title}</p>
+                      </div>
+
+                      <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-300">
+                        {project.description}
+                      </p>
+
+                      <div className="mt-4">
+                        <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+                          Skills this team needs
+                        </h4>
+                        {role.required_skills.length > 0 ? (
+                          <ul className="mt-2.5 flex flex-wrap gap-2" aria-label="Required skills">
+                            {role.required_skills.slice(0, 6).map((skill, skillIndex) => (
+                              <li
+                                key={skill}
+                                className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-all duration-300 ease-out ${
+                                  hasMatchContext && match.matchedSkills.includes(skill)
+                                    ? 'border-sky-500/30 bg-sky-500/10 text-sky-200'
+                                    : 'border-white/10 bg-white/[0.04] text-slate-300'
+                                }`}
+                                style={{
+                                  transitionDelay: isActive && !reduced ? `${skillIndex * 35}ms` : '0ms',
+                                  transform: isActive ? 'translate3d(0, 0, 0)' : 'translate3d(0, 4px, 0)',
+                                  opacity: isActive ? 1 : 0.5,
+                                }}
+                              >
+                                {skill}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-2.5 text-sm text-slate-400">Open to all skill backgrounds</p>
+                        )}
+                      </div>
+
+                      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-white/10 pt-4 text-xs sm:grid-cols-3">
+                        <div>
+                          <dt className="flex items-center gap-1.5 text-slate-500">
+                            <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Apply by
+                          </dt>
+                          <dd className="mt-0.5 font-semibold text-slate-200">{formatDate(project.application_deadline) ?? 'Rolling'}</dd>
+                        </div>
+                        <div>
+                          <dt className="flex items-center gap-1.5 text-slate-500">
+                            <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Commitment
+                          </dt>
+                          <dd className="mt-0.5 font-semibold text-slate-200">{project.time_commitment ?? 'Flexible'}</dd>
+                        </div>
+                        <div>
+                          <dt className="flex items-center gap-1.5 text-slate-500">
+                            <Users className="h-3.5 w-3.5" aria-hidden="true" /> Team
+                          </dt>
+                          <dd className="mt-0.5 font-semibold text-slate-200">
+                            {project.team_size ? `${project.team_size} students` : 'Small team'}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                        <Link href={`/projects/${project.id}`} className="sf-link-inline text-sm">
+                          Project details
+                          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRole({ project, role })}
+                          className="sf-btn-primary text-sm"
+                        >
+                          Apply for this role
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+
+            {/* End-cap: peekable, scrolls to the full board */}
+            <article data-slide className="w-[82%] shrink-0 snap-start">
+              <div className={`flex h-full flex-col items-start justify-center rounded-[28px] p-3 ${GLASS} opacity-80`}>
+                <div className="flex h-full w-full flex-col items-start justify-center rounded-[16px] border border-white/10 bg-slate-950/40 p-8">
+                  <p className="text-sm font-semibold text-slate-300">That&apos;s the hand-picked set.</p>
+                  <p className="mt-2 text-2xl font-extrabold tracking-[-0.02em] text-white">
+                    Explore all {totalOpenRoles ?? cards.length} open roles on the board
+                  </p>
+                  <button type="button" onClick={scrollToBoard} className="sf-btn-primary mt-5 text-sm">
+                    Open the full board
+                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          {/* Gliding scroll progress */}
+          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+            <div ref={fillRef} className="h-full w-0 rounded-full bg-sky-400" />
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2" role="group" aria-label="Carousel controls">
+              <button
+                type="button"
+                onClick={() => goTo(activeIndex - 1)}
+                aria-label="Previous featured role"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-white/5 text-slate-300 transition-transform duration-150 hover:bg-white/10 hover:text-white active:scale-[0.97]"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => goTo(activeIndex + 1)}
+                aria-label="Next featured role"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-white/5 text-slate-300 transition-transform duration-150 hover:bg-white/10 hover:text-white active:scale-[0.97]"
+              >
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <ol className="ml-2 flex items-center gap-2" aria-label="Choose featured role">
+                {cards.map(({ role }, index) => (
+                  <li key={role.id}>
+                    <button
+                      type="button"
+                      onClick={() => goTo(index)}
+                      aria-label={`Go to featured role ${index + 1}`}
+                      aria-current={index === activeIndex ? 'true' : undefined}
+                      className={`h-2 rounded-full transition-all duration-500 ease-out ${
+                        index === activeIndex ? 'w-6 bg-sky-400' : 'w-2 bg-slate-600 hover:bg-slate-500'
+                      }`}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {cards.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying((value) => !value)}
+                  aria-pressed={isPlaying}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300 transition-transform duration-150 hover:bg-white/10 hover:text-white active:scale-[0.97]"
+                >
+                  {isPlaying ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {isPlaying ? 'Pause' : 'Play'}
+                </button>
+              )}
+              <MotionToggle />
+            </div>
+          </div>
+
+          <p className="mt-3 text-xs text-slate-500">
+            {activeIndex + 1} of {cards.length} · drag, swipe, or use the arrows
+          </p>
+        </div>
+      </div>
+
+      {selectedRole && (
+        <RoleApplyModal
+          isOpen
+          role={selectedRole.role}
+          project={selectedRole.project}
+          onClose={() => setSelectedRole(null)}
+          onSuccess={() => {
+            setSelectedRole(null);
+            onApplied?.();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function formatDate(value?: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
