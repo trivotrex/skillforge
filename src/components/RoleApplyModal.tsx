@@ -62,10 +62,16 @@ export function RoleApplyModal({
 
   if (!isOpen || !role || !project) return null;
 
+  const isAvailable = project.status === 'Open' && role.status === 'Open';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
       setError('Please sign in first to submit an application.');
+      return;
+    }
+    if (!isAvailable) {
+      setError('Cannot apply: This project or role is closed and no longer accepting applications.');
       return;
     }
     if (!message.trim()) {
@@ -155,6 +161,14 @@ export function RoleApplyModal({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {!isAvailable && (
+                <div role="alert" className="p-3.5 rounded-2xl bg-rose-950/40 border border-rose-800/60 text-rose-300 text-xs flex items-center gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                  <span>
+                    This position is no longer accepting applications because the project or role has been closed.
+                  </span>
+                </div>
+              )}
               {needsOnboarding && (
                 <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -246,11 +260,13 @@ export function RoleApplyModal({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting || needsOnboarding}
+                  disabled={isSubmitting || needsOnboarding || !isAvailable}
                   className="sf-button-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all cursor-pointer"
                 >
                   {isSubmitting ? (
                     'Submitting...'
+                  ) : !isAvailable ? (
+                    'Position Closed'
                   ) : (
                     <>
                       <Send className="w-3.5 h-3.5" />

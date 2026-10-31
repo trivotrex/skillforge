@@ -18,11 +18,11 @@ import {
   Phone,
 } from 'lucide-react';
 
-interface ApplicantReviewModalProps {
+export interface ApplicantReviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   application: ApplicationWithDetails | null;
-  onStatusUpdated: () => void;
+  onStatusUpdated: (newStatus: ApplicationStatus) => void;
 }
 
 export function ApplicantReviewModal({
@@ -32,6 +32,13 @@ export function ApplicantReviewModal({
   onStatusUpdated,
 }: ApplicantReviewModalProps) {
   const [isUpdating, setIsUpdating] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState<ApplicationStatus>(application?.status || 'Pending');
+
+  React.useEffect(() => {
+    if (application?.status) {
+      setCurrentStatus(application.status);
+    }
+  }, [application?.status]);
 
   if (!isOpen || !application) return null;
 
@@ -43,7 +50,8 @@ export function ApplicantReviewModal({
     try {
       setIsUpdating(true);
       await dataService.updateApplicationStatus(application.id, status);
-      onStatusUpdated();
+      setCurrentStatus(status);
+      onStatusUpdated(status);
     } catch (err: unknown) {
       alert(`Error updating status: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
@@ -51,7 +59,7 @@ export function ApplicantReviewModal({
     }
   };
 
-  const isAccepted = application.status === 'Accepted';
+  const isAccepted = currentStatus === 'Accepted';
   const whatsappUrl = applicant?.whatsapp_number
     ? getWhatsAppChatUrl(
         applicant.whatsapp_number,
@@ -71,16 +79,16 @@ export function ApplicantReviewModal({
               </span>
               <span
                 className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                  application.status === 'Accepted'
+                  currentStatus === 'Accepted'
                     ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                    : application.status === 'Shortlisted'
+                    : currentStatus === 'Shortlisted'
                     ? 'bg-sky-500/10 text-sky-300 border-sky-500/30'
-                    : application.status === 'Declined'
+                    : currentStatus === 'Declined'
                     ? 'bg-slate-800 text-slate-400 border-slate-700'
                     : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
                 }`}
               >
-                {application.status}
+                {currentStatus}
               </span>
             </div>
             <h3 className="text-lg font-extrabold text-white mt-1.5">
@@ -210,30 +218,30 @@ export function ApplicantReviewModal({
             </button>
             <button
               type="button"
-              disabled={isUpdating || application.status === 'Shortlisted'}
+              disabled={isUpdating || currentStatus === 'Shortlisted'}
               onClick={() => handleUpdateStatus('Shortlisted')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/10 text-sky-300 border border-sky-500/30 hover:bg-sky-500/20 text-xs font-bold transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/10 text-sky-300 border border-sky-500/30 hover:bg-sky-500/20 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
             >
               <Bookmark className="w-3.5 h-3.5" />
-              Shortlist
+              {currentStatus === 'Shortlisted' ? 'Shortlisted' : 'Shortlist'}
             </button>
             <button
               type="button"
-              disabled={isUpdating || application.status === 'Declined'}
+              disabled={isUpdating || currentStatus === 'Declined'}
               onClick={() => handleUpdateStatus('Declined')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-bold border border-slate-700 hover:border-rose-500/30 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-bold border border-slate-700 hover:border-rose-500/30 transition-all disabled:opacity-50 cursor-pointer"
             >
               <XCircle className="w-3.5 h-3.5" />
-              Decline
+              {currentStatus === 'Declined' ? 'Declined' : 'Decline'}
             </button>
             <button
               type="button"
-              disabled={isUpdating || application.status === 'Accepted'}
+              disabled={isUpdating || currentStatus === 'Accepted'}
               onClick={() => handleUpdateStatus('Accepted')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all disabled:opacity-50 cursor-pointer"
             >
               <CheckCircle className="w-3.5 h-3.5" />
-              Accept Candidate
+              {currentStatus === 'Accepted' ? 'Accepted' : 'Accept Candidate'}
             </button>
           </div>
         </div>

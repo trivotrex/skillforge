@@ -56,7 +56,7 @@ function LoginContent() {
         return;
       }
       setIsOtpSent(true);
-      setSuccessMsg(`A 6-digit code has been dispatched to ${email}. Check your inbox!`);
+      setSuccessMsg(`A verification code has been dispatched to ${email}. Check your inbox!`);
     } catch (err: any) {
       setError(err?.message || 'Error sending OTP');
     } finally {
@@ -114,7 +114,7 @@ function LoginContent() {
           let errMsg = res.error || 'Failed to sign in';
           if (errMsg.toLowerCase().includes('invalid login credentials')) {
             errMsg =
-              'Invalid email or password. If you just signed up, please verify your email code first, or use the 6-Digit Email OTP tab.';
+              'Invalid email or password. If you just signed up, please verify your email code first, or use the Email Code (OTP) tab.';
           }
           setError(errMsg);
           setIsLoading(false);
@@ -229,7 +229,7 @@ function LoginContent() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Email OTP (6-Digit)
+              Email Code (OTP)
             </button>
           </div>
         )}
@@ -241,14 +241,14 @@ function LoginContent() {
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             <div className="space-y-1.5">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
-                Enter 6-Digit Verification Code
+                Enter Verification Code
               </label>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
-                  maxLength={6}
+                  maxLength={8}
                   placeholder="123456"
                   value={otpToken}
                   onChange={(e) => setOtpToken(e.target.value)}

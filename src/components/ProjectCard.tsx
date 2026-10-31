@@ -16,7 +16,8 @@ interface ProjectCardProps {
 export function ProjectCard({ project }: ProjectCardProps) {
   const { profile } = useAuth();
   const userSkills = profile?.skill_tags || [];
-  const openRoles = project.roles.filter((role) => role.status === 'Open');
+  const isProjectOpen = project.status === 'Open';
+  const openRoles = isProjectOpen ? project.roles.filter((role) => role.status === 'Open') : [];
   const filledRoles = project.roles.length - openRoles.length;
 
   const matchableRoles = openRoles.filter((role) => role.required_skills.length > 0);
@@ -51,7 +52,14 @@ export function ProjectCard({ project }: ProjectCardProps) {
       <article className="flex h-full flex-col">
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-          <span className="sf-chip rounded-lg px-2 py-1 text-[11px]">{campusLabel}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="sf-chip rounded-lg px-2 py-1 text-[11px]">{campusLabel}</span>
+            {!isProjectOpen && (
+              <span className="rounded-lg bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-400 border border-slate-700">
+                Closed
+              </span>
+            )}
+          </div>
           <span className="flex items-center gap-1.5">
             <span>{project.category}</span>
             <span aria-hidden="true">·</span>
@@ -88,7 +96,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
           <div className="mb-1 flex items-center justify-between gap-3 text-xs">
             <span className="font-semibold text-slate-300">Roles</span>
             <span className="text-slate-400">
-              {openRoles.length} open{filledRoles > 0 ? ` · ${filledRoles} filled` : ''}
+              {!isProjectOpen
+                ? 'Project Closed'
+                : `${openRoles.length} open${filledRoles > 0 ? ` · ${filledRoles} filled` : ''}`}
             </span>
           </div>
 
