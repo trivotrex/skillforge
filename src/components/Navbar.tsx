@@ -8,6 +8,7 @@ import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
+import { ExploreMenuButton } from '@/components/menu/ExploreMenu';
 import {
   Compass,
   PlusCircle,
@@ -161,6 +162,10 @@ export function Navbar() {
 
           {/* Right Action Tools & Auth */}
           <div className="flex items-center gap-3">
+            <div className="hidden md:block">
+              <ExploreMenuButton />
+            </div>
+
             {/* Demo Sandbox Persona Switcher */}
             {!isConfigured && profile && (
               <div className="relative">
@@ -315,6 +320,7 @@ export function Navbar() {
             <LayoutDashboard className="w-4 h-4" />
             <span>Dashboard</span>
           </Link>
+          <ExploreMenuButton variant="mobile" />
         </div>
       </header>
     </>
