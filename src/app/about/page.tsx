@@ -6,7 +6,7 @@ import { ScrollReveal } from '@/components/ScrollReveal';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { dataService } from '@/lib/supabaseClient';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
-import { INITIAL_PROJECTS, INITIAL_ROLES } from '@/lib/initialData';
+import { computeOpenBoardCounts } from '@/lib/boardCounts';
 import {
   Sparkles,
   ShieldCheck,
@@ -17,9 +17,6 @@ import {
   Handshake,
   Rocket,
 } from 'lucide-react';
-
-const seedRoles = INITIAL_ROLES.filter((role) => role.status === 'Open').length;
-const seedCross = INITIAL_PROJECTS.filter((project) => project.status === 'Open' && project.is_cross_campus).length;
 
 const STAGES = [
   {
@@ -40,7 +37,8 @@ const STAGES = [
 ];
 
 export default function AboutPage() {
-  const [stats, setStats] = useState({ roles: seedRoles, cross: seedCross });
+  // Null until the live board arrives: never show a seed or partial total.
+  const [stats, setStats] = useState<{ roles: number; cross: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -48,19 +46,25 @@ export default function AboutPage() {
       .getProjects()
       .then((projects) => {
         if (!active) return;
-        const open = projects.filter((project) => project.status === 'Open');
         setStats({
-          roles: open.reduce((acc, project) => acc + project.roles.filter((role) => role.status === 'Open').length, 0),
-          cross: open.filter((project) => project.is_cross_campus).length,
+          roles: computeOpenBoardCounts(projects).roles,
+          cross: projects.filter((project) => project.status === 'Open' && project.is_cross_campus).length,
         });
       })
       .catch(() => {
-        // Keep seed figures if the board is unavailable.
+        // Leave stats null rather than inventing a count.
       });
     return () => {
       active = false;
     };
   }, []);
+
+  const statValue = (value: number | undefined) =>
+    value === undefined ? (
+      <span className="inline-block h-8 w-10 animate-pulse rounded bg-white/10" aria-hidden="true" />
+    ) : (
+      value
+    );
 
   return (
     <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
@@ -71,8 +75,8 @@ export default function AboutPage() {
         subtitle="SkillForge is Indonesia's campus-first recruitment and skill-matching platform for undergraduate builders, UKM organizers, and hackathon teams."
         stats={[
           { label: 'Verified campuses', value: PRESEEDED_UNIVERSITIES.length },
-          { label: 'Open roles', value: stats.roles },
-          { label: 'Cross-campus teams', value: stats.cross },
+          { label: 'Open roles', value: statValue(stats?.roles) },
+          { label: 'Cross-campus teams', value: statValue(stats?.cross) },
         ]}
         accentVariant={1}
       />
@@ -83,8 +87,8 @@ export default function AboutPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             {[
               { label: 'Verified campuses', value: PRESEEDED_UNIVERSITIES.length },
-              { label: 'Open roles right now', value: stats.roles },
-              { label: 'Cross-campus teams', value: stats.cross },
+              { label: 'Open roles right now', value: statValue(stats?.roles) },
+              { label: 'Cross-campus teams', value: statValue(stats?.cross) },
             ].map((stat) => (
               <div key={stat.label} className="rounded-2xl border border-white/[0.1] bg-sf-surface p-5">
                 <span className="block text-3xl font-extrabold tabular-nums text-white">{stat.value}</span>

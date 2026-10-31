@@ -549,7 +549,7 @@ export default function ProfilePage() {
           {/* Contact Details (WhatsApp, Telegram, LinkedIn) */}
           <div className="space-y-2 pt-2 border-t border-[#1e2d4a]">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300 block">
-              Direct Contact & Socials (Unlocked on Accepted Applications)
+              Direct Contact & Socials (Unlocked on Shortlisted or Accepted Applications)
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">

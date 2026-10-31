@@ -15,6 +15,7 @@ import { ApplicantReviewModal } from '@/components/ApplicantReviewModal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
+import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import {
@@ -58,6 +59,7 @@ export default function DashboardPage() {
   // Application Messaging Drawer state
   const [activeMessageApp, setActiveMessageApp] = useState<ApplicationWithDetails | null>(null);
   const [isMessageDrawerOpen, setIsMessageDrawerOpen] = useState(false);
+  const [reapplyTarget, setReapplyTarget] = useState<ApplicationWithDetails | null>(null);
 
   const loadDashboardData = useCallback(async () => {
     if (isAuthLoading) return;
@@ -171,6 +173,86 @@ export default function DashboardPage() {
     document.getElementById(`dashboard-tab-${nextTab}`)?.focus();
   };
 
+  const renderOwnedProject = (proj: ProjectWithRoles) => (
+    <div
+      key={proj.id}
+      className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-5 space-y-4 flex flex-col justify-between"
+    >
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#16223e] text-slate-300 border border-[#24375b]">
+              {proj.category}
+            </span>
+            {proj.status === 'Closed' && (
+              <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-300">
+                Closed
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleToggleProjectStatus(proj.id, proj.status)}
+              title={proj.status === 'Open' ? 'Close this project to new applications' : 'Reopen this project for applications'}
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
+                proj.status === 'Open'
+                  ? 'bg-[#0c1427] text-slate-300 border-[#1e2d4a] hover:border-emerald-800/60 hover:text-emerald-300'
+                  : 'bg-[#0c1427] text-slate-400 border-[#1e2d4a] hover:border-sky-800/60 hover:text-sky-300'
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+              {proj.status === 'Open' ? 'Close project' : 'Reopen project'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setProjectToDelete(proj)}
+              title="Delete project"
+              className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 border border-transparent hover:border-rose-900/60 rounded-lg transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <Link href={`/projects/${proj.id}`}>
+          <h3 className="font-extrabold text-white text-base hover:text-sky-400 transition-colors">
+            {proj.title}
+          </h3>
+        </Link>
+        <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed font-normal">
+          {proj.description}
+        </p>
+      </div>
+
+      {/* Roles under this project */}
+      <div className="pt-3 border-t border-[#1e2d4a] space-y-2">
+        <span className="text-xs font-bold text-slate-300 block">
+          Roles & Positions ({proj.roles.length}):
+        </span>
+        {proj.roles.map((r) => (
+          <div
+            key={r.id}
+            className="flex items-center justify-between p-2 rounded-xl bg-[#0c1427] text-xs border border-[#1e2d4a]"
+          >
+            <span className="font-semibold text-slate-200">{r.role_title}</span>
+            <button
+              type="button"
+              onClick={() => handleToggleRoleStatus(r.id, r.status)}
+              className={`px-2 py-0.5 rounded font-bold text-[10px] cursor-pointer ${
+                r.status === 'Open'
+                  ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60 hover:bg-emerald-900'
+                  : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
+              }`}
+            >
+              {r.status}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
   if (isLoading) {
     return (
       <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 animate-pulse bg-[#0a0f1d] min-h-screen text-slate-100">
@@ -204,6 +286,8 @@ export default function DashboardPage() {
   const pendingInvites = myInvitations.filter((i) => i.status === 'Pending').length;
   const activeSubmittedApplications = mySubmittedApplications.filter((a) => a.status !== 'Withdrawn');
   const withdrawnApplications = mySubmittedApplications.filter((a) => a.status === 'Withdrawn');
+  const activeProjects = myProjects.filter((project) => project.status === 'Open');
+  const closedProjects = myProjects.filter((project) => project.status === 'Closed');
 
   return (
     <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 bg-[#0a0f1d] min-h-screen text-slate-100">
@@ -262,7 +346,7 @@ export default function DashboardPage() {
               Projects I am Leading
             </span>
             <span className="text-2xl font-black text-white mt-1 block">
-              {myProjects.length}
+              {activeProjects.length}
             </span>
           </div>
           <div className="w-10 h-10 rounded-lg bg-[#0c1427] text-slate-400 border border-[#1e2d4a] flex items-center justify-center">
@@ -335,7 +419,7 @@ export default function DashboardPage() {
           <Briefcase className="w-4 h-4" />
           Projects I&apos;m Running
           <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#16223e] text-slate-200 font-extrabold border border-[#24375b]">
-            {myProjects.length}
+            {activeProjects.length}
           </span>
         </button>
 
@@ -522,23 +606,29 @@ export default function DashboardPage() {
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-sky-400" />
-              Active Project Positions Managed by You ({myProjects.length})
+              Active Project Positions Managed by You ({activeProjects.length})
             </h2>
 
-            {myProjects.length === 0 ? (
+            {activeProjects.length === 0 ? (
               <div className="bg-[#0f172a] rounded-3xl border border-dashed border-[#1e2d4a] p-8 text-center space-y-3">
-                <p className="text-xs text-slate-400">You haven&apos;t posted any project recruitment listings yet.</p>
-                <Link
-                  href="/projects/create"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30"
-                >
-                  <PlusCircle className="w-4 h-4" />
-                  Create Your First Post
-                </Link>
+                <p className="text-xs text-slate-400">
+                  {myProjects.length === 0
+                    ? "You haven't posted any project recruitment listings yet."
+                    : 'No active projects right now. Reopen a closed project below to accept applications again.'}
+                </p>
+                {myProjects.length === 0 && (
+                  <Link
+                    href="/projects/create"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    Create Your First Post
+                  </Link>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {myProjects.map((proj) => (
+                {activeProjects.map((proj) => (
                   <div
                     key={proj.id}
                     className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-5 space-y-4 flex flex-col justify-between"
@@ -613,6 +703,23 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
+
+          {closedProjects.length > 0 && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Briefcase className="w-5 h-5 text-slate-500" />
+                  Closed Projects ({closedProjects.length})
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Closed to new applications. Applicant decisions and withdrawn history are preserved; reopen a project to accept applications again.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {closedProjects.map((proj) => renderOwnedProject(proj))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -778,7 +885,19 @@ export default function DashboardPage() {
                           &ldquo;{app.message}&rdquo;
                         </p>
                       </div>
-                      <StatusBadge status="Withdrawn" size="md" />
+                      <div className="flex items-center gap-2 shrink-0">
+                        {app.project?.status === 'Open' && app.role?.status === 'Open' && (
+                          <button
+                            type="button"
+                            onClick={() => setReapplyTarget(app)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-sky-700/60 bg-sky-950/40 text-sky-300 hover:bg-sky-900/60 text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <Send className="w-3 h-3" />
+                            Re-apply
+                          </button>
+                        )}
+                        <StatusBadge status="Withdrawn" size="md" />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -897,6 +1016,18 @@ export default function DashboardPage() {
           setActiveMessageApp(null);
         }}
         application={activeMessageApp}
+      />
+
+      {/* Re-apply to a withdrawn application */}
+      <RoleApplyModal
+        isOpen={reapplyTarget !== null}
+        onClose={() => setReapplyTarget(null)}
+        role={reapplyTarget?.role ?? null}
+        project={reapplyTarget?.project ?? null}
+        onSuccess={() => {
+          setReapplyTarget(null);
+          loadDashboardData();
+        }}
       />
 
       {/* Delete Project Confirmation Modal */}

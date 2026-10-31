@@ -1,10 +1,17 @@
 import { SmartMatchResult } from '@/types/database';
 
+const SKILL_ALIASES: Record<string, string> = {
+  uiux: 'uiuxdesign',
+  uxdesign: 'uiuxdesign',
+  uidesign: 'uiuxdesign',
+};
+
 function normalizeSkill(skill: string): string {
-  return skill
+  const normalized = skill
     .toLowerCase()
     .trim()
     .replace(/[.\s_-]/g, '');
+  return SKILL_ALIASES[normalized] ?? normalized;
 }
 
 /**

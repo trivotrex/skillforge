@@ -92,6 +92,7 @@ export default function TalentDirectoryPage() {
   }, [talents, profile]);
 
   const builderStats = useMemo(() => {
+    if (!talents) return null;
     const campuses = new Set(allTalents.map((t) => t.university_id).filter(Boolean));
     const skillCounts = new Map<string, number>();
     allTalents.forEach((t) => t.skill_tags?.forEach((s) => skillCounts.set(s, (skillCounts.get(s) ?? 0) + 1)));
@@ -101,7 +102,11 @@ export default function TalentDirectoryPage() {
       campuses: campuses.size,
       topSkill: topSkill ?? '—',
     };
-  }, [allTalents]);
+  }, [talents, allTalents]);
+
+  const statSkeleton = (
+    <span className="inline-block h-7 w-10 animate-pulse rounded bg-white/10" aria-hidden="true" />
+  );
 
   const featuredBuilders = useMemo(
     () =>
@@ -193,9 +198,9 @@ export default function TalentDirectoryPage() {
         title="Find skilled student workmates across colleges."
         subtitle="Need a frontend hacker, UI/UX designer, or sponsorship lead? Search verified student talent by skill and invite them straight to your team."
         stats={[
-          { label: 'Verified builders', value: <CountUpNumber value={builderStats.builders} /> },
-          { label: 'Campuses', value: <CountUpNumber value={builderStats.campuses} /> },
-          { label: 'Top skill', value: builderStats.topSkill },
+          { label: 'Verified builders', value: builderStats ? <CountUpNumber value={builderStats.builders} /> : statSkeleton },
+          { label: 'Campuses', value: builderStats ? <CountUpNumber value={builderStats.campuses} /> : statSkeleton },
+          { label: 'Top skill', value: builderStats ? builderStats.topSkill : statSkeleton },
         ]}
         actions={
           <>

@@ -15,7 +15,6 @@ import {
   Users,
   LogOut,
   ChevronDown,
-  Sparkles,
   AlertTriangle,
 } from 'lucide-react';
 

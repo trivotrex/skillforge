@@ -57,7 +57,7 @@ const QA_ACCOUNTS = [
       major: 'Computer Science',
       faculty: 'Faculty of Computer Science (Fasilkom)',
       cohort_year: 2024,
-      skill_tags: ['React', 'TypeScript', 'Python', 'UI/UX', 'Next.js', 'PostgreSQL'],
+      skill_tags: ['React', 'TypeScript', 'Python', 'UI/UX Design', 'Next.js', 'PostgreSQL'],
       bio: 'Undergraduate CS student at Universitas Indonesia. Building collaborative developer tools and campus platforms.',
       portfolio_url: 'https://github.com/ardiansyah-ui',
       whatsapp_number: '+6281234567890',
@@ -67,7 +67,7 @@ const QA_ACCOUNTS = [
   {
     role: 'Applicant Account',
     email: 'qa-applicant@ui.ac.id',
-    password: 'SkillForgeQA2026!Applicant',
+    password: 'SkillForgeQA2026!Creator',
     profile: {
       full_name: 'Nadia Kusuma',
       college_email: 'qa-applicant@ui.ac.id',
@@ -75,7 +75,7 @@ const QA_ACCOUNTS = [
       major: 'Information Systems',
       faculty: 'Faculty of Computer Science (Fasilkom)',
       cohort_year: 2025,
-      skill_tags: ['UI/UX', 'Figma', 'React', 'Frontend Development', 'Tailwind CSS'],
+      skill_tags: ['UI/UX Design', 'Figma', 'React', 'Frontend Development', 'Tailwind CSS'],
       bio: 'Information Systems student at Universitas Indonesia passionate about user experience research and frontend engineering.',
       portfolio_url: 'https://behance.net/nadiakusuma-ui',
       whatsapp_number: '+6281298765432',

@@ -10,6 +10,8 @@ interface MatchQuizProps {
   /** True when the selection comes from a signed-in profile. */
   fromProfile: boolean;
   onChange: (skills: string[]) => void;
+  /** Reorder the board by fit and jump to it. */
+  onSeeMatches?: () => void;
 }
 
 const QUIZ_SKILLS = [
@@ -39,7 +41,7 @@ const QUIZ_SKILLS = [
   'Public Speaking / MC',
 ].filter((skill) => POPULAR_CAMPUS_SKILLS.includes(skill));
 
-export function MatchQuiz({ appliedSkills, fromProfile, onChange }: MatchQuizProps) {
+export function MatchQuiz({ appliedSkills, fromProfile, onChange, onSeeMatches }: MatchQuizProps) {
   const [selected, setSelected] = useState<string[]>(appliedSkills);
   const [showAll, setShowAll] = useState(false);
 
@@ -66,6 +68,10 @@ export function MatchQuiz({ appliedSkills, fromProfile, onChange }: MatchQuizPro
   };
 
   const scrollToMatches = () => {
+    if (onSeeMatches) {
+      onSeeMatches();
+      return;
+    }
     const board = document.getElementById('opportunities-board');
     board?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
