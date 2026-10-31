@@ -100,6 +100,15 @@ export interface ApplicationWithDetails extends Application {
   applicant?: Profile;
 }
 
+export interface ApplicationMessage {
+  id: string;
+  application_id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+  sender?: Profile;
+}
+
 export interface SmartMatchResult {
   scorePercentage: number;
   matchedCount: number;

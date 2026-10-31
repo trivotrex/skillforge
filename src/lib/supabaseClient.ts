@@ -13,6 +13,7 @@ import {
   ApplicationStatus,
   InvitationStatus,
   University,
+  ApplicationMessage,
 } from '@/types/database';
 import {
   INITIAL_PROFILES,
@@ -66,6 +67,7 @@ const STORAGE_KEY_PROJECTS = 'skillforge_projects';
 const STORAGE_KEY_ROLES = 'skillforge_roles';
 const STORAGE_KEY_APPLICATIONS = 'skillforge_applications';
 const STORAGE_KEY_INVITATIONS = 'skillforge_invitations';
+const STORAGE_KEY_APP_MESSAGES = 'skillforge_app_messages';
 
 function getLocalItem<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -553,7 +555,7 @@ export const dataService = {
       // Bug #1 & #2 guard: verify role and project status
       const { data: roleData, error: roleFetchErr } = await supabase
         .from('roles_needed')
-        .select('id, status, project:organizations_or_projects(id, status)')
+        .select('id, role_title, status, project:organizations_or_projects(id, status)')
         .eq('id', roleId)
         .single();
 
@@ -586,6 +588,44 @@ export const dataService = {
         }
         throw error;
       }
+
+      // Bug #9b: Trigger email notification to project creator
+      try {
+        const { data: creatorData } = await supabase
+          .from('organizations_or_projects')
+          .select('title, creator:profiles(full_name, college_email)')
+          .eq('id', parentProject.id)
+          .single();
+
+        const { data: applicantProfile } = await supabase
+          .from('profiles')
+          .select('full_name, major, university:universities(name, short_name)')
+          .eq('id', applicantId)
+          .single();
+
+        const cProf = (creatorData?.creator as any);
+        if (cProf?.college_email) {
+          fetch('/api/notifications/application', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'application_submitted',
+              creatorEmail: cProf.college_email,
+              creatorName: cProf.full_name,
+              applicantName: applicantProfile?.full_name || 'A student',
+              applicantUniversity: (Array.isArray((applicantProfile as any)?.university) ? (applicantProfile as any)?.university[0]?.name : (applicantProfile as any)?.university?.name) || 'Campus Member',
+              applicantMajor: applicantProfile?.major || 'Undergraduate',
+              roleTitle: roleData.role_title,
+              projectTitle: creatorData?.title || 'Campus Project',
+              pitchPreview: message.slice(0, 150),
+              applicationId: data.id,
+            }),
+          }).catch((e) => console.warn('Notification dispatch error:', e));
+        }
+      } catch (notifErr) {
+        console.warn('Could not dispatch application notification:', notifErr);
+      }
+
       return data;
     }
 
@@ -768,6 +808,38 @@ export const dataService = {
           .eq('id', updatedApp.role_id);
         if (roleErr) console.error('Error filling role on acceptance:', roleErr);
       }
+
+      // Bug #9b: Trigger email notification to applicant
+      try {
+        const { data: appDetails } = await supabase
+          .from('applications')
+          .select('applicant:profiles(full_name, college_email), role:roles_needed(role_title, project:organizations_or_projects(title, creator:profiles(full_name)))')
+          .eq('id', applicationId)
+          .single();
+
+        const applicant = (appDetails?.applicant as any);
+        const role = (appDetails?.role as any);
+        const project = role?.project;
+
+        if (applicant?.college_email) {
+          fetch('/api/notifications/application', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'status_updated',
+              applicantEmail: applicant.college_email,
+              applicantName: applicant.full_name,
+              roleTitle: role?.role_title || 'Project Role',
+              projectTitle: project?.title || 'Campus Project',
+              status,
+              projectLeadName: project?.creator?.full_name || 'Project Lead',
+            }),
+          }).catch((e) => console.warn('Status notification error:', e));
+        }
+      } catch (notifErr) {
+        console.warn('Could not dispatch status update notification:', notifErr);
+      }
+
       return;
     }
 
@@ -788,6 +860,62 @@ export const dataService = {
         }
       }
     }
+  },
+
+  // --- APPLICATION MESSAGING METHODS ---
+  async getApplicationMessages(applicationId: string): Promise<ApplicationMessage[]> {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase
+          .from('application_messages')
+          .select('*, sender:profiles(id, full_name, college_email)')
+          .eq('application_id', applicationId)
+          .order('created_at', { ascending: true });
+        if (!error && data) return data as ApplicationMessage[];
+      } catch {
+        // Fallback to local storage if table is not yet created
+      }
+    }
+
+    const all = getLocalItem<ApplicationMessage[]>(STORAGE_KEY_APP_MESSAGES, []);
+    return all.filter((m) => m.application_id === applicationId);
+  },
+
+  async sendApplicationMessage(
+    applicationId: string,
+    senderId: string,
+    content: string
+  ): Promise<ApplicationMessage> {
+    const newMsg: ApplicationMessage = {
+      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `msg-${Date.now()}`,
+      application_id: applicationId,
+      sender_id: senderId,
+      content,
+      created_at: new Date().toISOString(),
+    };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase
+          .from('application_messages')
+          .insert({
+            application_id: applicationId,
+            sender_id: senderId,
+            content,
+          })
+          .select('*, sender:profiles(id, full_name, college_email)')
+          .single();
+
+        if (!error && data) return data as ApplicationMessage;
+      } catch {
+        // Fallback to local storage
+      }
+    }
+
+    const all = getLocalItem<ApplicationMessage[]>(STORAGE_KEY_APP_MESSAGES, []);
+    all.push(newMsg);
+    setLocalItem(STORAGE_KEY_APP_MESSAGES, all);
+    return newMsg;
   },
 
   // Invitations (Talent Matching Flow)

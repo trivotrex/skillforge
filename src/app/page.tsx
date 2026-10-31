@@ -28,6 +28,7 @@ export default function BountyBoardPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedSkill, setSelectedSkill] = useState<string>('All');
   const [onlyMyMatches, setOnlyMyMatches] = useState(false);
+  const [sortBy, setSortBy] = useState<'match' | 'newest' | 'roles'>('newest');
 
   const userUnivId = profile?.university_id || 'univ-ui';
 
@@ -118,8 +119,33 @@ export default function BountyBoardPage() {
       }
 
       return true;
+    }).sort((a, b) => {
+      if (sortBy === 'newest') {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+      if (sortBy === 'roles') {
+        const aOpen = a.status === 'Open' ? a.roles.filter((r) => r.status === 'Open').length : 0;
+        const bOpen = b.status === 'Open' ? b.roles.filter((r) => r.status === 'Open').length : 0;
+        return bOpen - aOpen;
+      }
+      if (sortBy === 'match') {
+        const maxScoreA = Math.max(
+          0,
+          ...a.roles
+            .filter((r) => r.status === 'Open')
+            .map((r) => calculateSkillMatch(userSkills, r.required_skills).scorePercentage)
+        );
+        const maxScoreB = Math.max(
+          0,
+          ...b.roles
+            .filter((r) => r.status === 'Open')
+            .map((r) => calculateSkillMatch(userSkills, r.required_skills).scorePercentage)
+        );
+        return maxScoreB - maxScoreA;
+      }
+      return 0;
     });
-  }, [projects, selectedCampusScope, userUnivId, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, userSkills]);
+  }, [projects, selectedCampusScope, userUnivId, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, userSkills, sortBy]);
 
   // Overall statistics
   const totalOpenRoles = useMemo(() => {

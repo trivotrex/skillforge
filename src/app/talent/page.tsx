@@ -32,6 +32,7 @@ export default function TalentDirectoryPage() {
   const [selectedUniv, setSelectedUniv] = useState<string>('my-campus');
   const [selectedSkill, setSelectedSkill] = useState<string>('All');
   const [onlyAvailable, setOnlyAvailable] = useState<boolean>(true);
+  const [sortBy, setSortBy] = useState<'match' | 'recent' | 'university'>('recent');
 
   // Invite modal state
   const [selectedCandidate, setSelectedCandidate] = useState<Profile | null>(null);
@@ -102,8 +103,26 @@ export default function TalentDirectoryPage() {
       }
 
       return true;
+    }).sort((a, b) => {
+      if (sortBy === 'recent') {
+        const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return bTime - aTime;
+      }
+      if (sortBy === 'university') {
+        const nameA = a.university?.name || a.university_id || '';
+        const nameB = b.university?.name || b.university_id || '';
+        return nameA.localeCompare(nameB);
+      }
+      if (sortBy === 'match') {
+        const viewerSkills = profile?.skill_tags || [];
+        const overlapA = a.skill_tags?.filter((s) => viewerSkills.includes(s)).length || 0;
+        const overlapB = b.skill_tags?.filter((s) => viewerSkills.includes(s)).length || 0;
+        return overlapB - overlapA;
+      }
+      return 0;
     });
-  }, [allTalents, currentUserUnivId, selectedUniv, onlyAvailable, selectedSkill, searchQuery]);
+  }, [allTalents, currentUserUnivId, selectedUniv, onlyAvailable, selectedSkill, searchQuery, sortBy, profile?.skill_tags]);
 
   const handleOpenInvite = (candidate: Profile) => {
     if (!user) {
@@ -257,6 +276,19 @@ export default function TalentDirectoryPage() {
                 ))}
               </select>
               <label htmlFor="talent-skill-filter" className="sr-only">Filter by skill</label>
+
+              {/* Sorting dropdown */}
+              <select
+                id="talent-sort"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                className="w-full min-w-0 max-w-full rounded-xl border border-sky-800/80 bg-sky-950/40 px-3 py-1.5 text-xs font-bold text-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-500 sm:w-auto"
+              >
+                <option value="recent">⚡ Sort: Recently Joined</option>
+                <option value="match">🎯 Sort: Best Skill Overlap</option>
+                <option value="university">🏛️ Sort: By University</option>
+              </select>
+              <label htmlFor="talent-sort" className="sr-only">Sort candidates</label>
 
               <label className="flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-300 bg-[#0c1427] px-3 py-1.5 rounded-xl border border-[#1e2d4a] hover:bg-[#14203d] transition-colors">
                 <input

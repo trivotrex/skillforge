@@ -160,7 +160,7 @@ export function ApplicantReviewModal({
                   </a>
                 ) : (
                   <span className="text-xs text-slate-300">
-                    Email: <strong className="text-white">{applicant?.college_email || 'Verified Student'}</strong>
+                    Direct Contact: <strong className="text-white">Active in Team Thread & WhatsApp</strong>
                   </span>
                 )}
                 {applicant?.telegram_handle && (
