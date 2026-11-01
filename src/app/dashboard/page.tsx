@@ -36,6 +36,7 @@ import {
   Trash2,
   Undo2,
   MessageSquare,
+  ChevronDown,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -934,16 +935,22 @@ export default function DashboardPage() {
             )}
 
             {withdrawnApplications.length > 0 && (
-              <div className="space-y-3">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
-                    <Undo2 className="w-4 h-4 text-slate-500" />
-                    Withdrawn / Past Applications ({withdrawnApplications.length})
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Kept for your records and excluded from active counts. Re-apply while a role is still open to revive it.
-                  </p>
-                </div>
+              <details className="group space-y-3" open>
+                <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent [&::-webkit-details-marker]:hidden">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
+                      <Undo2 className="w-4 h-4 text-slate-500" />
+                      Withdrawn / Past Applications ({withdrawnApplications.length})
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Kept for your records and excluded from active counts. Re-apply while a role is still open to revive it.
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
                 <div className="bg-[#0f172a]/60 rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
                   {withdrawnApplications.map((app) => (
                     <div
@@ -985,7 +992,7 @@ export default function DashboardPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </details>
             )}
             </div>
           )}
