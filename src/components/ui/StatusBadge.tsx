@@ -54,31 +54,31 @@ export function StatusBadge({
 }: StatusBadgeProps) {
   const normalized = normalizeStatus(status);
 
-  // Semantic color tokens (WCAG AAA contrast on dark navy)
-  let styleClasses = 'bg-slate-800/90 text-slate-300 border-slate-700/80';
-  let dotColor = 'bg-slate-400';
+  // Semantic campus palette with accessible ink-on-paper contrast.
+  let styleClasses = 'bg-stone-100 text-stone-700 border-stone-300';
+  let dotColor = 'bg-stone-500';
 
   if (normalized === 'Open') {
-    styleClasses = 'bg-emerald-950/70 text-emerald-300 border-emerald-800/60 shadow-xs shadow-emerald-950/40';
-    dotColor = 'bg-emerald-400';
+    styleClasses = 'bg-emerald-50 text-emerald-800 border-emerald-300';
+    dotColor = 'bg-emerald-600';
   } else if (normalized === 'Accepted') {
-    styleClasses = 'bg-emerald-950/80 text-emerald-300 border-emerald-700/70 shadow-xs shadow-emerald-950/50';
-    dotColor = 'bg-emerald-400';
+    styleClasses = 'bg-emerald-50 text-emerald-800 border-emerald-300';
+    dotColor = 'bg-emerald-600';
   } else if (normalized === 'Shortlisted') {
-    styleClasses = 'bg-sky-950/80 text-sky-300 border-sky-700/60 shadow-xs shadow-sky-950/50';
-    dotColor = 'bg-sky-400';
+    styleClasses = 'bg-blue-50 text-blue-800 border-blue-300';
+    dotColor = 'bg-blue-600';
   } else if (normalized === 'Pending') {
-    styleClasses = 'bg-amber-950/70 text-amber-300 border-amber-700/60 shadow-xs shadow-amber-950/40';
-    dotColor = 'bg-amber-400';
+    styleClasses = 'bg-amber-50 text-amber-800 border-amber-300';
+    dotColor = 'bg-amber-600';
   } else if (normalized === 'Filled' || normalized === 'Closed') {
-    styleClasses = 'bg-slate-800/90 text-slate-400 border-slate-700/80';
-    dotColor = 'bg-slate-500';
+    styleClasses = 'bg-stone-100 text-stone-600 border-stone-300';
+    dotColor = 'bg-stone-500';
   } else if (normalized === 'Declined') {
-    styleClasses = 'bg-rose-950/60 text-rose-300 border-rose-800/60';
-    dotColor = 'bg-rose-400';
+    styleClasses = 'bg-rose-50 text-rose-800 border-rose-300';
+    dotColor = 'bg-rose-600';
   } else if (normalized === 'Withdrawn') {
-    styleClasses = 'bg-slate-900/70 text-slate-400 border-slate-700/70 border-dashed';
-    dotColor = 'bg-slate-500';
+    styleClasses = 'bg-stone-100 text-stone-600 border-stone-300 border-dashed';
+    dotColor = 'bg-stone-500';
   }
 
   const sizeClasses =

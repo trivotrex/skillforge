@@ -33,9 +33,9 @@ export function useToast() {
 }
 
 const TONES = {
-  success: { fuseColor: '#34d399', Icon: CheckCircle2, iconClass: 'text-emerald-400' },
-  error: { fuseColor: '#fb7185', Icon: AlertCircle, iconClass: 'text-rose-400' },
-  info: { fuseColor: '#38bdf8', Icon: Info, iconClass: 'text-sky-400' },
+  success: { fuseColor: '#1f6f4a', Icon: CheckCircle2, iconClass: 'text-emerald-600' },
+  error: { fuseColor: '#7f3b3b', Icon: AlertCircle, iconClass: 'text-rose-600' },
+  info: { fuseColor: '#1d4f91', Icon: Info, iconClass: 'text-blue-700' },
 } as const;
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -73,8 +73,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 duration={
                   toast.duration ?? (toast.tone === 'error' ? 6000 : toast.tone === 'success' ? 4200 : 4000)
                 }
-                background="#0f172a"
-                color="#f8fafc"
+                background="#fffdf8"
+                color="#1f2a24"
                 fuseColor={tone.fuseColor}
                 width={356}
                 radius={14}

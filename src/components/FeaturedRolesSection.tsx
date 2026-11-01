@@ -36,7 +36,7 @@ const AUTOPLAY_MS = 5000;
 const GAP = 20;
 const GLIDE_EASE = 'transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 550ms cubic-bezier(0.22, 1, 0.36, 1)';
 const GLASS =
-  'border border-white/12 bg-slate-950/65 backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]';
+  'border border-sf-border bg-sf-surface shadow-[0_18px_40px_-34px_rgba(31,42,36,0.26)]';
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -385,7 +385,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
         className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-300"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 30%, rgba(37, 99, 235, 0.18), transparent 60%)',
+            'radial-gradient(ellipse at 50% 30%, rgba(31, 111, 74, 0.10), transparent 60%)',
         }}
       />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -481,15 +481,15 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                   onClick={(event) => handleSlideClick(event, project.id)}
                   className="group w-[82%] shrink-0 cursor-pointer snap-start select-none sm:w-[82%]"
                   style={{
-                    transform: `scale(${isActive ? 1 : 0.92})`,
-                    opacity: isActive ? 1 : 0.6,
+                    transform: `scale(${isActive ? 1 : 0.94})`,
+                    opacity: isActive ? 1 : 0.86,
                     transition: reduced ? 'none' : GLIDE_EASE,
                     transformOrigin: 'center center',
                   }}
                 >
                   <div
                     className={`flex h-full flex-col rounded-[28px] p-3 sf-card-hover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 ${GLASS} ${
-                      isActive ? 'ring-1 ring-sky-300/40' : ''
+                      isActive ? 'ring-1 ring-sf-accent/30' : ''
                     }`}
                   >
                     <div className="flex flex-1 flex-col rounded-[16px] border border-white/10 bg-slate-950/40 p-5 sm:p-6">

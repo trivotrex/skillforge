@@ -24,7 +24,7 @@ interface AuthTeaserGateProps {
 }
 
 const GLASS =
-  'border border-white/[0.12] bg-slate-950/[0.55] backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]';
+  'border border-sf-border bg-sf-surface shadow-[0_18px_40px_-34px_rgba(31,42,36,0.26)]';
 
 export function AuthTeaserGate({
   title,

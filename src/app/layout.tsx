@@ -6,6 +6,7 @@ import 'lenis/dist/lenis.css';
 import '@/components/CircularCarousel.css';
 import '@/components/ui/SwipeToast.css';
 import '@/components/ui/BranchedMenu.css';
+import './light-theme.css';
 import { Providers } from '@/components/Providers';
 
 const geistSans = Geist({
@@ -32,9 +33,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col overflow-x-clip bg-[#0a0f1d] text-slate-100 font-sans selection:bg-sky-500/25 selection:text-sky-100">
+      <body className="min-h-full flex flex-col overflow-x-clip bg-sf-canvas text-sf-foreground font-sans selection:bg-emerald-200/60 selection:text-emerald-950">
         <Providers>
           {children}
         </Providers>
