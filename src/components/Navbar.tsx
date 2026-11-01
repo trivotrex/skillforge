@@ -25,12 +25,32 @@ export function Navbar() {
   const { reduced } = useMotionPreference();
   const [personaOpen, setPersonaOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isHeaderHidden, setIsHeaderHidden] = useState(false);
 
   useEffect(() => {
     let frame = 0;
+    let lastY = window.scrollY;
     const update = () => {
       frame = 0;
-      setIsScrolled(window.scrollY > 48);
+      const y = Math.max(0, window.scrollY);
+      const delta = y - lastY;
+      setIsScrolled(y > 48);
+
+      const pinnedSection = document.getElementById('how-it-works');
+      const pinnedRect = pinnedSection?.getBoundingClientRect();
+      const inPinnedSection = Boolean(
+        pinnedRect && pinnedRect.top <= 140 && pinnedRect.bottom > 80
+      );
+
+      if (reduced || y < 140 || inPinnedSection) {
+        setIsHeaderHidden(false);
+      } else if (delta > 4) {
+        setIsHeaderHidden(true);
+      } else if (delta < -2) {
+        setIsHeaderHidden(false);
+      }
+
+      lastY = y;
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -41,7 +61,7 @@ export function Navbar() {
       window.removeEventListener('scroll', onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [reduced]);
 
   const isActive = (path: string) => pathname === path;
   const currentUniv = profile?.university || (profile?.university_id ? PRESEEDED_UNIVERSITIES.find((u) => u.id === profile.university_id) : undefined);
@@ -68,11 +88,12 @@ export function Navbar() {
 
       {/* Main Navbar */}
       <header
+        onFocusCapture={() => setIsHeaderHidden(false)}
         className={`sticky top-0 z-40 w-full border-b ${
           reduced
             ? ''
-            : 'transition-[background-color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
-        } ${
+            : 'transition-[background-color,box-shadow,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+        } ${isHeaderHidden && !reduced ? '-translate-y-full' : 'translate-y-0'} ${
           isScrolled
             ? 'border-slate-800/70 bg-slate-950/85 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.65)] backdrop-blur-xl'
             : 'border-sf-border bg-sf-rail/95 backdrop-blur-md'
@@ -227,14 +248,8 @@ export function Navbar() {
                 {!profile && isLoadingProfile ? (
                   <div
                     aria-hidden="true"
-                    className="flex items-center gap-2 rounded-xl border border-sf-border bg-sf-inset p-1.5 sm:px-2.5 sm:py-1.5"
-                  >
-                    <span className="h-7 w-7 animate-pulse rounded-lg bg-[#1b2947]" />
-                    <span className="hidden lg:flex flex-col gap-1.5">
-                      <span className="h-2.5 w-24 animate-pulse rounded-full bg-[#1b2947]" />
-                      <span className="h-2 w-14 animate-pulse rounded-full bg-[#16223e]" />
-                    </span>
-                  </div>
+                    className="h-8 w-24 animate-pulse rounded-full bg-white/10"
+                  />
                 ) : (
                   <Link
                     href="/profile"

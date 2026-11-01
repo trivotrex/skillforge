@@ -30,6 +30,8 @@ const CATEGORIES = [
   'Campus Startup',
 ];
 
+const ACTIVE_CAMPUS_IDS = ['univ-ui', 'univ-itb', 'univ-ugm', 'univ-its', 'univ-binus', 'univ-unair'];
+
 export default function OpportunitiesPage() {
   const router = useRouter();
   const { user, profile } = useAuth();
@@ -155,6 +157,13 @@ export default function OpportunitiesPage() {
     0
   );
 
+  const activeCampuses = PRESEEDED_UNIVERSITIES.filter((university) =>
+    ACTIVE_CAMPUS_IDS.includes(university.id)
+  );
+  const partnerCampuses = PRESEEDED_UNIVERSITIES.filter(
+    (university) => !ACTIVE_CAMPUS_IDS.includes(university.id)
+  ).sort((a, b) => a.name.localeCompare(b.name));
+
   const resetFilters = () => {
     setSearchQuery('');
     setCampusScope('all');
@@ -273,22 +282,46 @@ export default function OpportunitiesPage() {
                 className="rounded-lg border border-sf-field-border bg-sf-inset px-2.5 py-1.5 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <option value="all">All campuses</option>
-                {PRESEEDED_UNIVERSITIES.map((university) => (
-                  <option key={university.id} value={university.id}>
-                    {university.short_name} — {university.city}
-                  </option>
-                ))}
+                <optgroup label="🔥 Active Campuses">
+                  {activeCampuses.map((university) => (
+                    <option key={university.id} value={university.id}>
+                      {university.short_name} — {university.city}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="All Partner Campuses (A–Z)">
+                  {partnerCampuses.map((university) => (
+                    <option key={university.id} value={university.id}>
+                      {university.short_name} — {university.city}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
 
-              <label className="ml-auto flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={showClosed}
-                  onChange={(event) => setShowClosed(event.target.checked)}
-                  className="h-4 w-4 rounded text-sky-500 focus:ring-sky-500"
-                />
+              <button
+                type="button"
+                aria-pressed={showClosed}
+                onClick={() => setShowClosed((value) => !value)}
+                className={`ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  showClosed
+                    ? 'border-sky-500/40 bg-sky-500/15 text-sky-200'
+                    : 'border-sf-border bg-white/5 text-slate-300 hover:text-white'
+                }`}
+              >
+                <span
+                  className={`relative h-4 w-7 rounded-full transition-colors duration-200 ${
+                    showClosed ? 'bg-sky-500' : 'bg-slate-600'
+                  }`}
+                  aria-hidden="true"
+                >
+                  <span
+                    className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                      showClosed ? 'translate-x-3.5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </span>
                 Show closed projects
-              </label>
+              </button>
             </div>
 
             <details className="group border-t border-sf-border pt-3">
