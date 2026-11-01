@@ -1,4 +1,7 @@
+'use client';
+
 import React from 'react';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 interface ProjectCoverProps {
   /** Stable seed (usually the project id) so a project always gets the same cover. */
@@ -8,7 +11,8 @@ interface ProjectCoverProps {
   className?: string;
 }
 
-const ACCENTS = ['#1f6f4a', '#1d4f91', '#a87624', '#7f3b3b', '#2f6f6a', '#4a447f'];
+const LIGHT_ACCENTS = ['#1f6f4a', '#1d4f91', '#a87624', '#7f3b3b', '#2f6f6a', '#4a447f'];
+const DARK_ACCENTS = ['#6366f1', '#38bdf8', '#f59e0b', '#34d399', '#f472b6', '#a78bfa'];
 
 function hashSeed(seed: string): number {
   let hash = 0;
@@ -23,6 +27,8 @@ function hashSeed(seed: string): number {
  * illustration — so every project card carries a distinct, on-brand header.
  */
 export function ProjectCover({ seed, alt = '', className = 'h-28' }: ProjectCoverProps) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const isUploadedImage =
     seed.startsWith('data:image/') || /^https?:\/\//i.test(seed);
 
@@ -39,7 +45,8 @@ export function ProjectCover({ seed, alt = '', className = 'h-28' }: ProjectCove
   }
 
   const hash = hashSeed(seed);
-  const accent = ACCENTS[hash % ACCENTS.length];
+  const accents = isDark ? DARK_ACCENTS : LIGHT_ACCENTS;
+  const accent = accents[hash % accents.length];
   const motif = hash % 4;
   const gradientId = `sf-cover-${Math.abs(hash) % 100000}`;
 
@@ -53,8 +60,8 @@ export function ProjectCover({ seed, alt = '', className = 'h-28' }: ProjectCove
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="320" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#f5edde" />
-          <stop offset="1" stopColor="#e7dbc5" />
+          <stop offset="0" stopColor={isDark ? '#0d1526' : '#f5edde'} />
+          <stop offset="1" stopColor={isDark ? '#0a0f1d' : '#e7dbc5'} />
         </linearGradient>
       </defs>
       <rect width="320" height="96" fill={`url(#${gradientId})`} />
@@ -95,7 +102,7 @@ export function ProjectCover({ seed, alt = '', className = 'h-28' }: ProjectCove
             return <circle key={index} cx={x} cy={y} r={1.6} fill={accent} stroke="none" opacity={0.35} />;
           })}
       </g>
-      <rect x="0" y="0" width="320" height="96" fill="#fffdf8" opacity="0.18" />
+      <rect x="0" y="0" width="320" height="96" fill={isDark ? '#0a0f1d' : '#fffdf8'} opacity={isDark ? 0.35 : 0.18} />
     </svg>
   );
 }

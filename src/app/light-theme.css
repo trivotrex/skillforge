@@ -5,13 +5,25 @@
    lifted without rewriting every screen.
    --------------------------------------------------------------------------- */
 
-html {
+html[data-theme='light'] {
   color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 body {
   background-color: var(--sf-canvas);
   color: var(--sf-foreground);
+  font-family: var(--font-urbanist) !important;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-urbanist) !important;
 }
 
 h1,
@@ -20,6 +32,29 @@ h2,
   font-family: var(--sf-serif);
   letter-spacing: -0.02em;
 }
+
+input,
+textarea,
+select {
+  color: var(--sf-foreground);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--sf-text-quiet);
+}
+
+select option {
+  background-color: var(--sf-surface);
+  color: var(--sf-foreground);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--sf-action);
+}
+
+html[data-theme='light'] {
 
 /* ---- Text ---------------------------------------------------------------- */
 
@@ -375,4 +410,15 @@ textarea::placeholder {
 select option {
   background-color: var(--sf-surface);
   color: var(--sf-foreground);
+}
+
+} /* html[data-theme='light'] */
+
+.sf-explore-backdrop {
+  -webkit-backdrop-filter: blur(18px) !important;
+  backdrop-filter: blur(18px) !important;
+}
+
+html[data-theme='dark'] .sf-explore-backdrop {
+  background-color: rgb(10 15 29 / 96%) !important;
 }

@@ -8,6 +8,7 @@ import CircularCarousel from '@/components/CircularCarousel';
 import BranchedMenu, { type BranchedMenuItem } from '@/components/ui/BranchedMenu';
 import { useAuth } from '@/context/AuthContext';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
+import { useTheme } from '@/components/theme/ThemeProvider';
 import { EXPLORE_MENU } from './menuItems';
 
 const GROUPS = [
@@ -35,6 +36,8 @@ const GROUPS = [
 export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' | 'mobile' }) {
   const { user } = useAuth();
   const { reduced } = useMotionPreference();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -161,9 +164,9 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                   rowHeight={36}
                   indent={44}
                   fontSize={13}
-                  color="#1f2a24"
-                  accentColor="#1f6f4a"
-                  lineColor="#ded3c0"
+                  color={isDark ? '#e2e8f0' : '#1f2a24'}
+                  accentColor={isDark ? '#38bdf8' : '#1f6f4a'}
+                  lineColor={isDark ? '#334155' : '#ded3c0'}
                   onSelect={(value, item) => {
                     const target = items.find(
                       (candidate) => candidate.href === (item.value ?? value)
@@ -200,7 +203,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     innerShade={1}
                     cornerRadius={20}
                     depthFade={0.35}
-                    fadeColor="#f7f2e8"
+                    fadeColor={isDark ? '#0a0f1d' : '#f7f2e8'}
                     captions
                     pauseOnHover
                     ariaLabel="Explore SkillForge menu"

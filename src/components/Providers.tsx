@@ -3,6 +3,7 @@
 import React from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { MotionProvider } from '@/components/motion/MotionProvider';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { SmoothScroll } from '@/components/motion/SmoothScroll';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { Navbar } from '@/components/Navbar';
@@ -13,13 +14,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <MotionProvider>
-        <ToastProvider>
-          <SmoothScroll />
-          <ScrollNavigationHUD />
-          <Navbar />
-          <main className="sf-route-stage flex-1">{children}</main>
-          <Footer />
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <SmoothScroll />
+            <ScrollNavigationHUD />
+            <Navbar />
+            <main className="sf-route-stage flex-1">{children}</main>
+            <Footer />
+          </ToastProvider>
+        </ThemeProvider>
       </MotionProvider>
     </AuthProvider>
   );

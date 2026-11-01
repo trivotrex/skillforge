@@ -9,6 +9,7 @@ import { INITIAL_PROFILES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { ExploreMenuButton } from '@/components/menu/ExploreMenu';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import {
   Compass,
   PlusCircle,
@@ -186,6 +187,9 @@ export function Navbar() {
             <div className="hidden md:block">
               <ExploreMenuButton />
             </div>
+            <div className="hidden md:block">
+              <ThemeToggle />
+            </div>
 
             {/* Demo Sandbox Persona Switcher */}
             {!isConfigured && profile && (
@@ -336,6 +340,7 @@ export function Navbar() {
             <span>Dashboard</span>
           </Link>
           <ExploreMenuButton variant="mobile" />
+          <ThemeToggle variant="mobile" />
         </div>
       </header>
     </>
