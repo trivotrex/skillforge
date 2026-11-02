@@ -26,7 +26,7 @@ interface CampusOrbitProps {
 }
 
 const GLASS =
-  'border border-white/[0.12] bg-slate-950/[0.65] backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]';
+  'border border-sf-border bg-sf-surface shadow-[0_16px_34px_-30px_rgba(31,42,36,0.28)]';
 
 /**
  * Draggable, auto-marqueed campus strip with a vertical-scroll camera drift:

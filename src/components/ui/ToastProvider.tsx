@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import SwipeToast from './SwipeToast';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 export type ToastTone = 'success' | 'error' | 'info';
 
@@ -33,12 +34,32 @@ export function useToast() {
 }
 
 const TONES = {
-  success: { fuseColor: '#34d399', Icon: CheckCircle2, iconClass: 'text-emerald-400' },
-  error: { fuseColor: '#fb7185', Icon: AlertCircle, iconClass: 'text-rose-400' },
-  info: { fuseColor: '#38bdf8', Icon: Info, iconClass: 'text-sky-400' },
+  success: {
+    lightFuse: '#1f6f4a',
+    darkFuse: '#34d399',
+    lightIcon: 'text-emerald-600',
+    darkIcon: 'text-emerald-400',
+    Icon: CheckCircle2,
+  },
+  error: {
+    lightFuse: '#7f3b3b',
+    darkFuse: '#fb7185',
+    lightIcon: 'text-rose-600',
+    darkIcon: 'text-rose-400',
+    Icon: AlertCircle,
+  },
+  info: {
+    lightFuse: '#1d4f91',
+    darkFuse: '#38bdf8',
+    lightIcon: 'text-blue-700',
+    darkIcon: 'text-sky-400',
+    Icon: Info,
+  },
 } as const;
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const notify = useCallback((input: ToastInput) => {
@@ -62,6 +83,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((toast) => {
           const tone = TONES[toast.tone ?? 'info'];
           const Icon = tone.Icon;
+          const fuseColor = isDark ? tone.darkFuse : tone.lightFuse;
+          const iconClass = isDark ? tone.darkIcon : tone.lightIcon;
           return (
             <div key={toast.id} className="pointer-events-auto">
               <SwipeToast
@@ -69,13 +92,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 open
                 title={toast.title}
                 description={toast.description}
-                icon={<Icon className={`h-4 w-4 ${tone.iconClass}`} aria-hidden="true" />}
+                icon={<Icon className={`h-4 w-4 ${iconClass}`} aria-hidden="true" />}
                 duration={
                   toast.duration ?? (toast.tone === 'error' ? 6000 : toast.tone === 'success' ? 4200 : 4000)
                 }
-                background="#0f172a"
-                color="#f8fafc"
-                fuseColor={tone.fuseColor}
+                background={isDark ? '#0f172a' : '#fffdf8'}
+                color={isDark ? '#f8fafc' : '#1f2a24'}
+                fuseColor={fuseColor}
                 width={356}
                 radius={14}
                 closeButton

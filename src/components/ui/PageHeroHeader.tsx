@@ -23,7 +23,7 @@ interface PageHeroHeaderProps {
 }
 
 const GLASS =
-  'border border-white/[0.12] bg-slate-950/[0.55] backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]';
+  'border border-sf-border bg-sf-surface shadow-[0_18px_40px_-34px_rgba(31,42,36,0.26)]';
 
 /**
  * Shared Apple-HIG-style page banner. Keeps secondary routes from opening as
@@ -45,7 +45,7 @@ export function PageHeroHeader({
     <section className={`relative isolate overflow-hidden border-b border-sf-border bg-sf-canvas ${className}`}>
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_0%,rgba(37,99,235,0.2),transparent_55%),radial-gradient(ellipse_at_10%_100%,rgba(56,189,248,0.08),transparent_45%)]"
+        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_0%,rgba(168,118,36,0.10),transparent_55%),radial-gradient(ellipse_at_10%_100%,rgba(31,111,74,0.06),transparent_45%)]"
       />
       <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">

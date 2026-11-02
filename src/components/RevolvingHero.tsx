@@ -27,7 +27,7 @@ interface RevolvingHeroProps {
 }
 
 const GLASS =
-  'border border-white/12 bg-slate-950/65 backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]';
+  'border border-sf-border bg-sf-surface shadow-[0_18px_40px_-34px_rgba(31,42,36,0.28)]';
 
 export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHeroProps) {
   const { reduced } = useMotionPreference();
@@ -126,10 +126,10 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
       }}
-      className="relative isolate overflow-hidden border-b border-white/10 bg-slate-950 text-white"
+      className="relative isolate overflow-hidden border-b border-sf-border bg-sf-canvas text-sf-foreground"
     >
-      {/* Ken Burns layer — same selected campus as everything else */}
-      <div ref={bgRef} className="absolute inset-0 -z-10 will-change-transform">
+      {/* The campus illustration lives in the spotlight card; the page itself stays paper. */}
+      <div ref={bgRef} className="hidden" aria-hidden="true">
         {HERO_CAMPUSES.map((campus, index) => {
           const isActive = index === selected;
           return (
@@ -160,9 +160,9 @@ export function RevolvingHero({ projects, counts, onSelectCampus }: RevolvingHer
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               {selectedCampus.name} · {selectedCampus.city}
             </span>
-            <h1 className="mt-5 text-[clamp(2.4rem,6vw,4.75rem)] font-black leading-[1.02] tracking-[-0.035em] text-white">
+            <h1 className="mt-5 font-serif text-[clamp(2.4rem,6vw,4.75rem)] font-bold leading-[1.02] tracking-[-0.035em] text-sf-foreground">
               Build with your campus.
-              <span className="block text-sky-200">Form your project team.</span>
+              <span className="block text-sf-gold">Form your project team.</span>
             </h1>
             <p className="mt-5 max-w-2xl text-sm leading-relaxed text-slate-200/90 sm:text-base">
               Connect with student engineers, designers, and organizers across UI, ITB, UGM, ITS, BINUS, and Indonesian universities. Browse active student projects, find open roles matching your stack, and apply directly.

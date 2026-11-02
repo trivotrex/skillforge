@@ -1,7 +1,33 @@
 @import "tailwindcss";
 
 :root {
-  /* SkillForge standard interface tokens (the /test-scroll prototype keeps its own visual surface). */
+  /* Light editorial campus theme: warm paper, ink, forest green and ochre. */
+  --sf-canvas: #f7f2e8;
+  --sf-rail: #f1eadc;
+  --sf-surface: #fffdf8;
+  --sf-inset: #f5eee2;
+  --sf-raised: #ece3d3;
+  --sf-border: #ded3c0;
+  --sf-border-strong: #cbbca4;
+  --sf-field-border: #d8cbb6;
+  --sf-foreground: #1f2a24;
+  --sf-text-muted: #46524a;
+  --sf-text-subtle: #5f6a63;
+  --sf-text-quiet: #66716a;
+  --sf-action: #1f6f4a;
+  --sf-action-hover: #185a3b;
+  --sf-action-subtle: #e2efe7;
+  --sf-accent: #1f6f4a;
+  --sf-accent-soft: #4d8a6a;
+  --sf-gold: #8a5e1f;
+  --sf-maroon: #7f3b3b;
+  --sf-serif: var(--font-urbanist);
+  --font-urbanist: 'Urbanist', 'Segoe UI', system-ui, sans-serif;
+  --background: var(--sf-canvas);
+  --foreground: var(--sf-foreground);
+}
+
+html[data-theme='dark'] {
   --sf-canvas: #0a0f1d;
   --sf-rail: #0a1020;
   --sf-surface: #0f172a;
@@ -19,8 +45,9 @@
   --sf-action-subtle: #172554;
   --sf-accent: #38bdf8;
   --sf-accent-soft: #7dd3fc;
-  --background: var(--sf-canvas);
-  --foreground: var(--sf-foreground);
+  --sf-gold: #fbbf24;
+  --sf-maroon: #fb7185;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -42,8 +69,11 @@
   --color-sf-action-subtle: var(--sf-action-subtle);
   --color-sf-accent: var(--sf-accent);
   --color-sf-accent-soft: var(--sf-accent-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-sf-gold: var(--sf-gold);
+  --color-sf-maroon: var(--sf-maroon);
+  --font-sans: var(--font-urbanist);
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --font-serif: var(--font-urbanist);
 }
 
 /* Shared semantic patterns; use only where the interaction intent matches. */
@@ -59,7 +89,7 @@
 
 .sf-button-primary {
   background-color: var(--sf-action);
-  color: var(--sf-foreground);
+  color: #ffffff;
   transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
@@ -93,15 +123,16 @@
   border-radius: 12px;
   padding: 0.6rem 1.1rem;
   font-weight: 700;
-  color: var(--sf-foreground);
-  background-image: linear-gradient(120deg, #4338ca 0%, #2563eb 58%, #3b82f6 100%);
-  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms ease, filter 160ms ease;
+  color: #ffffff;
+  background-color: var(--sf-action);
+  background-image: none;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, background-color 160ms ease;
 }
 
 .sf-btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 10px 26px rgb(37 99 235 / 26%);
-  filter: brightness(1.05);
+  background-color: var(--sf-action-hover);
+  box-shadow: 0 10px 24px -16px rgb(31 42 36 / 35%);
 }
 
 .sf-btn-primary:active:not(:disabled) {
@@ -126,15 +157,16 @@
   border-radius: 12px;
   padding: 0.55rem 1rem;
   font-weight: 600;
-  color: var(--sf-text-muted);
-  background-color: rgb(255 255 255 / 5%);
-  border: 1px solid rgb(255 255 255 / 15%);
-  transition: background-color 160ms ease, color 160ms ease;
+  color: var(--sf-foreground);
+  background-color: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
 .sf-btn-secondary:hover {
-  background-color: rgb(255 255 255 / 10%);
-  color: #ffffff;
+  background-color: var(--sf-inset);
+  border-color: var(--sf-border-strong);
+  color: var(--sf-foreground);
 }
 
 .sf-btn-secondary:focus-visible {
@@ -152,7 +184,7 @@
 }
 
 .sf-link-inline:hover {
-  color: #ffffff;
+  color: var(--sf-accent);
 }
 
 .sf-link-inline svg {
@@ -175,26 +207,26 @@
   border: 1px solid var(--sf-border-strong);
 }
 
-/* Matte blue light gives feature surfaces a stronger focal point without changing the app palette. */
+/* Paper surfaces replace the former dark hero glow. */
 .sf-hero-surface {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 80% 0%, rgb(37 99 235 / 14%), transparent 46%),
-    linear-gradient(180deg, #0d1526 0%, #0a0f1d 100%);
+  background: var(--sf-canvas);
+  border: 1px solid var(--sf-border);
 }
 
 .sf-highlight-panel {
-  border: 1px solid var(--sf-border-strong);
-  background: linear-gradient(180deg, rgb(23 37 84 / 42%), rgb(15 23 42 / 94%));
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+  box-shadow: 0 18px 44px -34px rgb(31 42 36 / 32%);
 }
 
 .sf-interactive-card {
   position: relative;
   isolation: isolate;
   transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 200ms ease,
     box-shadow 200ms ease;
 }
@@ -202,8 +234,8 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .sf-interactive-card:hover {
     transform: translate3d(0, -3px, 0);
-    border-color: rgb(56 189 248 / 55%);
-    box-shadow: 0 12px 28px rgb(2 6 23 / 34%);
+    border-color: color-mix(in srgb, var(--sf-accent) 38%, transparent);
+    box-shadow: 0 16px 30px -22px rgb(31 42 36 / 30%);
   }
 
   .sf-interactive-card:hover .sf-card-arrow {
@@ -215,7 +247,7 @@
 .sf-interactive-card:focus-within {
   outline: 2px solid var(--sf-accent);
   outline-offset: 3px;
-  border-color: rgb(56 189 248 / 55%);
+  border-color: color-mix(in srgb, var(--sf-accent) 45%, transparent);
 }
 
 .sf-interactive-card:active {
@@ -257,6 +289,8 @@
 
 /* Section heading underline draws in with the parent reveal. */
 .sf-heading-underline {
+  background-image: none;
+  background-color: var(--sf-accent);
   transform: scaleX(1);
   transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
 }
@@ -290,6 +324,7 @@
 }
 
 .sf-scroll-progress {
+  background-color: var(--sf-accent);
   transform: scaleX(0);
   transform-origin: left;
   will-change: transform;
@@ -558,9 +593,9 @@ body {
 @media (hover: hover) and (pointer: fine) {
   .sf-card-hover:hover {
     transform: translate3d(0, -6px, 0) scale(1.01);
-    border-color: rgb(96 165 250 / 0.55);
-    background-color: rgb(15 23 42 / 0.9);
-    box-shadow: 0 20px 40px -15px rgb(59 130 246 / 0.28);
+    border-color: color-mix(in srgb, var(--sf-accent) 38%, transparent);
+    background-color: var(--sf-surface);
+    box-shadow: 0 18px 36px -20px rgb(31 42 36 / 24%);
   }
 }
 

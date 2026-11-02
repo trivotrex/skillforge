@@ -9,6 +9,7 @@ import { INITIAL_PROFILES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { ExploreMenuButton } from '@/components/menu/ExploreMenu';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import {
   Compass,
   PlusCircle,
@@ -95,8 +96,8 @@ export function Navbar() {
             : 'transition-[background-color,box-shadow,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
         } ${isHeaderHidden && !reduced ? '-translate-y-full' : 'translate-y-0'} ${
           isScrolled
-            ? 'border-slate-800/70 bg-slate-950/85 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.65)] backdrop-blur-xl'
-            : 'border-sf-border bg-sf-rail/95 backdrop-blur-md'
+            ? 'border-sf-border bg-sf-rail/95 shadow-[0_10px_30px_-24px_rgba(31,42,36,0.4)]'
+            : 'border-sf-border bg-sf-rail/95'
         }`}
       >
         <div
@@ -114,11 +115,11 @@ export function Navbar() {
                     Skill<span className="text-amber-400">Forge</span>
                   </span>
                   {currentUniv ? (
-                    <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-sf-action-subtle/80 text-blue-300 border border-blue-700/50">
+                    <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-sf-action text-white border border-sf-action">
                       {currentUniv.short_name}
                     </span>
                   ) : (
-                    <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
+                    <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-sf-inset text-sf-muted border border-sf-border">
                       Campus Network
                     </span>
                   )}
@@ -185,6 +186,9 @@ export function Navbar() {
           <div className="flex items-center gap-3">
             <div className="hidden md:block">
               <ExploreMenuButton />
+            </div>
+            <div className="hidden md:block">
+              <ThemeToggle />
             </div>
 
             {/* Demo Sandbox Persona Switcher */}
@@ -336,6 +340,7 @@ export function Navbar() {
             <span>Dashboard</span>
           </Link>
           <ExploreMenuButton variant="mobile" />
+          <ThemeToggle variant="mobile" />
         </div>
       </header>
     </>
