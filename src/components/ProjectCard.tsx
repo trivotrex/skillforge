@@ -9,6 +9,7 @@ import { SmartMatchBadge } from './SmartMatchBadge';
 import { StatusBadge } from './ui/StatusBadge';
 import { ProjectCover } from './ProjectCover';
 import { SpotlightCard } from './react-bits/SpotlightCard';
+import { ProProjectPill } from './subscription/ProProjectPill';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -132,9 +133,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         {proProject && (
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-sf-gold/55 bg-sf-gold/15 px-2.5 py-1 text-[10px] font-bold text-sf-gold shadow-[0_0_20px_-10px_rgba(245,158,11,0.85)]">
-              ⚡ Highlighted Pro Project
-            </span>
+            <ProProjectPill />
             <span className="text-[10px] font-medium text-sf-muted">Priority campus placement</span>
           </div>
         )}

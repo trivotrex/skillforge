@@ -13,6 +13,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ProjectCover } from '@/components/ProjectCover';
 import { TierBadge } from '@/components/subscription/TierBadge';
+import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { useSubscription } from '@/hooks/useSubscription';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -193,9 +194,7 @@ function ProjectDetailContent() {
       <div className={`sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8 ${proProject ? 'border-sf-gold/50 shadow-[0_0_34px_-14px_rgba(245,158,11,0.4)]' : ''}`}>
         {proProject && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-gold/55 bg-sf-gold/15 px-3 py-1 text-[11px] font-bold text-sf-gold shadow-[0_0_22px_-10px_rgba(245,158,11,0.8)]">
-              ⚡ Highlighted Pro Project
-            </span>
+            <ProProjectPill />
             <span className="text-[11px] text-sf-muted">
               Boosted into Featured Roles and pinned above standard projects.
             </span>

@@ -10,8 +10,7 @@ import { ScrollReveal } from '@/components/ScrollReveal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
-import { TIER_META } from '@/lib/subscription';
-import type { SubscriptionTier } from '@/types/database';
+import { PLAN_ORDER, TIER_META } from '@/lib/subscription';
 import {
   KeyRound,
   Bell,
@@ -203,7 +202,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="grid gap-2.5 sm:grid-cols-3">
-            {(['free', 'plus', 'pro'] as SubscriptionTier[]).map((plan) => {
+            {PLAN_ORDER.map((plan) => {
               const meta = TIER_META[plan];
               const isCurrent = plan === tier;
               return (

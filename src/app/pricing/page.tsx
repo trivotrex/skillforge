@@ -23,13 +23,12 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { useToast } from '@/components/ui/ToastProvider';
 import type { SubscriptionTier } from '@/types/database';
 import {
+  PLAN_ORDER,
   TIER_LIMITS,
   TIER_META,
   isTierAtLeast,
   tierLabel,
 } from '@/lib/subscription';
-
-const PLAN_ORDER: SubscriptionTier[] = ['free', 'plus', 'pro'];
 
 const PLAN_FEATURES: Record<SubscriptionTier, string[]> = {
   free: [

@@ -745,56 +745,6 @@ body {
   background: color-mix(in srgb, var(--sf-action) 55%, var(--sf-border-strong));
 }
 
-.bg-grid-pattern {
-  background-image: radial-gradient(color-mix(in srgb, var(--sf-action) 18%, transparent) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kinetic-prototype *,
-  .kinetic-prototype *::before,
-  .kinetic-prototype *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-  }
-
-  .kinetic-prototype .igloo-deck-container {
-    height: auto !important;
-  }
-
-  .kinetic-prototype .igloo-deck-viewport {
-    position: static !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    padding-block: 2rem;
-  }
-
-  .kinetic-prototype .igloo-deck-cards {
-    display: grid;
-    height: auto !important;
-    gap: 1rem;
-  }
-
-  .kinetic-prototype .igloo-deck-card {
-    position: relative !important;
-    inset: auto !important;
-    transform: none !important;
-    opacity: 1 !important;
-    z-index: auto !important;
-  }
-
-  .kinetic-prototype .igloo-deck-card > .pointer-events-none {
-    display: none !important;
-  }
-
-  .kinetic-prototype .igloo-magnetic-button {
-    transform: none !important;
-  }
-}
-
 /* Featured-roles carousel: autoplay progress indicator. */
 .sf-carousel-progress {
   width: 0;

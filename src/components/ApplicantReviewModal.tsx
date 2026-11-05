@@ -6,6 +6,7 @@ import { dataService, getWhatsAppChatUrl, describeApplicationError } from '@/lib
 import { SmartMatchBadge } from './SmartMatchBadge';
 import { StatusBadge } from './ui/StatusBadge';
 import { TierBadge } from '@/components/subscription/TierBadge';
+import { applicationTier, isApplicationPro } from '@/lib/subscription';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import {
   X,
@@ -84,8 +85,7 @@ export function ApplicantReviewModal({
   const applicant = application.applicant;
   const role = application.role;
   const project = application.project;
-  const proApplicant =
-    application.applicant_tier === 'pro' || applicant?.subscription_tier === 'pro';
+  const proApplicant = isApplicationPro(application);
   const proMatch = calculateSkillMatch(
     applicant?.skill_tags || [],
     role?.required_skills || []
@@ -184,7 +184,7 @@ export function ApplicantReviewModal({
                   {applicant?.full_name || 'Anonymous Student'}
                 </h4>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <TierBadge tier={application.applicant_tier ?? applicant?.subscription_tier ?? 'free'} proAsBuilder />
+                  <TierBadge tier={applicationTier(application)} proAsBuilder />
                   {applicant?.university && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 shrink-0">
                       {applicant.university.short_name}

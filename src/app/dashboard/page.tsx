@@ -20,8 +20,9 @@ import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { TierBadge } from '@/components/subscription/TierBadge';
+import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { useSubscription } from '@/hooks/useSubscription';
-import { isProjectPro } from '@/lib/subscription';
+import { isProjectPro, applicationTier, isApplicationPro } from '@/lib/subscription';
 import {
   LayoutDashboard,
   Briefcase,
@@ -260,11 +261,7 @@ export default function DashboardPage() {
             <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#16223e] text-slate-300 border border-[#24375b]">
               {proj.category}
             </span>
-            {isProjectPro(proj) && (
-              <span className="rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[10px] font-bold text-sf-gold">
-                ⚡ Pro Highlighted
-              </span>
-            )}
+            {isProjectPro(proj) && <ProProjectPill label="⚡ Pro Highlighted" compact />}
             {proj.status === 'Closed' && (
               <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-300">
                 Closed
@@ -365,8 +362,7 @@ export default function DashboardPage() {
 
   const pendingIncoming = incomingApplications.filter((a) => a.status === 'Pending').length;
   const pendingInvites = myInvitations.filter((i) => i.status === 'Pending').length;
-  const applicationIsPro = (app: ApplicationWithDetails) =>
-    app.applicant_tier === 'pro' || app.applicant?.subscription_tier === 'pro';
+  const applicationIsPro = (app: ApplicationWithDetails) => isApplicationPro(app);
   const sortedIncomingApplications = [...incomingApplications].sort((a, b) => {
     const proDiff = Number(applicationIsPro(b)) - Number(applicationIsPro(a));
     if (proDiff !== 0) return proDiff;
@@ -602,13 +598,7 @@ export default function DashboardPage() {
                         <span className="font-bold text-white text-sm">
                           {app.applicant?.full_name || 'Anonymous Student'}
                         </span>
-                        <TierBadge
-                          tier={
-                            app.applicant_tier ??
-                            app.applicant?.subscription_tier ??
-                            'free'
-                          }
-                        />
+                        <TierBadge tier={applicationTier(app)} />
                         {proApplicant && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[10px] font-bold text-sf-gold">
                             🌟 Recommended Pro Candidate

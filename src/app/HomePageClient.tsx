@@ -15,6 +15,7 @@ import { ScrollReveal } from '@/components/ScrollReveal';
 import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts';
+import { sortProjectsForBoard, type BoardSort } from '@/lib/boardSort';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
@@ -41,7 +42,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
   const [onlyMyMatches, setOnlyMyMatches] = useState(false);
   const [showClosedProjects, setShowClosedProjects] = useState(false);
   const [campusFilter, setCampusFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'recommended' | 'match' | 'newest' | 'roles'>('recommended');
+  const [sortBy, setSortBy] = useState<BoardSort>('recommended');
 
   // Hero match quiz. `null` means the visitor has not touched it, so a signed-in
   // profile's skills win; an explicit selection (even empty) overrides them.
@@ -142,7 +143,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
   // Filter and search logic
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
-    return projects.filter((project) => {
+    const filtered = projects.filter((project) => {
       // 0. Closed projects stay hidden unless the visitor opts in.
       if (!showClosedProjects && project.status === 'Closed') {
         return false;
@@ -206,50 +207,8 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
       }
 
       return true;
-    }).sort((a, b) => {
-      if (sortBy === 'recommended') {
-        const proDiff = Number(isProjectPro(b)) - Number(isProjectPro(a));
-        if (proDiff !== 0) return proDiff;
-        const recommendedScoreA = Math.max(
-          0,
-          ...a.roles
-            .filter((r) => r.status === 'Open')
-            .map((r) => calculateSkillMatch(userSkills, r.required_skills).scorePercentage)
-        );
-        const recommendedScoreB = Math.max(
-          0,
-          ...b.roles
-            .filter((r) => r.status === 'Open')
-            .map((r) => calculateSkillMatch(userSkills, r.required_skills).scorePercentage)
-        );
-        if (recommendedScoreB !== recommendedScoreA) return recommendedScoreB - recommendedScoreA;
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      }
-      if (sortBy === 'newest') {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      }
-      if (sortBy === 'roles') {
-        const aOpen = a.status === 'Open' ? a.roles.filter((r) => r.status === 'Open').length : 0;
-        const bOpen = b.status === 'Open' ? b.roles.filter((r) => r.status === 'Open').length : 0;
-        return bOpen - aOpen;
-      }
-      if (sortBy === 'match') {
-        const maxScoreA = Math.max(
-          0,
-          ...a.roles
-            .filter((r) => r.status === 'Open')
-            .map((r) => calculateSkillMatch(userSkills, r.required_skills).scorePercentage)
-        );
-        const maxScoreB = Math.max(
-          0,
-          ...b.roles
-            .filter((r) => r.status === 'Open')
-            .map((r) => calculateSkillMatch(userSkills, r.required_skills).scorePercentage)
-        );
-        return maxScoreB - maxScoreA;
-      }
-      return 0;
     });
+    return sortProjectsForBoard(filtered, sortBy, userSkills);
   }, [projects, selectedCampusScope, userUnivId, searchQuery, selectedCategory, selectedSkill, onlyMyMatches, showClosedProjects, campusFilter, userSkills, sortBy]);
 
   // One shared definition for every count on this page (the same helper is used
@@ -514,7 +473,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
                   <select
                     id="project-sort"
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as 'recommended' | 'match' | 'newest' | 'roles')}
+                    onChange={(e) => setSortBy(e.target.value as BoardSort)}
                     className="rounded-lg border border-sf-field-border bg-sf-inset px-2.5 py-1.5 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
                   >
                     <option value="recommended">Recommended (Pro first)</option>

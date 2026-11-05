@@ -18,8 +18,8 @@ import { ProjectCard } from '@/components/ProjectCard';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { computeOpenBoardCounts } from '@/lib/boardCounts';
+import { sortProjectsForBoard, type BoardSort } from '@/lib/boardSort';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
-import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
 const CATEGORIES = [
@@ -45,7 +45,7 @@ export default function OpportunitiesPage() {
   const [skill, setSkill] = useState('All');
   const [onlyMine, setOnlyMine] = useState(false);
   const [showClosed, setShowClosed] = useState(false);
-  const [sortBy, setSortBy] = useState<'recommended' | 'newest' | 'match' | 'roles'>('recommended');
+  const [sortBy, setSortBy] = useState<BoardSort>('recommended');
 
   const userUnivId = profile?.university_id;
   const userSkills = useMemo(() => profile?.skill_tags ?? [], [profile?.skill_tags]);
@@ -70,7 +70,7 @@ export default function OpportunitiesPage() {
 
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
-    return projects
+    const filtered = projects
       .filter((project) => {
         if (!showClosed && project.status === 'Closed') return false;
         if (campusFilter !== 'all' && project.university_id !== campusFilter) return false;
@@ -114,48 +114,8 @@ export default function OpportunitiesPage() {
         }
 
         return true;
-      })
-      .sort((a, b) => {
-        if (sortBy === 'recommended') {
-          const proDiff = Number(isProjectPro(b)) - Number(isProjectPro(a));
-          if (proDiff !== 0) return proDiff;
-          const scoreA = Math.max(
-            0,
-            ...a.roles
-              .filter((role) => role.status === 'Open')
-              .map((role) => calculateSkillMatch(userSkills, role.required_skills).scorePercentage)
-          );
-          const scoreB = Math.max(
-            0,
-            ...b.roles
-              .filter((role) => role.status === 'Open')
-              .map((role) => calculateSkillMatch(userSkills, role.required_skills).scorePercentage)
-          );
-          if (scoreB !== scoreA) return scoreB - scoreA;
-          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-        }
-        if (sortBy === 'newest') {
-          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-        }
-        if (sortBy === 'roles') {
-          const aOpen = a.status === 'Open' ? a.roles.filter((role) => role.status === 'Open').length : 0;
-          const bOpen = b.status === 'Open' ? b.roles.filter((role) => role.status === 'Open').length : 0;
-          return bOpen - aOpen;
-        }
-        const maxA = Math.max(
-          0,
-          ...a.roles
-            .filter((role) => role.status === 'Open')
-            .map((role) => calculateSkillMatch(userSkills, role.required_skills).scorePercentage)
-        );
-        const maxB = Math.max(
-          0,
-          ...b.roles
-            .filter((role) => role.status === 'Open')
-            .map((role) => calculateSkillMatch(userSkills, role.required_skills).scorePercentage)
-        );
-        return maxB - maxA;
       });
+    return sortProjectsForBoard(filtered, sortBy, userSkills);
   }, [
     projects,
     showClosed,
@@ -383,7 +343,7 @@ export default function OpportunitiesPage() {
 
                   <select
                     value={sortBy}
-                    onChange={(event) => setSortBy(event.target.value as 'recommended' | 'newest' | 'match' | 'roles')}
+                    onChange={(event) => setSortBy(event.target.value as BoardSort)}
                     aria-label="Sort opportunities"
                     className="rounded-lg border border-sf-field-border bg-sf-inset px-2.5 py-1.5 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   >

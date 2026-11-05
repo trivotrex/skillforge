@@ -1,6 +1,12 @@
-import type { Profile, Project, SubscriptionTier } from '@/types/database';
+import type {
+  Application,
+  Profile,
+  Project,
+  SubscriptionTier,
+} from '@/types/database';
 
-export const SUBSCRIPTION_STORAGE_KEY = 'skillforge_subscription_tier';
+export const PLAN_ORDER: SubscriptionTier[] = ['free', 'plus', 'pro'];
+
 export const subscriptionStorageKeyFor = (userId: string) =>
   `skillforge_subscription_tier_${userId}`;
 
@@ -116,10 +122,14 @@ export function isProjectPro(project: Pick<Project, 'is_pro_highlighted' | 'owne
   return Boolean(project.is_pro_highlighted || project.owner_tier === 'pro');
 }
 
-export function isProfilePro(profile?: Pick<Profile, 'subscription_tier'> | null): boolean {
-  return profile?.subscription_tier === 'pro';
+type ApplicationTierSource = Pick<Application, 'applicant_tier'> & {
+  applicant?: Pick<Profile, 'subscription_tier'> | null;
+};
+
+export function applicationTier(application: ApplicationTierSource): SubscriptionTier {
+  return normalizeTier(application.applicant_tier ?? application.applicant?.subscription_tier);
 }
 
-export function isProfilePlusOrHigher(profile?: Pick<Profile, 'subscription_tier'> | null): boolean {
-  return profile?.subscription_tier === 'plus' || profile?.subscription_tier === 'pro';
+export function isApplicationPro(application: ApplicationTierSource): boolean {
+  return applicationTier(application) === 'pro';
 }

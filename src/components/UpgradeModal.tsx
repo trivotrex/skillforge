@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { SubscriptionTier } from '@/types/database';
-import { TIER_META, type TierMeta } from '@/lib/subscription';
+import { TIER_META, PLAN_ORDER, type TierMeta } from '@/lib/subscription';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Magnet } from '@/components/react-bits/Magnet';
@@ -20,8 +20,6 @@ interface UpgradeModalProps {
   prompt: UpgradePrompt | null;
   onClose: () => void;
 }
-
-const PLAN_ORDER: SubscriptionTier[] = ['free', 'plus', 'pro'];
 
 const PLAN_BULLETS: Record<SubscriptionTier, string[]> = {
   free: ['Browse every campus, project, and student', '2 active applications · 1 project · 2 roles'],
