@@ -10,7 +10,6 @@ const SECTIONS = [
   { id: 'featured-roles', label: 'Featured' },
   { id: 'opportunities-board', label: 'Opportunities' },
   { id: 'how-it-works', label: 'How it works' },
-  { id: 'campus-carousel', label: 'Spotlight' },
   { id: 'site-footer', label: 'Footer' },
 ];
 

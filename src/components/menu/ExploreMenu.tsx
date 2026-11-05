@@ -14,14 +14,7 @@ import { EXPLORE_MENU } from './menuItems';
 const GROUPS = [
   {
     label: 'Discover',
-    hrefs: [
-      '/opportunities',
-      '/talent',
-      '/#match-quiz',
-      '/#campus-carousel',
-      '/#featured-roles',
-      '/#how-it-works',
-    ],
+    hrefs: ['/opportunities', '/talent', '/#featured-roles', '/#how-it-works'],
   },
   {
     label: 'Build',

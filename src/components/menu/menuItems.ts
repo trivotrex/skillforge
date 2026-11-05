@@ -53,24 +53,6 @@ const TALENT_GLYPH = `
     <circle cx="340" cy="342" r="10" fill="url(#g)" stroke="none"/>
   </g>`;
 
-const QUIZ_GLYPH = `
-  <g stroke="url(#g)" stroke-width="9" stroke-linecap="round" fill="none">
-    <circle cx="256" cy="256" r="104"/>
-    <circle cx="256" cy="256" r="58" stroke-opacity=".75"/>
-    <circle cx="256" cy="256" r="15" fill="url(#g)" stroke="none"/>
-    <path d="M256 120v32M256 360v32M120 256h32M360 256h32"/>
-    <path d="M340 172l-20 20M172 340l-20 20M340 340l-20-20M172 172l-20-20" stroke-opacity=".5"/>
-  </g>`;
-
-const CAMPUS_GLYPH = `
-  <g stroke="url(#g)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <ellipse cx="256" cy="292" rx="152" ry="54" stroke-opacity=".45"/>
-    <path d="M174 306V214l82-46 82 46v92"/>
-    <path d="M204 306v-62h46v62M282 306v-62h46v62"/>
-    <path d="M256 168v-28"/>
-    <circle cx="256" cy="132" r="9" fill="url(#g)" stroke="none"/>
-  </g>`;
-
 const FEATURED_GLYPH = `
   <g stroke="url(#g)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <rect x="150" y="228" width="212" height="126" rx="22" fill="#fffdf8"/>
@@ -142,20 +124,6 @@ export const EXPLORE_MENU: ExploreMenuItem[] = [
     href: '/talent',
     src: emblem(TALENT_GLYPH, '#a87624', '#7f3b3b'),
     alt: 'Talent Directory emblem',
-  },
-  {
-    label: 'Match Quiz',
-    description: 'Score every role in 30 seconds.',
-    href: '/#match-quiz',
-    src: emblem(QUIZ_GLYPH, '#2f6f6a', '#1d4f91'),
-    alt: 'Match Quiz emblem',
-  },
-  {
-    label: 'Campus Spotlight',
-    description: 'See the most active campuses.',
-    href: '/#campus-carousel',
-    src: emblem(CAMPUS_GLYPH, '#2f7d5b', '#2f6f6a'),
-    alt: 'Campus Spotlight emblem',
   },
   {
     label: 'Featured Roles',

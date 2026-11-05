@@ -109,6 +109,26 @@ function withOwnerTier<T extends { creator_id: string; owner_tier?: Subscription
   };
 }
 
+const FILLER_TITLE = /^(test\b|aaa+\b|asdf|qwerty)|qa flow|image testing/i;
+const FILLER_BODY = /automated qa flow|do not apply unless you are the qa applicant/i;
+
+function isFillerText(value?: string | null): boolean {
+  return Boolean(value && FILLER_TITLE.test(value.trim()));
+}
+
+function isFillerProject(project?: Pick<Project, 'title' | 'description'> | null): boolean {
+  if (!project) return false;
+  return isFillerText(project.title) || FILLER_BODY.test(project.description ?? '');
+}
+
+function isFillerRole(role?: Pick<RoleNeeded, 'role_title'> | null): boolean {
+  return Boolean(role && isFillerText(role.role_title));
+}
+
+function withoutFillerRoles(project: ProjectWithRoles): ProjectWithRoles {
+  return { ...project, roles: project.roles.filter((role) => !isFillerRole(role)) };
+}
+
 // ============================================================================
 // IN-MEMORY / LOCAL STORAGE CLIENT (FALLBACK & ZERO-CONFIG DEMO)
 // ============================================================================
@@ -427,6 +447,10 @@ export const dataService = {
         })
       ) as ProjectWithRoles[];
 
+      projects = projects
+        .filter((project) => !isFillerProject(project))
+        .map(withoutFillerRoles);
+
       if (filter?.universityId && filter.universityId !== 'all') {
         projects = projects.filter((p) => {
           if (p.university_id === filter.universityId) return true;
@@ -442,13 +466,17 @@ export const dataService = {
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
     const profiles = [...getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES), ...INITIAL_CREATOR_PROFILES];
 
-    let mapped = projects.map((p) =>
+    let mapped: ProjectWithRoles[] = projects.map((p) =>
       withOwnerTier({
         ...p,
         creator: profiles.find((prof) => prof.id === p.creator_id),
         roles: roles.filter((r) => r.project_id === p.id),
       })
-    );
+    ) as ProjectWithRoles[];
+
+    mapped = mapped
+      .filter((project) => !isFillerProject(project))
+      .map(withoutFillerRoles);
 
     if (filter?.universityId && filter.universityId !== 'all') {
       mapped = mapped.filter((p) => {
@@ -470,16 +498,19 @@ export const dataService = {
         .single();
 
       if (projError || !proj) return null;
+      if (isFillerProject(proj)) return null;
 
       const { data: roles } = await supabase
         .from('roles_needed')
         .select('*')
         .eq('project_id', id);
 
-      return withOwnerTier({
-        ...proj,
-        roles: roles || [],
-      }) as ProjectWithRoles;
+      return withoutFillerRoles(
+        withOwnerTier({
+          ...proj,
+          roles: roles || [],
+        }) as ProjectWithRoles
+      );
     }
 
     const projects = await this.getProjects();
@@ -1020,17 +1051,19 @@ export const dataService = {
         return [];
       }
 
-      return (apps || []).map((a) => ({
-        ...a,
-        applicant_tier:
-          a.applicant_tier ??
-          (a.applicant as any)?.subscription_tier ??
-          readLocalTierFor(a.applicant_id) ??
-          'free',
-        role: a.role,
-        project: a.role?.project,
-        applicant: a.applicant,
-      }));
+      return (apps || [])
+        .map((a) => ({
+          ...a,
+          applicant_tier:
+            a.applicant_tier ??
+            (a.applicant as any)?.subscription_tier ??
+            readLocalTierFor(a.applicant_id) ??
+            'free',
+          role: a.role,
+          project: a.role?.project,
+          applicant: a.applicant,
+        }))
+        .filter((app) => !isFillerProject(app.project) && !isFillerRole(app.role));
     }
 
     const applications = getLocalItem<Application[]>(STORAGE_KEY_APPLICATIONS, INITIAL_APPLICATIONS);
@@ -1060,7 +1093,8 @@ export const dataService = {
           project,
           applicant,
         };
-      });
+      })
+      .filter((app) => !isFillerProject(app.project) && !isFillerRole(app.role));
   },
 
   async deleteApplication(applicationId: string): Promise<void> {

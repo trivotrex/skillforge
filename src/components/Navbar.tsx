@@ -15,7 +15,6 @@ import { useSubscription } from '@/hooks/useSubscription';
 import {
   Compass,
   PlusCircle,
-  LayoutDashboard,
   Users,
   LogOut,
   ChevronDown,
@@ -128,9 +127,6 @@ export function Navbar() {
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] text-slate-400 hidden sm:block">
-                  Campus Skill-Matching & Workmates
-                </span>
               </div>
             </Link>
 
@@ -158,30 +154,6 @@ export function Navbar() {
               >
                 <Users className="w-4 h-4" />
                 Find Workmates
-              </Link>
-
-              <Link
-                href="/projects/create"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
-                  isActive('/projects/create')
-                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
-                    : 'hover:text-white hover:bg-[#131f3b]'
-                }`}
-              >
-                <PlusCircle className="w-4 h-4" />
-                Post Project
-              </Link>
-
-              <Link
-                href="/dashboard"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
-                  isActive('/dashboard')
-                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
-                    : 'hover:text-white hover:bg-[#131f3b]'
-                }`}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                Dashboard
               </Link>
 
               <Link
@@ -353,15 +325,6 @@ export function Navbar() {
           >
             <PlusCircle className="w-4 h-4" />
             <span>Post</span>
-          </Link>
-          <Link
-            href="/dashboard"
-            className={`flex flex-col items-center gap-1 ${
-              isActive('/dashboard') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
-            }`}
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            <span>Dashboard</span>
           </Link>
           <Link
             href="/pricing"
