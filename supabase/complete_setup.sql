@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   bio TEXT DEFAULT '',
   portfolio_url TEXT DEFAULT '',
   is_available_for_workmates BOOLEAN DEFAULT true,
+  subscription_tier TEXT NOT NULL DEFAULT 'free' CHECK (subscription_tier IN ('free', 'plus', 'pro')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
@@ -67,7 +68,8 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS telegram_handle TEXT,
   ADD COLUMN IF NOT EXISTS linkedin_url TEXT,
   ADD COLUMN IF NOT EXISTS github_url TEXT,
-  ADD COLUMN IF NOT EXISTS is_available_for_workmates BOOLEAN DEFAULT true;
+  ADD COLUMN IF NOT EXISTS is_available_for_workmates BOOLEAN DEFAULT true,
+  ADD COLUMN IF NOT EXISTS subscription_tier TEXT NOT NULL DEFAULT 'free';
 
 -- 4. ORGANIZATIONS OR PROJECTS TABLE
 CREATE TABLE IF NOT EXISTS public.organizations_or_projects (
@@ -79,12 +81,16 @@ CREATE TABLE IF NOT EXISTS public.organizations_or_projects (
   description TEXT NOT NULL,
   category TEXT NOT NULL DEFAULT 'Student Project',
   status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'Closed')),
+  owner_tier TEXT NOT NULL DEFAULT 'free' CHECK (owner_tier IN ('free', 'plus', 'pro')),
+  is_pro_highlighted BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
 ALTER TABLE public.organizations_or_projects
   ADD COLUMN IF NOT EXISTS university_id TEXT REFERENCES public.universities(id) ON DELETE SET NULL,
-  ADD COLUMN IF NOT EXISTS is_cross_campus BOOLEAN DEFAULT false;
+  ADD COLUMN IF NOT EXISTS is_cross_campus BOOLEAN DEFAULT false,
+  ADD COLUMN IF NOT EXISTS owner_tier TEXT NOT NULL DEFAULT 'free',
+  ADD COLUMN IF NOT EXISTS is_pro_highlighted BOOLEAN NOT NULL DEFAULT false;
 
 -- 5. ROLES NEEDED TABLE
 CREATE TABLE IF NOT EXISTS public.roles_needed (
@@ -102,7 +108,8 @@ CREATE TABLE IF NOT EXISTS public.applications (
   role_id UUID NOT NULL REFERENCES public.roles_needed(id) ON DELETE CASCADE,
   applicant_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   message TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Shortlisted', 'Accepted', 'Declined', 'Rejected')),
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Shortlisted', 'Accepted', 'Declined', 'Rejected', 'Withdrawn')),
+  applicant_tier TEXT NOT NULL DEFAULT 'free' CHECK (applicant_tier IN ('free', 'plus', 'pro')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   CONSTRAINT unique_applicant_per_role UNIQUE (role_id, applicant_id)
 );

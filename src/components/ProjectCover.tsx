@@ -11,8 +11,8 @@ interface ProjectCoverProps {
   className?: string;
 }
 
-const LIGHT_ACCENTS = ['#1f6f4a', '#1d4f91', '#a87624', '#7f3b3b', '#2f6f6a', '#4a447f'];
-const DARK_ACCENTS = ['#6366f1', '#38bdf8', '#f59e0b', '#34d399', '#f472b6', '#a78bfa'];
+const LIGHT_ACCENTS = ['#e2502f', '#b45309', '#047857', '#7c3aed', '#0369a1', '#be123c'];
+const DARK_ACCENTS = ['#ff6b4a', '#f59e0b', '#34d399', '#a78bfa', '#38bdf8', '#fb7185'];
 
 function hashSeed(seed: string): number {
   let hash = 0;
@@ -60,8 +60,8 @@ export function ProjectCover({ seed, alt = '', className = 'h-28' }: ProjectCove
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="320" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={isDark ? '#0d1526' : '#f5edde'} />
-          <stop offset="1" stopColor={isDark ? '#0a0f1d' : '#e7dbc5'} />
+          <stop offset="0" stopColor={isDark ? '#23202e' : '#fffdf8'} />
+          <stop offset="1" stopColor={isDark ? '#14121a' : '#f5eee2'} />
         </linearGradient>
       </defs>
       <rect width="320" height="96" fill={`url(#${gradientId})`} />
@@ -102,7 +102,7 @@ export function ProjectCover({ seed, alt = '', className = 'h-28' }: ProjectCove
             return <circle key={index} cx={x} cy={y} r={1.6} fill={accent} stroke="none" opacity={0.35} />;
           })}
       </g>
-      <rect x="0" y="0" width="320" height="96" fill={isDark ? '#0a0f1d' : '#fffdf8'} opacity={isDark ? 0.35 : 0.18} />
+      <rect x="0" y="0" width="320" height="96" fill={isDark ? '#111016' : '#fffdf8'} opacity={isDark ? 0.35 : 0.18} />
     </svg>
   );
 }

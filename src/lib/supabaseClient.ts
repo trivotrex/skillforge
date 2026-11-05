@@ -14,7 +14,9 @@ import {
   InvitationStatus,
   University,
   ApplicationMessage,
+  SubscriptionTier,
 } from '@/types/database';
+import { normalizeTier, subscriptionStorageKeyFor } from './subscription';
 import {
   INITIAL_PROFILES,
   INITIAL_PROJECTS,
@@ -67,6 +69,44 @@ export function describeApplicationError(err: unknown): string {
     return 'This status is not yet allowed by the database. Apply supabase/migration_application_status_and_withdraw.sql, then retry.';
   }
   return dbErr?.message || 'Something went wrong while updating this application. Please try again.';
+}
+
+/** True when the database schema has not received an optional column yet. */
+function isMissingColumnError(err: unknown, column: string): boolean {
+  const dbErr = err as { code?: string; message?: string; details?: string } | null;
+  if (!dbErr) return false;
+  const text = `${dbErr.message ?? ''} ${dbErr.details ?? ''}`;
+  return (
+    (dbErr.code === '42703' || dbErr.code === 'PGRST204' || /column/i.test(text)) &&
+    new RegExp(column, 'i').test(text)
+  );
+}
+
+/** The instant demo switch writes this locally, even before a DB migration. */
+function readLocalTierFor(userId?: string | null): SubscriptionTier | null {
+  if (!userId || typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(subscriptionStorageKeyFor(userId));
+    return raw ? normalizeTier(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Resolve the effective owner tier and Pro highlight for a project row. */
+function withOwnerTier<T extends { creator_id: string; owner_tier?: SubscriptionTier; is_pro_highlighted?: boolean; creator?: Profile | null }>(
+  project: T
+): T & { owner_tier: SubscriptionTier; is_pro_highlighted: boolean } {
+  const localTier = readLocalTierFor(project.creator_id);
+  const storedTier = normalizeTier(project.owner_tier ?? project.creator?.subscription_tier);
+  const tier = localTier ?? storedTier;
+  return {
+    ...project,
+    owner_tier: tier,
+    is_pro_highlighted: localTier
+      ? localTier === 'pro'
+      : Boolean(project.is_pro_highlighted || storedTier === 'pro'),
+  };
 }
 
 // ============================================================================
@@ -193,6 +233,94 @@ export const dataService = {
     return updated;
   },
 
+  /**
+   * Persist the student's subscription tier. Safe before the SQL migration:
+   * a missing column is treated as a soft failure and the caller's optimistic
+   * localStorage/auth-metadata state remains authoritative.
+   */
+  async updateSubscriptionTier(userId: string, tier: SubscriptionTier): Promise<void> {
+    const safeTier = normalizeTier(tier);
+
+    if (isSupabaseConfigured()) {
+      try {
+        const { error } = await supabase
+          .from('profiles')
+          .update({ subscription_tier: safeTier })
+          .eq('id', userId);
+        if (error) {
+          if (isMissingColumnError(error, 'subscription_tier')) {
+            console.warn('subscription_tier column is missing; run supabase/migrations/2026_11_04_subscription_tiers.sql');
+          } else {
+            throw error;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not persist subscription tier to profiles:', err);
+      }
+
+      // Keep the creator's project visibility in sync with their current tier.
+      try {
+        const { error: projectError } = await supabase
+          .from('organizations_or_projects')
+          .update({ owner_tier: safeTier, is_pro_highlighted: safeTier === 'pro' })
+          .eq('creator_id', userId);
+        if (projectError && !isMissingColumnError(projectError, 'owner_tier')) {
+          console.warn('Could not sync project tier fields:', projectError);
+        }
+      } catch (err) {
+        console.warn('Could not sync project tier fields:', err);
+      }
+      return;
+    }
+
+    const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
+    const index = profiles.findIndex((profile) => profile.id === userId);
+    if (index >= 0) {
+      profiles[index] = { ...profiles[index], subscription_tier: safeTier };
+      setLocalItem(STORAGE_KEY_PROFILES, profiles);
+    }
+
+    const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
+    let projectsChanged = false;
+    const nextProjects = projects.map((project) => {
+      if (project.creator_id !== userId) return project;
+      projectsChanged = true;
+      return {
+        ...project,
+        owner_tier: safeTier,
+        is_pro_highlighted: safeTier === 'pro',
+      };
+    });
+    if (projectsChanged) setLocalItem(STORAGE_KEY_PROJECTS, nextProjects);
+
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(subscriptionStorageKeyFor(userId), safeTier);
+      } catch {
+        // Storage can be unavailable in private windows.
+      }
+    }
+  },
+
+  /** Toggle the Pro highlight on a single owned project. */
+  async setProjectProHighlight(projectId: string, highlighted: boolean): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase
+        .from('organizations_or_projects')
+        .update({ is_pro_highlighted: highlighted })
+        .eq('id', projectId);
+      if (error && !isMissingColumnError(error, 'is_pro_highlighted')) throw error;
+      return;
+    }
+
+    const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
+    const index = projects.findIndex((project) => project.id === projectId);
+    if (index >= 0) {
+      projects[index] = { ...projects[index], is_pro_highlighted: highlighted };
+      setLocalItem(STORAGE_KEY_PROJECTS, projects);
+    }
+  },
+
   // Talent & Workmates Directory
   async getTalentProfiles(filter?: {
     universityId?: string;
@@ -202,6 +330,10 @@ export const dataService = {
   }): Promise<Profile[]> {
     const isCompletedProfile = (p: Profile) =>
       Boolean((p.full_name && p.full_name.trim().length > 0) && p.university_id && Array.isArray(p.skill_tags) && p.skill_tags.length > 0);
+    const withProfileTier = (p: Profile): Profile => ({
+      ...p,
+      subscription_tier: p.subscription_tier ?? readLocalTierFor(p.id) ?? 'free',
+    });
 
     if (isSupabaseConfigured()) {
       let query = supabase.from('profiles').select('*, university:universities(*)');
@@ -213,7 +345,7 @@ export const dataService = {
       }
       const { data, error } = await query;
       if (!error && data) {
-        let results = (data as Profile[]).filter(isCompletedProfile);
+        let results = (data as Profile[]).filter(isCompletedProfile).map(withProfileTier);
         if (filter?.skill && filter.skill !== 'All') {
           results = results.filter((p) =>
             p.skill_tags?.some((st) => st.toLowerCase() === filter.skill?.toLowerCase())
@@ -232,7 +364,9 @@ export const dataService = {
       }
     }
 
-    let profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES).filter(isCompletedProfile);
+    let profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES)
+      .filter(isCompletedProfile)
+      .map(withProfileTier);
 
     if (filter?.universityId && filter.universityId !== 'all') {
       profiles = profiles.filter((p) => p.university_id === filter.universityId);
@@ -286,10 +420,12 @@ export const dataService = {
         return [];
       }
 
-      let projects = (projectsData || []).map((proj) => ({
-        ...proj,
-        roles: (rolesData || []).filter((r) => r.project_id === proj.id),
-      })) as ProjectWithRoles[];
+      let projects = (projectsData || []).map((proj) =>
+        withOwnerTier({
+          ...proj,
+          roles: (rolesData || []).filter((r) => r.project_id === proj.id),
+        })
+      ) as ProjectWithRoles[];
 
       if (filter?.universityId && filter.universityId !== 'all') {
         projects = projects.filter((p) => {
@@ -306,11 +442,13 @@ export const dataService = {
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
     const profiles = [...getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES), ...INITIAL_CREATOR_PROFILES];
 
-    let mapped = projects.map((p) => ({
-      ...p,
-      creator: profiles.find((prof) => prof.id === p.creator_id),
-      roles: roles.filter((r) => r.project_id === p.id),
-    }));
+    let mapped = projects.map((p) =>
+      withOwnerTier({
+        ...p,
+        creator: profiles.find((prof) => prof.id === p.creator_id),
+        roles: roles.filter((r) => r.project_id === p.id),
+      })
+    );
 
     if (filter?.universityId && filter.universityId !== 'all') {
       mapped = mapped.filter((p) => {
@@ -338,10 +476,10 @@ export const dataService = {
         .select('*')
         .eq('project_id', id);
 
-      return {
+      return withOwnerTier({
         ...proj,
         roles: roles || [],
-      };
+      }) as ProjectWithRoles;
     }
 
     const projects = await this.getProjects();
@@ -366,6 +504,8 @@ export const dataService = {
       let payload: Record<string, unknown> = {
         ...basePayload,
         ...(projectData.cover_seed ? { cover_seed: projectData.cover_seed } : {}),
+        owner_tier: projectData.owner_tier ?? 'free',
+        is_pro_highlighted: projectData.is_pro_highlighted ?? false,
       };
       const insertProject = (nextPayload: Record<string, unknown>) =>
         supabase
@@ -375,43 +515,49 @@ export const dataService = {
           .single();
 
       let newProject: any = null;
-      let { data, error: projError } = await insertProject(payload);
+      let categoryFellBack = false;
 
-      // The live schema may not have the cover column yet. Publish the project
-      // without the banner instead of blocking the whole publish flow.
-      if (
-        projError &&
-        (projError.code === '42703' || projError.code === 'PGRST204') &&
-        /cover_seed/i.test(projError.message ?? '')
-      ) {
-        console.warn('cover_seed column is missing; run supabase/migration_project_cover.sql');
-        const withoutCover = Object.fromEntries(
-          Object.entries(payload).filter(([key]) => key !== 'cover_seed')
+      // Publish survives optional columns the live schema may not have yet
+      // (cover_seed, owner_tier, is_pro_highlighted) and the legacy category
+      // check constraint.
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        const { data, error: projError } = await insertProject(payload);
+        if (!projError) {
+          newProject = data;
+          break;
+        }
+
+        const missingColumn = ['cover_seed', 'owner_tier', 'is_pro_highlighted'].find(
+          (key) => key in payload && isMissingColumnError(projError, key)
         );
-        payload = withoutCover;
-        ({ data, error: projError } = await insertProject(payload));
-      }
+        if (missingColumn) {
+          console.warn(
+            `${missingColumn} column is missing; run supabase/migrations/2026_11_04_subscription_tiers.sql`
+          );
+          const nextPayload = { ...payload };
+          delete nextPayload[missingColumn];
+          payload = nextPayload;
+          continue;
+        }
 
-      if (projError) {
-        // Gracefully handle legacy database category check constraint ('Student Project', 'Club/UKM', 'Campus Event')
         if (
+          !categoryFellBack &&
           projError.code === '23514' &&
-          (projError.message?.includes('category') || projError.details?.includes('Hackathon Team') || projError.details?.includes('Campus Startup'))
+          (projError.message?.includes('category') ||
+            projError.details?.includes('Hackathon Team') ||
+            projError.details?.includes('Campus Startup'))
         ) {
           console.warn('Database has legacy category check constraint, falling back to Student Project');
-          const fallbackPayload = {
-            ...payload,
-            category: 'Student Project' as ProjectCategory,
-          };
-          const { data: retryData, error: retryError } = await insertProject(fallbackPayload);
-
-          if (retryError) throw retryError;
-          newProject = retryData;
-        } else {
-          throw projError;
+          categoryFellBack = true;
+          payload = { ...payload, category: 'Student Project' as ProjectCategory };
+          continue;
         }
-      } else {
-        newProject = data;
+
+        throw projError;
+      }
+
+      if (!newProject) {
+        throw new Error('Could not publish this project. Please try again.');
       }
 
       const rolesToInsert = rolesData.map((role) => ({
@@ -444,6 +590,8 @@ export const dataService = {
     const newProject: Project = {
       id: projectId,
       ...projectData,
+      owner_tier: projectData.owner_tier ?? 'free',
+      is_pro_highlighted: projectData.is_pro_highlighted ?? false,
       university_id: projectData.university_id || creatorProf?.university_id,
       university: projectData.university || creatorProf?.university,
       created_at: new Date().toISOString(),
@@ -594,8 +742,10 @@ export const dataService = {
   async submitApplication(
     roleId: string,
     applicantId: string,
-    message: string
+    message: string,
+    applicantTier: SubscriptionTier = 'free'
   ): Promise<Application> {
+    const safeTier = normalizeTier(applicantTier);
     if (isSupabaseConfigured()) {
       // Bug #1 & #2 guard: verify role and project status
       const { data: roleData, error: roleFetchErr } = await supabase
@@ -628,27 +778,55 @@ export const dataService = {
       let applicationRecord: Application;
 
       if (existingApp && existingApp.status === 'Withdrawn') {
-        const { data: revived, error: reviveError } = await supabase
+        const revivePayload = {
+          message,
+          status: 'Pending',
+          updated_at: new Date().toISOString(),
+          applicant_tier: safeTier,
+        };
+        let { data: revived, error: reviveError } = await supabase
           .from('applications')
-          .update({ message, status: 'Pending', updated_at: new Date().toISOString() })
+          .update(revivePayload)
           .eq('id', existingApp.id)
           .select()
           .single();
+        if (reviveError && isMissingColumnError(reviveError, 'applicant_tier')) {
+          const { applicant_tier, ...legacyPayload } = revivePayload;
+          void applicant_tier;
+          ({ data: revived, error: reviveError } = await supabase
+            .from('applications')
+            .update(legacyPayload)
+            .eq('id', existingApp.id)
+            .select()
+            .single());
+        }
         if (reviveError) throw reviveError;
         applicationRecord = revived;
       } else if (existingApp) {
         throw new Error('You have already applied for this role.');
       } else {
-        const { data, error } = await supabase
+        const insertPayload = {
+          role_id: roleId,
+          applicant_id: applicantId,
+          message,
+          status: 'Pending',
+          applicant_tier: safeTier,
+        };
+        let { data, error } = await supabase
           .from('applications')
-          .insert({
-            role_id: roleId,
-            applicant_id: applicantId,
-            message,
-            status: 'Pending',
-          })
+          .insert(insertPayload)
           .select()
           .single();
+
+        if (error && isMissingColumnError(error, 'applicant_tier')) {
+          const { applicant_tier, ...legacyPayload } = insertPayload;
+          void applicant_tier;
+          ({ data, error } = await supabase
+            .from('applications')
+            .insert(legacyPayload)
+            .select()
+            .single());
+        }
 
         if (error) {
           if (error.code === '23505') {
@@ -719,6 +897,7 @@ export const dataService = {
       if (existing.status === 'Withdrawn') {
         existing.message = message;
         existing.status = 'Pending';
+        existing.applicant_tier = safeTier;
         existing.updated_at = new Date().toISOString();
         setLocalItem(STORAGE_KEY_APPLICATIONS, applications);
         return existing;
@@ -732,6 +911,7 @@ export const dataService = {
       applicant_id: applicantId,
       message,
       status: 'Pending',
+      applicant_tier: safeTier,
       created_at: new Date().toISOString(),
     };
 
@@ -776,6 +956,8 @@ export const dataService = {
 
       return (data || []).map((app) => ({
         ...app,
+        applicant_tier:
+          app.applicant_tier ?? readLocalTierFor(app.applicant_id) ?? 'free',
         role: app.role,
         project: app.role?.project,
       }));
@@ -801,6 +983,8 @@ export const dataService = {
       }
       return {
         ...a,
+        applicant_tier:
+          a.applicant_tier ?? readLocalTierFor(a.applicant_id) ?? 'free',
         role,
         project,
       };
@@ -838,6 +1022,11 @@ export const dataService = {
 
       return (apps || []).map((a) => ({
         ...a,
+        applicant_tier:
+          a.applicant_tier ??
+          (a.applicant as any)?.subscription_tier ??
+          readLocalTierFor(a.applicant_id) ??
+          'free',
         role: a.role,
         project: a.role?.project,
         applicant: a.applicant,
@@ -862,6 +1051,11 @@ export const dataService = {
         const applicant = profiles.find((p) => p.id === a.applicant_id);
         return {
           ...a,
+          applicant_tier:
+            a.applicant_tier ??
+            applicant?.subscription_tier ??
+            readLocalTierFor(a.applicant_id) ??
+            'free',
           role,
           project,
           applicant,

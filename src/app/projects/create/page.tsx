@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
@@ -10,6 +10,7 @@ import { POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import { cacheProject } from '@/lib/projectCache';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useSubscription } from '@/hooks/useSubscription';
 import {
   PlusCircle,
   Trash2,
@@ -21,6 +22,8 @@ import {
   X,
   Globe2,
   ImagePlus,
+  Zap,
+  Lock,
 } from 'lucide-react';
 
 interface RoleFormState {
@@ -33,6 +36,8 @@ export default function CreateProjectPage() {
   const router = useRouter();
   const { user, profile, isLoading, needsOnboarding } = useAuth();
   const { notify } = useToast();
+  const { tier, isPro, isPlusOrHigher, usageLimits, openUpgradeModal } = useSubscription();
+  const [activeOwnedProjects, setActiveOwnedProjects] = useState(0);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -50,6 +55,26 @@ export default function CreateProjectPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [coverImage, setCoverImage] = useState('');
+
+  // Creator limit meter: active projects owned by this student.
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    dataService
+      .getProjects()
+      .then((projects) => {
+        if (!active) return;
+        setActiveOwnedProjects(
+          projects.filter((project) => project.creator_id === user.id && project.status === 'Open').length
+        );
+      })
+      .catch(() => {
+        // The publish guard still applies if this count cannot be loaded.
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const handleCoverFile = (file: File | undefined) => {
     if (!file) return;
@@ -86,6 +111,15 @@ export default function CreateProjectPage() {
 
   // Role management functions
   const addRole = () => {
+    if (roles.length >= usageLimits.rolesPerProject) {
+      openUpgradeModal({
+        feature: 'Unlimited roles per project',
+        title: 'Add every role your team needs',
+        description: `Campus Explorer allows ${usageLimits.rolesPerProject} roles per project. Plus ($2/mo) removes the cap and lets you post up to 5 active projects.`,
+        recommendedTier: 'plus',
+      });
+      return;
+    }
     setRoles([
       ...roles,
       {
@@ -138,6 +172,42 @@ export default function CreateProjectPage() {
       return;
     }
 
+    let liveOwnedProjects = activeOwnedProjects;
+    try {
+      const projects = await dataService.getProjects();
+      liveOwnedProjects = projects.filter(
+        (project) => project.creator_id === user.id && project.status === 'Open'
+      ).length;
+      setActiveOwnedProjects(liveOwnedProjects);
+    } catch {
+      // Fall back to the loaded count if the refresh fails.
+    }
+
+    if (liveOwnedProjects >= usageLimits.activeProjects) {
+      openUpgradeModal({
+        feature: 'More active projects',
+        title:
+          isPlusOrHigher
+            ? 'Keep shipping with unlimited Pro projects'
+            : 'Post more than one active project with Plus',
+        description: isPlusOrHigher
+          ? 'Pro ($5/mo) removes the 5-project ceiling and keeps every post highlighted in Featured Roles.'
+          : 'Campus Explorer allows 1 active project. Plus ($2/mo) raises that to 5 projects with unlimited roles.',
+        recommendedTier: isPlusOrHigher ? 'pro' : 'plus',
+      });
+      return;
+    }
+
+    if (roles.length > usageLimits.rolesPerProject) {
+      openUpgradeModal({
+        feature: 'Unlimited roles per project',
+        title: 'Add every role your team needs',
+        description: `Campus Explorer allows ${usageLimits.rolesPerProject} roles per project. Plus ($2/mo) removes the cap.`,
+        recommendedTier: 'plus',
+      });
+      return;
+    }
+
     // Validate roles
     for (let i = 0; i < roles.length; i++) {
       if (!roles[i].role_title.trim()) {
@@ -164,6 +234,8 @@ export default function CreateProjectPage() {
           status: 'Open',
           is_cross_campus: isCrossCampus,
           cover_seed: coverImage || undefined,
+          owner_tier: tier,
+          is_pro_highlighted: isPro,
         },
         roles.map((r) => ({
           role_title: r.role_title.trim(),
@@ -173,6 +245,8 @@ export default function CreateProjectPage() {
 
       cacheProject({
         ...createdProject,
+        owner_tier: tier,
+        is_pro_highlighted: isPro,
         creator: profile ?? undefined,
         university: profile?.university,
       });
@@ -399,6 +473,61 @@ export default function CreateProjectPage() {
               />
               <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
             </label>
+          </div>
+
+          {/* Pro boost preview */}
+          <div
+            className={`rounded-2xl border p-4 ${
+              isPro
+                ? 'border-sf-gold/50 bg-sf-gold/[0.06] shadow-[0_0_28px_-14px_rgba(245,158,11,0.45)]'
+                : 'border-sf-gold/30 bg-sf-gold/[0.03]'
+            }`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sf-gold/40 bg-sf-gold/10 text-sf-gold">
+                  {isPro ? <Zap className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-white">
+                    {isPro ? '⚡ Pro boost active' : '⚡ Boost with Pro ($5/mo)'}
+                  </p>
+                  <p className="mt-0.5 max-w-xl text-[11px] leading-relaxed text-slate-400">
+                    Pin this project to Featured Roles, glow with the coral-gold StarBorder, and get priority above
+                    standard posts for 3x more campus applicants.
+                  </p>
+                </div>
+              </div>
+              {!isPro && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openUpgradeModal({
+                      feature: 'Highlighted Pro project',
+                      title: 'Pin this project to the top of campus',
+                      description:
+                        'Pro ($5/mo) highlights your post, injects it into Featured Roles, and places it above standard projects. Switch instantly and publish this form.',
+                      recommendedTier: 'pro',
+                    })
+                  }
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-sf-gold/45 bg-sf-gold/15 px-3 py-2 text-[11px] font-bold text-sf-gold transition-transform active:scale-[0.97]"
+                >
+                  <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                  Boost with Pro
+                </button>
+              )}
+              {isPro && (
+                <span className="rounded-full border border-sf-gold/45 bg-sf-gold/15 px-2.5 py-1 text-[10px] font-bold text-sf-gold">
+                  Included with Pro
+                </span>
+              )}
+            </div>
+            {!isPro && (
+              <p className="mt-2 text-[10px] text-slate-500">
+                Free plan: {activeOwnedProjects}/{usageLimits.activeProjects} active projects · max{' '}
+                {usageLimits.rolesPerProject} roles this post. Plus raises both limits.
+              </p>
+            )}
           </div>
 
           {/* Description */}

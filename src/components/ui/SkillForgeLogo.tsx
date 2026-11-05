@@ -33,9 +33,9 @@ export function SkillForgeLogo({
     >
       <defs>
         <linearGradient id={gradientId} x1="6" y1="42" x2="42" y2="6" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#4338ca" />
-          <stop offset="0.52" stopColor="#2563eb" />
-          <stop offset="1" stopColor="#f59e0b" />
+          <stop offset="0" stopColor="#FF6B4A" />
+          <stop offset="0.55" stopColor="#FF8A5C" />
+          <stop offset="1" stopColor="#F59E0B" />
         </linearGradient>
       </defs>
 
@@ -58,7 +58,7 @@ export function SkillForgeLogo({
       {/* Rising spark */}
       <path
         d="M34.4 4.6l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6-4.6-1.9 4.6-1.9 1.9-4.6Z"
-        fill="#fbbf24"
+        fill="#FCD34D"
       />
     </svg>
   );

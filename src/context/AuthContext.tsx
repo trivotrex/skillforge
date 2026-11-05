@@ -2,9 +2,13 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
-import { Profile } from '@/types/database';
+import { Profile, SubscriptionTier } from '@/types/database';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { resolveUniversityByEmail, validateCampusEmail } from '@/lib/universities';
+import {
+  normalizeTier,
+  subscriptionStorageKeyFor,
+} from '@/lib/subscription';
 
 interface AuthContextType {
   user: { id: string; email?: string } | null;
@@ -13,6 +17,8 @@ interface AuthContextType {
   isLoadingProfile: boolean;
   isConfigured: boolean;
   needsOnboarding: boolean;
+  subscriptionTier: SubscriptionTier;
+  upgradeSubscription: (tier: SubscriptionTier) => Promise<void>;
   signIn: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (email: string, password?: string, fullName?: string) => Promise<{ success: boolean; error?: string; requiresVerification?: boolean; message?: string }>;
   sendOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
@@ -29,9 +35,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
+  const [subscriptionTier, setSubscriptionTier] = useState<SubscriptionTier>('free');
   const configured = isSupabaseConfigured();
 
-  const loadUserProfile = async (userId: string, email?: string): Promise<Profile | null> => {
+  const readLocalTier = (userId: string): SubscriptionTier | null => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.localStorage.getItem(subscriptionStorageKeyFor(userId));
+      return raw ? normalizeTier(raw) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const loadUserProfile = async (
+    userId: string,
+    email?: string,
+    metadataTier?: string | null
+  ): Promise<Profile | null> => {
     try {
       setIsLoadingProfile(true);
       let prof = await dataService.getProfile(userId);
@@ -50,8 +71,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           bio: '',
           portfolio_url: '',
           is_available_for_workmates: true,
+          subscription_tier: 'free',
         });
       }
+
+      // Local tier (written by the instant demo switch) wins so tier changes
+      // work before the SQL migration and without a reload.
+      const resolvedTier = normalizeTier(
+        readLocalTier(userId) ?? metadataTier ?? prof?.subscription_tier ?? 'free'
+      );
+      if (prof) {
+        prof = { ...prof, subscription_tier: resolvedTier };
+      }
+      setSubscriptionTier(resolvedTier);
       setProfile(prof);
       return prof;
     } catch (err) {
@@ -72,7 +104,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user && mounted) {
           setUser({ id: session.user.id, email: session.user.email });
-          await loadUserProfile(session.user.id, session.user.email);
+          await loadUserProfile(
+            session.user.id,
+            session.user.email,
+            session.user.user_metadata?.subscription_tier as string | undefined
+          );
         }
 
         const { data: authListener } = supabase.auth.onAuthStateChange(
@@ -80,7 +116,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (!mounted) return;
             if (session?.user) {
               setUser({ id: session.user.id, email: session.user.email });
-              await loadUserProfile(session.user.id, session.user.email);
+              await loadUserProfile(
+                session.user.id,
+                session.user.email,
+                session.user.user_metadata?.subscription_tier as string | undefined
+              );
             } else {
               setUser(null);
               setProfile(null);
@@ -100,7 +140,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         setUser({ id: fallbackProf.id, email: fallbackProf.college_email || `${fallbackProf.id}@campus.ac.id` });
         const prof = await dataService.getProfile(fallbackProf.id);
-        setProfile(prof || fallbackProf);
+        const resolvedTier = normalizeTier(
+          readLocalTier(fallbackProf.id) ?? prof?.subscription_tier ?? fallbackProf.subscription_tier ?? 'free'
+        );
+        setSubscriptionTier(resolvedTier);
+        setProfile(prof ? { ...prof, subscription_tier: resolvedTier } : { ...fallbackProf, subscription_tier: resolvedTier });
         setIsLoading(false);
       }
     }
@@ -110,6 +154,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
+    // Auth bootstrap intentionally runs once per configuration change; profile
+    // loading is a stable, idempotent helper in this provider.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [configured]);
 
   const signIn = async (email: string, password?: string) => {
@@ -133,7 +180,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (data.user) {
         setUser({ id: data.user.id, email: data.user.email });
-        await loadUserProfile(data.user.id, data.user.email);
+        await loadUserProfile(
+          data.user.id,
+          data.user.email,
+          data.user.user_metadata?.subscription_tier as string | undefined
+        );
       }
       return { success: true };
     }
@@ -202,7 +253,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let loadedProfile: Profile | null = null;
       if (data?.user) {
         setUser({ id: data.user.id, email: data.user.email });
-        loadedProfile = await loadUserProfile(data.user.id, data.user.email);
+        loadedProfile = await loadUserProfile(
+          data.user.id,
+          data.user.email,
+          data.user.user_metadata?.subscription_tier as string | undefined
+        );
       }
       return { success: true, profile: loadedProfile };
     }
@@ -319,6 +374,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   };
 
+  const upgradeSubscription = async (tier: SubscriptionTier): Promise<void> => {
+    const safeTier = normalizeTier(tier);
+
+    // Optimistic first: the UI and every lock state react immediately.
+    setSubscriptionTier(safeTier);
+    setProfile((current) => (current ? { ...current, subscription_tier: safeTier } : current));
+
+    if (typeof window !== 'undefined' && user) {
+      try {
+        window.localStorage.setItem(subscriptionStorageKeyFor(user.id), safeTier);
+      } catch {
+        // Storage can be unavailable in private windows.
+      }
+    }
+
+    if (!user) return;
+
+    if (configured) {
+      try {
+        await supabase.auth.updateUser({ data: { subscription_tier: safeTier } });
+      } catch (err) {
+        console.warn('Could not mirror subscription tier to auth metadata:', err);
+      }
+    }
+
+    try {
+      await dataService.updateSubscriptionTier(user.id, safeTier);
+    } catch (err) {
+      console.warn('Could not persist subscription tier:', err);
+    }
+  };
+
   const signOut = async () => {
     if (configured) {
       await supabase.auth.signOut();
@@ -328,6 +415,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setUser(null);
     setProfile(null);
+    setSubscriptionTier('free');
   };
 
   const updateProfile = async (data: Partial<Profile>): Promise<Profile> => {
@@ -336,16 +424,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...data,
       id: user.id,
     });
-    setProfile(updated);
-    return updated;
+    // A schema without the tier column must not wipe the instant-switch state.
+    const merged: Profile = {
+      ...updated,
+      subscription_tier: updated.subscription_tier ?? subscriptionTier,
+    };
+    setProfile(merged);
+    return merged;
   };
 
   const switchDemoUser = async (userId: string) => {
     if (configured) return;
     const prof = await dataService.getProfile(userId);
     if (prof) {
+      const resolvedTier = normalizeTier(
+        readLocalTier(userId) ?? prof.subscription_tier ?? 'free'
+      );
+      setSubscriptionTier(resolvedTier);
       setUser({ id: userId, email: prof.college_email || `${userId}@campus.ac.id` });
-      setProfile(prof);
+      setProfile({ ...prof, subscription_tier: resolvedTier });
       if (typeof window !== 'undefined') {
         localStorage.setItem('skillforge_current_user', userId);
       }
@@ -370,6 +467,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoadingProfile,
         isConfigured: configured,
         needsOnboarding,
+        subscriptionTier,
+        upgradeSubscription,
         signIn,
         signUp,
         sendOtp,

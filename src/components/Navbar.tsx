@@ -10,6 +10,8 @@ import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { ExploreMenuButton } from '@/components/menu/ExploreMenu';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { TierBadge } from '@/components/subscription/TierBadge';
+import { useSubscription } from '@/hooks/useSubscription';
 import {
   Compass,
   PlusCircle,
@@ -18,11 +20,13 @@ import {
   LogOut,
   ChevronDown,
   AlertTriangle,
+  Sparkles,
 } from 'lucide-react';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { user, profile, isLoading, isLoadingProfile, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
+  const { user, profile, isLoading, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
+  const { tier } = useSubscription();
   const { reduced } = useMotionPreference();
   const [personaOpen, setPersonaOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -179,6 +183,18 @@ export function Navbar() {
                 <LayoutDashboard className="w-4 h-4" />
                 Dashboard
               </Link>
+
+              <Link
+                href="/pricing"
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
+                  isActive('/pricing')
+                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    : 'hover:text-white hover:bg-[#131f3b]'
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+                Pricing
+              </Link>
             </nav>
           </div>
 
@@ -249,10 +265,18 @@ export function Navbar() {
             {/* User Profile or Auth Button */}
             {user ? (
               <div className="flex items-center gap-2">
-                {!profile && isLoadingProfile ? (
+                <Link
+                  href="/pricing"
+                  aria-label={`Current plan: ${tier}. Manage subscription`}
+                  className="hidden sm:inline-flex rounded-full transition-transform active:scale-[0.97]"
+                  title="Your SkillForge plan"
+                >
+                  <TierBadge tier={tier} showFree variant="pill" />
+                </Link>
+                {!profile ? (
                   <div
                     aria-hidden="true"
-                    className="h-8 w-24 animate-pulse rounded-full bg-white/10"
+                    className="h-8 w-24 animate-pulse rounded-full bg-sf-raised"
                   />
                 ) : (
                   <Link
@@ -263,8 +287,8 @@ export function Navbar() {
                       {profile?.full_name?.charAt(0) || 'U'}
                     </div>
                     <div className="hidden lg:flex flex-col text-left">
-                      <span className="font-semibold text-white leading-tight">
-                        {profile?.full_name || 'My Profile'}
+                      <span className="font-semibold text-sf-foreground leading-tight">
+                        {profile.full_name}
                       </span>
                       <span className="text-[10px] text-slate-400">
                         {currentUniv?.short_name || 'Verified Student'}
@@ -338,6 +362,15 @@ export function Navbar() {
           >
             <LayoutDashboard className="w-4 h-4" />
             <span>Dashboard</span>
+          </Link>
+          <Link
+            href="/pricing"
+            className={`flex flex-col items-center gap-1 ${
+              isActive('/pricing') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Pricing</span>
           </Link>
           <ExploreMenuButton variant="mobile" />
           <ThemeToggle variant="mobile" />

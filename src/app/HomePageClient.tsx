@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ProjectWithRoles } from '@/types/database';
@@ -15,6 +15,7 @@ import { ScrollReveal } from '@/components/ScrollReveal';
 import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { calculateSkillMatch, POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
 import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts';
+import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import {
   Search,
@@ -40,7 +41,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
   const [onlyMyMatches, setOnlyMyMatches] = useState(false);
   const [showClosedProjects, setShowClosedProjects] = useState(false);
   const [campusFilter, setCampusFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'match' | 'newest' | 'roles'>('newest');
+  const [sortBy, setSortBy] = useState<'recommended' | 'match' | 'newest' | 'roles'>('recommended');
 
   // Hero match quiz. `null` means the visitor has not touched it, so a signed-in
   // profile's skills win; an explicit selection (even empty) overrides them.
@@ -102,6 +103,20 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
     loadProjects();
   }, [loadProjects]);
 
+  // Deep links such as /#opportunities-board (used by the Explore menu) can
+  // arrive before the async board exists. Re-apply the hash once data lands.
+  const hashAppliedRef = useRef(false);
+  useEffect(() => {
+    if (!projects || hashAppliedRef.current) return;
+    const id = window.location.hash.replace('#', '');
+    if (!id) return;
+    hashAppliedRef.current = true;
+    const timer = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [projects]);
+
   const profileSkills = useMemo(() => profile?.skill_tags ?? [], [profile?.skill_tags]);
   const effectiveSkills = quizSkills ?? profileSkills;
   const matchSkills = useMemo(() => effectiveSkills, [effectiveSkills]);
@@ -116,7 +131,11 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
           .filter((role) => role.status === 'Open')
           .map((role) => ({ project, role }))
       )
-      .sort((a, b) => new Date(b.project.created_at).getTime() - new Date(a.project.created_at).getTime())
+      .sort((a, b) => {
+        const proDiff = Number(isProjectPro(b.project)) - Number(isProjectPro(a.project));
+        if (proDiff !== 0) return proDiff;
+        return new Date(b.project.created_at).getTime() - new Date(a.project.created_at).getTime();
+      })
       .slice(0, 5);
   }, [projects]);
 
@@ -188,6 +207,24 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
 
       return true;
     }).sort((a, b) => {
+      if (sortBy === 'recommended') {
+        const proDiff = Number(isProjectPro(b)) - Number(isProjectPro(a));
+        if (proDiff !== 0) return proDiff;
+        const recommendedScoreA = Math.max(
+          0,
+          ...a.roles
+            .filter((r) => r.status === 'Open')
+            .map((r) => calculateSkillMatch(userSkills, r.required_skills).scorePercentage)
+        );
+        const recommendedScoreB = Math.max(
+          0,
+          ...b.roles
+            .filter((r) => r.status === 'Open')
+            .map((r) => calculateSkillMatch(userSkills, r.required_skills).scorePercentage)
+        );
+        if (recommendedScoreB !== recommendedScoreA) return recommendedScoreB - recommendedScoreA;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
       if (sortBy === 'newest') {
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       }
@@ -256,7 +293,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
     setOnlyMyMatches(false);
     setShowClosedProjects(false);
     setCampusFilter('all');
-    setSortBy('newest');
+    setSortBy('recommended');
   };
 
   // Match Quiz "See matching roles": reorder by fit and jump to the board.
@@ -273,6 +310,8 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
         projects={projects}
         counts={heroCounts}
         onSelectCampus={handleSelectCampus}
+        quizSkills={quizSkills ?? profileSkills}
+        onSkillsChange={handleQuizChange}
       />
 
       <ScrollReveal>
@@ -475,9 +514,10 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
                   <select
                     id="project-sort"
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as 'match' | 'newest' | 'roles')}
+                    onChange={(e) => setSortBy(e.target.value as 'recommended' | 'match' | 'newest' | 'roles')}
                     className="rounded-lg border border-sf-field-border bg-sf-inset px-2.5 py-1.5 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
                   >
+                    <option value="recommended">Recommended (Pro first)</option>
                     <option value="newest">Newest first</option>
                     <option value="roles">Most open roles</option>
                     <option value="match">Best match</option>

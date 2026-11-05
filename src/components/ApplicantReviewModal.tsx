@@ -5,6 +5,8 @@ import { ApplicationWithDetails, ApplicationStatus } from '@/types/database';
 import { dataService, getWhatsAppChatUrl, describeApplicationError } from '@/lib/supabaseClient';
 import { SmartMatchBadge } from './SmartMatchBadge';
 import { StatusBadge } from './ui/StatusBadge';
+import { TierBadge } from '@/components/subscription/TierBadge';
+import { calculateSkillMatch } from '@/lib/matchmaking';
 import {
   X,
   Check,
@@ -82,6 +84,13 @@ export function ApplicantReviewModal({
   const applicant = application.applicant;
   const role = application.role;
   const project = application.project;
+  const proApplicant =
+    application.applicant_tier === 'pro' || applicant?.subscription_tier === 'pro';
+  const proMatch = calculateSkillMatch(
+    applicant?.skill_tags || [],
+    role?.required_skills || []
+  );
+  const ringCircumference = 2 * Math.PI * 18;
 
   const isAccepted = currentStatus === 'Accepted';
   const isShortlisted = currentStatus === 'Shortlisted';
@@ -174,11 +183,14 @@ export function ApplicantReviewModal({
                 <h4 className="font-extrabold text-white text-base truncate">
                   {applicant?.full_name || 'Anonymous Student'}
                 </h4>
-                {applicant?.university && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 shrink-0">
-                    {applicant.university.short_name}
-                  </span>
-                )}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <TierBadge tier={application.applicant_tier ?? applicant?.subscription_tier ?? 'free'} proAsBuilder />
+                  {applicant?.university && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 shrink-0">
+                      {applicant.university.short_name}
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 mt-0.5">
                 <GraduationCap className="w-3.5 h-3.5 text-blue-400 shrink-0" />
@@ -236,6 +248,38 @@ export function ApplicantReviewModal({
                     Telegram: {applicant.telegram_handle}
                   </span>
                 )}
+              </div>
+            </div>
+          )}
+
+          {proApplicant && (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-sf-gold/45 bg-sf-gold/[0.07] p-3.5">
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+                <svg viewBox="0 0 44 44" className="h-12 w-12 -rotate-90" aria-hidden="true">
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="3" className="text-sf-border" />
+                  <circle
+                    cx="22"
+                    cy="22"
+                    r="18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    className="text-sf-gold"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringCircumference * (1 - proMatch.scorePercentage / 100)}
+                  />
+                </svg>
+                <span className="absolute font-mono text-[10px] font-bold tabular-nums text-sf-gold">
+                  {proMatch.scorePercentage}%
+                </span>
+              </div>
+              <div>
+                <p className="text-xs font-bold text-sf-gold">🌟 Recommended Pro Candidate</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
+                  Pinned to the top of your review inbox. <strong className="text-sf-gold">Top Priority Match</strong>{' '}
+                  — Pro members get priority placement across the creator dashboard.
+                </p>
               </div>
             </div>
           )}

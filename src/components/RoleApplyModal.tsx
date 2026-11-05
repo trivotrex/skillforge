@@ -7,6 +7,8 @@ import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/lib/supabaseClient';
 import { SmartMatchBadge } from './SmartMatchBadge';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useSubscription } from '@/hooks/useSubscription';
+import { calculateSkillMatch } from '@/lib/matchmaking';
 import {
   X,
   Send,
@@ -15,6 +17,8 @@ import {
   Sparkles,
   User,
   GraduationCap,
+  Lock,
+  Zap,
 } from 'lucide-react';
 
 interface RoleApplyModalProps {
@@ -34,10 +38,12 @@ export function RoleApplyModal({
 }: RoleApplyModalProps) {
   const { user, profile, needsOnboarding } = useAuth();
   const { notify } = useToast();
+  const { tier, isPlusOrHigher, isPro, usageLimits, openUpgradeModal } = useSubscription();
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [activeApplicationCount, setActiveApplicationCount] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
   const closeDialog = () => {
@@ -62,9 +68,38 @@ export function RoleApplyModal({
     if (isSubmitted) successHeadingRef.current?.focus();
   }, [isSubmitted]);
 
+  // Free-plan usage meter: count active (Pending + Shortlisted) applications.
+  useEffect(() => {
+    if (!isOpen || !user) return;
+    let active = true;
+    dataService
+      .getUserApplications(user.id)
+      .then((apps) => {
+        if (!active) return;
+        setActiveApplicationCount(
+          apps.filter((app) => app.status === 'Pending' || app.status === 'Shortlisted').length
+        );
+      })
+      .catch(() => {
+        // Leave the guard optimistic if the count cannot be loaded.
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, user]);
+
   if (!isOpen || !role || !project) return null;
 
   const isAvailable = project.status === 'Open' && role.status === 'Open';
+  const previewMatch = calculateSkillMatch(profile?.skill_tags || [], role.required_skills);
+  const pitchTip =
+    previewMatch.matchedSkills.length > 0
+      ? `Lead with ${previewMatch.matchedSkills.slice(0, 3).join(', ')}${
+          previewMatch.missingSkills.length > 0
+            ? ` and name one gap you're actively learning (${previewMatch.missingSkills[0]}).`
+            : '.'
+        }`
+      : 'Name the skills you are closest to and one concrete project where you used them.';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,6 +111,27 @@ export function RoleApplyModal({
       setError('Cannot apply: This project or role is closed and no longer accepting applications.');
       return;
     }
+    if (!isPlusOrHigher) {
+      let liveCount = activeApplicationCount;
+      try {
+        const apps = await dataService.getUserApplications(user.id);
+        liveCount = apps.filter(
+          (app) => app.status === 'Pending' || app.status === 'Shortlisted'
+        ).length;
+        setActiveApplicationCount(liveCount);
+      } catch {
+        // Fall back to the loaded count if the refresh fails.
+      }
+      if (liveCount >= usageLimits.activeApplications) {
+        openUpgradeModal({
+          feature: 'Unlimited role applications',
+          title: 'Unlock unlimited applications with Plus',
+          description: `Campus Explorer allows ${usageLimits.activeApplications} active applications at a time. Plus is $2/mo and removes the cap across every campus.`,
+          recommendedTier: 'plus',
+        });
+        return;
+      }
+    }
     if (!message.trim()) {
       setError('Please write a brief pitch or introduction message.');
       return;
@@ -84,7 +140,8 @@ export function RoleApplyModal({
     try {
       setIsSubmitting(true);
       setError(null);
-      await dataService.submitApplication(role.id, user.id, message.trim());
+      await dataService.submitApplication(role.id, user.id, message.trim(), tier);
+      setActiveApplicationCount((count) => count + 1);
       setIsSubmitted(true);
       notify({
         title: 'Application sent',
@@ -193,7 +250,7 @@ export function RoleApplyModal({
 
               {/* Skill Match Breakdown Box */}
               <div className="p-4 rounded-2xl bg-sf-inset border border-sf-border space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-sf-accent" />
                     Skill Compatibility Check
@@ -204,12 +261,90 @@ export function RoleApplyModal({
                     compact
                   />
                 </div>
-                <SmartMatchBadge
-                  userSkills={profile?.skill_tags || []}
-                  requiredSkills={role.required_skills}
-                  showBreakdown
-                />
+                {isPlusOrHigher ? (
+                  <SmartMatchBadge
+                    userSkills={profile?.skill_tags || []}
+                    requiredSkills={role.required_skills}
+                    showBreakdown
+                  />
+                ) : (
+                  <div className="rounded-xl border border-dashed border-sf-border bg-sf-surface p-3">
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-sf-foreground">
+                      <Lock className="h-3.5 w-3.5 text-sf-quiet" aria-hidden="true" />
+                      Detailed skill-gap breakdown is a Plus feature
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-sf-muted">
+                      See every matched skill, the gaps worth learning, and pitch tips for this role.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openUpgradeModal({
+                          feature: 'Skill-gap & role-fit breakdown',
+                          title: 'Unlock the full skill-gap story with Plus',
+                          description:
+                            'Plus is $2/mo and shows matched skills, missing skills to learn, pitch tips, and all future applications.',
+                          recommendedTier: 'plus',
+                        })
+                      }
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-sf-action/35 bg-sf-action/10 px-2.5 py-1.5 text-[11px] font-bold text-sf-foreground transition-transform active:scale-[0.97]"
+                    >
+                      <Sparkles className="h-3 w-3 text-sf-action" aria-hidden="true" />
+                      See full breakdown · Plus $2/mo
+                    </button>
+                  </div>
+                )}
+                {isPlusOrHigher && (
+                  <p className="rounded-lg border border-sf-emerald/25 bg-sf-emerald/[0.06] px-2.5 py-2 text-[10.5px] leading-relaxed text-sf-muted">
+                    <strong className="font-bold text-sf-emerald-soft">Pitch tip:</strong> {pitchTip}
+                  </p>
+                )}
               </div>
+
+              {!isPlusOrHigher && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sf-border bg-sf-raised/60 px-3 py-2 text-[11px]">
+                  <span className="font-medium text-sf-muted">
+                    Free plan · <strong className="text-sf-foreground">{activeApplicationCount}/{usageLimits.activeApplications}</strong> active applications
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openUpgradeModal({
+                        feature: 'Unlimited role applications',
+                        title: 'Apply everywhere with Plus',
+                        description:
+                          'Plus removes the 2-application cap, unlocks cross-campus applications, and includes the full skill breakdown for $2/mo.',
+                        recommendedTier: 'plus',
+                      })
+                    }
+                    className="font-bold text-sf-action hover:underline"
+                  >
+                    Unlock unlimited
+                  </button>
+                </div>
+              )}
+
+              {!isPro && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openUpgradeModal({
+                      feature: 'Recommended Pro application',
+                      title: 'Get pinned to the top of the inbox',
+                      description:
+                        'Pro members ($5/mo) have their applications tagged Recommended and pinned above standard applicants for the project lead.',
+                      recommendedTier: 'pro',
+                    })
+                  }
+                  className="flex w-full items-start gap-2 rounded-xl border border-sf-gold/35 bg-sf-gold/[0.07] px-3 py-2 text-left text-[11px] leading-relaxed text-sf-muted transition-transform active:scale-[0.99]"
+                >
+                  <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sf-gold" aria-hidden="true" />
+                  <span>
+                    <strong className="font-bold text-sf-foreground">🌟 Pro members ($5/mo)</strong> have their
+                    application pinned as &lsquo;Recommended&rsquo; at the top of the project lead&apos;s inbox.
+                  </span>
+                </button>
+              )}
 
               {/* Applicant Profile Summary */}
               <div className="p-3 rounded-2xl bg-sf-action-subtle/40 border border-blue-900/50 flex items-center gap-3">

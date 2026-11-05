@@ -67,4 +67,7 @@ declare module 'next/navigation' {
 declare module 'next/font/google' {
   export function Geist(options?: any): { variable: string; className: string };
   export function Geist_Mono(options?: any): { variable: string; className: string };
+  export function Plus_Jakarta_Sans(options?: any): { variable: string; className: string };
+  export function Instrument_Serif(options?: any): { variable: string; className: string };
+  export function JetBrains_Mono(options?: any): { variable: string; className: string };
 }

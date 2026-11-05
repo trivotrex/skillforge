@@ -242,7 +242,7 @@ export function HowItWorksScrollytelling() {
         <>
           {/* Desktop pinned scrollytelling */}
           <div className="hidden md:block">
-            <div ref={trackRef} className="relative md:h-[210vh]">
+            <div ref={trackRef} className="relative md:h-[220vh]">
               <div className="md:sticky md:top-20 md:h-[calc(100vh-5rem)]">
                 <div className="container mx-auto flex h-full max-w-6xl flex-col px-4 py-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">

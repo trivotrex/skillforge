@@ -19,6 +19,9 @@ import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer'
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
+import { TierBadge } from '@/components/subscription/TierBadge';
+import { useSubscription } from '@/hooks/useSubscription';
+import { isProjectPro } from '@/lib/subscription';
 import {
   LayoutDashboard,
   Briefcase,
@@ -37,11 +40,13 @@ import {
   Undo2,
   MessageSquare,
   ChevronDown,
+  Zap,
 } from 'lucide-react';
 
 export default function DashboardPage() {
   const { user, profile, isLoading: isAuthLoading } = useAuth();
   const { notify } = useToast();
+  const { isPro, openUpgradeModal } = useSubscription();
   const [activeTab, setActiveTab] = useState<'running' | 'applied' | 'invitations'>('running');
 
   const [myProjects, setMyProjects] = useState<ProjectWithRoles[]>([]);
@@ -255,6 +260,11 @@ export default function DashboardPage() {
             <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#16223e] text-slate-300 border border-[#24375b]">
               {proj.category}
             </span>
+            {isProjectPro(proj) && (
+              <span className="rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[10px] font-bold text-sf-gold">
+                ⚡ Pro Highlighted
+              </span>
+            )}
             {proj.status === 'Closed' && (
               <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-300">
                 Closed
@@ -355,6 +365,13 @@ export default function DashboardPage() {
 
   const pendingIncoming = incomingApplications.filter((a) => a.status === 'Pending').length;
   const pendingInvites = myInvitations.filter((i) => i.status === 'Pending').length;
+  const applicationIsPro = (app: ApplicationWithDetails) =>
+    app.applicant_tier === 'pro' || app.applicant?.subscription_tier === 'pro';
+  const sortedIncomingApplications = [...incomingApplications].sort((a, b) => {
+    const proDiff = Number(applicationIsPro(b)) - Number(applicationIsPro(a));
+    if (proDiff !== 0) return proDiff;
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
   const activeSubmittedApplications = mySubmittedApplications.filter((a) => a.status !== 'Withdrawn');
   const withdrawnApplications = mySubmittedApplications.filter((a) => a.status === 'Withdrawn');
   const activeProjects = myProjects.filter((project) => project.status === 'Open');
@@ -569,16 +586,34 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
-                {incomingApplications.map((app) => (
+                {sortedIncomingApplications.map((app) => {
+                  const proApplicant = applicationIsPro(app);
+                  return (
                   <div
                     key={app.id}
-                    className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#131f3b] transition-colors"
+                    className={`p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
+                      proApplicant
+                        ? 'border-l-2 border-sf-gold/60 bg-sf-gold/[0.045] hover:bg-sf-gold/[0.07]'
+                        : 'hover:bg-[#131f3b]'
+                    }`}
                   >
                     <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-white text-sm">
                           {app.applicant?.full_name || 'Anonymous Student'}
                         </span>
+                        <TierBadge
+                          tier={
+                            app.applicant_tier ??
+                            app.applicant?.subscription_tier ??
+                            'free'
+                          }
+                        />
+                        {proApplicant && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[10px] font-bold text-sf-gold">
+                            🌟 Recommended Pro Candidate
+                          </span>
+                        )}
                         {app.applicant?.university && (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800">
                             {app.applicant.university.short_name}
@@ -610,12 +645,17 @@ export default function DashboardPage() {
                       </div>
 
                       {/* Smart Match preview */}
-                      <div className="pt-1">
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
                         <SmartMatchBadge
                           userSkills={app.applicant?.skill_tags || []}
                           requiredSkills={app.role?.required_skills || []}
                           compact
                         />
+                        {proApplicant && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-sf-gold/45 bg-sf-gold/10 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-sf-gold">
+                            ⚡ Top Priority Match
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -682,7 +722,8 @@ export default function DashboardPage() {
                       )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -693,6 +734,40 @@ export default function DashboardPage() {
               <Briefcase className="w-5 h-5 text-sky-400" />
               Active Project Positions Managed by You ({activeProjects.length})
             </h2>
+
+            {!isPro && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-sf-gold/35 bg-sf-gold/[0.05] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sf-gold/40 bg-sf-gold/10 text-sf-gold">
+                    <Zap className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-white">
+                      ⚡ Boost with Pro ($5/mo) to pin this project to Featured Roles
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
+                      Get 3x more campus applicants: highlighted posts glow on the board, ride the Featured Roles
+                      track, and sort above standard projects.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openUpgradeModal({
+                      feature: 'Highlighted Pro project',
+                      title: 'Give your project the Pro spotlight',
+                      description:
+                        'Pro ($5/mo) highlights every project you post, injects it into Featured Roles, and places it above standard projects. Your existing posts update instantly.',
+                      recommendedTier: 'pro',
+                    })
+                  }
+                  className="shrink-0 rounded-xl border border-sf-gold/45 bg-sf-gold/15 px-3.5 py-2 text-[11px] font-bold text-sf-gold transition-transform active:scale-[0.97]"
+                >
+                  Boost with Pro
+                </button>
+              </div>
+            )}
 
             {activeProjects.length === 0 ? (
               <div className="bg-[#0f172a] rounded-3xl border border-dashed border-[#1e2d4a] p-8 text-center space-y-3">

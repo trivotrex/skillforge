@@ -57,8 +57,8 @@ export function CampusScene({ variant, className = '', scrim = true, label }: Ca
           <stop offset="1" stopColor={palette.accent} stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`${skyId}-scrim`} x1="0" y1="250" x2="0" y2="500" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#020617" stopOpacity="0" />
-          <stop offset="1" stopColor="#020617" stopOpacity="0.86" />
+          <stop offset="0" stopColor="#111016" stopOpacity="0" />
+          <stop offset="1" stopColor="#111016" stopOpacity="0.88" />
         </linearGradient>
       </defs>
 

@@ -8,7 +8,9 @@ import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { SmartMatchBadge } from './SmartMatchBadge';
 import { StatusBadge } from './ui/StatusBadge';
 import { ProjectCover } from './ProjectCover';
+import { SpotlightCard } from './react-bits/SpotlightCard';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { ArrowLeft, ArrowRight, ChevronRight, Clock } from 'lucide-react';
 
@@ -37,12 +39,28 @@ function deadlineBadge(value?: string): { label: string; urgent: boolean } | nul
   return { label: `Closes ${formatPosted(value)}`, urgent: false };
 }
 
+/** Category tints: amber hackathons, emerald startups, lavender clubs, cyan research. */
+function categoryTint(category: string): string {
+  switch (category) {
+    case 'Hackathon Team':
+    case 'Campus Event':
+      return 'border-sf-gold/40 bg-sf-gold/10 text-sf-gold';
+    case 'Campus Startup':
+      return 'border-sf-emerald/40 bg-sf-emerald/10 text-sf-emerald-soft';
+    case 'Club/UKM':
+      return 'border-sf-lavender/40 bg-sf-lavender/10 text-sf-lavender';
+    default:
+      return 'border-sf-cyan/40 bg-sf-cyan/10 text-sf-cyan';
+  }
+}
+
 export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const { profile } = useAuth();
   const { reduced } = useMotionPreference();
   const userSkills = matchSkills ?? profile?.skill_tags ?? [];
   const hasMatchContext = userSkills.length > 0;
   const isProjectOpen = project.status === 'Open';
+  const proProject = isProjectPro(project);
   const openRoles = isProjectOpen ? project.roles.filter((role) => role.status === 'Open') : [];
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -101,30 +119,41 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   );
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.1] bg-sf-surface sf-card-hover">
+    <SpotlightCard
+      className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-sf-surface sf-card-hover ${
+        proProject
+          ? 'border-sf-gold/60 shadow-[0_0_30px_-8px_rgba(245,158,11,0.35)]'
+          : 'border-sf-border'
+      }`}
+      aria-label={project.title}
+    >
       <ProjectCover seed={project.cover_seed || project.id} alt={project.title} className="h-24" />
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
+        {proProject && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-sf-gold/55 bg-sf-gold/15 px-2.5 py-1 text-[10px] font-bold text-sf-gold shadow-[0_0_20px_-10px_rgba(245,158,11,0.85)]">
+              ⚡ Highlighted Pro Project
+            </span>
+            <span className="text-[10px] font-medium text-sf-muted">Priority campus placement</span>
+          </div>
+        )}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             <span className="rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold text-slate-200">
               {campusLabel}
             </span>
             {!isProjectOpen && <StatusBadge status="Closed" size="sm" showDot={false} />}
-            {deadline && (
-              <span
-                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold ${
-                  deadline.urgent
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-200'
-                    : 'border-white/[0.1] bg-white/[0.04] text-slate-300'
-                }`}
-              >
+            {deadline?.urgent && (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-sf-gold/35 bg-sf-gold/10 px-2 py-1 font-mono text-[11px] font-bold tabular-nums text-sf-gold">
                 <Clock className="h-3 w-3" aria-hidden="true" />
                 {deadline.label}
               </span>
             )}
           </div>
-          <span className="font-medium text-slate-300">{project.category}</span>
+          <span className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${categoryTint(project.category)}`}>
+            {project.category}
+          </span>
         </div>
 
         <Link
@@ -263,7 +292,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                   suppressClickRef.current = false;
                 }
               }}
-              className="sf-fade-x sf-snap-x -mx-1 flex cursor-grab items-start gap-2.5 overflow-x-auto px-1 pb-1.5 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="sf-fade-right sf-snap-x -mx-1 flex cursor-grab items-start gap-2.5 overflow-x-auto px-1 pb-1.5 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {openRoles.length === 0 ? (
                 <p className="py-1 text-xs text-slate-400">Check the detail page for future openings.</p>
@@ -291,7 +320,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                         </p>
                         {roleMatch && (
                           <span
-                            className="shrink-0 rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-300"
+                            className="shrink-0 rounded-md border border-sf-emerald/30 bg-sf-emerald/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-sf-emerald-soft"
                             title={`${roleMatch.scorePercentage}% skill fit`}
                           >
                             {roleMatch.scorePercentage}%
@@ -337,6 +366,6 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
           <ChevronRight className="h-4 w-4 transition-transform duration-200" aria-hidden="true" />
         </Link>
       </div>
-    </article>
+    </SpotlightCard>
   );
 }

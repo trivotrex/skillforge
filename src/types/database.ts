@@ -10,6 +10,8 @@ export type RoleStatus = 'Open' | 'Filled';
 export type ApplicationStatus = 'Pending' | 'Shortlisted' | 'Accepted' | 'Declined' | 'Rejected' | 'Withdrawn';
 export type InvitationStatus = 'Pending' | 'Accepted' | 'Declined';
 
+export type SubscriptionTier = 'free' | 'plus' | 'pro';
+
 export interface University {
   id: string;
   name: string;
@@ -38,6 +40,7 @@ export interface Profile {
   linkedin_url?: string;
   github_url?: string;
   is_available_for_workmates?: boolean;
+  subscription_tier?: SubscriptionTier;
   created_at?: string;
 }
 
@@ -56,6 +59,8 @@ export interface Project {
   team_size?: number;
   filled_roles_count?: number;
   cover_seed?: string;
+  owner_tier?: SubscriptionTier;
+  is_pro_highlighted?: boolean;
   created_at: string;
   creator?: Profile;
 }
@@ -76,6 +81,7 @@ export interface Application {
   applicant_id: string;
   message: string;
   status: ApplicationStatus;
+  applicant_tier?: SubscriptionTier;
   created_at: string;
   updated_at?: string;
 }

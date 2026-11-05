@@ -19,7 +19,7 @@ export function SmartMatchBadge({
 }: SmartMatchBadgeProps) {
   if (!userSkills || userSkills.length === 0) {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800/80 text-slate-400 border border-slate-700/60">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sf-raised text-sf-muted border border-sf-border">
         Sign in to view match
       </span>
     );
@@ -28,20 +28,20 @@ export function SmartMatchBadge({
   const match = calculateSkillMatch(userSkills, requiredSkills);
 
   const hasNoRequirements = match.totalCount === 0;
-  let badgeColor = 'bg-slate-800/80 text-slate-300 border-slate-700';
-  let badgeIcon = <AlertCircle className="w-3.5 h-3.5 text-slate-400" />;
+  let badgeColor = 'bg-sf-raised text-sf-muted border-sf-border';
+  let badgeIcon = <AlertCircle className="w-3.5 h-3.5 text-sf-quiet" />;
 
   if (hasNoRequirements) {
-    badgeColor = 'bg-slate-800/80 text-slate-300 border-slate-700';
-    badgeIcon = <Sparkles className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />;
+    badgeColor = 'bg-sf-raised text-sf-muted border-sf-border';
+    badgeIcon = <Sparkles className="w-3.5 h-3.5 text-sf-accent-soft" aria-hidden="true" />;
   } else if (match.matchLevel === 'perfect' || match.matchLevel === 'strong') {
-    badgeColor = 'bg-sky-500/10 text-sky-300 border-sky-500/30';
-    badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />;
+    badgeColor = 'bg-sf-emerald/10 text-sf-emerald-soft border-sf-emerald/35';
+    badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-sf-emerald-soft" />;
   } else if (match.matchLevel === 'moderate') {
-    badgeColor = 'bg-amber-500/10 text-amber-300 border-amber-500/30';
-    badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />;
+    badgeColor = 'bg-sf-gold/10 text-sf-gold border-sf-gold/35';
+    badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-sf-gold" />;
   } else if (match.matchLevel === 'low') {
-    badgeColor = 'bg-slate-800/80 text-slate-300 border-slate-700';
+    badgeColor = 'bg-sf-raised text-sf-muted border-sf-border';
   }
 
   return (
@@ -67,25 +67,25 @@ export function SmartMatchBadge({
           {match.matchedSkills.map((s) => (
             <span
               key={s}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 font-medium border border-sky-500/25"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sf-emerald/10 text-sf-emerald-soft font-medium border border-sf-emerald/25"
             >
-              <CheckCircle2 className="w-3 h-3 text-sky-400" />
+              <CheckCircle2 className="w-3 h-3 text-sf-emerald-soft" />
               {s}
             </span>
           ))}
           {match.missingSkills.map((s) => (
             <span
               key={s}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800/60 text-slate-400 font-normal border border-dashed border-slate-700"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sf-inset text-sf-quiet font-normal border border-dashed border-sf-border"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+              <span className="w-1.5 h-1.5 rounded-full bg-sf-border-strong" />
               {s} (missing)
             </span>
           ))}
         </div>
       )}
       {showBreakdown && !hasNoRequirements && (
-        <p className="text-xs text-slate-400">A guide to listed skills; experience and interests matter too.</p>
+        <p className="text-xs text-sf-quiet">A guide to listed skills; experience and interests matter too.</p>
       )}
     </div>
   );

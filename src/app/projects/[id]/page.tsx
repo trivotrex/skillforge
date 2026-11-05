@@ -12,6 +12,9 @@ import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ProjectCover } from '@/components/ProjectCover';
+import { TierBadge } from '@/components/subscription/TierBadge';
+import { useSubscription } from '@/hooks/useSubscription';
+import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { getCachedProject, clearCachedProject } from '@/lib/projectCache';
 import {
@@ -31,6 +34,7 @@ import {
   ArrowRight,
   Trash2,
   Undo2,
+  Lock,
 } from 'lucide-react';
 
 function ProjectDetailContent() {
@@ -40,6 +44,7 @@ function ProjectDetailContent() {
   const router = useRouter();
   const { user, profile } = useAuth();
   const { notify } = useToast();
+  const { isPlusOrHigher, openUpgradeModal } = useSubscription();
   const cachedProject = getCachedProject(id);
   const [project, setProject] = useState<ProjectWithRoles | null>(cachedProject);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -166,6 +171,8 @@ function ProjectDetailContent() {
   };
 
   const univ = project.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === project.university_id);
+  const proProject = isProjectPro(project);
+  const creatorTier = project.owner_tier ?? project.creator?.subscription_tier ?? 'free';
   const deadlineLabel = project.application_deadline
     ? new Date(project.application_deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : 'Open rolling';
@@ -183,7 +190,17 @@ function ProjectDetailContent() {
 
       {/* Project Overview Card */}
       <ScrollReveal>
-      <div className="sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8">
+      <div className={`sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8 ${proProject ? 'border-sf-gold/50 shadow-[0_0_34px_-14px_rgba(245,158,11,0.4)]' : ''}`}>
+        {proProject && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-gold/55 bg-sf-gold/15 px-3 py-1 text-[11px] font-bold text-sf-gold shadow-[0_0_22px_-10px_rgba(245,158,11,0.8)]">
+              ⚡ Highlighted Pro Project
+            </span>
+            <span className="text-[11px] text-sf-muted">
+              Boosted into Featured Roles and pinned above standard projects.
+            </span>
+          </div>
+        )}
         <div className="overflow-hidden rounded-2xl border border-[#1e2d4a]">
           <ProjectCover
             seed={project.cover_seed || project.id}
@@ -232,8 +249,11 @@ function ProjectDetailContent() {
               {project.creator?.full_name?.charAt(0) || <User className="w-4 h-4" />}
             </div>
             <div className="text-xs">
-              <span className="font-bold text-white block text-sm">
-                Lead: {project.creator?.full_name || 'Campus Student'}
+              <span className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-bold text-white">
+                  Lead: {project.creator?.full_name || 'Campus Student'}
+                </span>
+                <TierBadge tier={creatorTier} />
               </span>
               <div className="flex flex-wrap items-center gap-1.5 text-slate-400 mt-0.5">
                 <span>{project.creator?.major || 'University Student'}</span>
@@ -380,11 +400,37 @@ function ProjectDetailContent() {
                       <span className="text-xs font-semibold text-slate-400 block mb-1">
                         Your Compatibility:
                       </span>
-                      <SmartMatchBadge
-                        userSkills={userSkills}
-                        requiredSkills={role.required_skills}
-                        showBreakdown
-                      />
+                      {isPlusOrHigher ? (
+                        <SmartMatchBadge
+                          userSkills={userSkills}
+                          requiredSkills={role.required_skills}
+                          showBreakdown
+                        />
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <SmartMatchBadge
+                            userSkills={userSkills}
+                            requiredSkills={role.required_skills}
+                            compact
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openUpgradeModal({
+                                feature: 'Skill-gap & role-fit breakdown',
+                                title: 'See exactly what this role needs',
+                                description:
+                                  'Plus ($2/mo) unlocks matched skills, missing skills to learn, pitch tips, and the full breakdown on every role.',
+                                recommendedTier: 'plus',
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-sf-border bg-sf-inset px-2 py-1 text-[10.5px] font-bold text-sf-muted transition-colors hover:text-sf-foreground"
+                          >
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            See full skill-gap breakdown · Plus
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

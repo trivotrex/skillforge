@@ -15,7 +15,10 @@ import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { MotionToggle } from '@/components/motion/MotionToggle';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { ProjectCover } from '@/components/ProjectCover';
+import { TiltedCard } from '@/components/react-bits/TiltedCard';
+import { Magnet } from '@/components/react-bits/Magnet';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 
@@ -405,7 +408,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
           href="/opportunities"
           className="sf-btn-secondary text-xs"
         >
-          See all opportunities
+          Skip to all opportunities
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -463,7 +466,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
               }
             }}
             onDragStart={(event) => event.preventDefault()}
-            className="sf-fade-right flex gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="sf-fade-right sf-snap-x flex gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
           >
             {cards.map(({ project, role }, index) => {
@@ -471,6 +474,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                 project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
               const match = matches[index];
               const isActive = index === activeIndex;
+              const proProject = isProjectPro(project);
 
               return (
                 <article
@@ -487,12 +491,21 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                     transformOrigin: 'center center',
                   }}
                 >
-                  <div
+                  <TiltedCard
+                    tilt={isActive ? 6 : 0}
                     className={`flex h-full flex-col rounded-[28px] p-3 sf-card-hover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 ${GLASS} ${
-                      isActive ? 'ring-1 ring-sf-accent/30' : ''
-                    }`}
+                      isActive ? 'ring-1 ring-sf-action/30' : ''
+                    } ${proProject ? 'border-sf-gold/55 shadow-[0_0_32px_-12px_rgba(245,158,11,0.45)]' : ''}`}
                   >
-                    <div className="flex flex-1 flex-col rounded-[16px] border border-white/10 bg-slate-950/40 p-5 sm:p-6">
+                    <div className="flex flex-1 flex-col rounded-[16px] border border-sf-border bg-sf-inset p-5 sm:p-6">
+                      {proProject && (
+                        <div className="mb-3 flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-sf-gold/55 bg-sf-gold/15 px-2.5 py-1 text-[10px] font-bold text-sf-gold shadow-[0_0_20px_-10px_rgba(245,158,11,0.85)]">
+                            ⚡ Highlighted Pro Project
+                          </span>
+                          <span className="text-[10px] text-sf-muted">Featured first</span>
+                        </div>
+                      )}
                       <div className="mb-4 overflow-hidden rounded-xl border border-white/10">
                         <ProjectCover
                           seed={project.cover_seed || project.id}
@@ -568,17 +581,19 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
                           Project details
                           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRole({ project, role })}
-                          className="sf-btn-primary text-sm"
-                        >
-                          Apply for this role
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        <Magnet>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRole({ project, role })}
+                            className="sf-btn-primary text-sm"
+                          >
+                            Apply for this role
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </Magnet>
                       </div>
                     </div>
-                  </div>
+                  </TiltedCard>
                 </article>
               );
             })}
@@ -603,7 +618,7 @@ export function FeaturedRolesSection({ cards, matchSkills, totalOpenRoles, onApp
           {/* Position progress (horizontal scroll), not an autoplay timer */}
           <div className="mt-1 flex items-center gap-3">
             <div ref={progressTrackRef} className="h-1 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-              <div ref={fillRef} className="h-full w-0 rounded-full bg-sky-400" />
+              <div ref={fillRef} className="h-full w-0 rounded-full bg-gradient-to-r from-[#ff6b4a] to-[#f59e0b]" />
             </div>
             <span className="shrink-0 text-[11px] font-medium text-slate-400" aria-live="polite">
               Position {activeIndex + 1} of {cards.length}

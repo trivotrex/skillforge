@@ -1,4 +1,4 @@
-import { Profile, Project, RoleNeeded, Application, Invitation } from '@/types/database';
+import { Profile, Project, RoleNeeded, Application, Invitation, SubscriptionTier } from '@/types/database';
 import { PRESEEDED_UNIVERSITIES } from './universities';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -270,6 +270,32 @@ export const INITIAL_CREATOR_PROFILES: Profile[] = [
 /** Combined lookup used when resolving project creators in the local sandbox. */
 export const ALL_LOCAL_PROFILES: Profile[] = [...INITIAL_PROFILES, ...INITIAL_CREATOR_PROFILES];
 
+/**
+ * Local sandbox tiers. The instant demo switch overrides these in localStorage,
+ * but seeding a mix makes every Pro/Plus treatment visible on first load.
+ */
+const DEMO_PROFILE_TIERS: Record<string, SubscriptionTier> = {
+  'user-demo-1': 'plus',
+  'user-demo-2': 'plus',
+  'user-demo-3': 'free',
+  'user-demo-4': 'free',
+  'user-demo-5': 'plus',
+  'user-demo-6': 'pro',
+  'user-demo-7': 'pro',
+  'creator-1': 'pro',
+  'creator-2': 'free',
+  'creator-3': 'pro',
+  'creator-4': 'plus',
+  'creator-5': 'free',
+  'creator-6': 'plus',
+  'creator-7': 'free',
+};
+
+for (const profile of ALL_LOCAL_PROFILES) {
+  const seededTier = DEMO_PROFILE_TIERS[profile.id];
+  if (seededTier) profile.subscription_tier = seededTier;
+}
+
 const creatorById = (id: string) => ALL_LOCAL_PROFILES.find((p) => p.id === id);
 
 export const INITIAL_PROJECTS: Project[] = [
@@ -341,6 +367,7 @@ export const INITIAL_PROJECTS: Project[] = [
     category: 'Club/UKM',
     status: 'Open',
     is_cross_campus: false,
+    application_deadline: daysFromNow(9),
     time_commitment: '6–8 hrs/wk',
     team_size: 3,
     filled_roles_count: 2,
@@ -378,7 +405,7 @@ export const INITIAL_PROJECTS: Project[] = [
     category: 'Student Project',
     status: 'Open',
     is_cross_campus: false,
-    application_deadline: daysFromNow(19),
+    application_deadline: daysFromNow(27),
     time_commitment: '8–10 hrs/wk',
     team_size: 2,
     filled_roles_count: 1,

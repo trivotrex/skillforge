@@ -4,6 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight, Lock, ShieldCheck } from 'lucide-react';
+import { Aurora } from '@/components/react-bits/Aurora';
+import { StarBorder } from '@/components/react-bits/StarBorder';
 
 export interface GateBenefit {
   icon: LucideIcon;
@@ -36,13 +38,14 @@ export function AuthTeaserGate({
   secondaryLabel = 'Explore Open Projects',
 }: AuthTeaserGateProps) {
   return (
-    <div className="flex-1 bg-sf-canvas min-h-screen text-slate-100">
+    <div className="relative isolate flex-1 overflow-hidden bg-sf-canvas min-h-screen text-sf-foreground">
+      <Aurora className="-z-10 opacity-40" />
       <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
         <div className="max-w-2xl">
-          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-sky-100 ${GLASS}`}>
-            <Lock className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+          <StarBorder innerClassName="text-sf-foreground">
+            <Lock className="h-3.5 w-3.5 text-sf-action" aria-hidden="true" />
             Verified Campus Member Feature
-          </span>
+          </StarBorder>
           <h1 className="mt-4 text-3xl font-black leading-[1.05] tracking-[-0.03em] text-white sm:text-4xl">
             {title}
           </h1>

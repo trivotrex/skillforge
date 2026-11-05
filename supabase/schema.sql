@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   skill_tags TEXT[] NOT NULL DEFAULT '{}',
   bio TEXT DEFAULT '',
   portfolio_url TEXT DEFAULT '',
+  subscription_tier TEXT NOT NULL DEFAULT 'free' CHECK (subscription_tier IN ('free', 'plus', 'pro')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
@@ -28,6 +29,8 @@ CREATE TABLE IF NOT EXISTS public.organizations_or_projects (
   description TEXT NOT NULL,
   category TEXT NOT NULL CHECK (category IN ('Student Project', 'Club/UKM', 'Campus Event')),
   status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'Closed')),
+  owner_tier TEXT NOT NULL DEFAULT 'free' CHECK (owner_tier IN ('free', 'plus', 'pro')),
+  is_pro_highlighted BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
@@ -47,7 +50,8 @@ CREATE TABLE IF NOT EXISTS public.applications (
   role_id UUID NOT NULL REFERENCES public.roles_needed(id) ON DELETE CASCADE,
   applicant_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   message TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Accepted', 'Rejected')),
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Shortlisted', 'Accepted', 'Declined', 'Rejected', 'Withdrawn')),
+  applicant_tier TEXT NOT NULL DEFAULT 'free' CHECK (applicant_tier IN ('free', 'plus', 'pro')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
   CONSTRAINT unique_applicant_per_role UNIQUE (role_id, applicant_id)
 );

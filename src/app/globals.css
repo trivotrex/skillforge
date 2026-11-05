@@ -1,53 +1,73 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Warm Campus Studio — the default palette.
+   Warm obsidian canvas, charcoal-plum surfaces, ivory ink, coral-amber action.
+   --------------------------------------------------------------------------- */
 :root {
-  /* Light editorial campus theme: warm paper, ink, forest green and ochre. */
-  --sf-canvas: #f7f2e8;
-  --sf-rail: #f1eadc;
-  --sf-surface: #fffdf8;
-  --sf-inset: #f5eee2;
-  --sf-raised: #ece3d3;
-  --sf-border: #ded3c0;
-  --sf-border-strong: #cbbca4;
-  --sf-field-border: #d8cbb6;
-  --sf-foreground: #1f2a24;
-  --sf-text-muted: #46524a;
-  --sf-text-subtle: #5f6a63;
-  --sf-text-quiet: #66716a;
-  --sf-action: #1f6f4a;
-  --sf-action-hover: #185a3b;
-  --sf-action-subtle: #e2efe7;
-  --sf-accent: #1f6f4a;
-  --sf-accent-soft: #4d8a6a;
-  --sf-gold: #8a5e1f;
-  --sf-maroon: #7f3b3b;
-  --sf-serif: var(--font-urbanist);
-  --font-urbanist: 'Urbanist', 'Segoe UI', system-ui, sans-serif;
+  --sf-canvas: #111016;
+  --sf-rail: #16141c;
+  --sf-surface: #1a1822;
+  --sf-surface-glass: rgba(30, 27, 38, 0.78);
+  --sf-inset: #201d29;
+  --sf-raised: #23202e;
+  --sf-border: #2c2838;
+  --sf-border-strong: #3a3547;
+  --sf-field-border: #332e40;
+  --sf-foreground: #faf7f2;
+  --sf-text-muted: #d6d1c7;
+  --sf-text-subtle: #b4aea4;
+  --sf-text-quiet: #9e988e;
+  --sf-action: #ff6b4a;
+  --sf-action-hover: #f59e0b;
+  --sf-action-subtle: #3a211c;
+  --sf-accent: #f59e0b;
+  --sf-accent-soft: #ffb07a;
+  --sf-gold: #f59e0b;
+  --sf-maroon: #fb7185;
+  --sf-emerald: #10b981;
+  --sf-emerald-soft: #34d399;
+  --sf-lavender: #a78bfa;
+  --sf-cyan: #38bdf8;
+  --sf-coral: #ff6b4a;
+  --sf-amber: #f59e0b;
+  --sf-glow: rgba(255, 107, 74, 0.28);
+  --sf-serif: var(--font-instrument), Georgia, "Times New Roman", serif;
   --background: var(--sf-canvas);
   --foreground: var(--sf-foreground);
+  color-scheme: dark;
 }
 
-html[data-theme='dark'] {
-  --sf-canvas: #0a0f1d;
-  --sf-rail: #0a1020;
-  --sf-surface: #0f172a;
-  --sf-inset: #0c1427;
-  --sf-raised: #16223e;
-  --sf-border: #1e2d4a;
-  --sf-border-strong: #24375b;
-  --sf-field-border: #1e2e4f;
-  --sf-foreground: #f8fafc;
-  --sf-text-muted: #cbd5e1;
-  --sf-text-subtle: #94a3b8;
-  --sf-text-quiet: #64748b;
-  --sf-action: #2563eb;
-  --sf-action-hover: #3b82f6;
-  --sf-action-subtle: #172554;
-  --sf-accent: #38bdf8;
-  --sf-accent-soft: #7dd3fc;
-  --sf-gold: #fbbf24;
-  --sf-maroon: #fb7185;
-  color-scheme: dark;
+/* Warm Paper Light — cream canvas, espresso ink, warm sand borders. */
+html[data-theme='light'] {
+  --sf-canvas: #faf6f0;
+  --sf-rail: #f3ece1;
+  --sf-surface: #fffdf8;
+  --sf-surface-glass: rgba(255, 253, 248, 0.82);
+  --sf-inset: #f5eee2;
+  --sf-raised: #efe5d6;
+  --sf-border: #e3d8c6;
+  --sf-border-strong: #d2c3ac;
+  --sf-field-border: #dccbb4;
+  --sf-foreground: #18161f;
+  --sf-text-muted: #4a4550;
+  --sf-text-subtle: #6b6470;
+  --sf-text-quiet: #857e88;
+  --sf-action: #f05a38;
+  --sf-action-hover: #d94e2d;
+  --sf-action-subtle: #fbe7df;
+  --sf-accent: #b45309;
+  --sf-accent-soft: #c2410c;
+  --sf-gold: #a16207;
+  --sf-maroon: #b91c1c;
+  --sf-emerald: #047857;
+  --sf-emerald-soft: #059669;
+  --sf-lavender: #7c3aed;
+  --sf-cyan: #0369a1;
+  --sf-coral: #e2502f;
+  --sf-amber: #b45309;
+  --sf-glow: rgba(240, 90, 56, 0.18);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -71,12 +91,17 @@ html[data-theme='dark'] {
   --color-sf-accent-soft: var(--sf-accent-soft);
   --color-sf-gold: var(--sf-gold);
   --color-sf-maroon: var(--sf-maroon);
-  --font-sans: var(--font-urbanist);
-  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  --font-serif: var(--font-urbanist);
+  --color-sf-emerald: var(--sf-emerald);
+  --color-sf-emerald-soft: var(--sf-emerald-soft);
+  --color-sf-lavender: var(--sf-lavender);
+  --color-sf-cyan: var(--sf-cyan);
+  --color-sf-coral: var(--sf-coral);
+  --font-sans: var(--font-jakarta), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "SFMono-Regular", Consolas, monospace;
+  --font-serif: var(--font-instrument), Georgia, "Times New Roman", serif;
 }
 
-/* Shared semantic patterns; use only where the interaction intent matches. */
+/* Shared semantic patterns. */
 .sf-surface {
   background-color: var(--sf-surface);
   border: 1px solid var(--sf-border);
@@ -87,18 +112,29 @@ html[data-theme='dark'] {
   border: 1px solid var(--sf-border);
 }
 
+.sf-glass {
+  background-color: var(--sf-surface-glass);
+  border: 1px solid color-mix(in srgb, var(--sf-foreground) 12%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
 .sf-button-primary {
+  background-image: linear-gradient(120deg, #ff6b4a 0%, #f59e0b 100%);
   background-color: var(--sf-action);
-  color: #ffffff;
-  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  color: #1b1208;
+  font-weight: 700;
+  box-shadow: 0 12px 30px -14px var(--sf-glow);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
 }
 
 .sf-button-primary:hover:not(:disabled) {
-  background-color: var(--sf-action-hover);
+  filter: brightness(1.06) saturate(1.04);
+  box-shadow: 0 16px 34px -12px var(--sf-glow);
 }
 
 .sf-button-primary:active:not(:disabled) {
-  transform: translateY(0) scale(0.985);
+  transform: scale(0.97);
 }
 
 .sf-button-primary:focus-visible {
@@ -111,10 +147,7 @@ html[data-theme='dark'] {
   opacity: 0.5;
 }
 
-/* ---------------------------------------------------------------------------
-   Three-tier action system. Marketing/home surfaces use exactly these three:
-   primary CTA, secondary pill, and inline navigation link.
-   --------------------------------------------------------------------------- */
+/* Three-tier marketing action system. */
 .sf-btn-primary {
   display: inline-flex;
   align-items: center;
@@ -123,20 +156,21 @@ html[data-theme='dark'] {
   border-radius: 12px;
   padding: 0.6rem 1.1rem;
   font-weight: 700;
-  color: #ffffff;
+  color: #1b1208;
   background-color: var(--sf-action);
-  background-image: none;
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, background-color 160ms ease;
+  background-image: linear-gradient(120deg, #ff6b4a 0%, #f59e0b 100%);
+  box-shadow: 0 12px 30px -16px var(--sf-glow);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
 }
 
 .sf-btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  background-color: var(--sf-action-hover);
-  box-shadow: 0 10px 24px -16px rgb(31 42 36 / 35%);
+  filter: brightness(1.06) saturate(1.04);
+  box-shadow: 0 16px 36px -14px var(--sf-glow);
 }
 
 .sf-btn-primary:active:not(:disabled) {
-  transform: translateY(0) scale(0.985);
+  transform: scale(0.97);
 }
 
 .sf-btn-primary:focus-visible {
@@ -159,14 +193,18 @@ html[data-theme='dark'] {
   font-weight: 600;
   color: var(--sf-foreground);
   background-color: var(--sf-surface);
-  border: 1px solid var(--sf-border);
-  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  border: 1px solid var(--sf-border-strong);
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sf-btn-secondary:hover {
   background-color: var(--sf-inset);
-  border-color: var(--sf-border-strong);
+  border-color: color-mix(in srgb, var(--sf-action) 45%, var(--sf-border-strong));
   color: var(--sf-foreground);
+}
+
+.sf-btn-secondary:active {
+  transform: scale(0.97);
 }
 
 .sf-btn-secondary:focus-visible {
@@ -184,7 +222,7 @@ html[data-theme='dark'] {
 }
 
 .sf-link-inline:hover {
-  color: var(--sf-accent);
+  color: var(--sf-action);
 }
 
 .sf-link-inline svg {
@@ -207,7 +245,6 @@ html[data-theme='dark'] {
   border: 1px solid var(--sf-border-strong);
 }
 
-/* Paper surfaces replace the former dark hero glow. */
 .sf-hero-surface {
   position: relative;
   isolation: isolate;
@@ -219,7 +256,240 @@ html[data-theme='dark'] {
 .sf-highlight-panel {
   border: 1px solid var(--sf-border);
   background: var(--sf-surface);
-  box-shadow: 0 18px 44px -34px rgb(31 42 36 / 32%);
+  box-shadow: 0 18px 44px -34px rgb(0 0 0 / 45%);
+}
+
+/* Coral-amber gradient ink for accent words. */
+.sf-gradient-text {
+  background-image: linear-gradient(100deg, #ff8a5c 0%, #f59e0b 55%, #ffb07a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.sf-serif-italic {
+  font-family: var(--sf-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.sf-hero-accent {
+  color: #ffb07a;
+  text-shadow: 0 0 28px rgba(255, 107, 74, 0.35);
+}
+
+html[data-theme='light'] .sf-hero-accent {
+  color: #c2410c;
+  text-shadow: 0 0 22px rgba(240, 90, 56, 0.18);
+}
+
+/* Theme-aware contrast scrim for the revolving hero backdrop. */
+.sf-hero-scrim {
+  background-image: linear-gradient(
+    180deg,
+    rgba(17, 16, 22, 0.68) 0%,
+    rgba(17, 16, 22, 0.88) 45%,
+    rgba(17, 16, 22, 0.98) 100%
+  );
+}
+
+.sf-hero-vignette {
+  background-image: radial-gradient(ellipse at 18% 18%, rgba(17, 16, 22, 0.55), transparent 62%);
+}
+
+html[data-theme='light'] .sf-hero-scrim {
+  background-image: linear-gradient(
+    180deg,
+    rgba(250, 246, 240, 0.88) 0%,
+    rgba(250, 246, 240, 0.95) 45%,
+    rgba(250, 246, 240, 0.99) 100%
+  );
+}
+
+html[data-theme='light'] .sf-hero-vignette {
+  background-image: radial-gradient(ellipse at 18% 18%, rgba(250, 246, 240, 0.72), transparent 64%);
+}
+
+/* ---------------------------------------------------------------------------
+   React Bits patterns
+   --------------------------------------------------------------------------- */
+
+/* Aurora — warm aurora mesh backdrop. Transform/opacity only. */
+.sf-aurora {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  overflow: hidden;
+  filter: blur(64px) saturate(130%);
+  opacity: 0.62;
+}
+
+.sf-aurora__blob {
+  position: absolute;
+  border-radius: 9999px;
+  mix-blend-mode: screen;
+  will-change: transform;
+  animation: sf-aurora-drift 22s ease-in-out infinite alternate;
+}
+
+.sf-aurora__blob--coral {
+  width: 46%;
+  height: 60%;
+  left: 4%;
+  top: 8%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 107, 74, 0.9), rgba(255, 107, 74, 0) 68%);
+}
+
+.sf-aurora__blob--amber {
+  width: 52%;
+  height: 62%;
+  right: 2%;
+  top: 0;
+  background: radial-gradient(circle at 60% 40%, rgba(245, 158, 11, 0.78), rgba(245, 158, 11, 0) 70%);
+  animation-delay: -7s;
+}
+
+.sf-aurora__blob--lavender {
+  width: 48%;
+  height: 56%;
+  left: 26%;
+  bottom: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(167, 139, 250, 0.55), rgba(167, 139, 250, 0) 70%);
+  animation-delay: -13s;
+}
+
+.sf-aurora__blob--emerald {
+  width: 36%;
+  height: 46%;
+  right: 22%;
+  bottom: 4%;
+  background: radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.38), rgba(16, 185, 129, 0) 70%);
+  animation-delay: -4s;
+}
+
+@keyframes sf-aurora-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4%, -6%, 0) scale(1.12); }
+  100% { transform: translate3d(-5%, 5%, 0) scale(0.94); }
+}
+
+html[data-theme='light'] .sf-aurora {
+  opacity: 0.26;
+  filter: blur(80px) saturate(110%);
+}
+
+html[data-theme='light'] .sf-aurora__blob {
+  mix-blend-mode: normal;
+  opacity: 0.5;
+}
+
+/* SpotlightCard — mouse-tracking warm radial glow. */
+.sf-spotlight {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.sf-spotlight__glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  background: radial-gradient(
+    340px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(255, 107, 74, 0.22),
+    rgba(245, 158, 11, 0.08) 40%,
+    transparent 72%
+  );
+}
+
+.sf-spotlight:hover .sf-spotlight__glow,
+.sf-spotlight:focus-within .sf-spotlight__glow {
+  opacity: 1;
+}
+
+html[data-theme='light'] .sf-spotlight__glow {
+  background: radial-gradient(
+    340px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(240, 90, 56, 0.16),
+    rgba(245, 158, 11, 0.06) 42%,
+    transparent 72%
+  );
+}
+
+/* TiltedCard — spring tilt container. */
+.sf-tilt {
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* StarBorder — animated conic edge on featured pills. */
+.sf-star-border {
+  position: relative;
+  display: inline-flex;
+  border-radius: 9999px;
+  padding: 1px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sf-star-border::before {
+  content: "";
+  position: absolute;
+  inset: -160%;
+  z-index: -1;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 107, 74, 0.1),
+    rgba(255, 107, 74, 0.95),
+    rgba(245, 158, 11, 0.95),
+    rgba(167, 139, 250, 0.7),
+    rgba(255, 107, 74, 0.1)
+  );
+  animation: sf-star-spin 6s linear infinite;
+}
+
+.sf-star-border > span {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: var(--sf-surface);
+}
+
+@keyframes sf-star-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Magnet — pointer-following wrapper. */
+.sf-magnet {
+  display: inline-flex;
+  will-change: transform;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* RotatingText — vertical crossfade of the revolving phrase. */
+.sf-rotating {
+  display: inline-block;
+  position: relative;
+  vertical-align: baseline;
+}
+
+.sf-rotating__word {
+  display: inline-block;
+  will-change: transform, opacity;
+  animation: sf-rotating-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sf-rotating-in {
+  from { opacity: 0; transform: translate3d(0, 0.42em, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .sf-interactive-card {
@@ -234,8 +504,8 @@ html[data-theme='dark'] {
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .sf-interactive-card:hover {
     transform: translate3d(0, -3px, 0);
-    border-color: color-mix(in srgb, var(--sf-accent) 38%, transparent);
-    box-shadow: 0 16px 30px -22px rgb(31 42 36 / 30%);
+    border-color: color-mix(in srgb, var(--sf-action) 40%, transparent);
+    box-shadow: 0 18px 34px -22px rgb(0 0 0 / 45%);
   }
 
   .sf-interactive-card:hover .sf-card-arrow {
@@ -247,7 +517,7 @@ html[data-theme='dark'] {
 .sf-interactive-card:focus-within {
   outline: 2px solid var(--sf-accent);
   outline-offset: 3px;
-  border-color: color-mix(in srgb, var(--sf-accent) 45%, transparent);
+  border-color: color-mix(in srgb, var(--sf-action) 45%, transparent);
 }
 
 .sf-interactive-card:active {
@@ -287,10 +557,9 @@ html[data-theme='dark'] {
   transform: translate3d(0, 0, 0);
 }
 
-/* Section heading underline draws in with the parent reveal. */
 .sf-heading-underline {
-  background-image: none;
-  background-color: var(--sf-accent);
+  background-image: linear-gradient(90deg, #ff6b4a, #f59e0b);
+  background-color: var(--sf-action);
   transform: scaleX(1);
   transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
 }
@@ -324,7 +593,7 @@ html[data-theme='dark'] {
 }
 
 .sf-scroll-progress {
-  background-color: var(--sf-accent);
+  background-color: var(--sf-action);
   transform: scaleX(0);
   transform-origin: left;
   will-change: transform;
@@ -374,17 +643,13 @@ html[data-theme='dark'] {
   animation: sf-drawer-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* 
-  Sleek Matte Dark Navy Input System
-  Guarantees 100% crystal-clear font contrast across all devices,
-  OS dark mode settings, browser autofill, and input states.
-*/
+/* Inputs: warm, crisp contrast across autofill and theme changes. */
 input,
 textarea,
 select {
   color: var(--sf-foreground) !important;
   -webkit-text-fill-color: var(--sf-foreground) !important;
-  caret-color: var(--sf-accent) !important;
+  caret-color: var(--sf-action) !important;
   background-color: var(--sf-inset) !important;
   border-color: var(--sf-field-border) !important;
 }
@@ -398,14 +663,13 @@ textarea::placeholder {
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: var(--sf-accent) !important;
+  border-color: var(--sf-action) !important;
   outline: none !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sf-accent) 25%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sf-action) 22%, transparent) !important;
 }
 
-/* Autofill styling override for Chrome / Edge / Safari */
 input:-webkit-autofill,
-input:-webkit-autofill:hover, 
+input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill,
 textarea:-webkit-autofill:hover,
@@ -420,7 +684,7 @@ select:-webkit-autofill:focus {
 
 option {
   color: var(--sf-foreground) !important;
-  background-color: var(--sf-inset) !important;
+  background-color: var(--sf-surface) !important;
 }
 
 body {
@@ -454,30 +718,35 @@ body {
     transform: none !important;
   }
 
+  .sf-aurora__blob,
+  .sf-star-border::before,
+  .sf-rotating__word {
+    animation: none !important;
+  }
+
   .sf-scroll-progress {
     will-change: auto;
   }
 }
 
-/* Custom Matte Navy scrollbars */
+/* Custom warm scrollbars. */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: var(--sf-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--sf-border);
+  background: var(--sf-border-strong);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--sf-border-strong);
+  background: color-mix(in srgb, var(--sf-action) 55%, var(--sf-border-strong));
 }
 
-/* The prototype keeps its own visual texture; standard app surfaces stay still. */
 .bg-grid-pattern {
-  background-image: radial-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--sf-action) 18%, transparent) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
@@ -593,9 +862,9 @@ body {
 @media (hover: hover) and (pointer: fine) {
   .sf-card-hover:hover {
     transform: translate3d(0, -6px, 0) scale(1.01);
-    border-color: color-mix(in srgb, var(--sf-accent) 38%, transparent);
+    border-color: color-mix(in srgb, var(--sf-action) 42%, transparent);
     background-color: var(--sf-surface);
-    box-shadow: 0 18px 36px -20px rgb(31 42 36 / 24%);
+    box-shadow: 0 20px 40px -20px rgb(0 0 0 / 45%);
   }
 }
 
@@ -616,4 +885,12 @@ body {
   scroll-snap-type: x mandatory;
 }
 
+/* Concentric radii helpers (outer = inner + padding). */
+.sf-nest-outer {
+  border-radius: 28px;
+  padding: 12px;
+}
 
+.sf-nest-inner {
+  border-radius: 16px;
+}

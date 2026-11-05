@@ -13,6 +13,9 @@ import { ScrollReveal } from '@/components/ScrollReveal';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { CountUpNumber } from '@/components/ui/CountUpNumber';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { TierBadge } from '@/components/subscription/TierBadge';
+import { useSubscription } from '@/hooks/useSubscription';
 import {
   Search,
   Users,
@@ -24,6 +27,7 @@ import {
   PlusCircle,
   ArrowLeft,
   ArrowRight,
+  Lock,
 } from 'lucide-react';
 
 const ACTIVE_CAMPUS_IDS = ['univ-ui', 'univ-itb', 'univ-ugm', 'univ-its', 'univ-binus', 'univ-unair'];
@@ -48,6 +52,7 @@ const CARD_HOVER = 'sf-card-hover';
 export default function TalentDirectoryPage() {
   const router = useRouter();
   const { user, profile } = useAuth();
+  const { isPlusOrHigher, openUpgradeModal } = useSubscription();
   const [talents, setTalents] = useState<Profile[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -112,7 +117,12 @@ export default function TalentDirectoryPage() {
     () =>
       [...allTalents]
         .filter((t) => t.is_available_for_workmates !== false)
-        .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())
+        .sort((a, b) => {
+          const proDiff =
+            Number(b.subscription_tier === 'pro') - Number(a.subscription_tier === 'pro');
+          if (proDiff !== 0) return proDiff;
+          return new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime();
+        })
         .slice(0, 8),
     [allTalents]
   );
@@ -178,8 +188,34 @@ export default function TalentDirectoryPage() {
       router.push('/login');
       return;
     }
+    if (!isPlusOrHigher) {
+      openUpgradeModal({
+        feature: 'Direct Invite to Squad',
+        title: 'Invite workmates with Plus',
+        description:
+          'Plus ($2/mo) unlocks direct Invite to Squad on every talent card, so you can bring verified students straight into your open roles.',
+        recommendedTier: 'plus',
+      });
+      return;
+    }
     setSelectedCandidate(candidate);
     setIsInviteModalOpen(true);
+  };
+
+  const handlePortfolioClick = (candidate: Profile) => {
+    if (!isPlusOrHigher) {
+      openUpgradeModal({
+        feature: 'Portfolio & CV badges',
+        title: 'See full portfolio links with Plus',
+        description:
+          'Plus ($2/mo) unlocks portfolio, GitHub, and CV badge links on student profiles — so you can evaluate work before you invite.',
+        recommendedTier: 'plus',
+      });
+      return;
+    }
+    if (candidate.portfolio_url) {
+      window.open(candidate.portfolio_url, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const scrollStrip = (direction: 1 | -1) => {
@@ -251,11 +287,16 @@ export default function TalentDirectoryPage() {
           >
             {featuredBuilders.map((t) => {
               const univ = t.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === t.university_id);
+              const builderPro = t.subscription_tier === 'pro';
               return (
                 <div
                   key={`featured-${t.id}`}
                   data-builder-card
-                  className={`w-[264px] shrink-0 snap-start rounded-2xl border border-white/[0.1] bg-sf-surface p-4 ${CARD_HOVER}`}
+                  className={`w-[264px] shrink-0 snap-start rounded-2xl border bg-sf-surface p-4 ${CARD_HOVER} ${
+                    builderPro
+                      ? 'border-sf-gold/50 shadow-[0_0_30px_-14px_rgba(245,158,11,0.5)]'
+                      : 'border-white/[0.1]'
+                  }`}
                 >
                   <div className="flex items-center gap-3">
                     {t.avatar_url ? (
@@ -264,7 +305,9 @@ export default function TalentDirectoryPage() {
                         src={t.avatar_url}
                         alt=""
                         loading="lazy"
-                        className="h-11 w-11 rounded-xl border border-white/[0.12] object-cover"
+                        className={`h-11 w-11 rounded-xl border object-cover ${
+                          builderPro ? 'border-sf-gold/50' : 'border-white/[0.12]'
+                        }`}
                       />
                     ) : (
                       <span className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-tr ${getAvatarGradient(t.full_name || 'Student')} text-base font-black text-white`}>
@@ -272,7 +315,10 @@ export default function TalentDirectoryPage() {
                       </span>
                     )}
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-white">{t.full_name}</p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="truncate text-sm font-bold text-white">{t.full_name}</p>
+                        <TierBadge tier={t.subscription_tier ?? 'free'} proAsBuilder />
+                      </div>
                       <p className="truncate text-[11px] text-slate-400">
                         {t.major || 'Undergraduate'}
                         {univ ? ` · ${univ.short_name}` : ''}
@@ -294,10 +340,14 @@ export default function TalentDirectoryPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenInvite(t)}
-                    className="sf-btn-secondary mt-3 w-full text-[11px]"
+                    className={`mt-3 w-full text-[11px] ${isPlusOrHigher ? 'sf-btn-secondary' : 'sf-btn-secondary opacity-90'}`}
                   >
-                    <Sparkles className="h-3 w-3" aria-hidden="true" />
-                    Invite to team
+                    {isPlusOrHigher ? (
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    {isPlusOrHigher ? 'Invite to Squad' : 'Invite to Squad · Plus'}
                   </button>
                 </div>
               );
@@ -467,10 +517,15 @@ export default function TalentDirectoryPage() {
             {filteredTalents.map((t, idx) => {
               const univ = t.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === t.university_id);
               const skills = t.skill_tags ?? [];
+              const builderPro = t.subscription_tier === 'pro';
               return (
                 <ScrollReveal key={t.id} delay={(idx % 3) * 80}>
-                  <div
-                    className={`group flex h-full flex-col justify-between space-y-4 rounded-2xl border border-white/[0.1] bg-sf-surface p-6 ${CARD_HOVER}`}
+                  <SpotlightCard
+                    className={`group flex h-full flex-col justify-between space-y-4 rounded-2xl border bg-sf-surface p-6 ${CARD_HOVER} ${
+                      builderPro
+                        ? 'border-sf-gold/50 shadow-[0_0_34px_-12px_rgba(245,158,11,0.5)]'
+                        : 'border-sf-border'
+                    }`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3 mb-3">
@@ -489,8 +544,9 @@ export default function TalentDirectoryPage() {
                             </div>
                           )}
                           <div>
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <h3 className="font-extrabold text-white text-base leading-tight">{t.full_name}</h3>
+                              <TierBadge tier={t.subscription_tier ?? 'free'} proAsBuilder />
                               {user && t.id === user.id && (
                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40">
                                   You
@@ -558,15 +614,23 @@ export default function TalentDirectoryPage() {
                         )}
 
                         {t.portfolio_url && (
-                          <a
-                            href={t.portfolio_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-xs text-slate-400 hover:text-sky-400 p-1 transition-colors"
-                            title="View Portfolio"
+                          <button
+                            type="button"
+                            onClick={() => handlePortfolioClick(t)}
+                            className={`inline-flex items-center gap-1 text-xs p-1 transition-colors ${
+                              isPlusOrHigher ? 'text-slate-400 hover:text-sky-400' : 'text-slate-500 hover:text-sf-action'
+                            }`}
+                            title={isPlusOrHigher ? 'View portfolio' : 'Portfolio links unlock with Plus'}
                           >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
+                            {isPlusOrHigher ? (
+                              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : (
+                              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            <span className="text-[10px] font-semibold">
+                              {isPlusOrHigher ? 'Portfolio' : 'Portfolio · Plus'}
+                            </span>
+                          </button>
                         )}
                       </div>
 
@@ -575,13 +639,21 @@ export default function TalentDirectoryPage() {
                           Your profile
                         </Link>
                       ) : (
-                        <button type="button" onClick={() => handleOpenInvite(t)} className="sf-btn-primary text-xs">
-                          <Sparkles className="w-3 h-3" aria-hidden="true" />
-                          Invite to team
+                        <button
+                          type="button"
+                          onClick={() => handleOpenInvite(t)}
+                          className={`text-xs ${isPlusOrHigher ? 'sf-btn-primary' : 'sf-btn-secondary'}`}
+                        >
+                          {isPlusOrHigher ? (
+                            <Sparkles className="w-3 h-3" aria-hidden="true" />
+                          ) : (
+                            <Lock className="w-3 h-3" aria-hidden="true" />
+                          )}
+                          {isPlusOrHigher ? 'Invite to Squad' : 'Invite to Squad · Plus'}
                         </button>
                       )}
                     </div>
-                  </div>
+                  </SpotlightCard>
                 </ScrollReveal>
               );
             })}

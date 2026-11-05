@@ -8,6 +8,10 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
+import { TierBadge } from '@/components/subscription/TierBadge';
+import { useSubscription } from '@/hooks/useSubscription';
+import { TIER_META } from '@/lib/subscription';
+import type { SubscriptionTier } from '@/types/database';
 import {
   KeyRound,
   Bell,
@@ -18,12 +22,15 @@ import {
   ChevronLeft,
   Mail,
   User,
+  Sparkles,
+  ArrowRight,
 } from 'lucide-react';
 
 export default function SettingsPage() {
   const router = useRouter();
   const { user, profile, signOut, isLoading: isAuthLoading } = useAuth();
   const { notify } = useToast();
+  const { tier, upgradeTier } = useSubscription();
 
   // Password state
   const [newPassword, setNewPassword] = useState('');
@@ -175,6 +182,76 @@ export default function SettingsPage() {
             className="px-3.5 py-1.5 rounded-xl bg-[#16223e] hover:bg-[#1f3158] text-slate-200 border border-[#253966] text-xs font-bold transition-all"
           >
             Edit Profile
+          </Link>
+        </div>
+
+        {/* 2. Subscription & Plan */}
+        <div className="p-6 sm:p-8 rounded-3xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="w-5 h-5 text-sf-action" />
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-white">
+                  Subscription &amp; Campus Plan
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Instant demo switch — every lock and Pro highlight updates immediately.
+                </p>
+              </div>
+            </div>
+            <TierBadge tier={tier} showFree />
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {(['free', 'plus', 'pro'] as SubscriptionTier[]).map((plan) => {
+              const meta = TIER_META[plan];
+              const isCurrent = plan === tier;
+              return (
+                <button
+                  key={plan}
+                  type="button"
+                  disabled={isCurrent}
+                  onClick={async () => {
+                    await upgradeTier(plan);
+                    notify({
+                      title:
+                        plan === 'free'
+                          ? 'Switched to Campus Explorer'
+                          : `${plan === 'pro' ? '⚡ Pro' : '✦ Plus'} activated`,
+                      description: `${meta.name} is now your active plan.`,
+                      tone: 'success',
+                    });
+                  }}
+                  className={`rounded-2xl border p-3.5 text-left transition-[transform,border-color,background-color] duration-200 active:scale-[0.99] disabled:opacity-100 ${
+                    isCurrent
+                      ? 'border-sf-emerald/45 bg-sf-emerald/10'
+                      : plan === 'pro'
+                        ? 'border-sf-gold/40 bg-sf-gold/[0.06] hover:border-sf-gold/60'
+                        : 'border-sf-border bg-sf-inset hover:border-sf-border-strong'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-white">
+                      {plan === 'pro' ? '⚡ Pro' : plan === 'plus' ? '✦ Plus' : 'Free'}
+                    </span>
+                    <span className="font-mono text-[11px] font-bold tabular-nums text-slate-300">
+                      {meta.price === 0 ? '$0' : `${meta.priceLabel}/mo`}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[10.5px] leading-snug text-slate-400">{meta.name}</p>
+                  {isCurrent && (
+                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[9px] font-bold text-sf-emerald-soft">
+                      <CheckCircle2 className="h-2.5 w-2.5" /> Current
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <Link href="/pricing" className="sf-link-inline text-xs">
+            Compare all plans on Pricing
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
