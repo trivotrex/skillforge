@@ -34,8 +34,23 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [activeMenuIndex, setActiveMenuIndex] = useState(0);
+  const [focusTarget, setFocusTarget] = useState({ index: 0, nonce: 0 });
 
-  const items = EXPLORE_MENU.filter((item) => !item.signedInOnly || user);
+  const items = useMemo(
+    () =>
+      EXPLORE_MENU.filter((item) => !item.signedInOnly || user).map((item) => ({
+        ...item,
+        src: isDark && item.srcDark ? item.srcDark : item.src,
+      })),
+    [isDark, user]
+  );
+
+  const focusItem = (index: number) => {
+    if (index < 0) return;
+    setActiveMenuIndex(index);
+    setFocusTarget((current) => ({ index, nonce: current.nonce + 1 }));
+  };
 
   const menuSections = useMemo<BranchedMenuItem[]>(() => {
     const flat = GROUPS.flatMap((group) =>
@@ -127,7 +142,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 Explore SkillForge
               </p>
               <p className="mt-1 max-w-xs text-xs text-sf-quiet">
-                Spin the ring or pick a numbered item. Click the blurred space to close.
+                Pick a numbered item to focus the ring, then click the centered card to open it.
               </p>
             </div>
             <button
@@ -157,14 +172,13 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                   rowHeight={36}
                   indent={44}
                   fontSize={13}
-                  color={isDark ? '#e2e8f0' : '#1f2a24'}
-                  accentColor={isDark ? '#38bdf8' : '#1f6f4a'}
-                  lineColor={isDark ? '#334155' : '#ded3c0'}
+                  color={isDark ? '#e8eaf4' : '#1f2a24'}
+                  accentColor={isDark ? '#818cf8' : '#4f46e5'}
+                  lineColor={isDark ? 'rgba(156,163,194,0.22)' : '#d6d0c4'}
                   onSelect={(value, item) => {
-                    const target = items.find(
-                      (candidate) => candidate.href === (item.value ?? value)
-                    );
-                    navigate(target?.href ?? value);
+                    const href = item.value ?? value;
+                    const index = items.findIndex((candidate) => candidate.href === href);
+                    focusItem(index);
                   }}
                 />
               </div>
@@ -184,7 +198,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     }))}
                     preset="cylinder"
                     intro={reduced ? 'none' : 'rise'}
-                    autoplay={reduced ? 'off' : 'drift'}
+                    autoplay="off"
                     speed={7}
                     cardWidth={210}
                     aspectRatio={1}
@@ -200,9 +214,17 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     captions
                     pauseOnHover
                     ariaLabel="Explore SkillForge menu"
+                    focusTarget={focusTarget.index}
+                    focusNonce={focusTarget.nonce}
+                    onChange={(index: number) => setActiveMenuIndex(index)}
                     onItemClick={(_item: unknown, index: number) => {
                       const target = items[index];
-                      if (target) navigate(target.href);
+                      if (!target) return;
+                      if (index === activeMenuIndex) {
+                        navigate(target.href);
+                      } else {
+                        focusItem(index);
+                      }
                     }}
                   />
                 )}

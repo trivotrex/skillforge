@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Minus, Plus, X } from 'lucide-react';
 
 interface ImageCropperProps {
@@ -25,6 +26,14 @@ export function ImageCropper({
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
 
   const clampZoom = (value: number) => Math.min(2.6, Math.max(1, value));
 
@@ -79,9 +88,12 @@ export function ImageCropper({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-      <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-sf-border bg-sf-surface shadow-2xl">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[140] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-md sm:items-center"
+      data-lenis-prevent
+    >
+      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-3xl border border-sf-border bg-sf-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-sf-border px-5 py-4">
           <div>
             <h3 className="text-sm font-bold text-sf-foreground">{title}</h3>
@@ -97,15 +109,15 @@ export function ImageCropper({
           </button>
         </div>
 
-        <div className="p-5">
+        <div className="max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain p-5">
           <div
             ref={previewRef}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="relative w-full cursor-grab touch-none overflow-hidden rounded-2xl border border-sf-border bg-sf-inset active:cursor-grabbing"
-            style={{ aspectRatio: aspect }}
+            className="relative mx-auto w-full max-w-xl cursor-grab touch-none overflow-hidden rounded-2xl border border-sf-border bg-sf-inset active:cursor-grabbing"
+            style={{ aspectRatio: aspect, maxHeight: '52dvh' }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -158,6 +170,7 @@ export function ImageCropper({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

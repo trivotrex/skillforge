@@ -87,6 +87,9 @@ CREATE TABLE IF NOT EXISTS public.organizations_or_projects (
   status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'Closed')),
   owner_tier TEXT NOT NULL DEFAULT 'free' CHECK (owner_tier IN ('free', 'plus', 'pro')),
   is_pro_highlighted BOOLEAN NOT NULL DEFAULT false,
+  application_deadline TIMESTAMPTZ,
+  time_commitment TEXT,
+  team_size INTEGER,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
@@ -94,7 +97,10 @@ ALTER TABLE public.organizations_or_projects
   ADD COLUMN IF NOT EXISTS university_id TEXT REFERENCES public.universities(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS is_cross_campus BOOLEAN DEFAULT false,
   ADD COLUMN IF NOT EXISTS owner_tier TEXT NOT NULL DEFAULT 'free',
-  ADD COLUMN IF NOT EXISTS is_pro_highlighted BOOLEAN NOT NULL DEFAULT false;
+  ADD COLUMN IF NOT EXISTS is_pro_highlighted BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS application_deadline TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS time_commitment TEXT,
+  ADD COLUMN IF NOT EXISTS team_size INTEGER;
 
 -- 5. ROLES NEEDED TABLE
 CREATE TABLE IF NOT EXISTS public.roles_needed (
@@ -103,6 +109,7 @@ CREATE TABLE IF NOT EXISTS public.roles_needed (
   role_title TEXT NOT NULL,
   required_skills TEXT[] NOT NULL DEFAULT '{}',
   status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'Filled')),
+  open_slots INTEGER NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 

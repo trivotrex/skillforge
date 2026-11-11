@@ -61,7 +61,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   return (
     <SpotlightCard
       className={`flex h-full flex-col rounded-2xl border p-5 sf-card-hover ${
-        proProject ? 'sf-pro-card' : 'border-sf-border bg-sf-surface'
+        proProject ? 'sf-pro-card sf-pro-glow' : 'border-sf-border bg-sf-surface'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

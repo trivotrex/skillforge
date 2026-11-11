@@ -17,6 +17,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
+import { ProjectEditorModal } from '@/components/ProjectEditorModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { TierBadge } from '@/components/subscription/TierBadge';
@@ -70,6 +71,7 @@ export default function DashboardPage() {
   const [isMessageDrawerOpen, setIsMessageDrawerOpen] = useState(false);
   const [reapplyTarget, setReapplyTarget] = useState<ApplicationWithDetails | null>(null);
   const [applicationToRemove, setApplicationToRemove] = useState<ApplicationWithDetails | null>(null);
+  const [editingProject, setEditingProject] = useState<ProjectWithRoles | null>(null);
 
   const loadDashboardData = useCallback(async () => {
     if (isAuthLoading) return;
@@ -283,6 +285,14 @@ export default function DashboardPage() {
             >
               <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
               {proj.status === 'Open' ? 'Close project' : 'Reopen project'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingProject(proj)}
+              title="Edit project, roles, and slots"
+              className="p-1 text-slate-400 hover:text-sky-300 hover:bg-sky-950/40 border border-transparent hover:border-sky-900/60 rounded-lg transition-colors cursor-pointer"
+            >
+              <Settings className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
@@ -820,6 +830,14 @@ export default function DashboardPage() {
                           </button>
                           <button
                             type="button"
+                            onClick={() => setEditingProject(proj)}
+                            title="Edit project, roles, and slots"
+                            className="p-1 text-slate-400 hover:text-sky-300 hover:bg-sky-950/40 border border-transparent hover:border-sky-900/60 rounded-lg transition-colors cursor-pointer"
+                          >
+                            <Settings className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setProjectToDelete(proj)}
                             title="Delete project"
                             className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 border border-transparent hover:border-rose-900/60 rounded-lg transition-colors cursor-pointer"
@@ -1328,6 +1346,13 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      <ProjectEditorModal
+        isOpen={editingProject !== null}
+        project={editingProject}
+        onClose={() => setEditingProject(null)}
+        onSaved={loadDashboardData}
+      />
     </div>
   );
 }

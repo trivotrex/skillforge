@@ -3,11 +3,19 @@ export interface ExploreMenuItem {
   description: string;
   href: string;
   src: string;
+  srcDark?: string;
   alt: string;
   signedInOnly?: boolean;
 }
 
-function emblem(glyph: string, from: string, to: string) {
+function emblem(glyph: string, from: string, to: string, dark = false) {
+  const paper = dark ? '#1c2033' : '#fffdf8';
+  const ink = dark ? '#9ca3c2' : '#1f2a24';
+  const stage = dark ? '#131624' : '#fffdf8';
+  const glyphArt = glyph
+    .replaceAll('#fffdf8', paper)
+    .replaceAll('#0a0f1d', dark ? '#0b0c14' : '#0a0f1d');
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
     <defs>
       <linearGradient id="g" x1="96" y1="80" x2="416" y2="432" gradientUnits="userSpaceOnUse">
@@ -19,15 +27,15 @@ function emblem(glyph: string, from: string, to: string) {
         <stop offset="1" stop-color="${from}" stop-opacity="0"/>
       </radialGradient>
       <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-        <path d="M32 0H0V32" fill="none" stroke="#1f2a24" stroke-opacity=".06"/>
+        <path d="M32 0H0V32" fill="none" stroke="${ink}" stroke-opacity=".08"/>
       </pattern>
     </defs>
-    <rect width="512" height="512" rx="78" fill="#fffdf8"/>
+    <rect width="512" height="512" rx="78" fill="${stage}"/>
     <rect width="512" height="512" rx="78" fill="url(#halo)"/>
-    <rect x="28" y="28" width="456" height="456" rx="56" fill="url(#grid)" stroke="#1f2a24" stroke-opacity=".06"/>
+    <rect x="28" y="28" width="456" height="456" rx="56" fill="url(#grid)" stroke="${ink}" stroke-opacity=".08"/>
     <circle cx="256" cy="256" r="168" fill="none" stroke="url(#g)" stroke-opacity=".35" stroke-width="2"/>
-    <circle cx="256" cy="256" r="198" fill="none" stroke="#1f2a24" stroke-opacity=".06" stroke-dasharray="2 12"/>
-    ${glyph}
+    <circle cx="256" cy="256" r="198" fill="none" stroke="${ink}" stroke-opacity=".08" stroke-dasharray="2 12"/>
+    ${glyphArt}
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
@@ -110,71 +118,120 @@ const HELP_GLYPH = `
     <circle cx="256" cy="330" r="7" fill="url(#g)" stroke="none"/>
   </g>`;
 
+function makeItem(
+  base: Omit<ExploreMenuItem, 'src' | 'srcDark'>,
+  glyph: string,
+  from: string,
+  to: string
+): ExploreMenuItem {
+  return {
+    ...base,
+    src: emblem(glyph, from, to, false),
+    srcDark: emblem(glyph, from, to, true),
+  };
+}
+
 export const EXPLORE_MENU: ExploreMenuItem[] = [
-  {
-    label: 'Opportunities Board',
-    description: 'Browse open roles by skill and campus.',
-    href: '/opportunities',
-    src: emblem(BOARD_GLYPH, '#1f6f4a', '#1d4f91'),
-    alt: 'Opportunities Board emblem',
-  },
-  {
-    label: 'Talent Directory',
-    description: 'Find verified student builders by skill.',
-    href: '/talent',
-    src: emblem(TALENT_GLYPH, '#a87624', '#7f3b3b'),
-    alt: 'Talent Directory emblem',
-  },
-  {
-    label: 'Featured Roles',
-    description: 'Hand-picked openings this week.',
-    href: '/#featured-roles',
-    src: emblem(FEATURED_GLYPH, '#7f3b3b', '#4a447f'),
-    alt: 'Featured Roles emblem',
-  },
-  {
-    label: 'How It Works',
-    description: 'From profile to accepted role.',
-    href: '/#how-it-works',
-    src: emblem(HOW_GLYPH, '#a87624', '#1f6f4a'),
-    alt: 'How It Works emblem',
-  },
-  {
-    label: 'Post Project',
-    description: 'Publish a role and review pitches.',
-    href: '/projects/create',
-    src: emblem(POST_GLYPH, '#a87624', '#7f3b3b'),
-    alt: 'Post Project emblem',
-  },
-  {
-    label: 'Dashboard',
-    description: 'Track applicants and decisions.',
-    href: '/dashboard',
-    src: emblem(DASHBOARD_GLYPH, '#1d4f91', '#4a447f'),
-    alt: 'Dashboard emblem',
-    signedInOnly: true,
-  },
-  {
-    label: 'Messages',
-    description: 'Coordinate with shortlisted teammates.',
-    href: '/messages',
-    src: emblem(MESSAGES_GLYPH, '#2f6f6a', '#1f6f4a'),
-    alt: 'Messages emblem',
-    signedInOnly: true,
-  },
-  {
-    label: 'Settings',
-    description: 'Manage your profile and account.',
-    href: '/settings',
-    src: emblem(SETTINGS_GLYPH, '#4a447f', '#1d4f91'),
-    alt: 'Settings emblem',
-    signedInOnly: true,
-  },
-  {
-    label: 'Help & FAQ',
-    description: 'Verification, matching, and privacy answers.',
-    href: '/help',
-    src: emblem(HELP_GLYPH, '#a87624', '#1f6f4a'),
-    alt: 'Help and FAQ emblem',
-  },
+  makeItem(
+    {
+      label: 'Opportunities Board',
+      description: 'Browse open roles by skill and campus.',
+      href: '/opportunities',
+      alt: 'Opportunities Board emblem',
+    },
+    BOARD_GLYPH,
+    '#1f6f4a',
+    '#1d4f91'
+  ),
+  makeItem(
+    {
+      label: 'Talent Directory',
+      description: 'Find verified student builders by skill.',
+      href: '/talent',
+      alt: 'Talent Directory emblem',
+    },
+    TALENT_GLYPH,
+    '#a87624',
+    '#7f3b3b'
+  ),
+  makeItem(
+    {
+      label: 'Featured Roles',
+      description: 'Hand-picked openings this week.',
+      href: '/#featured-roles',
+      alt: 'Featured Roles emblem',
+    },
+    FEATURED_GLYPH,
+    '#7f3b3b',
+    '#4a447f'
+  ),
+  makeItem(
+    {
+      label: 'How It Works',
+      description: 'From profile to accepted role.',
+      href: '/#how-it-works',
+      alt: 'How It Works emblem',
+    },
+    HOW_GLYPH,
+    '#a87624',
+    '#1f6f4a'
+  ),
+  makeItem(
+    {
+      label: 'Post Project',
+      description: 'Publish a role and review pitches.',
+      href: '/projects/create',
+      alt: 'Post Project emblem',
+    },
+    POST_GLYPH,
+    '#a87624',
+    '#7f3b3b'
+  ),
+  makeItem(
+    {
+      label: 'Dashboard',
+      description: 'Track applicants and decisions.',
+      href: '/dashboard',
+      alt: 'Dashboard emblem',
+      signedInOnly: true,
+    },
+    DASHBOARD_GLYPH,
+    '#1d4f91',
+    '#4a447f'
+  ),
+  makeItem(
+    {
+      label: 'Messages',
+      description: 'Coordinate with shortlisted teammates.',
+      href: '/messages',
+      alt: 'Messages emblem',
+      signedInOnly: true,
+    },
+    MESSAGES_GLYPH,
+    '#2f6f6a',
+    '#1f6f4a'
+  ),
+  makeItem(
+    {
+      label: 'Settings',
+      description: 'Manage your profile and account.',
+      href: '/settings',
+      alt: 'Settings emblem',
+      signedInOnly: true,
+    },
+    SETTINGS_GLYPH,
+    '#4a447f',
+    '#1d4f91'
+  ),
+  makeItem(
+    {
+      label: 'Help & FAQ',
+      description: 'Verification, matching, and privacy answers.',
+      href: '/help',
+      alt: 'Help and FAQ emblem',
+    },
+    HELP_GLYPH,
+    '#a87624',
+    '#1f6f4a'
+  ),
 ];

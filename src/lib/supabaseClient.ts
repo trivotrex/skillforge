@@ -811,6 +811,204 @@ export const dataService = {
     }
   },
 
+  async updateProject(
+    projectId: string,
+    updates: Partial<
+      Pick<
+        Project,
+        | 'title'
+        | 'description'
+        | 'category'
+        | 'status'
+        | 'time_commitment'
+        | 'team_size'
+        | 'is_cross_campus'
+      >
+    > & { application_deadline?: string | null }
+  ): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const optionalColumns = [
+        'application_deadline',
+        'time_commitment',
+        'team_size',
+        'is_cross_campus',
+      ];
+      const allColumns = [
+        'title',
+        'description',
+        'category',
+        'status',
+        ...optionalColumns,
+      ];
+      let payload: Record<string, unknown> = {};
+      for (const key of allColumns) {
+        const value = (updates as Record<string, unknown>)[key];
+        if (value !== undefined) payload[key] = value;
+      }
+      if (Object.keys(payload).length === 0) return;
+
+      for (let attempt = 0; attempt <= optionalColumns.length; attempt += 1) {
+        const { error } = await supabase
+          .from('organizations_or_projects')
+          .update(payload)
+          .eq('id', projectId);
+        if (!error) return;
+
+        const missing = optionalColumns.find(
+          (column) => column in payload && isMissingColumnError(error, column)
+        );
+        if (!missing) throw error;
+        delete payload[missing];
+        payload = { ...payload };
+      }
+      return;
+    }
+
+    const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
+    const idx = projects.findIndex((project) => project.id === projectId);
+    if (idx >= 0) {
+      projects[idx] = { ...projects[idx], ...updates } as Project;
+      setLocalItem(STORAGE_KEY_PROJECTS, projects);
+    }
+  },
+
+  async addRole(
+    projectId: string,
+    role: Pick<RoleNeeded, 'role_title' | 'required_skills'> &
+      Partial<Pick<RoleNeeded, 'status' | 'open_slots'>>
+  ): Promise<RoleNeeded> {
+    const basePayload = {
+      project_id: projectId,
+      role_title: role.role_title,
+      required_skills: role.required_skills,
+      status: role.status ?? 'Open',
+      open_slots: role.open_slots ?? 1,
+    };
+
+    if (isSupabaseConfigured()) {
+      let payload: Record<string, unknown> = { ...basePayload };
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const { data, error } = await supabase
+          .from('roles_needed')
+          .insert(payload)
+          .select()
+          .single();
+        if (!error) return data as RoleNeeded;
+
+        if (isMissingColumnError(error, 'open_slots')) {
+          delete payload.open_slots;
+          payload = { ...payload };
+          continue;
+        }
+        throw error;
+      }
+      throw new Error('Could not add this role.');
+    }
+
+    const newRole: RoleNeeded = {
+      id: `role-${Date.now()}`,
+      project_id: projectId,
+      role_title: role.role_title,
+      required_skills: role.required_skills,
+      status: role.status ?? 'Open',
+      open_slots: role.open_slots ?? 1,
+      created_at: new Date().toISOString(),
+    };
+    const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
+    roles.push(newRole);
+    setLocalItem(STORAGE_KEY_ROLES, roles);
+    return newRole;
+  },
+
+  async updateRole(
+    roleId: string,
+    updates: Partial<Pick<RoleNeeded, 'role_title' | 'required_skills' | 'status' | 'open_slots'>>
+  ): Promise<void> {
+    if (isSupabaseConfigured()) {
+      let payload: Record<string, unknown> = { ...updates };
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const { error } = await supabase
+          .from('roles_needed')
+          .update(payload)
+          .eq('id', roleId);
+        if (!error) return;
+
+        if (isMissingColumnError(error, 'open_slots')) {
+          delete payload.open_slots;
+          payload = { ...payload };
+          continue;
+        }
+        throw error;
+      }
+      return;
+    }
+
+    const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
+    const idx = roles.findIndex((role) => role.id === roleId);
+    if (idx >= 0) {
+      roles[idx] = { ...roles[idx], ...updates };
+      setLocalItem(STORAGE_KEY_ROLES, roles);
+    }
+  },
+
+  async deleteRole(roleId: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase.from('roles_needed').delete().eq('id', roleId);
+      if (error) throw error;
+      return;
+    }
+
+    const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
+    setLocalItem(STORAGE_KEY_ROLES, roles.filter((role) => role.id !== roleId));
+
+    const applications = getLocalItem<Application[]>(
+      STORAGE_KEY_APPLICATIONS,
+      INITIAL_APPLICATIONS
+    ).filter((application) => application.role_id !== roleId);
+    setLocalItem(STORAGE_KEY_APPLICATIONS, applications);
+  },
+
+  async transferProjectOwnership(projectId: string, newOwnerId: string): Promise<void> {
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase.rpc('transfer_project_ownership', {
+        p_project_id: projectId,
+        p_new_owner_id: newOwnerId,
+      });
+      if (!error) return;
+
+      if (error.code === 'PGRST202' || /transfer_project_ownership/i.test(error.message)) {
+        // Migration not applied yet: try the direct update, which only works if
+        // the live RLS policy allows changing creator_id.
+        const { error: directError } = await supabase
+          .from('organizations_or_projects')
+          .update({ creator_id: newOwnerId })
+          .eq('id', projectId);
+        if (!directError) return;
+      }
+      throw new Error(
+        'Ownership transfer is not enabled yet. Apply supabase/migrations/2026_11_11_project_editing.sql, then try again.'
+      );
+    }
+
+    const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
+    const idx = projects.findIndex((project) => project.id === projectId);
+    if (idx >= 0) {
+      const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
+      const nextOwner = profiles.find((profile) => profile.id === newOwnerId);
+      const nextTier: SubscriptionTier = normalizeTier(
+        readLocalTierFor(newOwnerId) ?? nextOwner?.subscription_tier ?? 'free'
+      );
+      projects[idx] = {
+        ...projects[idx],
+        creator_id: newOwnerId,
+        owner_tier: nextTier,
+        is_pro_highlighted: nextTier === 'pro',
+        creator: nextOwner,
+      };
+      setLocalItem(STORAGE_KEY_PROJECTS, projects);
+    }
+  },
+
   // Applications
   async submitApplication(
     roleId: string,

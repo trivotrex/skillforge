@@ -137,6 +137,8 @@ const CircularCarousel = ({
   cornerRadius = 12,
   captions = false,
   ariaLabel = 'Image carousel',
+  focusTarget = null,
+  focusNonce = 0,
   onChange,
   onItemClick,
   className = '',
@@ -638,6 +640,16 @@ const CircularCarousel = ({
     state.holdUntil = performance.now() + 2800;
     wakeRef.current();
   }, []);
+
+  useEffect(() => {
+    if (
+      typeof focusTarget === 'number' &&
+      focusTarget >= 0 &&
+      focusTarget < count
+    ) {
+      focusIndex(focusTarget);
+    }
+  }, [focusTarget, focusNonce, count, focusIndex]);
 
   const updatePointer = (event) => {
     const rect = rootRef.current.getBoundingClientRect();

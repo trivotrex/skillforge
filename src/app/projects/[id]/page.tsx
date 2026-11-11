@@ -7,6 +7,7 @@ import { ProjectWithRoles, RoleNeeded, Application } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
+import { ProjectEditorModal } from '@/components/ProjectEditorModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -37,6 +38,7 @@ import {
   Trash2,
   Undo2,
   Lock,
+  Settings,
 } from 'lucide-react';
 
 function ProjectDetailContent() {
@@ -57,6 +59,7 @@ function ProjectDetailContent() {
   // Apply modal
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+  const [isProjectEditorOpen, setIsProjectEditorOpen] = useState(false);
 
   const loadProject = useCallback(async () => {
     if (!id) return;
@@ -314,6 +317,14 @@ function ProjectDetailContent() {
             <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
+                onClick={() => setIsProjectEditorOpen(true)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-950/60 hover:bg-sky-900 text-sky-300 border border-sky-800/80 font-bold text-xs transition-colors cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                Edit Project
+              </button>
+              <button
+                type="button"
                 onClick={() => setShowDeleteConfirm(true)}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/80 font-bold text-xs transition-colors cursor-pointer"
               >
@@ -535,6 +546,13 @@ function ProjectDetailContent() {
         onSuccess={() => {
           loadUserApps();
         }}
+      />
+
+      <ProjectEditorModal
+        isOpen={isProjectEditorOpen}
+        project={project}
+        onClose={() => setIsProjectEditorOpen(false)}
+        onSaved={loadProject}
       />
     </div>
   );

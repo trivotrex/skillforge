@@ -316,6 +316,29 @@ html[data-theme='light'] .sf-cat-sky { color: #0369a1; }
   box-shadow: 0 8px 30px -6px rgba(245, 158, 11, 0.22);
 }
 
+/* Pro posts get a visible gold halo for every viewer, not only the owner. */
+.sf-pro-glow {
+  border-color: rgba(251, 191, 36, 0.62) !important;
+  animation: sf-pro-glow 3.2s ease-in-out infinite;
+}
+
+@keyframes sf-pro-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.18), 0 0 24px -8px rgba(245, 158, 11, 0.38);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(252, 211, 77, 0.42), 0 0 38px -6px rgba(245, 158, 11, 0.62);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-pro-glow {
+    animation: none !important;
+    box-shadow: 0 0 0 1px rgba(252, 211, 77, 0.32), 0 0 28px -8px rgba(245, 158, 11, 0.48);
+  }
+}
+
 .sf-pro-card:hover {
   border-color: rgba(251, 191, 36, 0.9);
 }

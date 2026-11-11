@@ -8,7 +8,7 @@ import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import type { OpenBoardCounts } from '@/lib/boardCounts';
-import type { ProjectWithRoles } from '@/types/database';
+import type { ProjectWithRoles, University } from '@/types/database';
 
 const ROTATING_PHRASES = [
   'weekend hackathons',
@@ -16,11 +16,6 @@ const ROTATING_PHRASES = [
   'UKM & club apps',
   'capstone research',
 ];
-
-const CAMPUS_IDS = ['univ-ui', 'univ-itb', 'univ-ugm', 'univ-its', 'univ-binus', 'univ-unair'];
-const CAMPUSES = CAMPUS_IDS
-  .map((id) => PRESEEDED_UNIVERSITIES.find((university) => university.id === id))
-  .filter((university): university is (typeof PRESEEDED_UNIVERSITIES)[number] => Boolean(university));
 
 const TEAM_TYPES = ['Hackathon', 'Startup', 'UKM / Club', 'Research'];
 const SUGGESTED_SKILLS = [
@@ -55,9 +50,44 @@ export function RevolvingHero({
   quizSkills,
   onSkillsChange,
 }: RevolvingHeroProps) {
-  const [campusId, setCampusId] = useState(CAMPUSES[0]?.id ?? 'univ-ui');
+  const [campusId, setCampusId] = useState('univ-ui');
   const [teamType, setTeamType] = useState(TEAM_TYPES[0]);
   const [skills, setSkills] = useState<string[]>(quizSkills ?? []);
+
+  const campuses = useMemo(() => {
+    const catalog = new Map<string, University>();
+    PRESEEDED_UNIVERSITIES.forEach((university) => catalog.set(university.id, university));
+
+    (projects ?? []).forEach((project) => {
+      const university =
+        project.university ||
+        (project.university_id
+          ? PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id)
+          : undefined);
+
+      if (university) {
+        catalog.set(university.id, university);
+      } else if (project.university_id) {
+        catalog.set(project.university_id, {
+          id: project.university_id,
+          name: project.university_id,
+          short_name: project.university_id.slice(0, 12),
+          domains: [],
+          city: 'Campus',
+        });
+      }
+    });
+
+    return Array.from(catalog.values()).sort((a, b) =>
+      a.short_name.localeCompare(b.short_name)
+    );
+  }, [projects]);
+
+  useEffect(() => {
+    if (!campuses.some((campusItem) => campusItem.id === campusId)) {
+      setCampusId(campuses[0]?.id ?? 'univ-ui');
+    }
+  }, [campuses, campusId]);
 
   useEffect(() => {
     if (quizSkills) setSkills(quizSkills);
@@ -68,7 +98,7 @@ export function RevolvingHero({
       const raw = window.localStorage.getItem(MATCHER_STORAGE_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw) as { campusId?: string; teamType?: string; skills?: string[] };
-      if (saved.campusId && CAMPUSES.some((campus) => campus.id === saved.campusId)) {
+      if (saved.campusId && campuses.some((campusItem) => campusItem.id === saved.campusId)) {
         setCampusId(saved.campusId);
       }
       if (saved.teamType && TEAM_TYPES.includes(saved.teamType)) setTeamType(saved.teamType);
@@ -94,7 +124,7 @@ export function RevolvingHero({
     }
   }, [campusId, teamType, skills]);
 
-  const campus = CAMPUSES.find((item) => item.id === campusId) ?? CAMPUSES[0];
+  const campus = campuses.find((item) => item.id === campusId) ?? campuses[0];
   const openRoles = useMemo(() => {
     const campusRoles = (projects ?? [])
       .filter((project) => project.status === 'Open' && project.university_id === campusId)
@@ -179,7 +209,21 @@ export function RevolvingHero({
             <span>
               <strong className="font-bold text-sf-foreground">{counts?.roles ?? '—'}</strong> open roles
             </span>
-            <span className="hidden sm:inline">UI · ITB · UGM · ITS · BINUS · UNAIR</span>
+            <span>
+              <strong className="font-bold text-sf-foreground">{campuses.length}</strong> campuses
+            </span>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[10.5px] text-sf-quiet">
+            <span className="mr-1 font-semibold text-sf-foreground">Campus network</span>
+            {campuses.map((campusItem) => (
+              <span
+                key={campusItem.id}
+                className="rounded-md border border-sf-border bg-sf-surface px-1.5 py-0.5"
+              >
+                {campusItem.short_name}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -197,7 +241,7 @@ export function RevolvingHero({
                   onChange={(event) => setCampusId(event.target.value)}
                   className="w-full rounded-xl border border-sf-border-strong bg-sf-surface px-3 py-2 text-xs font-semibold text-sf-foreground"
                 >
-                  {CAMPUSES.map((item) => (
+                  {campuses.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.short_name}
                     </option>

@@ -34,6 +34,8 @@ export interface CircularCarouselProps {
   cornerRadius?: number;
   captions?: boolean;
   ariaLabel?: string;
+  focusTarget?: number;
+  focusNonce?: number;
   onChange?: (index: number) => void;
   onItemClick?: (item: CircularCarouselItem, index: number) => void;
   className?: string;

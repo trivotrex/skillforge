@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ChevronRight, Search } from 'lucide-react';
 import type { ProjectWithRoles } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
+import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 
@@ -231,12 +233,17 @@ export function ExploreSection({
               const university = campusFor(project);
               const roles = openRoles(project);
               const match = projectMatch(project, matchSkills);
+              const pro = isProjectPro(project);
               return (
                 <button
                   key={project.id}
                   type="button"
                   onClick={() => openCarousel(index)}
-                  className="group flex w-full items-center gap-3 border-b border-sf-border px-4 py-3.5 text-left transition-colors last:border-b-0 hover:bg-sf-raised/70 sm:px-5"
+                  className={`group flex w-full items-center gap-3 border-b border-sf-border px-4 py-3.5 text-left transition-colors last:border-b-0 sm:px-5 ${
+                    pro
+                      ? 'border-l-2 border-l-amber-400/80 bg-[linear-gradient(90deg,rgba(245,158,11,0.10),rgba(245,158,11,0.02)_48%,transparent)] hover:bg-amber-500/[0.12]'
+                      : 'hover:bg-sf-raised/70'
+                  }`}
                 >
                   <span className="w-7 shrink-0 font-mono text-[11px] tabular-nums text-sf-quiet">
                     {String(index + 1).padStart(2, '0')}
@@ -247,6 +254,7 @@ export function ExploreSection({
                       <span className="truncate text-sm font-semibold tracking-tight text-sf-foreground">
                         {project.title}
                       </span>
+                      {pro && <ProProjectPill compact />}
                       <CategoryPill category={project.category} />
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-sf-muted">
@@ -313,6 +321,7 @@ export function ExploreSection({
                   const university = campusFor(project);
                   const roles = openRoles(project);
                   const match = projectMatch(project, matchSkills);
+                  const pro = isProjectPro(project);
                   return (
                     <button
                       key={project.id}
@@ -322,8 +331,12 @@ export function ExploreSection({
                       onClick={() => handleCardClick(index)}
                       className={`absolute left-1/2 top-0 flex w-[min(84vw,420px)] flex-col rounded-2xl border p-5 text-left transition-[transform,opacity,border-color,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isActive
-                          ? 'border-sf-border-strong bg-sf-surface shadow-[0_24px_60px_-32px_rgba(0,0,0,0.65)]'
-                          : 'border-sf-border bg-sf-inset'
+                          ? pro
+                            ? 'sf-pro-card sf-pro-glow border-amber-400/60'
+                            : 'border-sf-border-strong bg-sf-surface shadow-[0_24px_60px_-32px_rgba(0,0,0,0.65)]'
+                          : pro
+                            ? 'sf-pro-card border-amber-400/45'
+                            : 'border-sf-border bg-sf-inset'
                       }`}
                       style={{
                         transform: `translateX(calc(-50% + ${offset * 78}%)) scale(${
@@ -335,7 +348,10 @@ export function ExploreSection({
                       }}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <CategoryPill category={project.category} />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CategoryPill category={project.category} />
+                          {pro && <ProProjectPill compact />}
+                        </div>
                         <span className="rounded-md border border-sf-border bg-sf-inset px-2 py-0.5 text-[10px] font-bold text-sf-muted">
                           {university?.short_name ?? 'Campus'}
                         </span>

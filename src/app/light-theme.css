@@ -147,8 +147,6 @@ input[type="radio"] {
 .sf-button-primary,
 .sf-btn-primary *,
 .sf-button-primary *,
-[class*="bg-sf-action"],
-[class*="bg-sf-action"] *,
 [class~="bg-blue-600"],
 [class~="bg-blue-500"],
 [class~="bg-rose-600"],

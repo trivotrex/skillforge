@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS public.organizations_or_projects (
   status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'Closed')),
   owner_tier TEXT NOT NULL DEFAULT 'free' CHECK (owner_tier IN ('free', 'plus', 'pro')),
   is_pro_highlighted BOOLEAN NOT NULL DEFAULT false,
+  application_deadline TIMESTAMPTZ,
+  time_commitment TEXT,
+  team_size INTEGER,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
@@ -43,6 +46,7 @@ CREATE TABLE IF NOT EXISTS public.roles_needed (
   role_title TEXT NOT NULL,
   required_skills TEXT[] NOT NULL DEFAULT '{}',
   status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'Filled')),
+  open_slots INTEGER NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
