@@ -35,6 +35,7 @@ export interface Profile {
   bio: string | null;
   portfolio_url?: string | null;
   avatar_url?: string;
+  banner_url?: string;
   whatsapp_number?: string;
   telegram_handle?: string;
   linkedin_url?: string;

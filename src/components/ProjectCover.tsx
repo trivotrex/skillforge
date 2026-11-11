@@ -12,7 +12,7 @@ interface ProjectCoverProps {
 }
 
 const LIGHT_ACCENTS = ['#e2502f', '#b45309', '#047857', '#7c3aed', '#0369a1', '#be123c'];
-const DARK_ACCENTS = ['#ff6b4a', '#f59e0b', '#34d399', '#a78bfa', '#38bdf8', '#fb7185'];
+const DARK_ACCENTS = ['#ff5e3a', '#f59e0b', '#34d399', '#a78bfa', '#38bdf8', '#fb7185'];
 
 function hashSeed(seed: string): number {
   let hash = 0;

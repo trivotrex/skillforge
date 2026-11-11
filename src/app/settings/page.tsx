@@ -11,6 +11,7 @@ import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
 import { PLAN_ORDER, TIER_META } from '@/lib/subscription';
+import { ProfileAvatar, ProfileMediaEditor } from '@/components/profile/ProfileMedia';
 import {
   KeyRound,
   Bell,
@@ -20,7 +21,6 @@ import {
   ShieldCheck,
   ChevronLeft,
   Mail,
-  User,
   Sparkles,
   ArrowRight,
 } from 'lucide-react';
@@ -160,9 +160,12 @@ export default function SettingsPage() {
         {/* 1. Account Summary Card */}
         <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-bold flex items-center justify-center text-lg shadow-md shadow-blue-600/30">
-              {profile?.full_name?.charAt(0) || <User className="w-6 h-6" />}
-            </div>
+            <ProfileAvatar
+              url={profile?.avatar_url}
+              name={profile?.full_name}
+              size={48}
+              className="rounded-2xl"
+            />
             <div>
               <h3 className="font-extrabold text-white text-base">
                 {profile?.full_name || 'My Profile'}
@@ -250,6 +253,8 @@ export default function SettingsPage() {
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
+
+        <ProfileMediaEditor />
 
         {/* 2. Password Change Section */}
         <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">

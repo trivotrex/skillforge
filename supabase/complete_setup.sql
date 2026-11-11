@@ -54,6 +54,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   skill_tags TEXT[] NOT NULL DEFAULT '{}',
   bio TEXT DEFAULT '',
   portfolio_url TEXT DEFAULT '',
+  avatar_url TEXT DEFAULT '',
+  banner_url TEXT DEFAULT '',
   is_available_for_workmates BOOLEAN DEFAULT true,
   subscription_tier TEXT NOT NULL DEFAULT 'free' CHECK (subscription_tier IN ('free', 'plus', 'pro')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
@@ -69,6 +71,8 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS linkedin_url TEXT,
   ADD COLUMN IF NOT EXISTS github_url TEXT,
   ADD COLUMN IF NOT EXISTS is_available_for_workmates BOOLEAN DEFAULT true,
+  ADD COLUMN IF NOT EXISTS avatar_url TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS banner_url TEXT DEFAULT '',
   ADD COLUMN IF NOT EXISTS subscription_tier TEXT NOT NULL DEFAULT 'free';
 
 -- 4. ORGANIZATIONS OR PROJECTS TABLE

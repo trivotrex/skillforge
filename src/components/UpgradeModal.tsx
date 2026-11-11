@@ -106,8 +106,9 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
   const content = (
     <div
-      className="fixed inset-0 z-[130] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-md animate-fadeIn sm:py-8"
       role="presentation"
+      data-lenis-prevent
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

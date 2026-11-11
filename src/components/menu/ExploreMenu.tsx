@@ -92,7 +92,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
         className={
           variant === 'mobile'
             ? 'flex flex-col items-center gap-1 text-xs font-bold text-sf-action transition-colors hover:text-sf-action-hover'
-            : 'inline-flex items-center gap-1.5 rounded-xl bg-sf-action px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-16px_rgba(31,42,36,0.45)] ring-1 ring-black/5 transition-[transform,filter,box-shadow] duration-200 hover:bg-sf-action-hover active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent'
+            : 'inline-flex items-center gap-1.5 rounded-xl bg-sf-action px-3.5 py-2 text-xs font-bold text-[#1b1208] shadow-[0_10px_24px_-16px_rgba(31,42,36,0.45)] ring-1 ring-black/5 transition-[transform,filter,box-shadow] duration-200 hover:bg-sf-action-hover active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent'
         }
       >
         {variant === 'mobile' ? (
@@ -112,7 +112,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
             role="dialog"
             aria-modal="true"
             aria-label="Explore SkillForge menu"
-            className={`sf-explore-backdrop fixed inset-0 z-[80] overflow-y-auto bg-[#f7f2e8]/90 ${
+            className={`sf-explore-backdrop fixed inset-0 z-[80] overflow-y-auto bg-sf-canvas/95 backdrop-blur-md ${
               reduced ? '' : 'animate-fadeIn'
             }`}
             data-lenis-prevent
@@ -196,7 +196,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     innerShade={1}
                     cornerRadius={20}
                     depthFade={0.35}
-                    fadeColor={isDark ? '#0a0f1d' : '#f7f2e8'}
+                    fadeColor={isDark ? '#0B0C14' : '#EAE6DF'}
                     captions
                     pauseOnHover
                     ariaLabel="Explore SkillForge menu"

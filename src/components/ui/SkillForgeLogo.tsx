@@ -33,29 +33,22 @@ export function SkillForgeLogo({
     >
       <defs>
         <linearGradient id={gradientId} x1="6" y1="42" x2="42" y2="6" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#FF6B4A" />
-          <stop offset="0.55" stopColor="#FF8A5C" />
+          <stop offset="0" stopColor="#FF5E3A" />
+          <stop offset="0.55" stopColor="#FF7A5C" />
           <stop offset="1" stopColor="#F59E0B" />
         </linearGradient>
       </defs>
 
-      {/* Anvil: top plate with horn */}
+      {/* Unified anvil silhouette: horn, top face, throat, waist and flared base. */}
       <path
-        d="M12 13.5h24a2 2 0 0 1 2 2v3.2a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2v-3.2a2 2 0 0 1 2-2Z"
+        d="M4.6 15.1c3-1.9 6.2-2.1 9.4-2.1H36c2.3 0 4.1 1.8 4.1 4.1v1.2c0 2.3-1.8 4.1-4.1 4.1h-3.3l-.9 8.5h4.2c1.6 0 2.9 1.3 2.9 2.9v1.5c0 1.6-1.3 2.9-2.9 2.9H10.5c-1.6 0-2.9-1.3-2.9-2.9v-1.5c0-1.6 1.3-2.9 2.9-2.9h4.1l-1-8.5h-3.4c-2.3 0-4.1-1.8-4.1-4.1v-1.2c0-1.1.5-2 1.5-2.8Z"
         fill={`url(#${gradientId})`}
-      />
-      <path d="M10 15.6c-3.2 0-5.6-.9-6.6-1.9 1-1 3.4-1.9 6.6-1.9v3.8Z" fill={`url(#${gradientId})`} />
-
-      {/* Anvil: waist */}
-      <path d="M18.4 20.7h11.2l2.1 10.6H16.3l2.1-10.6Z" fill={`url(#${gradientId})`} />
-
-      {/* Anvil: base */}
-      <path
-        d="M12.5 31.3h23a1.6 1.6 0 0 1 1.6 1.6v2.5a1.6 1.6 0 0 1-1.6 1.6h-23a1.6 1.6 0 0 1-1.6-1.6v-2.5a1.6 1.6 0 0 1 1.6-1.6Z"
-        fill={`url(#${gradientId})`}
+        stroke="rgba(255,255,255,0.12)"
+        strokeWidth="0.5"
+        strokeLinejoin="round"
       />
 
-      {/* Rising spark */}
+      {/* Rising forge spark */}
       <path
         d="M34.4 4.6l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6-4.6-1.9 4.6-1.9 1.9-4.6Z"
         fill="#FCD34D"

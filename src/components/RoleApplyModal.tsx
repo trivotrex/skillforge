@@ -168,11 +168,11 @@ export function RoleApplyModal({
       onClick={(event) => {
         if (event.target === dialogRef.current) closeDialog();
       }}
-      className="fixed inset-0 z-50 m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90dvh] p-0 bg-transparent text-slate-100 backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+      className="fixed inset-0 z-50 m-auto w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-1rem)] overflow-hidden p-0 bg-transparent text-sf-foreground backdrop:bg-black/75 backdrop:backdrop-blur-sm"
     >
-      <div className="sf-surface rounded-3xl w-full shadow-2xl overflow-hidden flex flex-col text-slate-100">
+      <div className="sf-surface flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-3xl text-sf-foreground shadow-2xl">
         {/* Header */}
-        <div className="px-6 py-4 bg-sf-inset border-b border-sf-border flex items-center justify-between">
+        <div className="flex shrink-0 items-center justify-between border-b border-sf-border bg-sf-inset px-6 py-4">
           <div>
             <h3 id="role-application-title" className="text-lg font-bold text-white">
               Apply for {role.role_title}
@@ -190,7 +190,10 @@ export function RoleApplyModal({
         </div>
 
         {/* Content Body */}
-        <div className="p-6 space-y-5 overflow-y-auto max-h-[75vh]">
+        <div
+          data-lenis-prevent
+          className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-6"
+        >
           {isSubmitted ? (
             <div className="py-8 flex flex-col items-center justify-center text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-emerald-950 text-emerald-400 border border-emerald-800/60 flex items-center justify-center shadow-lg shadow-emerald-950/40">
@@ -402,7 +405,7 @@ export function RoleApplyModal({
                 <button
                   type="submit"
                   disabled={isSubmitting || needsOnboarding || !isAvailable}
-                  className="sf-button-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all cursor-pointer"
+                  className="sf-button-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-[#1b1208] transition-all"
                 >
                   {isSubmitting ? (
                     'Submitting...'

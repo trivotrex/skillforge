@@ -53,6 +53,7 @@ declare module 'lucide-react' {
   export const KeyRound: LucideIcon;
   export const Layers: LucideIcon;
   export const LayoutDashboard: LucideIcon;
+  export const Minus: LucideIcon;
   export const Link: LucideIcon;
   export const Lock: LucideIcon;
   export const LogOut: LucideIcon;

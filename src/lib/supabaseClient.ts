@@ -208,15 +208,27 @@ export const dataService = {
     };
 
     if (isSupabaseConfigured()) {
-      const dbPayload = { ...enrichedProfile };
+      const dbPayload: Record<string, unknown> = { ...enrichedProfile };
       delete dbPayload.university;
-      const { data, error } = await supabase
-        .from('profiles')
-        .upsert(dbPayload)
-        .select('*, university:universities(*)')
-        .single();
-      if (error) throw error;
-      return data;
+
+      // Optional columns can lag behind a deployment. Drop the missing one and
+      // retry so a profile save never fails just because a migration is pending.
+      const optionalColumns = ['avatar_url', 'banner_url', 'subscription_tier'];
+      for (let attempt = 0; attempt <= optionalColumns.length; attempt += 1) {
+        const { data, error } = await supabase
+          .from('profiles')
+          .upsert(dbPayload)
+          .select('*, university:universities(*)')
+          .single();
+        if (!error) return data;
+
+        const missing = optionalColumns.find(
+          (column) => column in dbPayload && isMissingColumnError(error, column)
+        );
+        if (!missing) throw error;
+        delete dbPayload[missing];
+      }
+      throw new Error('Could not save profile after removing unsupported columns.');
     }
 
     const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
@@ -239,6 +251,8 @@ export const dataService = {
         skill_tags: profile.skill_tags || [],
         bio: profile.bio || '',
         portfolio_url: profile.portfolio_url || '',
+        avatar_url: profile.avatar_url || '',
+        banner_url: profile.banner_url || '',
         whatsapp_number: profile.whatsapp_number || '',
         telegram_handle: profile.telegram_handle || '',
         linkedin_url: profile.linkedin_url || '',
@@ -251,6 +265,34 @@ export const dataService = {
 
     setLocalItem(STORAGE_KEY_PROFILES, profiles);
     return updated;
+  },
+
+  /**
+   * Upload a cropped avatar/banner to Supabase Storage when the bucket exists.
+   * The app always has a base64 fallback, so missing Storage setup never blocks
+   * a student from saving their profile media.
+   */
+  async uploadProfileImage(
+    userId: string,
+    dataUrl: string,
+    kind: 'avatar' | 'banner'
+  ): Promise<string> {
+    if (!dataUrl.startsWith('data:') || !isSupabaseConfigured()) return dataUrl;
+
+    try {
+      const response = await fetch(dataUrl);
+      const blob = await response.blob();
+      const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+      const path = `${userId}/${kind}-${Date.now()}.${ext}`;
+      const { error } = await supabase.storage
+        .from('profiles')
+        .upload(path, blob, { upsert: true, contentType: blob.type });
+      if (error) return dataUrl;
+      const { data } = supabase.storage.from('profiles').getPublicUrl(path);
+      return data.publicUrl || dataUrl;
+    } catch {
+      return dataUrl;
+    }
   },
 
   /**

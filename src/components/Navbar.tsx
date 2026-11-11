@@ -20,6 +20,7 @@ import {
   ChevronDown,
   AlertTriangle,
   Sparkles,
+  LayoutDashboard,
 } from 'lucide-react';
 
 export function Navbar() {
@@ -30,6 +31,24 @@ export function Navbar() {
   const [personaOpen, setPersonaOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const headerRef = React.useRef<HTMLElement>(null);
+
+  React.useEffect(() => {
+    const root = document.documentElement;
+    const updateOffset = () => {
+      const height = headerRef.current?.offsetHeight || 64;
+      root.style.setProperty(
+        '--navbar-offset',
+        isHeaderHidden && !reduced ? '0px' : `${height}px`
+      );
+    };
+    updateOffset();
+    window.addEventListener('resize', updateOffset);
+    return () => {
+      window.removeEventListener('resize', updateOffset);
+      root.style.setProperty('--navbar-offset', '64px');
+    };
+  }, [isHeaderHidden, reduced]);
 
   useEffect(() => {
     let frame = 0;
@@ -92,6 +111,7 @@ export function Navbar() {
 
       {/* Main Navbar */}
       <header
+        ref={headerRef}
         onFocusCapture={() => setIsHeaderHidden(false)}
         className={`sticky top-0 z-40 w-full border-b ${
           reduced
@@ -136,7 +156,7 @@ export function Navbar() {
                 href="/opportunities"
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/opportunities')
-                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    ? 'text-sf-accent-soft bg-sf-accent/10 font-semibold border border-sf-border-strong shadow-sm'
                     : 'hover:text-white hover:bg-sf-raised'
                 }`}
               >
@@ -148,7 +168,7 @@ export function Navbar() {
                 href="/talent"
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/talent')
-                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    ? 'text-sf-accent-soft bg-sf-accent/10 font-semibold border border-sf-border-strong shadow-sm'
                     : 'hover:text-white hover:bg-sf-raised'
                 }`}
               >
@@ -157,10 +177,22 @@ export function Navbar() {
               </Link>
 
               <Link
+                href="/dashboard"
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
+                  isActive('/dashboard')
+                    ? 'text-sf-accent-soft bg-sf-accent/10 font-semibold border border-sf-border-strong shadow-sm'
+                    : 'hover:text-white hover:bg-sf-raised'
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                Dashboard
+              </Link>
+
+              <Link
                 href="/pricing"
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/pricing')
-                    ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
+                    ? 'text-sf-accent-soft bg-sf-accent/10 font-semibold border border-sf-border-strong shadow-sm'
                     : 'hover:text-white hover:bg-sf-raised'
                 }`}
               >
@@ -260,7 +292,7 @@ export function Navbar() {
                         tier === 'pro'
                           ? 'ring-2 ring-amber-400'
                           : tier === 'plus'
-                            ? 'ring-1 ring-[#FF6B4A]/60'
+                            ? 'ring-1 ring-[#FF5E3A]/60'
                             : ''
                       }`}
                     >
@@ -310,7 +342,7 @@ export function Navbar() {
           <Link
             href="/opportunities"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/opportunities') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
+              isActive('/opportunities') ? 'text-sf-accent-soft font-bold' : 'hover:text-slate-200'
             }`}
           >
             <Compass className="w-4 h-4" />
@@ -319,7 +351,7 @@ export function Navbar() {
           <Link
             href="/talent"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/talent') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
+              isActive('/talent') ? 'text-sf-accent-soft font-bold' : 'hover:text-slate-200'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -328,16 +360,25 @@ export function Navbar() {
           <Link
             href="/projects/create"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/projects/create') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
+              isActive('/projects/create') ? 'text-sf-accent-soft font-bold' : 'hover:text-slate-200'
             }`}
           >
             <PlusCircle className="w-4 h-4" />
             <span>Post</span>
           </Link>
           <Link
+            href="/dashboard"
+            className={`flex flex-col items-center gap-1 ${
+              isActive('/dashboard') ? 'text-sf-accent-soft font-bold' : 'hover:text-slate-200'
+            }`}
+          >
+            <LayoutDashboard className="w-4 h-4" />
+            <span>Dashboard</span>
+          </Link>
+          <Link
             href="/pricing"
             className={`flex flex-col items-center gap-1 ${
-              isActive('/pricing') ? 'text-sf-accent font-bold' : 'hover:text-slate-200'
+              isActive('/pricing') ? 'text-sf-accent-soft font-bold' : 'hover:text-slate-200'
             }`}
           >
             <Sparkles className="w-4 h-4" />

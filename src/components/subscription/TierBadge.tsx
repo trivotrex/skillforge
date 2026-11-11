@@ -43,7 +43,7 @@ export function TierBadge({
     return (
       <span
         title="Plus member — full builder access"
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/15 font-medium tracking-tight text-[#FF6B4A] ${size} ${className}`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/15 font-medium tracking-tight text-[#FF5E3A] ${size} ${className}`}
       >
         {tierBadgeLabel('plus')}
       </span>

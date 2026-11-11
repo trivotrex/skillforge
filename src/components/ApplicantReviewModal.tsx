@@ -142,17 +142,17 @@ export function ApplicantReviewModal({
     : '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#030712]/80 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#030712]/80 p-4 backdrop-blur-md animate-fadeIn" data-lenis-prevent>
       <div
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`Review application from ${applicant?.full_name || 'candidate'}`}
-        className="bg-[#0f172a] rounded-3xl max-w-lg w-full border border-[#1e2d4a] shadow-2xl overflow-hidden flex flex-col animate-scaleUp focus:outline-none"
+        className="bg-[#0f172a] rounded-3xl max-w-lg w-full max-h-[calc(100dvh-2rem)] border border-[#1e2d4a] shadow-2xl overflow-hidden flex flex-col animate-scaleUp focus:outline-none"
       >
         {/* Header */}
-        <div className="px-6 py-4 bg-[#0c1427]/60 border-b border-[#1e2d4a] flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#0c1427]/60 border-b border-[#1e2d4a] flex shrink-0 items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
               <StatusBadge status={currentStatus} size="sm" />
@@ -173,7 +173,7 @@ export function ApplicantReviewModal({
         </div>
 
         {/* Content Body */}
-        <div className="p-6 space-y-5 overflow-y-auto max-h-[75vh]">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-6" data-lenis-prevent>
           {/* Candidate Profile Header */}
           <div className="p-4 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] flex items-start gap-3.5">
             <div
@@ -181,7 +181,7 @@ export function ApplicantReviewModal({
                 candidateTier === 'pro'
                   ? 'ring-2 ring-amber-400'
                   : candidateTier === 'plus'
-                    ? 'ring-1 ring-[#FF6B4A]/60'
+                    ? 'ring-1 ring-[#FF5E3A]/60'
                     : ''
               }`}
             >

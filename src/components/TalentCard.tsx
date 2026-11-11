@@ -6,6 +6,7 @@ import { ExternalLink, Lock } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { TierBadge } from '@/components/subscription/TierBadge';
+import { ProfileAvatar, ProfileBanner } from '@/components/profile/ProfileMedia';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
 interface TalentCardProps {
@@ -18,7 +19,7 @@ interface TalentCardProps {
 
 function avatarRing(tier: Profile['subscription_tier']): string {
   if (tier === 'pro') return 'ring-2 ring-amber-400 ring-offset-2 ring-offset-sf-surface';
-  if (tier === 'plus') return 'ring-1 ring-[#FF6B4A]/60 ring-offset-2 ring-offset-sf-surface';
+  if (tier === 'plus') return 'ring-1 ring-[#FF5E3A]/60 ring-offset-2 ring-offset-sf-surface';
   return '';
 }
 
@@ -38,25 +39,24 @@ export function TalentCard({
 
   return (
     <SpotlightCard
-      className={`flex h-full flex-col rounded-2xl border p-5 sf-card-hover ${
+      className={`flex h-full flex-col overflow-hidden rounded-2xl border sf-card-hover ${
         pro ? 'sf-pro-card' : 'border-sf-border bg-sf-surface'
       }`}
     >
+      {profile.banner_url && (
+        <div className="h-14 w-full shrink-0">
+          <ProfileBanner url={profile.banner_url} className="h-full w-full" />
+        </div>
+      )}
+      <div className="flex flex-1 flex-col p-5">
       <div className="flex items-start gap-3">
-        <span className={`shrink-0 rounded-full ${avatarRing(tier)}`}>
-          {profile.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={profile.avatar_url}
-              alt=""
-              loading="lazy"
-              className="h-12 w-12 rounded-full object-cover"
-            />
-          ) : (
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sf-raised text-base font-bold text-sf-foreground">
-              {profile.full_name?.charAt(0) || 'S'}
-            </span>
-          )}
+        <span className={`shrink-0 rounded-2xl ${avatarRing(tier)}`}>
+          <ProfileAvatar
+            url={profile.avatar_url}
+            name={profile.full_name}
+            size={48}
+            className="rounded-2xl"
+          />
         </span>
 
         <div className="min-w-0 flex-1">
@@ -140,6 +140,7 @@ export function TalentCard({
             {isPlusOrHigher ? 'Invite to role' : 'Invite · Plus'}
           </button>
         )}
+      </div>
       </div>
     </SpotlightCard>
   );

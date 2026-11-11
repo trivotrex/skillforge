@@ -207,7 +207,10 @@ export default function TalentDirectoryPage() {
         </Link>
       </div>
 
-      <div className="sticky top-16 z-30 border-y border-sf-border bg-sf-canvas/90 py-3 backdrop-blur-md">
+      <div
+        className="sticky z-30 border-b border-sf-border bg-sf-canvas/95 py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ top: 'var(--navbar-offset, 64px)' }}
+      >
         <div className="container mx-auto max-w-6xl px-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[210px] flex-1">
@@ -218,7 +221,7 @@ export default function TalentDirectoryPage() {
                 onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Search students, majors, or skills"
                 aria-label="Search students"
-                className="h-10 w-full rounded-xl border border-sf-border bg-sf-surface py-2 pl-9 pr-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[#FF6B4A] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-sf-border bg-sf-surface py-2 pl-9 pr-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[#FF5E3A] focus:outline-none"
               />
             </div>
 

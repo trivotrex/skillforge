@@ -21,10 +21,10 @@ import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
+import { ProfileAvatar, ProfileBanner } from '@/components/profile/ProfileMedia';
 import { useSubscription } from '@/hooks/useSubscription';
 import { isProjectPro, applicationTier, isApplicationPro } from '@/lib/subscription';
 import {
-  LayoutDashboard,
   Briefcase,
   User,
   Clock,
@@ -379,10 +379,20 @@ export default function DashboardPage() {
     <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 bg-[#0a0f1d] min-h-screen text-slate-100">
       {/* Dashboard Top Header */}
       <ScrollReveal>
+      {profile?.banner_url && (
+        <div className="mb-4 h-24 overflow-hidden rounded-2xl border border-sf-border">
+          <ProfileBanner url={profile.banner_url} className="h-full w-full" />
+        </div>
+      )}
       <div className="flex flex-col justify-between gap-4 border-b border-[#1e2d4a] pb-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
-            <LayoutDashboard className="w-7 h-7 text-sky-400" />
+            <ProfileAvatar
+              url={profile?.avatar_url}
+              name={profile?.full_name}
+              size={36}
+              className="rounded-xl"
+            />
             Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1 flex items-center gap-2">
@@ -486,7 +496,12 @@ export default function DashboardPage() {
 
       {/* Navigation Tabs */}
       <ScrollReveal delay={110}>
-      <div role="tablist" aria-label="Dashboard sections" className="flex items-center gap-2 overflow-x-auto border-b border-[#1e2d4a] pb-px">
+      <div
+        role="tablist"
+        aria-label="Dashboard sections"
+        className="flex w-full min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain whitespace-nowrap border-b border-[#1e2d4a] pb-px"
+        data-lenis-prevent
+      >
         <button
           id="dashboard-tab-running"
           role="tab"
@@ -496,7 +511,7 @@ export default function DashboardPage() {
           type="button"
           onClick={() => setActiveTab('running')}
           onKeyDown={(event) => handleDashboardTabKeyDown(event, 'running')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
             activeTab === 'running'
               ? 'border-sky-400 text-sky-400'
               : 'border-transparent text-slate-400 hover:text-white'
@@ -518,7 +533,7 @@ export default function DashboardPage() {
           type="button"
           onClick={() => setActiveTab('applied')}
           onKeyDown={(event) => handleDashboardTabKeyDown(event, 'applied')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
             activeTab === 'applied'
               ? 'border-sky-400 text-sky-400'
               : 'border-transparent text-slate-400 hover:text-white'
@@ -540,7 +555,7 @@ export default function DashboardPage() {
           type="button"
           onClick={() => setActiveTab('invitations')}
           onKeyDown={(event) => handleDashboardTabKeyDown(event, 'invitations')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
             activeTab === 'invitations'
               ? 'border-sky-400 text-sky-400'
               : 'border-transparent text-slate-400 hover:text-white'

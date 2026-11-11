@@ -17,6 +17,8 @@ import {
   CheckCircle2,
   KeyRound,
   ShieldCheck,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 function LoginContent() {
@@ -30,6 +32,9 @@ function LoginContent() {
   const [authMethod, setAuthMethod] = useState<'otp' | 'password'>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [otpToken, setOtpToken] = useState('');
   const [isOtpSent, setIsOtpSent] = useState(false);
@@ -108,10 +113,21 @@ function LoginContent() {
     const formData = new FormData(e.currentTarget);
     const submittedEmail = String(formData.get('email') ?? email).trim();
     const submittedPassword = String(formData.get('password') ?? password);
+    const submittedConfirmPassword = String(formData.get('confirmPassword') ?? confirmPassword);
     const submittedFullName = String(formData.get('fullName') ?? fullName).trim();
 
     try {
       if (mode === 'signup') {
+        if (submittedPassword.length < 6) {
+          setError('Password must be at least 6 characters.');
+          setIsLoading(false);
+          return;
+        }
+        if (submittedPassword !== submittedConfirmPassword) {
+          setError('Passwords do not match.');
+          setIsLoading(false);
+          return;
+        }
         const res = await signUp(submittedEmail, submittedPassword, submittedFullName);
         if (!res.success) {
           setError(res.error || 'Failed to sign up');
@@ -406,17 +422,54 @@ function LoginContent() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   name="password"
                   autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   required={isConfigured}
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="w-full text-sm pl-10 pr-10 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition-colors hover:text-white"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
+
+            {mode === 'signup' && (
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+                  Confirm Password <span className="text-rose-400">*</span>
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    name="confirmPassword"
+                    autoComplete="new-password"
+                    required
+                    placeholder="Re-enter your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full text-sm pl-10 pr-10 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((value) => !value)}
+                    aria-label={showConfirmPassword ? 'Hide confirmed password' : 'Show confirmed password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition-colors hover:text-white"
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <button
               type="submit"

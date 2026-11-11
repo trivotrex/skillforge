@@ -14,6 +14,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { ProjectCover } from '@/components/ProjectCover';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
+import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { useSubscription } from '@/hooks/useSubscription';
 import { isProjectPro } from '@/lib/subscription';
@@ -23,7 +24,6 @@ import {
   Calendar,
   Clock,
   Users,
-  User,
   Sparkles,
   ChevronLeft,
   Briefcase,
@@ -172,7 +172,7 @@ function ProjectDetailContent() {
     : 'Open rolling';
 
   return (
-    <div className="container mx-auto px-4 max-w-4xl py-8 space-y-8 bg-[#0a0f1d] min-h-screen text-slate-100">
+    <div className="sf-project-settle container mx-auto px-4 max-w-4xl py-8 space-y-8 bg-[#0a0f1d] min-h-screen text-slate-100">
       {/* Back Link */}
       <Link
         href="/"
@@ -231,9 +231,12 @@ function ProjectDetailContent() {
 
           {/* Project Creator Card */}
           <div className="mt-4 flex items-center gap-3 p-3.5 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] max-w-md">
-            <div className="w-11 h-11 rounded-2xl border border-sf-border bg-sf-raised text-sf-foreground font-bold flex items-center justify-center text-sm">
-              {project.creator?.full_name?.charAt(0) || <User className="w-4 h-4" />}
-            </div>
+            <ProfileAvatar
+              url={project.creator?.avatar_url}
+              name={project.creator?.full_name}
+              size={44}
+              className="rounded-2xl"
+            />
             <div className="text-xs">
               <span className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-bold text-white">

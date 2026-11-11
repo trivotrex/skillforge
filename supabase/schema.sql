@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   skill_tags TEXT[] NOT NULL DEFAULT '{}',
   bio TEXT DEFAULT '',
   portfolio_url TEXT DEFAULT '',
+  avatar_url TEXT DEFAULT '',
+  banner_url TEXT DEFAULT '',
   subscription_tier TEXT NOT NULL DEFAULT 'free' CHECK (subscription_tier IN ('free', 'plus', 'pro')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );

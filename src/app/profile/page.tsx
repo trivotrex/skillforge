@@ -11,8 +11,8 @@ import {
   UniversityVerificationResult,
 } from '@/lib/universities';
 import { University } from '@/types/database';
+import { ProfileMediaEditor, ProfileAvatar, ProfileBanner } from '@/components/profile/ProfileMedia';
 import {
-  User,
   GraduationCap,
   ChevronLeft,
   CheckCircle2,
@@ -241,12 +241,18 @@ export default function ProfilePage() {
       </Link>
 
       <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] shadow-xl overflow-hidden p-6 sm:p-8 space-y-6">
+        <div className="-mx-6 -mt-6 mb-6 h-28 overflow-hidden border-b border-sf-border sm:-mx-8 sm:-mt-8">
+          <ProfileBanner url={profile?.banner_url} className="h-full w-full" />
+        </div>
         {/* Profile Card Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1e2d4a]">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl border border-sf-border bg-sf-raised text-sf-foreground font-black text-2xl flex items-center justify-center">
-              {profile?.full_name?.charAt(0) || <User className="w-8 h-8" />}
-            </div>
+            <ProfileAvatar
+              url={profile?.avatar_url}
+              name={profile?.full_name}
+              size={64}
+              className="rounded-2xl"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-black text-white">
@@ -739,6 +745,8 @@ export default function ProfilePage() {
           </div>
         </form>
       </div>
+
+      <ProfileMediaEditor />
     </div>
   );
 }
