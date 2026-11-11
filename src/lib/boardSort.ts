@@ -2,7 +2,7 @@ import type { ProjectWithRoles } from '@/types/database';
 import { calculateSkillMatch } from './matchmaking';
 import { isProjectPro } from './subscription';
 
-export type BoardSort = 'recommended' | 'match' | 'newest' | 'roles';
+export type BoardSort = 'recommended' | 'match' | 'newest' | 'roles' | 'closing';
 
 function bestMatch(project: ProjectWithRoles, skills: string[]): number {
   return Math.max(
@@ -39,6 +39,13 @@ export function sortProjectsForBoard(
       const aOpen = a.status === 'Open' ? a.roles.filter((role) => role.status === 'Open').length : 0;
       const bOpen = b.status === 'Open' ? b.roles.filter((role) => role.status === 'Open').length : 0;
       return bOpen - aOpen;
+    }
+
+    if (sortBy === 'closing') {
+      const aDate = a.application_deadline ? new Date(a.application_deadline).getTime() : Number.POSITIVE_INFINITY;
+      const bDate = b.application_deadline ? new Date(b.application_deadline).getTime() : Number.POSITIVE_INFINITY;
+      if (aDate === bDate) return 0;
+      return aDate < bDate ? -1 : 1;
     }
 
     return bestMatch(b, userSkills) - bestMatch(a, userSkills);

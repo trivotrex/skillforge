@@ -25,14 +25,14 @@ export function TierBadge({
 
   const size =
     variant === 'compact'
-      ? 'px-1.5 py-0.5 text-[9px]'
-      : 'px-2 py-0.5 text-[10px]';
+      ? 'px-1.5 py-0.5 text-[10px]'
+      : 'px-2 py-0.5 text-xs';
 
   if (tier === 'pro') {
     return (
       <span
         title="Pro member — priority visibility across SkillForge"
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-sf-gold/55 bg-sf-gold/15 font-bold tracking-tight text-sf-gold shadow-[0_0_18px_-8px_rgba(245,158,11,0.7)] ${size} ${className}`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 font-medium tracking-tight text-amber-300 ${size} ${className}`}
       >
         {tierBadgeLabel('pro', proAsBuilder)}
       </span>
@@ -43,7 +43,7 @@ export function TierBadge({
     return (
       <span
         title="Plus member — full builder access"
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-sf-emerald/40 bg-sf-emerald/10 font-bold tracking-tight text-sf-emerald-soft ${size} ${className}`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/15 font-medium tracking-tight text-[#FF6B4A] ${size} ${className}`}
       >
         {tierBadgeLabel('plus')}
       </span>
@@ -52,9 +52,9 @@ export function TierBadge({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-sf-border bg-sf-raised font-semibold text-sf-muted ${size} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-sf-border bg-sf-raised font-medium tracking-tight text-sf-muted ${size} ${className}`}
     >
-      Free
+      {tierBadgeLabel('free')}
     </span>
   );
 }

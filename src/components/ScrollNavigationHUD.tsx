@@ -98,7 +98,7 @@ export function ScrollNavigationHUD() {
   return (
     <>
       <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 bg-transparent">
-        <div ref={progressRef} className="h-full origin-left bg-gradient-to-r from-[#ff6b4a] to-[#f59e0b]" style={{ transform: 'scaleX(0)' }} />
+        <div ref={progressRef} className="h-full origin-left bg-sf-action" style={{ transform: 'scaleX(0)' }} />
       </div>
 
       <nav aria-label="Section navigation" className="fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block">

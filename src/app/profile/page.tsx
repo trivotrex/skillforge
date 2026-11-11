@@ -244,7 +244,7 @@ export default function ProfilePage() {
         {/* Profile Card Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1e2d4a]">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black text-2xl flex items-center justify-center shadow-md shadow-blue-600/30">
+            <div className="w-16 h-16 rounded-2xl border border-sf-border bg-sf-raised text-sf-foreground font-black text-2xl flex items-center justify-center">
               {profile?.full_name?.charAt(0) || <User className="w-8 h-8" />}
             </div>
             <div>

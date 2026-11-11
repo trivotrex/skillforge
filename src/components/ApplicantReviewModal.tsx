@@ -86,6 +86,7 @@ export function ApplicantReviewModal({
   const role = application.role;
   const project = application.project;
   const proApplicant = isApplicationPro(application);
+  const candidateTier = applicationTier(application);
   const proMatch = calculateSkillMatch(
     applicant?.skill_tags || [],
     role?.required_skills || []
@@ -175,7 +176,15 @@ export function ApplicantReviewModal({
         <div className="p-6 space-y-5 overflow-y-auto max-h-[75vh]">
           {/* Candidate Profile Header */}
           <div className="p-4 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black flex items-center justify-center text-lg shrink-0 shadow-lg shadow-blue-900/30">
+            <div
+              className={`w-12 h-12 rounded-2xl bg-sf-raised text-sf-foreground font-black flex items-center justify-center text-lg shrink-0 ${
+                candidateTier === 'pro'
+                  ? 'ring-2 ring-amber-400'
+                  : candidateTier === 'plus'
+                    ? 'ring-1 ring-[#FF6B4A]/60'
+                    : ''
+              }`}
+            >
               {applicant?.full_name?.charAt(0) || <User className="w-6 h-6" />}
             </div>
             <div className="flex-1 min-w-0">
@@ -184,7 +193,7 @@ export function ApplicantReviewModal({
                   {applicant?.full_name || 'Anonymous Student'}
                 </h4>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <TierBadge tier={applicationTier(application)} proAsBuilder />
+                  <TierBadge tier={candidateTier} proAsBuilder />
                   {applicant?.university && (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 shrink-0">
                       {applicant.university.short_name}
@@ -253,7 +262,7 @@ export function ApplicantReviewModal({
           )}
 
           {proApplicant && (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-sf-gold/45 bg-sf-gold/[0.07] p-3.5">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-400/45 bg-amber-500/[0.07] p-3.5">
               <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
                 <svg viewBox="0 0 44 44" className="h-12 w-12 -rotate-90" aria-hidden="true">
                   <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="3" className="text-sf-border" />
@@ -265,20 +274,20 @@ export function ApplicantReviewModal({
                     stroke="currentColor"
                     strokeWidth="3"
                     strokeLinecap="round"
-                    className="text-sf-gold"
+                    className="text-amber-400"
                     strokeDasharray={ringCircumference}
                     strokeDashoffset={ringCircumference * (1 - proMatch.scorePercentage / 100)}
                   />
                 </svg>
-                <span className="absolute font-mono text-[10px] font-bold tabular-nums text-sf-gold">
+                <span className="absolute font-mono text-[10px] font-bold tabular-nums text-amber-300">
                   {proMatch.scorePercentage}%
                 </span>
               </div>
               <div>
-                <p className="text-xs font-bold text-sf-gold">🌟 Recommended Pro Candidate</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
-                  Pinned to the top of your review inbox. <strong className="text-sf-gold">Top Priority Match</strong>{' '}
-                  — Pro members get priority placement across the creator dashboard.
+                <p className="text-xs font-medium tracking-tight text-amber-300">🌟 PRIORITY PRO APPLICANT</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-sf-muted">
+                  Pinned to the top. <strong className="text-amber-300">Top Priority Match</strong> — review this
+                  candidate first.
                 </p>
               </div>
             </div>

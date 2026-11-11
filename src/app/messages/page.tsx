@@ -103,11 +103,8 @@ export default function MessagesPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1e2d4a] pb-6">
             <div className="space-y-1">
               <h1 className="text-2xl sm:text-3xl font-black text-white">
-                Application Message Threads
+                Messages
               </h1>
-              <p className="text-xs text-slate-400">
-                Scoped discussions with project creators and verified applicants
-              </p>
             </div>
             <div className="flex items-center gap-2 text-xs text-slate-400 bg-white/[0.03] border border-sf-border px-3 py-1.5 rounded-lg shrink-0">
               <ShieldCheck className="w-4 h-4 text-slate-500" />

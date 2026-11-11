@@ -3,8 +3,6 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { CampusScene, type CampusVariant } from '@/components/campus/CampusScene';
-import { Aurora } from '@/components/react-bits/Aurora';
-import { StarBorder } from '@/components/react-bits/StarBorder';
 
 export interface HeroStat {
   label: string;
@@ -45,18 +43,13 @@ export function PageHeroHeader({
 }: PageHeroHeaderProps) {
   return (
     <section className={`relative isolate overflow-hidden border-b border-sf-border bg-sf-canvas ${className}`}>
-      <Aurora className="-z-10 opacity-50" />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_82%_0%,rgba(255,107,74,0.14),transparent_55%),radial-gradient(ellipse_at_10%_100%,rgba(16,185,129,0.08),transparent_45%)]"
-      />
       <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
           <div>
-            <StarBorder innerClassName="text-sf-foreground">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sf-border bg-sf-surface px-3 py-1.5 text-xs font-medium tracking-tight text-sf-foreground">
               {Icon && <Icon className="h-3.5 w-3.5 text-sf-action" aria-hidden="true" />}
               {badge}
-            </StarBorder>
+            </span>
             <h1 className="mt-4 text-3xl font-black leading-[1.04] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
               {title}
             </h1>
@@ -71,7 +64,7 @@ export function PageHeroHeader({
               <div className={`relative rounded-[28px] p-2.5 ${GLASS}`}>
                 <div className="relative overflow-hidden rounded-[18px] border border-white/[0.12]">
                   <CampusScene variant={accentVariant} className="h-44 w-full" scrim={false} />
-                  <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
+                  <div aria-hidden="true" className="absolute inset-0 bg-black/45" />
                   {stats && stats.length > 0 && (
                     <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-2">
                       {stats.map((stat) => (

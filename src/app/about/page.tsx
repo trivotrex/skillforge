@@ -144,7 +144,7 @@ export default function AboutPage() {
 
         {/* Closing CTA */}
         <ScrollReveal>
-          <div className="rounded-3xl border border-white/[0.12] bg-gradient-to-br from-blue-950/60 to-slate-900/80 p-8 sm:p-10">
+          <div className="rounded-3xl border border-sf-border bg-sf-surface p-8 sm:p-10">
             <Target className="h-6 w-6 text-sky-300" aria-hidden="true" />
             <h2 className="mt-3 text-2xl font-black tracking-[-0.02em] text-white sm:text-3xl">
               Ready to find your campus co-founders?

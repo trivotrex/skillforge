@@ -14,6 +14,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { ProjectCover } from '@/components/ProjectCover';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
+import { CategoryPill } from '@/components/ui/CategoryPill';
 import { useSubscription } from '@/hooks/useSubscription';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -159,14 +160,6 @@ function ProjectDetailContent() {
   const isCreator = user?.id === project.creator_id;
   const userSkills = profile?.skill_tags || [];
 
-  const categoryStyles: Record<string, string> = {
-    'Student Project': 'bg-blue-950/80 text-blue-300 border-blue-800/60',
-    'Club/UKM': 'bg-purple-950/80 text-purple-300 border-purple-800/60',
-    'Campus Event': 'bg-amber-950/80 text-amber-300 border-amber-800/60',
-    'Hackathon Team': 'bg-rose-950/80 text-rose-300 border-rose-800/60',
-    'Campus Startup': 'bg-emerald-950/80 text-emerald-300 border-emerald-800/60',
-  };
-
   const getApplicationForRole = (roleId: string) => {
     return userApplications.find((a) => a.role_id === roleId);
   };
@@ -191,7 +184,7 @@ function ProjectDetailContent() {
 
       {/* Project Overview Card */}
       <ScrollReveal>
-      <div className={`sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8 ${proProject ? 'border-sf-gold/50 shadow-[0_0_34px_-14px_rgba(245,158,11,0.4)]' : ''}`}>
+      <div className={`sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8 ${proProject ? 'sf-pro-card' : ''}`}>
         {proProject && (
           <div className="flex flex-wrap items-center gap-2">
             <ProProjectPill />
@@ -221,14 +214,8 @@ function ProjectDetailContent() {
                 Inter-University Scope
               </span>
             )}
-            <span
-              className={`text-xs font-semibold px-3 py-1 rounded-full border ${
-                categoryStyles[project.category] || 'bg-slate-800 text-slate-300 border-slate-700'
-              }`}
-            >
-              {project.category}
-            </span>
-<StatusBadge status={project.status} size="md" />
+            <CategoryPill category={project.category} />
+            <StatusBadge status={project.status} size="md" />
           </div>
 
           <span className="text-xs text-slate-400 flex items-center gap-1.5">
@@ -244,7 +231,7 @@ function ProjectDetailContent() {
 
           {/* Project Creator Card */}
           <div className="mt-4 flex items-center gap-3 p-3.5 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] max-w-md">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-md shadow-blue-600/30">
+            <div className="w-11 h-11 rounded-2xl border border-sf-border bg-sf-raised text-sf-foreground font-bold flex items-center justify-center text-sm">
               {project.creator?.full_name?.charAt(0) || <User className="w-4 h-4" />}
             </div>
             <div className="text-xs">
@@ -281,7 +268,7 @@ function ProjectDetailContent() {
         {/* Project Description */}
         <div className="space-y-2 border-t border-[#1e2d4a] pt-6">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            About the Project & Mission
+            About
           </h3>
           <p className="text-sm sm:text-base text-slate-300 whitespace-pre-line leading-relaxed font-normal">
             {project.description}
@@ -348,11 +335,8 @@ function ProjectDetailContent() {
           <div>
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-sky-400" />
-              Positions & Roles Needed
+              Open roles
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Review required skill tags and submit your application note directly to the team leader.
-            </p>
           </div>
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#16223e] text-slate-200 border border-[#24375b]">
             {project.roles.length} Position{project.roles.length === 1 ? '' : 's'}

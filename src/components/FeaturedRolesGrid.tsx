@@ -2,9 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, GraduationCap } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { CategoryPill } from '@/components/ui/CategoryPill';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
@@ -30,10 +31,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
   return (
     <section id="featured-roles" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-14">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-sf-foreground sm:text-2xl">Featured roles</h2>
-          <p className="mt-1 text-sm text-sf-muted">A few open roles worth a look this week.</p>
-        </div>
+        <h2 className="text-xl font-bold text-sf-foreground sm:text-2xl">Featured roles</h2>
         <Link href="/opportunities" className="sf-link-inline text-xs">
           Browse all opportunities
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -49,10 +47,8 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
           return (
             <SpotlightCard
               key={role.id}
-              className={`flex h-full flex-col rounded-2xl border bg-sf-surface p-5 sf-card-hover ${
-                isProjectPro(project)
-                  ? 'border-sf-gold/55 shadow-[0_0_28px_-14px_rgba(245,158,11,0.45)]'
-                  : 'border-sf-border'
+              className={`flex h-full flex-col rounded-2xl border p-5 sf-card-hover ${
+                isProjectPro(project) ? 'sf-pro-card' : 'border-sf-border bg-sf-surface'
               }`}
             >
               {isProjectPro(project) && (
@@ -61,12 +57,11 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-sf-muted">
-                <span className="inline-flex items-center gap-1 rounded-md border border-sf-border bg-sf-inset px-2 py-0.5">
-                  <GraduationCap className="h-3 w-3" aria-hidden="true" />
+              <div className="flex flex-wrap items-center gap-2">
+                <CategoryPill category={project.category} />
+                <span className="text-xs font-medium text-sf-muted">
                   {university?.short_name ?? 'Campus'}
                 </span>
-                <span>{project.category}</span>
               </div>
 
               <h3 className="mt-3 text-base font-bold leading-snug text-sf-foreground">
@@ -104,7 +99,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 <button
                   type="button"
                   onClick={() => setSelected({ project, role })}
-                  className="sf-btn-primary text-xs"
+                  className="sf-btn-primary h-9 text-xs"
                 >
                   Apply
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

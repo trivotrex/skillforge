@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { RotatingText } from '@/components/react-bits/RotatingText';
-import { StarBorder } from '@/components/react-bits/StarBorder';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -143,16 +142,12 @@ export function RevolvingHero({
       id="hero"
       className="relative isolate overflow-hidden border-b border-sf-border bg-sf-canvas"
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_18%_0%,rgba(255,107,74,0.10),transparent_55%),radial-gradient(ellipse_at_92%_18%,rgba(245,158,11,0.08),transparent_50%)]"
-      />
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
-          <StarBorder innerClassName="text-sf-foreground">
+          <span className="inline-flex items-center gap-2 rounded-full border border-sf-border bg-sf-surface px-3 py-1.5 text-xs font-medium tracking-tight text-sf-foreground">
             <Sparkles className="h-3.5 w-3.5 text-sf-action" aria-hidden="true" />
             Free for verified .ac.id &amp; .edu students
-          </StarBorder>
+          </span>
 
           <h1 className="mt-6 font-sans text-[clamp(2.4rem,5.4vw,4.4rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-sf-foreground">
             Don&apos;t build alone.

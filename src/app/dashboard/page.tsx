@@ -253,7 +253,9 @@ export default function DashboardPage() {
   const renderOwnedProject = (proj: ProjectWithRoles) => (
     <div
       key={proj.id}
-      className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-5 space-y-4 flex flex-col justify-between"
+      className={`rounded-2xl border p-5 space-y-4 flex flex-col justify-between ${
+        isProjectPro(proj) ? 'sf-pro-card' : 'bg-[#0f172a] border-[#1e2d4a]'
+      }`}
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
@@ -261,7 +263,7 @@ export default function DashboardPage() {
             <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#16223e] text-slate-300 border border-[#24375b]">
               {proj.category}
             </span>
-            {isProjectPro(proj) && <ProProjectPill label="⚡ Pro Highlighted" compact />}
+            {isProjectPro(proj) && <ProProjectPill compact />}
             {proj.status === 'Closed' && (
               <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-300">
                 Closed
@@ -381,7 +383,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
             <LayoutDashboard className="w-7 h-7 text-sky-400" />
-            Student Talent & Project Dashboard
+            Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1 flex items-center gap-2">
             <span>
@@ -566,13 +568,10 @@ export default function DashboardPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <User className="w-5 h-5 text-sky-400" />
-                  Candidate Applications for Review ({incomingApplications.length})
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Review student profiles, compare skill match scores, and accept or decline candidates.
-                </p>
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <User className="w-5 h-5 text-sky-400" />
+                    Applicant review ({incomingApplications.length})
+                  </h2>
               </div>
             </div>
 
@@ -589,7 +588,7 @@ export default function DashboardPage() {
                     key={app.id}
                     className={`p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
                       proApplicant
-                        ? 'border-l-2 border-sf-gold/60 bg-sf-gold/[0.045] hover:bg-sf-gold/[0.07]'
+                        ? 'm-2 rounded-xl border border-amber-400/35 bg-amber-500/[0.06] hover:bg-amber-500/[0.09]'
                         : 'hover:bg-[#131f3b]'
                     }`}
                   >
@@ -600,8 +599,8 @@ export default function DashboardPage() {
                         </span>
                         <TierBadge tier={applicationTier(app)} />
                         {proApplicant && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[10px] font-bold text-sf-gold">
-                            🌟 Recommended Pro Candidate
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium tracking-tight text-amber-300">
+                            🌟 PRIORITY PRO APPLICANT
                           </span>
                         )}
                         {app.applicant?.university && (
@@ -642,7 +641,7 @@ export default function DashboardPage() {
                           compact
                         />
                         {proApplicant && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-sf-gold/45 bg-sf-gold/10 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-sf-gold">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amber-300">
                             ⚡ Top Priority Match
                           </span>
                         )}
@@ -722,7 +721,7 @@ export default function DashboardPage() {
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-sky-400" />
-              Active Project Positions Managed by You ({activeProjects.length})
+              My projects ({activeProjects.length})
             </h2>
 
             {!isPro && (
@@ -781,7 +780,9 @@ export default function DashboardPage() {
                 {activeProjects.map((proj) => (
                   <div
                     key={proj.id}
-                    className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-5 space-y-4 flex flex-col justify-between"
+                    className={`rounded-2xl border p-5 space-y-4 flex flex-col justify-between ${
+                      isProjectPro(proj) ? 'sf-pro-card' : 'bg-[#0f172a] border-[#1e2d4a]'
+                    }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
@@ -879,7 +880,7 @@ export default function DashboardPage() {
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Send className="w-5 h-5 text-sky-400" />
-              Applications You Have Submitted ({activeSubmittedApplications.length})
+              Applications submitted ({activeSubmittedApplications.length})
             </h2>
             <p className="text-xs text-slate-400">
               Track your application status. Contact and message threads unlock once a lead shortlists or accepts you. Withdrawn applications are kept below as history.
@@ -1070,11 +1071,8 @@ export default function DashboardPage() {
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Users className="w-5 h-5 text-sky-400" />
-              Collaboration & Workmate Invitations ({myInvitations.length})
+              Invitations ({myInvitations.length})
             </h2>
-            <p className="text-xs text-slate-400">
-              Invitations sent directly to you by project leads seeking your skills.
-            </p>
           </div>
 
           {myInvitations.length === 0 ? (

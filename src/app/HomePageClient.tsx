@@ -8,7 +8,7 @@ import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { RevolvingHero } from '@/components/RevolvingHero';
 import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedRolesGrid';
-import { ProjectPreviewCard } from '@/components/ProjectPreviewCard';
+import { ProjectCard } from '@/components/ProjectCard';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
@@ -173,7 +173,6 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-sf-foreground sm:text-2xl">Open opportunities</h2>
-            <p className="mt-1 text-sm text-sf-muted">Search or pick a category.</p>
           </div>
           <Link href="/opportunities" className="sf-link-inline text-xs">
             View all opportunities
@@ -253,7 +252,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
             <div className="grid gap-4 md:grid-cols-2">
               {filteredProjects.slice(0, 4).map((project, index) => (
                 <ScrollReveal key={project.id} delay={(index % 2) * 80}>
-                  <ProjectPreviewCard project={project} matchSkills={matchSkills} />
+                  <ProjectCard project={project} matchSkills={matchSkills} />
                 </ScrollReveal>
               ))}
             </div>
@@ -291,7 +290,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
         <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-sf-border bg-sf-surface p-6 sm:flex-row sm:items-center sm:p-8">
           <div>
             <h2 className="text-xl font-bold text-sf-foreground sm:text-2xl">Ready to find your squad?</h2>
-            <p className="mt-1 text-sm text-sf-muted">Join free, browse every campus, and apply when you find a fit.</p>
+            <p className="mt-1 text-sm text-sf-muted">Join free and apply when you find a fit.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <a href="#opportunities-board" className="sf-btn-primary text-sm">

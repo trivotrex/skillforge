@@ -152,16 +152,13 @@ export default function SettingsPage() {
         <ScrollReveal>
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-3xl font-black text-white">
-              Account & Security Settings
+              Settings
             </h1>
-            <p className="text-xs text-slate-400">
-              Manage your credentials, notification preferences, and account data
-            </p>
           </div>
         </ScrollReveal>
 
         {/* 1. Account Summary Card */}
-        <div className="p-6 rounded-3xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg flex items-center justify-between gap-4">
+        <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-bold flex items-center justify-center text-lg shadow-md shadow-blue-600/30">
               {profile?.full_name?.charAt(0) || <User className="w-6 h-6" />}
@@ -185,7 +182,7 @@ export default function SettingsPage() {
         </div>
 
         {/* 2. Subscription & Plan */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
+        <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-5 h-5 text-sf-action" />
@@ -255,7 +252,7 @@ export default function SettingsPage() {
         </div>
 
         {/* 2. Password Change Section */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
+        <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
           <div className="flex items-center gap-2.5">
             <KeyRound className="w-5 h-5 text-sky-400" />
             <h2 className="text-base sm:text-lg font-bold text-white">
@@ -317,7 +314,7 @@ export default function SettingsPage() {
         </div>
 
         {/* 3. Notification Preferences */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
+        <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
           <div className="flex items-center gap-2.5">
             <Bell className="w-5 h-5 text-indigo-400" />
             <h2 className="text-base sm:text-lg font-bold text-white">
@@ -388,7 +385,7 @@ export default function SettingsPage() {
         </div>
 
         {/* 4. Danger Zone: Delete Account */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-rose-950/20 border border-rose-900/50 space-y-4">
+        <div className="p-5 rounded-2xl bg-rose-950/20 border border-rose-900/50 space-y-4">
           <div className="flex items-center gap-2.5 text-rose-400 font-bold">
             <Trash2 className="w-5 h-5" />
             <h2 className="text-base sm:text-lg text-white">Danger Zone</h2>

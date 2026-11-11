@@ -327,11 +327,8 @@ export default function CreateProjectPage() {
             <span>Open Recruitment Publisher</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
-            Post a Project / Committee Recruitment
+            Post a project
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Specify your project details, campus scoping, and define multiple sub-positions with required skill tags for smart matchmaking.
-          </p>
         </div>
 
         
@@ -493,7 +490,7 @@ export default function CreateProjectPage() {
                     {isPro ? '⚡ Pro boost active' : '⚡ Boost with Pro ($5/mo)'}
                   </p>
                   <p className="mt-0.5 max-w-xl text-[11px] leading-relaxed text-slate-400">
-                    Pin this project to Featured Roles, glow with the coral-gold StarBorder, and get priority above
+                    Pin this project to Featured Roles, add the gold Pro treatment, and get priority above
                     standard posts for 3x more campus applicants.
                   </p>
                 </div>

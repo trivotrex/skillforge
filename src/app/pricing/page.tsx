@@ -154,7 +154,7 @@ export default function PricingPage() {
             <span className="sf-serif-italic text-sf-action">Built for campus budgets.</span>
           </>
         }
-        subtitle="Start free. Upgrade for $2 when you need unlimited applications and the full skill-gap story. Go Pro for $5 when you want your projects and applications seen first."
+        subtitle="Free to browse. $2 for unlimited applications. $5 for priority reach."
         accentVariant={0}
         stats={[
           { label: 'Your current plan', value: tierLabel(tier) },
@@ -349,8 +349,7 @@ export default function PricingPage() {
                 Your project glows above the board.
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-sf-muted">
-                Pro projects are injected into the Featured Roles glide track and pinned above standard projects.
-                The warm coral-gold border and shimmer make your post impossible to miss without shouting.
+                Pro projects are pinned above standard projects with a gold border and priority placement.
               </p>
             </div>
             <div className="rounded-2xl border border-sf-gold/55 bg-sf-surface p-4 shadow-[0_0_30px_-8px_rgba(245,158,11,0.35)]">
@@ -370,7 +369,7 @@ export default function PricingPage() {
                   <span className="font-mono text-[10px] font-bold text-sf-emerald-soft">96%</span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sf-raised">
-                  <div className="h-full w-[96%] rounded-full bg-gradient-to-r from-[#ff6b4a] to-[#f59e0b]" />
+                  <div className="h-full w-[96%] rounded-full bg-amber-500" />
                 </div>
                 <p className="mt-1 text-[10px] text-sf-muted">Pinned #1 in the creator&apos;s review inbox · Top Priority Match</p>
               </div>

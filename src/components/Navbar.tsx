@@ -137,7 +137,7 @@ export function Navbar() {
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/opportunities')
                     ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
-                    : 'hover:text-white hover:bg-[#131f3b]'
+                    : 'hover:text-white hover:bg-sf-raised'
                 }`}
               >
                 <Compass className="w-4 h-4" />
@@ -149,7 +149,7 @@ export function Navbar() {
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/talent')
                     ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
-                    : 'hover:text-white hover:bg-[#131f3b]'
+                    : 'hover:text-white hover:bg-sf-raised'
                 }`}
               >
                 <Users className="w-4 h-4" />
@@ -161,7 +161,7 @@ export function Navbar() {
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
                   isActive('/pricing')
                     ? 'text-sf-accent bg-sky-950/60 font-semibold border border-sky-800/40 shadow-sm'
-                    : 'hover:text-white hover:bg-[#131f3b]'
+                    : 'hover:text-white hover:bg-sf-raised'
                 }`}
               >
                 <Sparkles className="w-4 h-4" />
@@ -253,9 +253,17 @@ export function Navbar() {
                 ) : (
                   <Link
                     href="/profile"
-                    className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-sf-border bg-sf-inset hover:border-slate-600 hover:bg-[#14203d] transition-[background-color,border-color] text-xs"
+                    className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-sf-border bg-sf-inset hover:border-sf-border-strong hover:bg-sf-raised transition-[background-color,border-color] text-xs"
                   >
-                    <div className="w-7 h-7 rounded-lg bg-sky-950 border border-sky-700/60 text-sf-accent-soft flex items-center justify-center font-bold text-xs uppercase shadow-xs">
+                    <div
+                      className={`flex h-7 w-7 items-center justify-center rounded-lg border border-sf-border bg-sf-raised text-xs font-bold uppercase text-sf-action ${
+                        tier === 'pro'
+                          ? 'ring-2 ring-amber-400'
+                          : tier === 'plus'
+                            ? 'ring-1 ring-[#FF6B4A]/60'
+                            : ''
+                      }`}
+                    >
                       {profile?.full_name?.charAt(0) || 'U'}
                     </div>
                     <div className="hidden lg:flex flex-col text-left">
@@ -288,7 +296,7 @@ export function Navbar() {
                 </Link>
                 <Link
                   href="/login?mode=signup"
-                  className="text-xs sm:text-sm font-bold bg-sf-action hover:bg-sf-action-hover text-white px-3.5 py-1.5 rounded-xl shadow-md shadow-blue-600/30 transition-[background-color,box-shadow]"
+                  className="sf-btn-primary h-9 text-xs"
                 >
                   Sign Up
                 </Link>

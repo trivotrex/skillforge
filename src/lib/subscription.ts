@@ -112,9 +112,9 @@ export function tierLabel(tier: SubscriptionTier): string {
 }
 
 export function tierBadgeLabel(tier: SubscriptionTier, proAsBuilder = false): string {
-  if (tier === 'pro') return proAsBuilder ? '🚀 Pro Builder' : '⚡ Pro';
-  if (tier === 'plus') return '✦ Plus Member';
-  return 'Free';
+  if (tier === 'pro') return proAsBuilder ? '⚡ PRO BUILDER' : '⚡ PRO';
+  if (tier === 'plus') return '✦ PLUS';
+  return 'FREE';
 }
 
 /** A project is Pro-surfaced if it was boosted or belongs to a Pro owner. */
