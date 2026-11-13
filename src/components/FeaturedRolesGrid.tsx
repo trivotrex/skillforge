@@ -47,8 +47,8 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
           return (
             <SpotlightCard
               key={role.id}
-              className={`flex h-full flex-col rounded-2xl border p-5 sf-card-hover ${
-                isProjectPro(project) ? 'sf-pro-card' : 'border-sf-border bg-sf-surface'
+              className={`flex h-full flex-col justify-between rounded-2xl border p-5 sf-card-hover ${
+                isProjectPro(project) ? 'sf-pro-card sf-pro-glow' : 'border-sf-border bg-sf-surface'
               }`}
             >
               {isProjectPro(project) && (
@@ -64,7 +64,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 </span>
               </div>
 
-              <h3 className="mt-3 text-base font-bold leading-snug text-sf-foreground">
+              <h3 className="mt-3 min-w-0 text-base font-bold leading-snug text-sf-foreground">
                 {role.role_title}
               </h3>
               <p className="mt-0.5 text-xs text-sf-quiet">{project.title}</p>

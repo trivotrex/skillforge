@@ -217,12 +217,22 @@ export function RevolvingHero({
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[10.5px] text-sf-quiet">
             <span className="mr-1 font-semibold text-sf-foreground">Campus network</span>
             {campuses.map((campusItem) => (
-              <span
+              <button
                 key={campusItem.id}
-                className="rounded-md border border-sf-border bg-sf-surface px-1.5 py-0.5"
+                type="button"
+                onClick={() => {
+                  setCampusId(campusItem.id);
+                  onSelectCampus(campusItem.id);
+                }}
+                aria-pressed={campusId === campusItem.id}
+                className={`rounded-md border px-1.5 py-0.5 transition-colors ${
+                  campusId === campusItem.id
+                    ? 'border-sf-action/50 bg-sf-action/10 text-sf-foreground'
+                    : 'border-sf-border bg-sf-surface text-sf-quiet hover:text-sf-foreground'
+                }`}
               >
                 {campusItem.short_name}
-              </span>
+              </button>
             ))}
           </div>
         </div>

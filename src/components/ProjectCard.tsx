@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
@@ -10,6 +10,7 @@ import { SpotlightCard } from './react-bits/SpotlightCard';
 import { CategoryPill } from './ui/CategoryPill';
 import { ProProjectPill } from './subscription/ProProjectPill';
 import { TierBadge } from './subscription/TierBadge';
+import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -46,6 +47,39 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const proProject = isProjectPro(project);
   const openRoles = project.roles.filter((role) => role.status === 'Open');
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
+  const roleRowRef = useRef<HTMLDivElement>(null);
+  const roleDragRef = useRef<{ x: number; left: number } | null>(null);
+  const roleMovedRef = useRef(false);
+
+  const scrollRoles = () => {
+    const element = roleRowRef.current;
+    if (!element) return;
+    const atEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 4;
+    element.scrollTo({
+      left: atEnd ? 0 : element.scrollLeft + 240,
+      behavior: 'smooth',
+    });
+  };
+
+  const handleRolePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    const element = roleRowRef.current;
+    if (!element) return;
+    roleDragRef.current = { x: event.clientX, left: element.scrollLeft };
+    roleMovedRef.current = false;
+  };
+
+  const handleRolePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const element = roleRowRef.current;
+    const drag = roleDragRef.current;
+    if (!element || !drag) return;
+    const delta = event.clientX - drag.x;
+    if (Math.abs(delta) > 4) roleMovedRef.current = true;
+    element.scrollLeft = drag.left - delta;
+  };
+
+  const handleRolePointerUp = () => {
+    roleDragRef.current = null;
+  };
 
   const best = openRoles
     .map((role) => ({
@@ -60,7 +94,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
   return (
     <SpotlightCard
-      className={`flex h-full flex-col rounded-2xl border p-5 sf-card-hover ${
+      className={`flex h-full flex-col justify-between rounded-2xl border p-5 sf-card-hover ${
         proProject ? 'sf-pro-card sf-pro-glow' : 'border-sf-border bg-sf-surface'
       }`}
     >
@@ -77,7 +111,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
       <Link
         href={`/projects/${project.id}`}
-        className="mt-3 line-clamp-2 text-lg font-bold leading-snug text-sf-foreground transition-colors hover:text-sf-action"
+        className="mt-3 line-clamp-2 min-w-0 text-lg font-bold leading-snug text-sf-foreground transition-colors hover:text-sf-action"
       >
         {project.title}
       </Link>
@@ -86,68 +120,92 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
         {summarize(project.description)}
       </p>
 
-      <div className="mt-4 space-y-2">
+      <div className="relative mt-4">
         {openRoles.length === 0 ? (
           <p className="text-xs text-sf-quiet">No open roles right now.</p>
         ) : (
-          openRoles.slice(0, 3).map((role) => (
-            <button
-              key={role.id}
-              type="button"
-              onClick={() => setSelectedRole(role)}
-              className="group/role flex w-full items-center justify-between gap-3 rounded-xl border border-sf-border bg-sf-canvas/50 px-3 py-2 text-left transition-colors hover:border-sf-border-strong hover:bg-sf-raised"
+          <>
+            <div
+              ref={roleRowRef}
+              data-lenis-prevent
+              onPointerDown={handleRolePointerDown}
+              onPointerMove={handleRolePointerMove}
+              onPointerUp={handleRolePointerUp}
+              onPointerCancel={handleRolePointerUp}
+              className="flex cursor-grab touch-pan-x select-none gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden active:cursor-grabbing"
             >
-              <span className="min-w-0">
-                <span className="block truncate text-xs font-semibold text-sf-foreground">
-                  {role.role_title}
-                </span>
-                <span className="mt-1 flex flex-wrap gap-1">
-                  {role.required_skills.slice(0, 3).map((skill) => (
-                    <span
-                      key={skill}
-                      className="rounded-md bg-sf-raised px-1.5 py-0.5 text-[10px] text-sf-muted"
-                    >
-                      {skill}
+              {openRoles.slice(0, 3).map((role) => (
+                <button
+                  key={role.id}
+                  type="button"
+                  onClick={() => {
+                    if (roleMovedRef.current) {
+                      roleMovedRef.current = false;
+                      return;
+                    }
+                    setSelectedRole(role);
+                  }}
+                  className="group/role flex w-[220px] shrink-0 items-center justify-between gap-3 rounded-xl border border-sf-border bg-sf-canvas/50 px-3 py-2 text-left transition-colors hover:border-sf-border-strong hover:bg-sf-raised"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-semibold text-sf-foreground">
+                      {role.role_title}
                     </span>
-                  ))}
-                  {role.required_skills.length > 3 && (
-                    <span className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-sf-quiet">
-                      +{role.required_skills.length - 3}
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {role.required_skills.slice(0, 3).map((skill) => (
+                        <span
+                          key={skill}
+                          className="rounded-md bg-sf-raised px-1.5 py-0.5 text-[10px] text-sf-muted"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                      {role.required_skills.length > 3 && (
+                        <span className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-sf-quiet">
+                          +{role.required_skills.length - 3}
+                        </span>
+                      )}
+                      {role.required_skills.length === 0 && (
+                        <span className="text-[10px] text-sf-quiet">Open to all skill backgrounds</span>
+                      )}
                     </span>
-                  )}
-                  {role.required_skills.length === 0 && (
-                    <span className="text-[10px] text-sf-quiet">Open to all skill backgrounds</span>
-                  )}
-                </span>
-              </span>
-              <ArrowRight
-                className="h-3.5 w-3.5 shrink-0 text-sf-quiet transition-colors group-hover/role:text-sf-action"
-                aria-hidden="true"
-              />
-            </button>
-          ))
+                  </span>
+                  <ArrowRight
+                    className="h-3.5 w-3.5 shrink-0 text-sf-quiet transition-colors group-hover/role:text-sf-action"
+                    aria-hidden="true"
+                  />
+                </button>
+              ))}
+            </div>
+            {openRoles.length > 2 && (
+              <>
+                <div className="pointer-events-none absolute right-8 top-0 h-full w-8 bg-gradient-to-l from-sf-surface to-transparent" />
+                <button
+                  type="button"
+                  onClick={scrollRoles}
+                  aria-label="Scroll roles"
+                  className="absolute right-0 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface/90 text-sf-muted backdrop-blur-sm transition-colors hover:text-sf-foreground"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+          </>
         )}
         {openRoles.length > 3 && (
-          <p className="text-[11px] text-sf-quiet">+{openRoles.length - 3} more roles</p>
+          <p className="mt-1 text-[11px] text-sf-quiet">+{openRoles.length - 3} more roles</p>
         )}
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-sf-border pt-4">
         <div className="flex min-w-0 items-center gap-2">
-          {project.creator?.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={project.creator.avatar_url}
-              alt=""
-              loading="lazy"
-              className="h-6 w-6 shrink-0 rounded-full object-cover"
-            />
-          ) : (
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sf-raised text-[10px] font-bold text-sf-muted">
-              {project.creator?.full_name?.charAt(0) ?? '?'}
-            </span>
-          )}
-          <span className="truncate text-xs text-sf-muted">
+          <ProfileAvatar
+            url={project.creator?.avatar_url}
+            name={project.creator?.full_name}
+            size={24}
+            className="rounded-full"
+          />
+          <span className="min-w-0 truncate text-xs text-sf-muted">
             {project.creator?.full_name || 'Campus Student'}
           </span>
           <TierBadge

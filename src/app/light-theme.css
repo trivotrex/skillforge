@@ -194,8 +194,18 @@ input[type="radio"] {
 [class*="bg-[#182645]"],
 [class*="bg-[#1f3158]"],
 [class~="bg-slate-800"],
+[class*="bg-slate-800/"],
 [class~="bg-slate-700"] {
   background-color: var(--sf-raised) !important;
+}
+
+/* Legacy translucent white strokes and fills must read on warm stone. */
+html[data-theme='light'] [class*="border-white/"] {
+  border-color: var(--sf-border) !important;
+}
+
+html[data-theme='light'] [class*="bg-white/"] {
+  background-color: color-mix(in srgb, var(--sf-foreground) 6%, transparent) !important;
 }
 
 [class~="bg-[#0a1020]"] {

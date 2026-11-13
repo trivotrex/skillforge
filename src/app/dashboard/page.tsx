@@ -256,7 +256,7 @@ export default function DashboardPage() {
     <div
       key={proj.id}
       className={`rounded-2xl border p-5 space-y-4 flex flex-col justify-between ${
-        isProjectPro(proj) ? 'sf-pro-card' : 'bg-[#0f172a] border-[#1e2d4a]'
+        isProjectPro(proj) ? 'sf-pro-card sf-pro-glow' : 'bg-[#0f172a] border-[#1e2d4a]'
       }`}
     >
       <div className="space-y-2">
@@ -806,7 +806,7 @@ export default function DashboardPage() {
                   <div
                     key={proj.id}
                     className={`rounded-2xl border p-5 space-y-4 flex flex-col justify-between ${
-                      isProjectPro(proj) ? 'sf-pro-card' : 'bg-[#0f172a] border-[#1e2d4a]'
+                      isProjectPro(proj) ? 'sf-pro-card sf-pro-glow' : 'bg-[#0f172a] border-[#1e2d4a]'
                     }`}
                   >
                     <div className="space-y-2">

@@ -44,6 +44,12 @@ export function ProfileBanner({
   url?: string | null;
   className?: string;
 }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [url]);
+
   if (!url) {
     return <div className={`bg-sf-raised ${className}`} aria-hidden="true" />;
   }
@@ -60,9 +66,25 @@ export function ProfileBanner({
     );
   }
 
+  if (failed) {
+    return (
+      <CampusScene
+        variant={0}
+        className={className}
+        scrim={false}
+        label="Campus banner fallback"
+      />
+    );
+  }
+
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" className={`h-full w-full object-cover ${className}`} />
+    <img
+      src={url}
+      alt=""
+      onError={() => setFailed(true)}
+      className={`h-full w-full object-cover ${className}`}
+    />
   );
 }
 
@@ -79,6 +101,11 @@ export function ProfileAvatar({
 }) {
   const initials = initialsFor(name);
   const style = { width: size, height: size };
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [url]);
 
   if (url?.startsWith('preset:avatar:')) {
     const index = Number(url.split(':')[2]) || 0;
@@ -93,13 +120,14 @@ export function ProfileAvatar({
     );
   }
 
-  if (url) {
+  if (url && !failed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={url}
         alt={name ? `${name}'s profile photo` : 'Profile photo'}
         style={style}
+        onError={() => setFailed(true)}
         className={`shrink-0 rounded-xl object-cover ${className}`}
       />
     );

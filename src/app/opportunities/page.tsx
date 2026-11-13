@@ -148,7 +148,7 @@ export default function OpportunitiesPage() {
       </div>
 
       <div
-        className="sticky z-30 border-b border-sf-border bg-sf-canvas/95 py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="sticky z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ top: 'var(--navbar-offset, 64px)' }}
       >
         <div className="container mx-auto max-w-6xl px-4">

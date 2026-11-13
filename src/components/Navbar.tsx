@@ -31,21 +31,14 @@ export function Navbar() {
   const [personaOpen, setPersonaOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
-  const headerRef = React.useRef<HTMLElement>(null);
 
   React.useEffect(() => {
     const root = document.documentElement;
-    const updateOffset = () => {
-      const height = headerRef.current?.offsetHeight || 64;
-      root.style.setProperty(
-        '--navbar-offset',
-        isHeaderHidden && !reduced ? '0px' : `${height}px`
-      );
-    };
-    updateOffset();
-    window.addEventListener('resize', updateOffset);
+    root.style.setProperty(
+      '--navbar-offset',
+      isHeaderHidden && !reduced ? '0px' : '64px'
+    );
     return () => {
-      window.removeEventListener('resize', updateOffset);
       root.style.setProperty('--navbar-offset', '64px');
     };
   }, [isHeaderHidden, reduced]);
@@ -111,7 +104,6 @@ export function Navbar() {
 
       {/* Main Navbar */}
       <header
-        ref={headerRef}
         onFocusCapture={() => setIsHeaderHidden(false)}
         className={`sticky top-0 z-40 w-full border-b ${
           reduced

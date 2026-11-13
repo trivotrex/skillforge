@@ -63,6 +63,17 @@ export function ExploreSection({
   const [isZooming, setIsZooming] = useState(false);
   const dragRef = useRef<{ x: number; active: number } | null>(null);
   const draggedRef = useRef(false);
+  const zoomTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const resetZoom = () => setIsZooming(false);
+    resetZoom();
+    window.addEventListener('pageshow', resetZoom);
+    return () => {
+      window.removeEventListener('pageshow', resetZoom);
+      if (zoomTimerRef.current) window.clearTimeout(zoomTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(searchInput.trim().toLowerCase()), 150);
@@ -112,7 +123,7 @@ export function ExploreSection({
       return;
     }
     setIsZooming(true);
-    window.setTimeout(() => router.push(`/projects/${project.id}`), 420);
+    zoomTimerRef.current = window.setTimeout(() => router.push(`/projects/${project.id}`), 380);
   };
 
   const handleCardClick = (index: number) => {
@@ -161,8 +172,41 @@ export function ExploreSection({
           </Link>
         </div>
 
+        <div className="mb-4 inline-flex rounded-xl border border-sf-border bg-sf-surface p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setIsZooming(false);
+              setMode('list');
+            }}
+            aria-pressed={mode === 'list'}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold transition-colors ${
+              mode === 'list'
+                ? 'bg-sf-raised text-sf-foreground'
+                : 'text-sf-muted hover:text-sf-foreground'
+            }`}
+          >
+            ☰ List View
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsZooming(false);
+              setMode('carousel');
+            }}
+            aria-pressed={mode === 'carousel'}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold transition-colors ${
+              mode === 'carousel'
+                ? 'bg-sf-raised text-sf-foreground'
+                : 'text-sf-muted hover:text-sf-foreground'
+            }`}
+          >
+            ❖ Spotlight Carousel
+          </button>
+        </div>
+
         <div
-          className="sticky z-30 -mx-4 border-y border-sf-border bg-sf-canvas/95 px-4 py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="sticky z-30 -mx-4 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ top: 'var(--navbar-offset, 64px)' }}
         >
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
