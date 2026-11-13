@@ -12,7 +12,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const payload = (await request.json()) as MidtransNotification;
+    const payload = (await request.json().catch(() => null)) as MidtransNotification | null;
+
+    // Midtrans's dashboard "Test notification URL" can send a placeholder
+    // notification without a real order. Acknowledge reachability with 200.
+    if (!payload || !payload.order_id) {
+      return NextResponse.json({ ok: true, ignored: true, service: 'skillforge-midtrans-webhook' });
+    }
+
     const {
       order_id,
       status_code,
@@ -22,8 +29,27 @@ export async function POST(request: Request) {
       fraud_status,
     } = payload;
 
-    if (!order_id || !status_code || !gross_amount || !signature_key) {
-      return NextResponse.json({ error: 'Invalid notification payload.' }, { status: 400 });
+    const admin = getSupabaseAdmin();
+    const { data: transaction, error: transactionError } = await admin
+      .from('payment_transactions')
+      .select('*')
+      .eq('order_id', order_id)
+      .maybeSingle();
+
+    if (transactionError) throw transactionError;
+    if (!transaction) {
+      // Unknown/test order: acknowledge so Midtrans does not mark the URL as
+      // failed or retry forever. No subscription state is changed.
+      return NextResponse.json({
+        ok: true,
+        ignored: true,
+        reason: 'unknown order',
+        order_id,
+      });
+    }
+
+    if (!status_code || !gross_amount || !signature_key) {
+      return NextResponse.json({ ok: true, ignored: true, reason: 'incomplete notification' });
     }
 
     const serverKey = process.env.MIDTRANS_SERVER_KEY;
@@ -43,18 +69,6 @@ export async function POST(request: Request) {
       !timingSafeEqual(expectedBuffer, receivedBuffer)
     ) {
       return NextResponse.json({ error: 'Invalid signature.' }, { status: 401 });
-    }
-
-    const admin = getSupabaseAdmin();
-    const { data: transaction, error: transactionError } = await admin
-      .from('payment_transactions')
-      .select('*')
-      .eq('order_id', order_id)
-      .maybeSingle();
-
-    if (transactionError) throw transactionError;
-    if (!transaction) {
-      return NextResponse.json({ error: 'Transaction not found.' }, { status: 404 });
     }
 
     if (fraud_status === 'challenge' || fraud_status === 'deny') {
