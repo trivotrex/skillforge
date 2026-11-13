@@ -829,3 +829,31 @@ html[data-theme='light'] .sf-explore-stage {
     animation: none !important;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #sf-receipt-print,
+  #sf-receipt-print * {
+    visibility: visible !important;
+  }
+
+  #sf-receipt-print {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 32px !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+  }
+
+  #sf-receipt-print .text-sf-foreground,
+  #sf-receipt-print .text-sf-muted,
+  #sf-receipt-print .text-sf-quiet {
+    color: #111827 !important;
+  }
+}

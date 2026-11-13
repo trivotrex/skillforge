@@ -153,7 +153,7 @@ export default function TalentDirectoryPage() {
         feature: 'Direct Invite to Squad',
         title: 'Invite workmates with Plus',
         description:
-          'Plus ($2/mo) unlocks direct Invite to role on every talent card. Pick one of your open roles and send the invite.',
+          'Plus (Rp 32.000/bulan) unlocks direct Invite to role on every talent card. Pick one of your open roles and send the invite.',
         recommendedTier: 'plus',
       });
       return;
@@ -168,7 +168,7 @@ export default function TalentDirectoryPage() {
         feature: 'Portfolio & CV badges',
         title: 'See full portfolio links with Plus',
         description:
-          'Plus ($2/mo) unlocks portfolio, GitHub, and CV links on student profiles.',
+          'Plus (Rp 32.000/bulan) unlocks portfolio, GitHub, and CV links on student profiles.',
         recommendedTier: 'plus',
       });
       return;

@@ -757,7 +757,7 @@ export default function DashboardPage() {
                   </span>
                   <div>
                     <p className="text-sm font-bold text-white">
-                      ⚡ Boost with Pro ($5/mo) to pin this project to Featured Roles
+                      ⚡ Boost with Pro (Rp 79.000/bulan) to pin this project to Featured Roles
                     </p>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
                       Get 3x more campus applicants: highlighted posts glow on the board, ride the Featured Roles
@@ -772,7 +772,7 @@ export default function DashboardPage() {
                       feature: 'Highlighted Pro project',
                       title: 'Give your project the Pro spotlight',
                       description:
-                        'Pro ($5/mo) highlights every project you post, injects it into Featured Roles, and places it above standard projects. Your existing posts update instantly.',
+                        'Pro (Rp 79.000/bulan) highlights every project you post, injects it into Featured Roles, and places it above standard projects. Your existing posts update instantly.',
                       recommendedTier: 'pro',
                     })
                   }

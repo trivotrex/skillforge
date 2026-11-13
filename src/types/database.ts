@@ -42,7 +42,35 @@ export interface Profile {
   github_url?: string;
   is_available_for_workmates?: boolean;
   subscription_tier?: SubscriptionTier;
+  subscription_expires_at?: string | null;
+  subscription_updated_at?: string | null;
   created_at?: string;
+}
+
+export type PaymentStatus =
+  | 'pending'
+  | 'settlement'
+  | 'capture'
+  | 'expire'
+  | 'cancel'
+  | 'deny'
+  | 'refund';
+
+export interface PaymentTransaction {
+  id: string;
+  order_id: string;
+  user_id: string;
+  plan_tier: Exclude<SubscriptionTier, 'free'>;
+  amount_idr: number;
+  currency: string;
+  status: PaymentStatus;
+  payment_type?: string | null;
+  snap_token?: string | null;
+  snap_redirect_url?: string | null;
+  customer_consent_at: string;
+  raw_webhook_payload?: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Project {

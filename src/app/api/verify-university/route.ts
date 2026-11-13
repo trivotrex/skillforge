@@ -7,9 +7,7 @@ export const runtime = 'nodejs';
 const supabaseUrl =
   process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcahgsqthimjpqwiyjan.supabase.co';
 const supabaseServiceKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_SERVICE_KEY ||
-  'sb_secret_DpmlbYD1p3500nw3yMohaQ_8G0vxila';
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 
 export async function GET(request: Request) {
   try {

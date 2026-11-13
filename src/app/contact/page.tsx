@@ -12,11 +12,13 @@ import {
   HelpCircle,
   ArrowRight,
   Zap,
+  ShieldCheck,
 } from 'lucide-react';
 
 const CATEGORIES = [
   'Domain Verification',
   'Project Inquiry',
+  'Payment & Billing',
   'Bug Report',
   'Partnership',
   'General',
@@ -67,6 +69,32 @@ export default function ContactPage() {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           {/* Left: response info */}
           <div className="space-y-4">
+            <div className="rounded-2xl border border-sf-border bg-sf-surface p-5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="mt-3 text-sm font-bold text-white">
+                Layanan Pengaduan Transaksi &amp; Pembayaran
+              </h2>
+              <p className="mt-1 text-[11px] font-semibold text-sky-300">
+                Payment &amp; Billing Support SLA
+              </p>
+              <ul className="mt-2 space-y-1 text-xs leading-relaxed text-slate-400">
+                <li>
+                  Email resmi:{' '}
+                  <a href="mailto:support@skillforge.my.id" className="font-semibold text-sky-300 underline">
+                    support@skillforge.my.id
+                  </a>
+                </li>
+                <li>Jam operasional: Senin – Jumat, 09.00 – 18.00 WIB</li>
+                <li>Response SLA: Maksimal 1x24 jam Hari Kerja</li>
+                <li>
+                  Sertakan <strong className="text-white">Order ID</strong> (SF-PLUS-... / SF-PRO-...)
+                  agar penanganan lebih cepat.
+                </li>
+              </ul>
+            </div>
+
             <div className="rounded-2xl border border-white/[0.1] bg-sf-surface p-5">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
                 <Zap className="h-5 w-5" aria-hidden="true" />

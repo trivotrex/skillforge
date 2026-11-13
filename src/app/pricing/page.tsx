@@ -79,24 +79,28 @@ const COMPARISON: Array<{
 
 const FAQ = [
   {
-    q: 'Is the Free plan actually free forever?',
-    a: 'Yes. Campus Explorer is $0/mo forever: browse every project, campus, and student, and apply to two active roles at a time. No credit card needed.',
+    q: 'Apakah paket Free benar-benar gratis?',
+    a: 'Ya. Campus Explorer adalah Rp 0 selamanya: jelajahi proyek, kampus, dan mahasiswa, serta kirim dua lamaran aktif. Tidak perlu kartu.',
   },
   {
-    q: 'What does Plus unlock for $2/mo?',
-    a: 'Unlimited applications across campuses, up to five active projects with unlimited roles, the full skill-gap breakdown, direct talent invites, and portfolio badge links.',
+    q: 'Apa yang saya dapat dengan Plus Rp 32.000?',
+    a: 'Keanggotaan software digital 30 hari: lamaran tanpa batas, hingga lima proyek aktif, skill-gap breakdown lengkap, dan undangan talenta langsung. Tidak ada pengiriman fisik, saldo dompet, atau top-up kredit.',
   },
   {
-    q: 'What makes Pro worth $5/mo?',
-    a: 'Pro adds visibility: highlighted project posts appear in Featured Roles and above standard projects, your applications are pinned as Recommended to creators, and your builder profile gets the gold directory boost.',
+    q: 'Apa yang membuat Pro Rp 79.000 berbeda?',
+    a: 'Pro adalah keanggotaan digital 30 hari dengan semua fitur Plus, highlighted project posts, aplikasi prioritas, dan Pro Builder boost. Aktif langsung setelah pembayaran terverifikasi.',
   },
   {
-    q: 'How do I switch plans while testing?',
-    a: 'Use the Instant Demo Switch above or the checkout modal. Tier changes apply everywhere instantly — no reload, no real charge. QA accounts qa-creator@ui.ac.id and qa-applicant@ui.ac.id can switch freely.',
+    q: 'Apakah ada biaya tambahan atau biaya gateway?',
+    a: 'Tidak. Harga Rp 32.000 dan Rp 79.000 sudah termasuk PPN. SkillForge tidak menambahkan biaya admin atau surcharge pembayaran di atas harga tersebut.',
   },
   {
-    q: 'Can I cancel or go back to Free?',
-    a: 'Any time. Open this page or Settings → Subscription and press Free. Existing applications and project history stay intact; only new limits apply.',
+    q: 'Bagaimana pembayaran dan bukti transaksi bekerja?',
+    a: 'Setujui Ketentuan Bertransaksi, bayar melalui Midtrans (QRIS, e-wallet, virtual account, atau kartu 3D-Secure), lalu membership aktif otomatis setelah verifikasi. Bukti transaksi tersedia di Settings dan disimpan minimal 24 bulan.',
+  },
+  {
+    q: 'Bisakah saya membatalkan membership?',
+    a: 'Ya. Membership tidak diperpanjang otomatis. Anda dapat membatalkannya kapan saja dari Settings. Untuk refund atas duplikasi atau kegagalan teknis, hubungi support@skillforge.my.id dalam 7 hari kalender dengan Order ID.',
   },
 ];
 
@@ -121,6 +125,7 @@ function FeatureValue({ value }: { value: boolean | string }) {
 export default function PricingPage() {
   const { tier, upgradeTier, openUpgradeModal } = useSubscription();
   const { notify } = useToast();
+  const demoEnabled = process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH === 'true';
 
   const switchTier = async (next: SubscriptionTier) => {
     try {
@@ -145,7 +150,7 @@ export default function PricingPage() {
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <PageHeroHeader
-        badge="Student-friendly plans · $2 and $5 a month"
+        badge="Student-friendly plans · Rp 32.000 & Rp 79.000 per bulan"
         badgeIcon={Sparkles}
         title={
           <>
@@ -154,12 +159,12 @@ export default function PricingPage() {
             <span className="sf-serif-italic text-sf-action">Built for campus budgets.</span>
           </>
         }
-        subtitle="Free to browse. $2 for unlimited applications. $5 for priority reach."
+        subtitle="Free to browse. Rp 32.000 for unlimited applications. Rp 79.000 for priority reach."
         accentVariant={0}
         stats={[
           { label: 'Your current plan', value: tierLabel(tier) },
-          { label: 'Plus', value: '$2/mo' },
-          { label: 'Pro', value: '$5/mo' },
+          { label: 'Plus', value: 'Rp 32.000' },
+          { label: 'Pro', value: 'Rp 79.000' },
         ]}
         actions={
           <>
@@ -175,40 +180,46 @@ export default function PricingPage() {
       />
 
       <main className="container mx-auto max-w-6xl px-4 py-12">
-        {/* Instant demo switch */}
-        <ScrollReveal>
-          <div className="mb-8 flex flex-col gap-3 rounded-[24px] border border-sf-border bg-sf-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
-                Instant demo switch · QA shortcut
-              </p>
-              <p className="mt-1 text-xs text-sf-muted">
-                Test every lock and Pro highlight immediately. Current plan:{' '}
-                <span className="font-bold text-sf-foreground">{tierLabel(tier)}</span>
-              </p>
+        {/* Instant demo switch — hidden in production */}
+        {demoEnabled && (
+          <ScrollReveal>
+            <div className="mb-8 flex flex-col gap-3 rounded-[24px] border border-sf-border bg-sf-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
+                  Instant demo switch · QA shortcut
+                </p>
+                <p className="mt-1 text-xs text-sf-muted">
+                  Test every lock and Pro highlight immediately. Current plan:{' '}
+                  <span className="font-bold text-sf-foreground">{tierLabel(tier)}</span>
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {PLAN_ORDER.map((plan) => {
+                  const isCurrent = tier === plan;
+                  return (
+                    <button
+                      key={plan}
+                      type="button"
+                      onClick={() => void switchTier(plan)}
+                      disabled={isCurrent}
+                      className={`rounded-xl border px-3 py-2 text-xs font-bold transition-transform active:scale-[0.97] disabled:opacity-60 ${
+                        isCurrent
+                          ? 'border-sf-emerald/40 bg-sf-emerald/10 text-sf-emerald-soft'
+                          : 'border-sf-border bg-sf-inset text-sf-muted hover:border-sf-border-strong hover:text-sf-foreground'
+                      }`}
+                    >
+                      {plan === 'free'
+                        ? 'Free Rp 0'
+                        : plan === 'plus'
+                          ? '✦ Plus Rp 32.000'
+                          : '⚡ Pro Rp 79.000'}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {PLAN_ORDER.map((plan) => {
-                const isCurrent = tier === plan;
-                return (
-                  <button
-                    key={plan}
-                    type="button"
-                    onClick={() => void switchTier(plan)}
-                    disabled={isCurrent}
-                    className={`rounded-xl border px-3 py-2 text-xs font-bold transition-transform active:scale-[0.97] disabled:opacity-60 ${
-                      isCurrent
-                        ? 'border-sf-emerald/40 bg-sf-emerald/10 text-sf-emerald-soft'
-                        : 'border-sf-border bg-sf-inset text-sf-muted hover:border-sf-border-strong hover:text-sf-foreground'
-                    }`}
-                  >
-                    {plan === 'free' ? 'Free $0' : plan === 'plus' ? '✦ Plus $2' : '⚡ Pro $5'}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </ScrollReveal>
+          </ScrollReveal>
+        )}
 
         {/* Plan cards */}
         <div className="grid gap-5 lg:grid-cols-3">
@@ -241,12 +252,15 @@ export default function PricingPage() {
                   <TierBadge tier={plan} showFree variant="pill" />
                 </div>
 
-                <p className="mt-3 flex items-baseline gap-1">
-                  <span className="text-4xl font-black tracking-[-0.04em] text-sf-foreground">
-                    {meta.priceLabel}
-                  </span>
-                  <span className="text-xs font-semibold text-sf-quiet">/mo</span>
-                </p>
+                <div className="mt-3">
+                  <p className="flex flex-wrap items-baseline gap-x-1.5">
+                    <span className="text-4xl font-black tracking-[-0.04em] text-sf-foreground">
+                      {meta.priceLabel}
+                    </span>
+                    <span className="text-xs font-semibold text-sf-quiet">/ bulan</span>
+                  </p>
+                  <p className="mt-1 text-[10px] font-medium text-sf-quiet">{meta.priceUsdLabel}</p>
+                </div>
                 <p className="mt-1.5 min-h-[2.5rem] text-xs leading-relaxed text-sf-muted">{meta.tagline}</p>
 
                 {isPlus && (
@@ -261,7 +275,7 @@ export default function PricingPage() {
                 )}
                 {plan === 'free' && (
                   <span className="mt-3 inline-flex w-fit items-center gap-1 rounded-full border border-sf-border bg-sf-raised px-2.5 py-1 text-[10px] font-bold text-sf-muted">
-                    Free forever · no card
+                    Selamanya gratis · tanpa kartu
                   </span>
                 )}
 
@@ -285,6 +299,11 @@ export default function PricingPage() {
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       Current plan
                     </span>
+                  ) : plan === 'free' ? (
+                    <Link href="/settings" className="sf-btn-secondary w-full text-xs">
+                      Kelola membership
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
                   ) : (
                     <Magnet className="w-full">
                       <button
@@ -293,25 +312,19 @@ export default function PricingPage() {
                           openUpgradeModal({
                             feature: `${meta.name} plan`,
                             title:
-                              plan === 'free'
-                                ? 'Switch back to Campus Explorer'
-                                : plan === 'plus'
-                                  ? 'Unlock unlimited applications with Plus'
-                                  : 'Get maximum campus reach with Pro',
+                              plan === 'plus'
+                                ? 'Unlock unlimited applications with Plus'
+                                : 'Get maximum campus reach with Pro',
                             description:
-                              plan === 'free'
-                                ? 'Trade the extras for a $0 plan. Your applications and project history stay safe.'
-                                : plan === 'plus'
-                                  ? 'Plus is $2/mo and unlocks unlimited applications, five active projects, skill breakdowns, and direct invites.'
-                                  : 'Pro is $5/mo and adds highlighted posts, priority applications, and the Pro Builder directory boost.',
-                            recommendedTier: plan === 'free' ? 'plus' : plan,
+                              plan === 'plus'
+                                ? 'Plus Rp 32.000 per 30 hari: unlimited applications, five active projects, skill breakdowns, and direct invites. Termasuk PPN, tanpa biaya tambahan.'
+                                : 'Pro Rp 79.000 per 30 hari: highlighted posts, priority applications, and the Pro Builder directory boost. Termasuk PPN, tanpa biaya tambahan.',
+                            recommendedTier: plan,
                           })
                         }
-                        className={`w-full text-xs ${
-                          isPro || isPlus ? 'sf-btn-primary' : 'sf-btn-secondary'
-                        }`}
+                        className="sf-btn-primary w-full text-xs"
                       >
-                        {plan === 'free' ? 'Switch to Free' : `Choose ${meta.shortLabel}`}
+                        {`Choose ${meta.shortLabel} · ${meta.priceLabel}`}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </Magnet>
@@ -411,6 +424,53 @@ export default function PricingPage() {
           </div>
         </ScrollReveal>
 
+        {/* Midtrans transaction & refund policy */}
+        <ScrollReveal className="mt-10">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section
+              id="ketentuan-bertransaksi"
+              className="rounded-[24px] border border-sf-border bg-sf-surface p-5 sm:p-6"
+            >
+              <h2 className="text-lg font-bold text-sf-foreground">
+                Ketentuan Bertransaksi
+              </h2>
+              <ol className="mt-3 space-y-2 text-xs leading-relaxed text-sf-muted">
+                <li>1. Pilih paket Plus <strong className="text-sf-foreground">Rp 32.000/bulan</strong> atau Pro <strong className="text-sf-foreground">Rp 79.000/bulan</strong>.</li>
+                <li>2. Periksa ringkasan harga dalam Rupiah (IDR) dan centang persetujuan transaksi.</li>
+                <li>3. Selesaikan pembayaran melalui Midtrans: QRIS, e-wallet (GoPay/DANA/ShopeePay), Virtual Account, atau kartu 3D-Secure.</li>
+                <li>4. Membership software digital aktif otomatis setelah pembayaran terverifikasi. Tidak ada pengiriman fisik, saldo dompet, atau top-up kredit.</li>
+                <li>5. Bukti transaksi digital tersedia di dashboard/settings dan email, disimpan minimal 24 bulan.</li>
+              </ol>
+              <p className="mt-3 rounded-xl border border-sf-emerald/25 bg-sf-emerald/[0.06] p-3 text-[11px] leading-relaxed text-sf-muted">
+                Harga sudah termasuk PPN. Tidak ada biaya gateway, biaya admin, atau surcharge tambahan di atas Rp 32.000 dan Rp 79.000.
+              </p>
+            </section>
+
+            <section
+              id="refund"
+              className="rounded-[24px] border border-sf-border bg-sf-surface p-5 sm:p-6"
+            >
+              <h2 className="text-lg font-bold text-sf-foreground">
+                Kebijakan Pembatalan, Pengembalian Dana (Refund) &amp; Sengketa
+              </h2>
+              <div className="mt-3 space-y-2 text-xs leading-relaxed text-sf-muted">
+                <p>
+                  Jika terjadi pembayaran ganda atau kegagalan teknis yang menyebabkan membership berbayar tidak aktif dalam 1x24 jam, ajukan refund penuh secara manual dalam 7 hari kalender.
+                </p>
+                <p>
+                  Kirim email ke <a href="mailto:support@skillforge.my.id" className="font-semibold text-sf-action hover:underline">support@skillforge.my.id</a> dengan <strong className="text-sf-foreground">Order ID</strong> dan bukti pembayaran.
+                </p>
+                <p>
+                  Refund yang disetujui diproses dalam 5–14 hari kerja sesuai kebijakan bank atau penyedia e-wallet penerbit. Pengguna juga dapat membatalkan membership kapan saja dari <Link href="/settings" className="font-semibold text-sf-action hover:underline">/settings</Link>.
+                </p>
+                <p className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 text-[11px] text-sf-muted">
+                  Sengketa/chargeback akan ditinjau bersama Midtrans dan bukti transaksi yang tersimpan. Membership tidak diperpanjang otomatis.
+                </p>
+              </div>
+            </section>
+          </div>
+        </ScrollReveal>
+
         {/* FAQ */}
         <ScrollReveal className="mt-10">
           <div className="rounded-[24px] border border-sf-border bg-sf-surface p-5 sm:p-7">
@@ -442,7 +502,7 @@ export default function PricingPage() {
               <div>
                 <h2 className="text-lg font-bold text-sf-foreground">Ready to build with your campus?</h2>
                 <p className="mt-1 text-xs text-sf-muted">
-                  Free to browse. $2 to unlock everything. $5 to be seen first.
+                  Free to browse. Rp 32.000 to unlock everything. Rp 79.000 to be seen first.
                 </p>
               </div>
             </div>

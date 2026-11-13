@@ -1,19 +1,16 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import {
-  Check,
-  ShieldCheck,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { Check, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type { SubscriptionTier } from '@/types/database';
-import { TIER_META, PLAN_ORDER, type TierMeta } from '@/lib/subscription';
+import { TIER_META, tierLabel } from '@/lib/subscription';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Magnet } from '@/components/react-bits/Magnet';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { supabase } from '@/lib/supabaseClient';
 import type { UpgradePrompt } from '@/components/subscription/SubscriptionContext';
 
 interface UpgradeModalProps {
@@ -21,8 +18,11 @@ interface UpgradeModalProps {
   onClose: () => void;
 }
 
-const PLAN_BULLETS: Record<SubscriptionTier, string[]> = {
-  free: ['Browse every campus, project, and student', '2 active applications · 1 project · 2 roles'],
+type PaidTier = Exclude<SubscriptionTier, 'free'>;
+
+const PAID_PLAN_ORDER: PaidTier[] = ['plus', 'pro'];
+
+const PLAN_BULLETS: Record<PaidTier, string[]> = {
   plus: [
     'Unlimited applications + cross-campus',
     'Up to 5 active projects, unlimited roles',
@@ -35,27 +35,57 @@ const PLAN_BULLETS: Record<SubscriptionTier, string[]> = {
   ],
 };
 
-const PAYMENT_METHODS = [
-  { id: 'qris', label: 'QRIS', hint: 'Scan any campus wallet' },
-  { id: 'gopay', label: 'GoPay', hint: 'Instant student checkout' },
-  { id: 'card', label: 'Card', hint: 'Visa / Mastercard' },
-] as const;
+function loadSnapScript(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined') return reject(new Error('Browser unavailable.'));
+    if (window.snap) return resolve();
 
-type PaymentMethod = (typeof PAYMENT_METHODS)[number]['id'];
+    const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
+    if (!clientKey) {
+      reject(new Error('Midtrans client key belum dikonfigurasi.'));
+      return;
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>('script[data-midtrans-snap]');
+    if (existing) {
+      if (window.snap) return resolve();
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('Snap.js gagal dimuat.')), {
+        once: true,
+      });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src =
+      process.env.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION === 'true'
+        ? 'https://app.midtrans.com/snap/snap.js'
+        : 'https://app.sandbox.midtrans.com/snap/snap.js';
+    script.setAttribute('data-client-key', clientKey);
+    script.dataset.midtransSnap = 'true';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Snap.js gagal dimuat.'));
+    document.body.appendChild(script);
+  });
+}
 
 export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
-  const { subscriptionTier, upgradeSubscription } = useAuth();
+  const { subscriptionTier, refreshProfile } = useAuth();
   const { notify } = useToast();
-  const [selectedTier, setSelectedTier] = useState<Exclude<SubscriptionTier, 'free'>>('plus');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('qris');
+  const [selectedTier, setSelectedTier] = useState<PaidTier>('plus');
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const paidRef = useRef(false);
 
   useEffect(() => {
     if (!prompt) return;
     setSelectedTier(prompt.recommendedTier ?? (subscriptionTier === 'pro' ? 'pro' : 'plus'));
-    setPaymentMethod('qris');
+    setConsentAccepted(false);
     setIsProcessing(false);
+    setError(null);
+    paidRef.current = false;
   }, [prompt, subscriptionTier]);
 
   useEffect(() => {
@@ -73,33 +103,108 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
     };
   }, [prompt, onClose]);
 
-  const selectedMeta: TierMeta = useMemo(() => TIER_META[selectedTier], [selectedTier]);
+  const selectedMeta = useMemo(() => TIER_META[selectedTier], [selectedTier]);
 
   if (!prompt) return null;
 
-  const commitTier = async (tier: SubscriptionTier) => {
+  const verifyPayment = async (orderId: string) => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.access_token) throw new Error('Sesi login tidak ditemukan.');
+
+    const response = await fetch(`/api/payments/status?order_id=${encodeURIComponent(orderId)}`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+      cache: 'no-store',
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(data?.error || 'Status pembayaran belum dapat diverifikasi.');
+    }
+
+    await refreshProfile();
+    window.dispatchEvent(new Event('skillforge:payment-updated'));
+
+    const status = data?.transaction?.status;
+    const isPaid = status === 'settlement' || status === 'capture';
+
+    notify({
+      title: isPaid ? 'Pembayaran berhasil' : 'Pembayaran sedang diproses',
+      description: isPaid
+        ? `${selectedMeta.name} aktif selama 30 hari.`
+        : 'Virtual account / e-wallet pending. Membership aktif otomatis setelah pembayaran terverifikasi.',
+      tone: isPaid ? 'success' : 'info',
+    });
+
+    if (isPaid) {
+      paidRef.current = true;
+      onClose();
+    }
+  };
+
+  const startCheckout = async () => {
+    if (!consentAccepted) {
+      setError('Centang persetujuan transaksi sebelum melanjutkan.');
+      return;
+    }
+
     try {
       setIsProcessing(true);
-      await upgradeSubscription(tier);
-      notify({
-        title:
-          tier === 'free'
-            ? 'Switched to Campus Explorer'
-            : `${tier === 'pro' ? '⚡ Pro' : '✦ Plus'} unlocked`,
-        description:
-          tier === 'free'
-            ? 'Limits are back on. You can switch again any time from Pricing.'
-            : `${TIER_META[tier].name} is live across your account.`,
-        tone: 'success',
+      setError(null);
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('Silakan masuk ke akun SkillForge terlebih dahulu.');
+      }
+
+      const response = await fetch('/api/payments/checkout', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          planTier: selectedTier,
+          consentAccepted: true,
+        }),
       });
-      onClose();
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.token) {
+        throw new Error(data?.error || 'Checkout Midtrans gagal dibuat.');
+      }
+
+      await loadSnapScript();
+      if (!window.snap) {
+        throw new Error('Midtrans Snap belum siap. Muat ulang halaman lalu coba lagi.');
+      }
+      const orderId = String(data.order_id);
+
+      window.snap.pay(data.token, {
+        onSuccess: () => {
+          void verifyPayment(orderId)
+            .catch((err) => {
+              setError(err instanceof Error ? err.message : 'Verifikasi pembayaran gagal.');
+            })
+            .finally(() => setIsProcessing(false));
+        },
+        onPending: () => {
+          void verifyPayment(orderId)
+            .catch(() => undefined)
+            .finally(() => setIsProcessing(false));
+        },
+        onError: () => {
+          setError('Pembayaran gagal diproses oleh Midtrans. Silakan coba lagi.');
+          setIsProcessing(false);
+        },
+        onClose: () => {
+          if (!paidRef.current) setIsProcessing(false);
+        },
+      });
     } catch (err) {
-      notify({
-        title: 'Could not change plan',
-        description: err instanceof Error ? err.message : 'Please try again.',
-        tone: 'error',
-      });
-    } finally {
+      setError(err instanceof Error ? err.message : 'Checkout gagal diproses.');
       setIsProcessing(false);
     }
   };
@@ -143,44 +248,42 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
             </button>
           </div>
 
-          <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
-            {PLAN_ORDER.map((tier) => {
+          <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+            {PAID_PLAN_ORDER.map((tier) => {
               const meta = TIER_META[tier];
-              const isSelected = tier !== 'free' && selectedTier === tier;
+              const isSelected = selectedTier === tier;
               const isCurrent = subscriptionTier === tier;
               return (
                 <button
                   key={tier}
                   type="button"
-                  onClick={() => {
-                    if (tier === 'free') {
-                      void commitTier('free');
-                      return;
-                    }
-                    setSelectedTier(tier);
-                  }}
+                  onClick={() => setSelectedTier(tier)}
                   aria-pressed={isSelected}
-                  className={`relative rounded-2xl border p-3.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-200 active:scale-[0.99] ${
+                  className={`relative rounded-2xl border p-4 text-left transition-[transform,border-color,background-color,box-shadow] duration-200 active:scale-[0.99] ${
                     tier === 'pro'
                       ? 'border-sf-gold/45 bg-sf-gold/[0.06]'
                       : isSelected
                         ? 'border-sf-action/55 bg-sf-action/[0.07]'
                         : 'border-sf-border bg-sf-inset/60 hover:border-sf-border-strong'
-                  } ${isSelected ? 'shadow-[0_0_26px_-12px_rgba(255,107,74,0.55)]' : ''}`}
+                  } ${isSelected ? 'shadow-[0_0_26px_-12px_rgba(255,94,58,0.55)]' : ''}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-sf-foreground">
-                      {tier === 'pro' ? '⚡ Pro' : tier === 'plus' ? '✦ Plus' : 'Free'}
+                      {tier === 'pro' ? '⚡ Pro' : '✦ Plus'}
                     </span>
-                    <span className="font-mono text-xs font-bold tabular-nums text-sf-foreground">
-                      {meta.price === 0 ? '$0' : `${meta.priceLabel}/mo`}
-                    </span>
+                    {isCurrent && (
+                      <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[9px] font-bold text-sf-emerald-soft">
+                        Paket aktif
+                      </span>
+                    )}
                   </div>
-                  {isCurrent && (
-                    <span className="mt-1 inline-flex rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[9px] font-bold text-sf-emerald-soft">
-                      Current plan
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
+                    <span className="text-xl font-black tracking-tight text-sf-foreground">
+                      {meta.priceLabel}
                     </span>
-                  )}
+                    <span className="text-[10px] font-semibold text-sf-quiet">/ bulan</span>
+                    <span className="text-[10px] text-sf-quiet">{meta.priceUsdLabel}</span>
+                  </div>
                   <ul className="mt-2 space-y-1">
                     {PLAN_BULLETS[tier].map((bullet) => (
                       <li key={bullet} className="flex gap-1.5 text-[10.5px] leading-snug text-sf-muted">
@@ -194,75 +297,68 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
             })}
           </div>
 
-          <div className="mt-4 rounded-2xl border border-sf-border bg-sf-inset/60 p-3.5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
-              Simulated student payment · {selectedMeta.name}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {PAYMENT_METHODS.map((method) => (
-                <button
-                  key={method.id}
-                  type="button"
-                  aria-pressed={paymentMethod === method.id}
-                  onClick={() => setPaymentMethod(method.id)}
-                  className={`rounded-xl border px-3 py-2 text-left transition-colors ${
-                    paymentMethod === method.id
-                      ? 'border-sf-action/50 bg-sf-action/10 text-sf-foreground'
-                      : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                  }`}
-                >
-                  <span className="block text-[11px] font-bold">{method.label}</span>
-                  <span className="block text-[9px] text-sf-quiet">{method.hint}</span>
-                </button>
-              ))}
+          <div className="mt-4 rounded-2xl border border-sf-border bg-sf-inset/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-sf-foreground">
+                {selectedMeta.name} · 30 hari
+              </p>
+              <p className="text-sm font-black text-sf-foreground">{selectedMeta.priceLabel}</p>
             </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-sf-muted">
+              Membership software digital 30 hari, aktif langsung setelah pembayaran terverifikasi.
+              Tidak ada pengiriman fisik, tidak ada saldo dompet digital, dan tidak ada top-up kredit.
+              Tidak ada biaya tambahan di luar harga yang tertera.
+            </p>
+
+            <label className="mt-3 flex items-start gap-2 rounded-xl border border-sf-border bg-sf-surface p-3">
+              <input
+                type="checkbox"
+                checked={consentAccepted}
+                onChange={(event) => setConsentAccepted(event.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[var(--sf-action)]"
+              />
+              <span className="text-[10.5px] leading-relaxed text-sf-muted">
+                Saya menyetujui{' '}
+                <Link href="/terms" className="font-semibold text-sf-action hover:underline">
+                  Ketentuan Bertransaksi
+                </Link>
+                ,{' '}
+                <Link href="/terms" className="font-semibold text-sf-action hover:underline">
+                  Kebijakan Pengembalian Dana (Refund)
+                </Link>
+                , dan memberikan persetujuan pemrosesan data transaksi melalui Midtrans.
+              </span>
+            </label>
+
+            {error && (
+              <p role="alert" className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+                {error}
+              </p>
+            )}
 
             <Magnet className="mt-3 w-full">
               <button
                 type="button"
-                onClick={() => void commitTier(selectedTier)}
-                disabled={isProcessing}
-                className="sf-btn-primary w-full text-xs disabled:opacity-60"
+                onClick={() => void startCheckout()}
+                disabled={isProcessing || !consentAccepted}
+                className="sf-btn-primary w-full text-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isProcessing
-                  ? 'Activating…'
-                  : subscriptionTier === selectedTier
-                    ? `Keep ${selectedMeta.shortLabel} · ${selectedMeta.priceLabel}/mo`
-                    : `Simulate payment · ${selectedMeta.priceLabel}/mo`}
+                  ? 'Membuka Midtrans…'
+                  : `Bayar Sekarang / Pay with Midtrans · ${selectedMeta.priceLabel}`}
               </button>
             </Magnet>
-            <p className="mt-2 flex items-center gap-1.5 text-[10px] text-sf-quiet">
-              <ShieldCheck className="h-3 w-3 text-sf-emerald-soft" aria-hidden="true" />
-              Demo checkout — no real charge. Switch back to Free at any time.
+            <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-sf-quiet">
+              <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-sf-emerald-soft" aria-hidden="true" />
+              Secured by Midtrans (PCI-DSS Compliant · QRIS · GoPay · DANA · ShopeePay · Virtual Account · 3D-Secure Card)
             </p>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-sf-border pt-3">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
-                Instant demo switch
-              </p>
-              <p className="mt-0.5 text-[11px] text-sf-muted">
-                QA / reviewer shortcut — applies everywhere with no reload.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {PLAN_ORDER.map((tier) => (
-                <button
-                  key={tier}
-                  type="button"
-                  onClick={() => void commitTier(tier)}
-                  disabled={isProcessing || subscriptionTier === tier}
-                  className={`rounded-xl border px-2.5 py-1.5 text-[10px] font-bold transition-transform active:scale-[0.97] disabled:opacity-50 ${
-                    subscriptionTier === tier
-                      ? 'border-sf-emerald/40 bg-sf-emerald/10 text-sf-emerald-soft'
-                      : 'border-sf-border bg-sf-inset text-sf-muted hover:text-sf-foreground'
-                  }`}
-                >
-                  {tier === 'free' ? 'Free' : tier === 'plus' ? 'Plus $2' : 'Pro $5'}
-                </button>
-              ))}
-            </div>
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-sf-border pt-3">
+            <p className="text-[10px] text-sf-quiet">Paket aktif: {tierLabel(subscriptionTier)}</p>
+            <Link href="/contact" className="text-[10px] font-semibold text-sf-action hover:underline">
+              Butuh bantuan pembayaran?
+            </Link>
           </div>
         </SpotlightCard>
       </div>

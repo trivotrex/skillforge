@@ -28,7 +28,9 @@ export interface TierMeta {
   id: SubscriptionTier;
   name: string;
   price: number;
+  priceIdr: number;
   priceLabel: string;
+  priceUsdLabel: string;
   tagline: string;
   shortLabel: string;
   badge: string;
@@ -39,8 +41,10 @@ export const TIER_META: Record<SubscriptionTier, TierMeta> = {
     id: 'free',
     name: 'Campus Explorer',
     price: 0,
-    priceLabel: '$0',
-    tagline: 'Browse every campus, project, and student on SkillForge.',
+    priceIdr: 0,
+    priceLabel: 'Rp 0',
+    priceUsdLabel: 'Selamanya gratis',
+    tagline: 'Jelajahi semua kampus, proyek, dan talenta mahasiswa tanpa biaya.',
     shortLabel: 'Free',
     badge: 'Free',
   },
@@ -48,8 +52,10 @@ export const TIER_META: Record<SubscriptionTier, TierMeta> = {
     id: 'plus',
     name: 'Full Builder Access',
     price: 2,
-    priceLabel: '$2',
-    tagline: 'Apply without limits, see the full skill-gap story, and invite workmates.',
+    priceIdr: 32000,
+    priceLabel: 'Rp 32.000',
+    priceUsdLabel: '~$2 USD · Termasuk PPN',
+    tagline: 'Keanggotaan software digital 30 hari: lamaran tanpa batas dan skill-gap lengkap.',
     shortLabel: 'Plus',
     badge: '✦ Plus Member',
   },
@@ -57,8 +63,10 @@ export const TIER_META: Record<SubscriptionTier, TierMeta> = {
     id: 'pro',
     name: 'Maximum Reach & Priority Match',
     price: 5,
-    priceLabel: '$5',
-    tagline: 'Put your projects and applications at the top of every campus feed.',
+    priceIdr: 79000,
+    priceLabel: 'Rp 79.000',
+    priceUsdLabel: '~$5 USD · Termasuk PPN',
+    tagline: 'Keanggotaan software digital 30 hari dengan prioritas tampil dan Pro Builder boost.',
     shortLabel: 'Pro',
     badge: '⚡ Pro',
   },

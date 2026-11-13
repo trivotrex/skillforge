@@ -19,6 +19,7 @@ interface AuthContextType {
   needsOnboarding: boolean;
   subscriptionTier: SubscriptionTier;
   upgradeSubscription: (tier: SubscriptionTier) => Promise<void>;
+  refreshProfile: () => Promise<Profile | null>;
   signIn: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (email: string, password?: string, fullName?: string) => Promise<{ success: boolean; error?: string; requiresVerification?: boolean; message?: string }>;
   sendOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const readLocalTier = (userId: string): SubscriptionTier | null => {
     if (typeof window === 'undefined') return null;
+    if (process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH !== 'true') return null;
     try {
       const raw = window.localStorage.getItem(subscriptionStorageKeyFor(userId));
       return raw ? normalizeTier(raw) : null;
@@ -78,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Local tier (written by the instant demo switch) wins so tier changes
       // work before the SQL migration and without a reload.
       const resolvedTier = normalizeTier(
-        readLocalTier(userId) ?? metadataTier ?? prof?.subscription_tier ?? 'free'
+        readLocalTier(userId) ?? prof?.subscription_tier ?? metadataTier ?? 'free'
       );
       if (prof) {
         prof = { ...prof, subscription_tier: resolvedTier };
@@ -376,34 +378,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const upgradeSubscription = async (tier: SubscriptionTier): Promise<void> => {
     const safeTier = normalizeTier(tier);
+    const demoEnabled = process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH === 'true';
 
-    // Optimistic first: the UI and every lock state react immediately.
+    if (configured && !demoEnabled) {
+      throw new Error('Plan changes are processed through the Midtrans checkout.');
+    }
+    if (!user) return;
+
+    if (configured && demoEnabled) {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('Sesi login tidak ditemukan. Silakan masuk kembali.');
+      }
+      const response = await fetch('/api/subscription/demo', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ tier: safeTier }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.error || 'Demo tier switch failed.');
+      }
+    } else if (!configured) {
+      await dataService.updateSubscriptionTier(user.id, safeTier);
+    }
+
     setSubscriptionTier(safeTier);
     setProfile((current) => (current ? { ...current, subscription_tier: safeTier } : current));
 
-    if (typeof window !== 'undefined' && user) {
+    if (typeof window !== 'undefined') {
       try {
         window.localStorage.setItem(subscriptionStorageKeyFor(user.id), safeTier);
       } catch {
         // Storage can be unavailable in private windows.
       }
     }
+  };
 
-    if (!user) return;
-
-    if (configured) {
-      try {
-        await supabase.auth.updateUser({ data: { subscription_tier: safeTier } });
-      } catch (err) {
-        console.warn('Could not mirror subscription tier to auth metadata:', err);
-      }
-    }
-
-    try {
-      await dataService.updateSubscriptionTier(user.id, safeTier);
-    } catch (err) {
-      console.warn('Could not persist subscription tier:', err);
-    }
+  const refreshProfile = async (): Promise<Profile | null> => {
+    if (!user) return null;
+    return loadUserProfile(user.id, user.email);
   };
 
   const signOut = async () => {
@@ -469,6 +488,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         needsOnboarding,
         subscriptionTier,
         upgradeSubscription,
+        refreshProfile,
         signIn,
         signUp,
         sendOtp,

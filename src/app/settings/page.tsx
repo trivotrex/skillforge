@@ -1,17 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
-import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
 import { PLAN_ORDER, TIER_META } from '@/lib/subscription';
 import { ProfileAvatar, ProfileMediaEditor } from '@/components/profile/ProfileMedia';
+import { BillingReceipts } from '@/components/BillingReceipts';
+import type { PaymentTransaction } from '@/types/database';
 import {
   KeyRound,
   Bell,
@@ -27,9 +29,31 @@ import {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, profile, signOut, isLoading: isAuthLoading } = useAuth();
+  const { user, profile, signOut, isLoading: isAuthLoading, refreshProfile } = useAuth();
   const { notify } = useToast();
-  const { tier, upgradeTier } = useSubscription();
+  const { tier, upgradeTier, openUpgradeModal } = useSubscription();
+  const demoEnabled = process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH === 'true';
+  const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelConfirm, setCancelConfirm] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+
+    const loadTransactions = () => {
+      dataService.getPaymentTransactions(user.id).then((rows) => {
+        if (active) setTransactions(rows);
+      });
+    };
+
+    loadTransactions();
+    window.addEventListener('skillforge:payment-updated', loadTransactions);
+    return () => {
+      active = false;
+      window.removeEventListener('skillforge:payment-updated', loadTransactions);
+    };
+  }, [user]);
 
   // Password state
   const [newPassword, setNewPassword] = useState('');
@@ -138,6 +162,43 @@ export default function SettingsPage() {
     }
   };
 
+  const handleCancelMembership = async () => {
+    if (!user) return;
+    try {
+      setIsCancelling(true);
+      if (!isSupabaseConfigured()) {
+        await upgradeTier('free');
+      } else {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) throw new Error('Sesi login tidak ditemukan.');
+        const response = await fetch('/api/subscription/cancel', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(payload?.error || 'Gagal membatalkan membership.');
+        await refreshProfile();
+        setTransactions(await dataService.getPaymentTransactions(user.id));
+      }
+      setCancelConfirm(false);
+      notify({
+        title: 'Membership dibatalkan',
+        description: 'Akun kembali ke Campus Explorer. Riwayat transaksi tetap tersimpan.',
+        tone: 'success',
+      });
+    } catch (err) {
+      notify({
+        title: 'Gagal membatalkan membership',
+        description: err instanceof Error ? err.message : 'Silakan coba lagi.',
+        tone: 'error',
+      });
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   return (
     <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
       <main className="container mx-auto px-4 max-w-3xl py-12 space-y-8">
@@ -184,75 +245,188 @@ export default function SettingsPage() {
           </Link>
         </div>
 
-        {/* 2. Subscription & Plan */}
+        {/* 2. Billing & Membership */}
         <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-5 h-5 text-sf-action" />
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-white">
-                  Subscription &amp; Campus Plan
+                  Billing &amp; Membership
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Instant demo switch — every lock and Pro highlight updates immediately.
+                  Membership software digital 30 hari. Aktivasi langsung setelah pembayaran terverifikasi.
                 </p>
               </div>
             </div>
             <TierBadge tier={tier} showFree />
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-3">
-            {PLAN_ORDER.map((plan) => {
-              const meta = TIER_META[plan];
-              const isCurrent = plan === tier;
-              return (
-                <button
-                  key={plan}
-                  type="button"
-                  disabled={isCurrent}
-                  onClick={async () => {
-                    await upgradeTier(plan);
-                    notify({
-                      title:
-                        plan === 'free'
-                          ? 'Switched to Campus Explorer'
-                          : `${plan === 'pro' ? '⚡ Pro' : '✦ Plus'} activated`,
-                      description: `${meta.name} is now your active plan.`,
-                      tone: 'success',
-                    });
-                  }}
-                  className={`rounded-2xl border p-3.5 text-left transition-[transform,border-color,background-color] duration-200 active:scale-[0.99] disabled:opacity-100 ${
-                    isCurrent
-                      ? 'border-sf-emerald/45 bg-sf-emerald/10'
-                      : plan === 'pro'
-                        ? 'border-sf-gold/40 bg-sf-gold/[0.06] hover:border-sf-gold/60'
-                        : 'border-sf-border bg-sf-inset hover:border-sf-border-strong'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-white">
-                      {plan === 'pro' ? '⚡ Pro' : plan === 'plus' ? '✦ Plus' : 'Free'}
-                    </span>
-                    <span className="font-mono text-[11px] font-bold tabular-nums text-slate-300">
-                      {meta.price === 0 ? '$0' : `${meta.priceLabel}/mo`}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[10.5px] leading-snug text-slate-400">{meta.name}</p>
-                  {isCurrent && (
-                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[9px] font-bold text-sf-emerald-soft">
-                      <CheckCircle2 className="h-2.5 w-2.5" /> Current
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-sf-border bg-sf-inset p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
+                Paket aktif
+              </p>
+              <p className="mt-1 text-lg font-black text-sf-foreground">{TIER_META[tier].name}</p>
+              <p className="mt-1 text-xs text-sf-muted">
+                {tier === 'free'
+                  ? 'Rp 0 / bulan · Selamanya gratis'
+                  : `${TIER_META[tier].priceLabel} / bulan · ${TIER_META[tier].priceUsdLabel}`}
+              </p>
+              {tier !== 'free' && (
+                <p className="mt-2 text-[11px] text-sf-quiet">
+                  Aktif sampai:{' '}
+                  {profile?.subscription_expires_at
+                    ? new Date(profile.subscription_expires_at).toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })
+                    : '30 hari sejak pembayaran'}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-sf-border bg-sf-inset p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
+                Tingkatkan paket
+              </p>
+              <div className="mt-2 flex flex-col gap-2">
+                {tier === 'free' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openUpgradeModal({
+                        feature: 'Plus membership',
+                        title: 'Unlock unlimited applications',
+                        description:
+                          'Plus Rp 32.000 per 30 hari: unlimited applications, 5 projects, skill-gap breakdown, and direct talent invites.',
+                        recommendedTier: 'plus',
+                      })
+                    }
+                    className="sf-btn-primary h-9 text-xs"
+                  >
+                    ✦ Plus · {TIER_META.plus.priceLabel} / bulan
+                  </button>
+                )}
+                {tier !== 'pro' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openUpgradeModal({
+                        feature: 'Pro membership',
+                        title: 'Get maximum campus reach',
+                        description:
+                          'Pro Rp 79.000 per 30 hari: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.',
+                        recommendedTier: 'pro',
+                      })
+                    }
+                    className="sf-btn-secondary h-9 text-xs"
+                  >
+                    ⚡ Pro · {TIER_META.pro.priceLabel} / bulan
+                  </button>
+                )}
+                {tier === 'pro' && (
+                  <p className="text-xs text-sf-muted">Paket tertinggi sudah aktif.</p>
+                )}
+                <p className="text-[10px] leading-relaxed text-sf-quiet">
+                  Harga sudah termasuk PPN. Tidak ada biaya tambahan di checkout.
+                </p>
+              </div>
+            </div>
           </div>
+
+          {demoEnabled && (
+            <div className="rounded-2xl border border-sf-border bg-sf-inset p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
+                Instant demo switch · QA only
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {PLAN_ORDER.map((plan) => {
+                  const isCurrent = plan === tier;
+                  return (
+                    <button
+                      key={plan}
+                      type="button"
+                      disabled={isCurrent}
+                      onClick={async () => {
+                        await upgradeTier(plan);
+                        notify({
+                          title:
+                            plan === 'free'
+                              ? 'Switched to Campus Explorer'
+                              : `${plan === 'pro' ? '⚡ Pro' : '✦ Plus'} activated`,
+                          description: `${TIER_META[plan].name} is now your active plan.`,
+                          tone: 'success',
+                        });
+                      }}
+                      className={`rounded-xl border px-2.5 py-1.5 text-[10px] font-bold ${
+                        isCurrent
+                          ? 'border-sf-emerald/40 bg-sf-emerald/10 text-sf-emerald-soft'
+                          : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                      }`}
+                    >
+                      {plan === 'free'
+                        ? 'Free'
+                        : plan === 'plus'
+                          ? `Plus ${TIER_META.plus.priceLabel}`
+                          : `Pro ${TIER_META.pro.priceLabel}`}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {tier !== 'free' && (
+            <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3">
+              {cancelConfirm ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] text-sf-muted">
+                    Batalkan membership sekarang? Akses Plus/Pro berakhir segera. Riwayat transaksi tetap tersimpan.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCancelConfirm(false)}
+                      className="h-8 rounded-lg border border-sf-border bg-sf-surface px-3 text-[11px] font-semibold text-sf-muted"
+                    >
+                      Tidak
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCancelMembership()}
+                      disabled={isCancelling}
+                      className="h-8 rounded-lg bg-rose-600 px-3 text-[11px] font-bold text-white disabled:opacity-60"
+                    >
+                      {isCancelling ? 'Membatalkan…' : 'Ya, batalkan'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] text-sf-muted">
+                    Membership tidak diperpanjang otomatis. Anda dapat membatalkan kapan saja.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setCancelConfirm(true)}
+                    className="h-8 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 text-[11px] font-bold text-rose-300"
+                  >
+                    Batalkan membership
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <Link href="/pricing" className="sf-link-inline text-xs">
             Compare all plans on Pricing
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
+
+        <BillingReceipts transactions={transactions} />
 
         <ProfileMediaEditor />
 

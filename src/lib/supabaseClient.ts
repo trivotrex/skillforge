@@ -15,6 +15,7 @@ import {
   University,
   ApplicationMessage,
   SubscriptionTier,
+  PaymentTransaction,
 } from '@/types/database';
 import { normalizeTier, subscriptionStorageKeyFor } from './subscription';
 import {
@@ -85,6 +86,7 @@ function isMissingColumnError(err: unknown, column: string): boolean {
 /** The instant demo switch writes this locally, even before a DB migration. */
 function readLocalTierFor(userId?: string | null): SubscriptionTier | null {
   if (!userId || typeof window === 'undefined') return null;
+  if (process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH !== 'true') return null;
   try {
     const raw = window.localStorage.getItem(subscriptionStorageKeyFor(userId));
     return raw ? normalizeTier(raw) : null;
@@ -293,6 +295,22 @@ export const dataService = {
     } catch {
       return dataUrl;
     }
+  },
+
+  async getPaymentTransactions(userId: string): Promise<PaymentTransaction[]> {
+    if (!isSupabaseConfigured()) return [];
+    const { data, error } = await supabase
+      .from('payment_transactions')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+    if (error) {
+      if (!/payment_transactions/i.test(error.message)) {
+        console.warn('Could not load payment transactions:', error.message);
+      }
+      return [];
+    }
+    return (data || []) as PaymentTransaction[];
   },
 
   /**

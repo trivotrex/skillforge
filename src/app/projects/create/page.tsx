@@ -115,7 +115,7 @@ export default function CreateProjectPage() {
       openUpgradeModal({
         feature: 'Unlimited roles per project',
         title: 'Add every role your team needs',
-        description: `Campus Explorer allows ${usageLimits.rolesPerProject} roles per project. Plus ($2/mo) removes the cap and lets you post up to 5 active projects.`,
+        description: `Campus Explorer allows ${usageLimits.rolesPerProject} roles per project. Plus (Rp 32.000/bulan) removes the cap and lets you post up to 5 active projects.`,
         recommendedTier: 'plus',
       });
       return;
@@ -191,8 +191,8 @@ export default function CreateProjectPage() {
             ? 'Keep shipping with unlimited Pro projects'
             : 'Post more than one active project with Plus',
         description: isPlusOrHigher
-          ? 'Pro ($5/mo) removes the 5-project ceiling and keeps every post highlighted in Featured Roles.'
-          : 'Campus Explorer allows 1 active project. Plus ($2/mo) raises that to 5 projects with unlimited roles.',
+          ? 'Pro (Rp 79.000/bulan) removes the 5-project ceiling and keeps every post highlighted in Featured Roles.'
+          : 'Campus Explorer allows 1 active project. Plus (Rp 32.000/bulan) raises that to 5 projects with unlimited roles.',
         recommendedTier: isPlusOrHigher ? 'pro' : 'plus',
       });
       return;
@@ -202,7 +202,7 @@ export default function CreateProjectPage() {
       openUpgradeModal({
         feature: 'Unlimited roles per project',
         title: 'Add every role your team needs',
-        description: `Campus Explorer allows ${usageLimits.rolesPerProject} roles per project. Plus ($2/mo) removes the cap.`,
+        description: `Campus Explorer allows ${usageLimits.rolesPerProject} roles per project. Plus (Rp 32.000/bulan) removes the cap.`,
         recommendedTier: 'plus',
       });
       return;
@@ -487,7 +487,7 @@ export default function CreateProjectPage() {
                 </span>
                 <div>
                   <p className="text-sm font-bold text-white">
-                    {isPro ? '⚡ Pro boost active' : '⚡ Boost with Pro ($5/mo)'}
+                    {isPro ? '⚡ Pro boost active' : '⚡ Boost with Pro (Rp 79.000/bulan)'}
                   </p>
                   <p className="mt-0.5 max-w-xl text-[11px] leading-relaxed text-slate-400">
                     Pin this project to Featured Roles, add the gold Pro treatment, and get priority above
@@ -503,7 +503,7 @@ export default function CreateProjectPage() {
                       feature: 'Highlighted Pro project',
                       title: 'Pin this project to the top of campus',
                       description:
-                        'Pro ($5/mo) highlights your post, injects it into Featured Roles, and places it above standard projects. Switch instantly and publish this form.',
+                        'Pro (Rp 79.000/bulan) highlights your post, injects it into Featured Roles, and places it above standard projects. Switch instantly and publish this form.',
                       recommendedTier: 'pro',
                     })
                   }
