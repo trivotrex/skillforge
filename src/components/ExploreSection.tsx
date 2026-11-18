@@ -8,7 +8,8 @@ import type { ProjectWithRoles } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { CommandSearchBar, SegmentedSwitcher } from '@/components/ui/designeer-controls';
-import { BorderBeam } from '@/components/ui/magic-primitives';
+import { BorderBeam, NumberTicker } from '@/components/ui/magic-primitives';
+import { HairlineCard, HairlineDivider } from '@/components/ui/hairline-primitives';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -167,6 +168,20 @@ export function ExploreSection({
 
   const activeProject = filtered[activeIndex];
 
+  const boardStats = useMemo(() => {
+    const openRoleTotal = projects.reduce((total, project) => {
+      if (project.status !== 'Open') return total;
+      return total + project.roles.filter((role) => role.status === 'Open').length;
+    }, 0);
+    const campusTotal = new Set(
+      projects
+        .map((project) => project.university_id)
+        .filter((id): id is string => Boolean(id))
+    ).size;
+
+    return { openRoleTotal, campusTotal };
+  }, [projects]);
+
   const openCarousel = (index: number) => {
     if (draggedRef.current) {
       draggedRef.current = false;
@@ -227,33 +242,73 @@ export function ExploreSection({
   return (
     <section id="opportunities-board" className="scroll-mt-24">
       <div className="container mx-auto max-w-6xl px-4 py-14">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
-            <h2 className="text-xl font-bold text-sf-foreground sm:text-2xl">Explore opportunities</h2>
-            <p className="mt-1 text-xs text-sf-muted">
-              {filtered.length} open {filtered.length === 1 ? 'project' : 'projects'} on the launchpad
+            <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+              <LivePulseDot tone="emerald" />
+              02 / Live opportunity board
+            </p>
+            <h2 className="mt-2 text-3xl font-black tracking-[-0.045em] text-[var(--text-primary)] sm:text-4xl">
+              Scan the board.
+            </h2>
+            <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
+              Search every open role, filter by the skills you actually want to use, then open the
+              card that fits.
             </p>
           </div>
+
+          <div className="flex flex-wrap items-end gap-5 sm:gap-7">
+            <div>
+              <NumberTicker
+                value={filtered.length}
+                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+              />
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Matching projects
+              </p>
+            </div>
+            <div>
+              <NumberTicker
+                value={boardStats.openRoleTotal}
+                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+              />
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Open roles
+              </p>
+            </div>
+            <div>
+              <NumberTicker
+                value={boardStats.campusTotal}
+                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+              />
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Campuses
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <HairlineDivider className="my-5" />
+
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <SegmentedSwitcher
+            ariaLabel="Explore view"
+            value={mode}
+            onChange={(next) => {
+              setIsZooming(false);
+              setIsPlaying(false);
+              setMode(next);
+            }}
+            options={[
+              { id: 'list', label: '☰ List View' },
+              { id: 'carousel', label: '❖ Spotlight Carousel' },
+            ]}
+          />
           <Link href="/opportunities" className="sf-link-inline text-xs">
             View all opportunities
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
-
-        <SegmentedSwitcher
-          className="mb-4"
-          ariaLabel="Explore view"
-          value={mode}
-          onChange={(next) => {
-            setIsZooming(false);
-            setIsPlaying(false);
-            setMode(next);
-          }}
-          options={[
-            { id: 'list', label: '☰ List View' },
-            { id: 'carousel', label: '❖ Spotlight Carousel' },
-          ]}
-        />
 
         <div
           className="sticky z-30 -mx-4 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -355,7 +410,13 @@ export function ExploreSection({
             </button>
           </div>
         ) : mode === 'list' ? (
-          <div className="sf-explore-stage mt-5 overflow-hidden rounded-3xl border border-sf-border bg-sf-surface">
+          <HairlineCard className="mt-5" innerClassName="sf-explore-stage overflow-hidden rounded-[calc(1rem-1px)]">
+            <div className="hidden grid-cols-[40px_minmax(0,1fr)_160px_72px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)] sm:grid sm:px-5">
+              <span>Index</span>
+              <span>Project / role signal</span>
+              <span>Campus</span>
+              <span className="text-right">Match</span>
+            </div>
             {filtered.map((project, index) => {
               const university = campusFor(project);
               const roles = openRoles(project);
@@ -366,26 +427,26 @@ export function ExploreSection({
                   key={project.id}
                   type="button"
                   onClick={() => openCarousel(index)}
-                  className={`group flex w-full items-center gap-3 border-b border-sf-border px-4 py-3.5 text-left transition-colors last:border-b-0 sm:px-5 ${
+                  className={`group flex w-full items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5 text-left transition-colors last:border-b-0 sm:px-5 ${
                     pro
                       ? 'border-l-2 border-l-amber-400/80 bg-[linear-gradient(90deg,rgba(245,158,11,0.10),rgba(245,158,11,0.02)_48%,transparent)] hover:bg-amber-500/[0.12]'
-                      : 'hover:bg-sf-raised/70'
+                      : 'hover:bg-[var(--bg-elevated)]/75'
                   }`}
                 >
-                  <span className="w-7 shrink-0 font-mono text-[11px] tabular-nums text-sf-quiet">
+                  <span className="w-7 shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-quiet)]">
                     {String(index + 1).padStart(2, '0')}
                   </span>
 
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-semibold tracking-tight text-sf-foreground">
+                      <span className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                         {project.title}
                       </span>
                       {pro && <ProProjectPill compact />}
                       <CategoryPill category={project.category} />
                     </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-sf-muted">
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-sf-border bg-sf-inset px-1.5 py-0.5 font-medium">
+                    <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-medium">
                         <LivePulseDot tone={roles.length > 0 ? 'emerald' : 'amber'} />
                         {university?.short_name ?? 'Campus'}
                       </span>
@@ -394,7 +455,7 @@ export function ExploreSection({
                       </span>
                       {project.time_commitment && (
                         <>
-                          <span aria-hidden="true" className="text-sf-quiet">·</span>
+                          <span aria-hidden="true" className="text-[var(--text-quiet)]">·</span>
                           <span>{project.time_commitment}</span>
                         </>
                       )}
@@ -404,17 +465,17 @@ export function ExploreSection({
                   <span className="hidden shrink-0 items-center gap-2 sm:flex">
                     <span
                       className={`font-mono text-xs font-bold tabular-nums ${
-                        match >= 60 ? 'text-sf-emerald-soft' : 'text-sf-muted'
+                        match >= 60 ? 'text-[var(--sf-emerald)]' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       {match > 0 ? `${match}%` : '—'}
                     </span>
-                    <ChevronRight className="h-4 w-4 text-sf-quiet transition-transform group-hover:translate-x-0.5 group-hover:text-sf-action" />
+                    <ChevronRight className="h-4 w-4 text-[var(--text-quiet)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--sf-action)]" />
                   </span>
                 </button>
               );
             })}
-          </div>
+          </HairlineCard>
         ) : (
           <div className="mt-5">
             <div className="mb-3 flex items-center justify-between gap-3">

@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { ScrollReveal } from '@/components/ScrollReveal';
-import { BlurFade } from '@/components/ui/magic-primitives';
+import { BlurFade, BorderBeam } from '@/components/ui/magic-primitives';
+import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { StarBorder } from '@/components/react-bits/StarBorder';
 import { Magnet } from '@/components/react-bits/Magnet';
@@ -223,6 +224,19 @@ export default function PricingPage() {
         )}
 
         {/* Plan cards */}
+        <div className="mb-6">
+          <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+            <LivePulseDot tone="emerald" />
+            01 / Plans
+          </p>
+          <h2 className="mt-2 text-3xl font-black tracking-[-0.045em] text-[var(--text-primary)] sm:text-4xl">
+            One plan for every stage.
+          </h2>
+          <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
+            Start free. Upgrade only when the board gives you more work than the free plan can hold.
+          </p>
+        </div>
+
         <div className="grid gap-5 lg:grid-cols-3">
           {PLAN_ORDER.map((plan, index) => {
             const meta = TIER_META[plan];
@@ -233,7 +247,7 @@ export default function PricingPage() {
 
             const card = (
               <SpotlightCard
-                className={`flex h-full flex-col rounded-[24px] border p-5 sm:p-6 ${
+                className={`relative flex h-full flex-col rounded-[24px] border p-5 sm:p-6 ${
                   isPro
                     ? 'border-sf-gold/55 bg-sf-gold/[0.05] shadow-[0_0_34px_-12px_rgba(245,158,11,0.45)]'
                     : isPlus
@@ -241,6 +255,7 @@ export default function PricingPage() {
                       : 'border-sf-border bg-sf-surface'
                 }`}
               >
+                {isPro && <BorderBeam className="rounded-[24px]" />}
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-sf-quiet">

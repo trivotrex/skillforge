@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ArrowDown, CheckCircle2, GraduationCap, Send, Sparkles } from 'lucide-react';
-import { HairlineBadge, HairlineCard } from '@/components/ui/hairline-primitives';
+import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { BlurFade } from '@/components/ui/magic-primitives';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
 
@@ -30,14 +30,14 @@ export function HowItWorksScrollytelling() {
       <div className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-16">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="max-w-2xl">
-            <HairlineBadge>
+            <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
               <LivePulseDot tone="emerald" />
-              First-semester friendly
-            </HairlineBadge>
-            <h2 className="mt-3 text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-              How it works
+              03 / How it works
+            </p>
+            <h2 className="mt-2 text-3xl font-black tracking-[-0.045em] text-[var(--text-primary)] sm:text-4xl">
+              From verified to building.
             </h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">
               Three steps from a verified account to a working team.
             </p>
           </div>

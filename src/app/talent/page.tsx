@@ -11,7 +11,9 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { InviteWorkmateModal } from '@/components/InviteWorkmateModal';
 import { TalentCard } from '@/components/TalentCard';
 import { CommandSearchBar } from '@/components/ui/designeer-controls';
-import { TactileCheckPill } from '@/components/ui/uiverse-micro';
+import { NumberTicker } from '@/components/ui/magic-primitives';
+import { HairlineDivider } from '@/components/ui/hairline-primitives';
+import { LivePulseDot, TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 
@@ -128,6 +130,9 @@ export default function TalentDirectoryPage() {
 
   const proTalents = filteredTalents.filter((talent) => talent.subscription_tier === 'pro');
   const standardTalents = filteredTalents.filter((talent) => talent.subscription_tier !== 'pro');
+  const availableCount = allTalents.filter(
+    (talent) => talent.is_available_for_workmates !== false
+  ).length;
 
   const activeFilterCount =
     Number(Boolean(searchInput.trim())) +
@@ -197,16 +202,57 @@ export default function TalentDirectoryPage() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <div className="container mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-3 px-4 pb-4 pt-8">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Find workmates</h1>
-          <p className="mt-1 text-xs text-sf-muted">
-            {talents ? `${allTalents.length} verified students` : 'Loading students…'}
-          </p>
+      <div className="container mx-auto max-w-6xl px-4 pb-5 pt-8">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+              <LivePulseDot tone="emerald" />
+              03 / Talent roster
+            </p>
+            <h1 className="mt-2 text-[clamp(2.4rem,5vw,4rem)] font-black leading-[0.98] tracking-[-0.055em] text-[var(--text-primary)]">
+              Find workmates.
+            </h1>
+            <p className="mt-3 max-w-xl text-sm text-[var(--text-secondary)]">
+              Verified students across campuses, filterable by the skills your project actually
+              needs.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-5 sm:gap-7">
+            <div>
+              <NumberTicker
+                value={allTalents.length}
+                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+              />
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Students
+              </p>
+            </div>
+            <div>
+              <NumberTicker
+                value={campusOptions.length}
+                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+              />
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Campuses
+              </p>
+            </div>
+            <div>
+              <NumberTicker
+                value={availableCount}
+                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+              />
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Available now
+              </p>
+            </div>
+            <Link href="/projects/create" className="sf-btn-secondary h-10 text-xs">
+              Post a project
+            </Link>
+          </div>
         </div>
-        <Link href="/projects/create" className="sf-btn-secondary h-9 text-xs">
-          Post a project
-        </Link>
+
+        <HairlineDivider className="mt-5" />
       </div>
 
       <div
