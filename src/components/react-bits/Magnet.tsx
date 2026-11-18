@@ -41,9 +41,9 @@ export function Magnet({
         element.style.transform = '';
         return;
       }
-      element.style.transform = `translate3d(${(dx * strength).toFixed(
-        2
-      )}px, ${(dy * strength).toFixed(2)}px, 0)`;
+      const pullX = Math.max(-6, Math.min(6, dx * strength));
+      const pullY = Math.max(-6, Math.min(6, dy * strength));
+      element.style.transform = `translate3d(${pullX.toFixed(2)}px, ${pullY.toFixed(2)}px, 0)`;
     },
     [padding, reduced, strength]
   );

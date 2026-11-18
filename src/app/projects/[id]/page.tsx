@@ -417,7 +417,7 @@ function ProjectDetailContent() {
                                 feature: 'Skill-gap & role-fit breakdown',
                                 title: 'See exactly what this role needs',
                                 description:
-                                  'Plus (Rp 32.000/bulan) unlocks matched skills, missing skills to learn, pitch tips, and the full breakdown on every role.',
+                                  'Plus (Rp 15.000/bulan) unlocks matched skills, missing skills to learn, pitch tips, and the full breakdown on every role.',
                                 recommendedTier: 'plus',
                               })
                             }

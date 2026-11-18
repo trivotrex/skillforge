@@ -3,13 +3,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
 import { InviteWorkmateModal } from '@/components/InviteWorkmateModal';
 import { TalentCard } from '@/components/TalentCard';
+import { CommandSearchBar } from '@/components/ui/designeer-controls';
+import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 
@@ -153,7 +155,7 @@ export default function TalentDirectoryPage() {
         feature: 'Direct Invite to Squad',
         title: 'Invite workmates with Plus',
         description:
-          'Plus (Rp 32.000/bulan) unlocks direct Invite to role on every talent card. Pick one of your open roles and send the invite.',
+          'Plus (Rp 15.000/bulan) unlocks direct Invite to role on every talent card. Pick one of your open roles and send the invite.',
         recommendedTier: 'plus',
       });
       return;
@@ -168,7 +170,7 @@ export default function TalentDirectoryPage() {
         feature: 'Portfolio & CV badges',
         title: 'See full portfolio links with Plus',
         description:
-          'Plus (Rp 32.000/bulan) unlocks portfolio, GitHub, and CV links on student profiles.',
+          'Plus (Rp 15.000/bulan) unlocks portfolio, GitHub, and CV links on student profiles.',
         recommendedTier: 'plus',
       });
       return;
@@ -212,24 +214,19 @@ export default function TalentDirectoryPage() {
         style={{ top: 'var(--navbar-offset, 64px)' }}
       >
         <div className="container mx-auto max-w-6xl px-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[210px] flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sf-quiet" aria-hidden="true" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search students, majors, or skills"
-                aria-label="Search students"
-                className="h-10 w-full rounded-xl border border-sf-border bg-sf-surface py-2 pl-9 pr-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[#FF5E3A] focus:outline-none"
-              />
-            </div>
-
+          <CommandSearchBar
+            className="w-full"
+            value={searchInput}
+            onChange={setSearchInput}
+            onClear={() => setSearchInput('')}
+            placeholder="Search students, majors, or skills"
+            activeFilterCount={activeFilterCount}
+          >
             <select
               value={campusFilter}
               onChange={(event) => setCampusFilter(event.target.value)}
               aria-label="Filter by campus"
-              className="h-10 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-foreground"
+              className="h-9 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-foreground"
             >
               <option value="all">All campuses</option>
               {userUniversityId && <option value="my-campus">My campus</option>}
@@ -240,46 +237,31 @@ export default function TalentDirectoryPage() {
               ))}
             </select>
 
-            <button
-              type="button"
-              aria-pressed={availableOnly}
-              onClick={() => setAvailableOnly((value) => !value)}
-              className={`h-10 rounded-xl border px-3 text-xs font-medium transition-colors ${
-                availableOnly
-                  ? 'border-sf-emerald/35 bg-sf-emerald/10 text-sf-emerald-soft'
-                  : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-              }`}
-            >
+            <TactileCheckPill selected={availableOnly} onClick={() => setAvailableOnly((value) => !value)}>
               Available only
-            </button>
+            </TactileCheckPill>
 
             <select
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as TalentSort)}
               aria-label="Sort students"
-              className="h-10 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-foreground"
+              className="h-9 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-foreground"
             >
               <option value="recommended">Recommended</option>
               <option value="overlap">Best skill overlap</option>
               <option value="newest">Newest</option>
             </select>
-          </div>
+          </CommandSearchBar>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {ROLE_FILTERS.map((filter) => (
-              <button
+              <TactileCheckPill
                 key={filter.label}
-                type="button"
-                aria-pressed={roleFilter === filter.label}
+                selected={roleFilter === filter.label}
                 onClick={() => setRoleFilter(filter.label)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-medium tracking-tight transition-colors ${
-                  roleFilter === filter.label
-                    ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
-                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                }`}
               >
                 {filter.label}
-              </button>
+              </TactileCheckPill>
             ))}
 
             {activeFilterCount > 0 && (

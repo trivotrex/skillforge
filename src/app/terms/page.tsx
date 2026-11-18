@@ -114,14 +114,14 @@ export default function TermsPage() {
               </h2>
               <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
                 <p>
-                  Plus tersedia sebesar <strong className="text-white">Rp 32.000/bulan</strong> dan Pro sebesar{' '}
-                  <strong className="text-white">Rp 79.000/bulan</strong>. Keduanya adalah keanggotaan software
+                  Plus tersedia sebesar <strong className="text-white">Rp 15.000/bulan</strong> dan Pro sebesar{' '}
+                  <strong className="text-white">Rp 25.000/bulan</strong>. Keduanya adalah keanggotaan software
                   digital (SaaS) selama 30 hari, bukan produk fisik dan bukan saldo dompet digital atau top-up kredit.
                 </p>
                 <p>
                   Siswa memilih paket, memeriksa ringkasan dalam Rupiah (IDR), menyetujui ketentuan transaksi,
-                  lalu membayar melalui Midtrans menggunakan QRIS, e-wallet, Virtual Account, atau kartu
-                  3D-Secure. Membership aktif otomatis setelah pembayaran terverifikasi.
+                  lalu membayar melalui QRIS yang diproses BAYAR GG. Membership aktif otomatis setelah
+                  pembayaran terverifikasi.
                 </p>
                 <p>
                   Harga sudah termasuk PPN. SkillForge tidak menambahkan biaya gateway, biaya admin, atau
@@ -152,7 +152,7 @@ export default function TermsPage() {
                   Membership tidak diperpanjang otomatis.
                 </p>
                 <p>
-                  Sengketa atau chargeback akan ditinjau bersama Midtrans dan bukti transaksi yang tersimpan.
+                  Sengketa atau chargeback akan ditinjau bersama BAYAR GG dan bukti transaksi yang tersimpan.
                 </p>
               </div>
             </section>

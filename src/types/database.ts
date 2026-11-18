@@ -49,25 +49,27 @@ export interface Profile {
 
 export type PaymentStatus =
   | 'pending'
-  | 'settlement'
-  | 'capture'
-  | 'expire'
-  | 'cancel'
-  | 'deny'
-  | 'refund';
+  | 'paid'
+  | 'settled'
+  | 'expired'
+  | 'failed'
+  | 'cancelled';
 
 export interface PaymentTransaction {
   id: string;
   order_id: string;
+  gateway_invoice_id?: string | null;
   user_id: string;
   plan_tier: Exclude<SubscriptionTier, 'free'>;
   amount_idr: number;
-  currency: string;
+  final_amount_idr?: number | null;
+  currency?: string;
+  payment_method?: string;
+  payment_url?: string | null;
+  qr_string?: string | null;
   status: PaymentStatus;
-  payment_type?: string | null;
-  snap_token?: string | null;
-  snap_redirect_url?: string | null;
-  customer_consent_at: string;
+  expires_at?: string | null;
+  customer_consent_at?: string;
   raw_webhook_payload?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;

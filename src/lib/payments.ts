@@ -8,36 +8,59 @@ import { getSupabaseAdmin } from './supabaseAdmin';
 
 export type PaidPlanTier = Exclude<SubscriptionTier, 'free'>;
 
+export const BAYARGG_CREATE_PAYMENT_URL = 'https://www.bayar.gg/api/create-payment.php';
+export const BAYARGG_CHECK_PAYMENT_URL = 'https://www.bayar.gg/api/check-payment.php';
+
 export const PAID_PLANS: Record<
   PaidPlanTier,
   { amountIdr: number; itemName: string; planName: string; shortLabel: string }
 > = {
   plus: {
-    amountIdr: 32000,
+    amountIdr: 15000,
     itemName: 'SkillForge Plus Membership - 30 Hari',
     planName: 'SkillForge Plus Membership',
     shortLabel: 'Plus',
   },
   pro: {
-    amountIdr: 79000,
+    amountIdr: 25000,
     itemName: 'SkillForge Pro Membership - 30 Hari',
     planName: 'SkillForge Pro Membership',
     shortLabel: 'Pro',
   },
 };
 
-export interface MidtransNotification {
+export interface BayarGgWebhookPayload {
+  invoice?: string;
+  invoice_id?: string;
+  gateway_invoice_id?: string;
   order_id?: string;
-  status_code?: string;
-  gross_amount?: string;
-  signature_key?: string;
+  description?: string;
+  status?: string;
+  payment_status?: string;
   transaction_status?: string;
-  fraud_status?: string;
-  payment_type?: string;
-  transaction_id?: string;
-  transaction_time?: string;
+  paid?: boolean;
+  amount?: number | string;
+  final_amount?: number | string;
+  total?: number | string;
+  nominal?: number | string;
+  payment_method?: string;
+  method?: string;
+  payment_url?: string;
+  qr_string?: string;
+  qr_url?: string;
   [key: string]: unknown;
 }
+
+const PAID_STATUSES = new Set([
+  'paid',
+  'success',
+  'settled',
+  'settlement',
+  'completed',
+  'complete',
+  'captured',
+  'capture',
+]);
 
 export function formatIdr(amount: number): string {
   return new Intl.NumberFormat('id-ID', {
@@ -47,26 +70,51 @@ export function formatIdr(amount: number): string {
   }).format(amount);
 }
 
-export function isApprovedMidtrans(
-  transactionStatus?: string,
-  fraudStatus?: string
-): boolean {
-  if (transactionStatus === 'settlement') return true;
-  return transactionStatus === 'capture' && fraudStatus === 'accept';
+export function bayarGgStatus(payload: BayarGgWebhookPayload): PaymentStatus {
+  if (payload.paid === true) return 'paid';
+
+  const raw = String(
+    payload.status ?? payload.payment_status ?? payload.transaction_status ?? ''
+  ).toLowerCase();
+
+  if (PAID_STATUSES.has(raw)) return 'paid';
+  if (raw === 'expired' || raw === 'expire') return 'expired';
+  if (raw === 'failed' || raw === 'failure' || raw === 'deny') return 'failed';
+  if (raw === 'cancelled' || raw === 'canceled' || raw === 'cancel') return 'cancelled';
+  return 'pending';
 }
 
-export function mapPaymentStatus(transactionStatus?: string): PaymentStatus {
-  if (
-    transactionStatus === 'settlement' ||
-    transactionStatus === 'capture' ||
-    transactionStatus === 'expire' ||
-    transactionStatus === 'cancel' ||
-    transactionStatus === 'deny' ||
-    transactionStatus === 'refund'
-  ) {
-    return transactionStatus;
+export function isBayarGgPaid(payload: BayarGgWebhookPayload): boolean {
+  return bayarGgStatus(payload) === 'paid';
+}
+
+export function extractBayarGgInvoice(payload: BayarGgWebhookPayload): string | null {
+  const value = payload.invoice ?? payload.invoice_id ?? payload.gateway_invoice_id;
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+export function extractOrderId(payload: BayarGgWebhookPayload): string | null {
+  if (typeof payload.order_id === 'string') {
+    const value = payload.order_id.trim();
+    if (value.startsWith('SF-')) return value;
   }
-  return 'pending';
+
+  const description =
+    typeof payload.description === 'string' ? payload.description : '';
+  const match = description.match(/SF-(?:PLUS|PRO)-\d+-[A-Za-z0-9]+/);
+  return match ? match[0] : null;
+}
+
+export function extractFinalAmount(
+  payload: BayarGgWebhookPayload,
+  fallback: number
+): number {
+  const value =
+    payload.final_amount ?? payload.amount ?? payload.total ?? payload.nominal;
+  const parsed = typeof value === 'string' ? Number(value) : value;
+  return typeof parsed === 'number' && Number.isFinite(parsed) && parsed > 0
+    ? Math.round(parsed)
+    : fallback;
 }
 
 export interface SettlementResult {
@@ -75,30 +123,31 @@ export interface SettlementResult {
 }
 
 /**
- * Applies a Midtrans webhook/status payload idempotently. The first approved
+ * Applies a BAYAR GG paid notification idempotently. The first paid
  * notification activates the 30-day membership and sends the receipt email.
  */
-export async function applyMidtransStatus(
+export async function applyBayarGgPaid(
   transaction: PaymentTransaction,
-  payload: MidtransNotification
+  payload: BayarGgWebhookPayload
 ): Promise<SettlementResult> {
   const admin = getSupabaseAdmin();
-  const approved = isApprovedMidtrans(payload.transaction_status, payload.fraud_status);
-  const wasApproved =
-    transaction.status === 'settlement' || transaction.status === 'capture';
-  const nextStatus: PaymentStatus = approved
-    ? payload.transaction_status === 'capture'
-      ? 'capture'
-      : 'settlement'
-    : payload.transaction_status === 'capture' || payload.transaction_status === 'settlement'
-      ? 'pending'
-      : mapPaymentStatus(payload.transaction_status);
+  const wasPaid = transaction.status === 'paid' || transaction.status === 'settled';
+  const finalAmount = extractFinalAmount(
+    payload,
+    transaction.final_amount_idr ?? transaction.amount_idr
+  );
+  const paymentMethod =
+    (typeof payload.payment_method === 'string' && payload.payment_method) ||
+    (typeof payload.method === 'string' && payload.method) ||
+    transaction.payment_method ||
+    'qris';
 
   const { data: updated, error: updateError } = await admin
     .from('payment_transactions')
     .update({
-      status: nextStatus,
-      payment_type: payload.payment_type ?? null,
+      status: 'paid',
+      final_amount_idr: finalAmount,
+      payment_method: paymentMethod,
       raw_webhook_payload: payload,
       updated_at: new Date().toISOString(),
     })
@@ -109,9 +158,21 @@ export async function applyMidtransStatus(
   if (updateError) throw updateError;
 
   const updatedTransaction = updated as PaymentTransaction;
-  const shouldActivate = approved && !wasApproved;
 
-  if (!shouldActivate) {
+  const tierRank: Record<SubscriptionTier, number> = { free: 0, plus: 1, pro: 2 };
+  const { data: currentProfile } = await admin
+    .from('profiles')
+    .select('subscription_tier, subscription_expires_at')
+    .eq('id', transaction.user_id)
+    .maybeSingle();
+  const currentTier = (currentProfile?.subscription_tier || 'free') as SubscriptionTier;
+  const currentExpiry = currentProfile?.subscription_expires_at
+    ? new Date(currentProfile.subscription_expires_at).getTime()
+    : 0;
+  const alreadyActive =
+    currentExpiry > Date.now() && tierRank[currentTier] >= tierRank[transaction.plan_tier];
+
+  if (wasPaid && alreadyActive) {
     return { transaction: updatedTransaction, activated: false };
   }
 
@@ -141,18 +202,19 @@ export async function applyMidtransStatus(
     console.warn('Could not sync project tier after payment:', projectError);
   }
 
-  await sendReceiptEmail(transaction, payload.payment_type ?? null);
+  await sendReceiptEmail(updatedTransaction, paymentMethod, finalAmount);
 
   return { transaction: updatedTransaction, activated: true };
 }
 
 export async function sendReceiptEmail(
   transaction: PaymentTransaction,
-  paymentType: string | null
+  paymentMethod: string | null,
+  amount: number
 ): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.log('[MIDTRANS RECEIPT MOCK] No RESEND_API_KEY configured', transaction.order_id);
+    console.log('[BAYAR GG RECEIPT MOCK] No RESEND_API_KEY configured', transaction.order_id);
     return;
   }
 
@@ -173,7 +235,8 @@ export async function sendReceiptEmail(
   if (!to) return;
 
   const plan = PAID_PLANS[transaction.plan_tier];
-  const amount = formatIdr(transaction.amount_idr);
+  const amountLabel = formatIdr(amount);
+  const methodLabel = paymentMethod === 'qris' ? 'QRIS via BAYAR GG' : paymentMethod || 'QRIS via BAYAR GG';
   const date = new Date().toLocaleString('id-ID', {
     dateStyle: 'long',
     timeStyle: 'short',
@@ -186,19 +249,20 @@ export async function sendReceiptEmail(
   <div style="max-width:560px;margin:0 auto;background:#131624;border:1px solid rgba(156,163,194,.18);border-radius:20px;overflow:hidden">
     <div style="padding:20px 24px;border-bottom:1px solid rgba(156,163,194,.18);background:#10121e">
       <h1 style="margin:0;font-size:18px;color:#ff5e3a">SkillForge</h1>
-      <p style="margin:6px 0 0;font-size:12px;color:#9ca3c2">Bukti pembayaran digital</p>
+      <p style="margin:6px 0 0;font-size:12px;color:#9ca3c2">Bukti pembayaran digital · BAYAR GG QRIS</p>
     </div>
     <div style="padding:24px">
       <p style="margin:0 0 16px;font-size:14px;color:#f4f4f8">Halo ${profile?.full_name || 'Student'},</p>
       <p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#9ca3c2">
-        Pembayaran Anda telah terverifikasi dan membership digital sudah aktif.
+        Pembayaran QRIS Anda telah terverifikasi dan membership digital sudah aktif.
       </p>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <tr><td style="padding:7px 0;color:#9ca3c2">Order ID</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${transaction.order_id}</td></tr>
+        <tr><td style="padding:7px 0;color:#9ca3c2">Invoice BAYAR GG</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${transaction.gateway_invoice_id || '-'}</td></tr>
         <tr><td style="padding:7px 0;color:#9ca3c2">Tanggal</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${date}</td></tr>
         <tr><td style="padding:7px 0;color:#9ca3c2">Paket</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${plan.planName}</td></tr>
-        <tr><td style="padding:7px 0;color:#9ca3c2">Metode</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${paymentType || 'Midtrans'}</td></tr>
-        <tr><td style="padding:12px 0 0;color:#9ca3c2;border-top:1px solid rgba(156,163,194,.18)">Total</td><td style="padding:12px 0 0;text-align:right;font-size:18px;font-weight:bold;color:#fcd34d;border-top:1px solid rgba(156,163,194,.18)">${amount}</td></tr>
+        <tr><td style="padding:7px 0;color:#9ca3c2">Metode</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${methodLabel}</td></tr>
+        <tr><td style="padding:12px 0 0;color:#9ca3c2;border-top:1px solid rgba(156,163,194,.18)">Total</td><td style="padding:12px 0 0;text-align:right;font-size:18px;font-weight:bold;color:#fcd34d;border-top:1px solid rgba(156,163,194,.18)">${amountLabel}</td></tr>
       </table>
       <p style="margin:20px 0 0;font-size:11px;line-height:1.6;color:#68708e">
         Membership berlaku 30 hari sejak pembayaran terverifikasi. Tidak ada biaya tambahan di luar harga yang tertera.
@@ -206,7 +270,7 @@ export async function sendReceiptEmail(
       </p>
     </div>
     <div style="padding:14px 24px;border-top:1px solid rgba(156,163,194,.18);background:#10121e;font-size:10px;color:#68708e;text-align:center">
-      SkillForge (skillforge.my.id) · Digital SaaS Membership
+      SkillForge (skillforge.my.id) · Digital SaaS Membership · QRIS diproses oleh BAYAR GG
     </div>
   </div>
 </body>
@@ -227,7 +291,7 @@ export async function sendReceiptEmail(
       }),
     });
     if (!response.ok) {
-      console.error('[MIDTRANS RECEIPT EMAIL ERROR]', response.status, await response.text());
+      console.error('[BAYAR GG RECEIPT EMAIL ERROR]', response.status, await response.text());
     }
   } catch (error) {
     console.error('Could not send payment receipt email:', error);

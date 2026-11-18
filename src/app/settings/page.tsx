@@ -300,7 +300,7 @@ export default function SettingsPage() {
                         feature: 'Plus membership',
                         title: 'Unlock unlimited applications',
                         description:
-                          'Plus Rp 32.000 per 30 hari: unlimited applications, 5 projects, skill-gap breakdown, and direct talent invites.',
+                          'Plus Rp 15.000 per 30 hari: unlimited applications, 5 projects, skill-gap breakdown, and direct talent invites.',
                         recommendedTier: 'plus',
                       })
                     }
@@ -317,7 +317,7 @@ export default function SettingsPage() {
                         feature: 'Pro membership',
                         title: 'Get maximum campus reach',
                         description:
-                          'Pro Rp 79.000 per 30 hari: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.',
+                          'Pro Rp 25.000 per 30 hari: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.',
                         recommendedTier: 'pro',
                       })
                     }
@@ -330,7 +330,7 @@ export default function SettingsPage() {
                   <p className="text-xs text-sf-muted">Paket tertinggi sudah aktif.</p>
                 )}
                 <p className="text-[10px] leading-relaxed text-sf-quiet">
-                  Harga sudah termasuk PPN. Tidak ada biaya tambahan di checkout.
+                  Pembayaran QRIS diproses oleh BAYAR GG. Harga sudah termasuk PPN dan tidak ada biaya tambahan di checkout.
                 </p>
               </div>
             </div>

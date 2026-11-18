@@ -3,27 +3,21 @@
 import React, { useState } from 'react';
 import { FileText, ShieldCheck, X } from 'lucide-react';
 import type { PaymentTransaction } from '@/types/database';
+import { HairlineBadge, HairlineCard } from '@/components/ui/hairline-primitives';
 
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Menunggu Pembayaran',
-  settlement: 'Lunas',
-  capture: 'Lunas (3D-Secure)',
-  expire: 'Kedaluwarsa',
-  cancel: 'Dibatalkan',
-  deny: 'Ditolak',
-  refund: 'Dikembalikan',
+  paid: 'Lunas',
+  settled: 'Lunas',
+  expired: 'Kedaluwarsa',
+  failed: 'Gagal',
+  cancelled: 'Dibatalkan',
 };
 
 const PAYMENT_LABELS: Record<string, string> = {
-  qris: 'QRIS',
-  other_qris: 'QRIS',
-  gopay: 'GoPay',
-  dana: 'DANA',
-  shopeepay: 'ShopeePay',
-  credit_card: 'Kartu Kredit / 3D-Secure',
-  bank_transfer: 'Virtual Account',
-  echannel: 'Mandiri Bill',
-  mandiri_clickpay: 'Mandiri Clickpay',
+  qris: 'QRIS via BAYAR GG',
+  qris_bayar_gg: 'QRIS via BAYAR GG',
+  other_qris: 'QRIS via BAYAR GG',
 };
 
 function formatIdr(amount: number): string {
@@ -52,21 +46,21 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
             Billing &amp; Membership
           </h2>
           <p className="mt-1 text-xs text-sf-muted">
-            Riwayat transaksi disimpan minimal 24 bulan untuk audit Midtrans.
+            Riwayat transaksi disimpan minimal 24 bulan untuk audit BAYAR GG.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2.5 py-1 text-[10px] font-bold text-sf-emerald-soft">
+        <HairlineBadge>
           <ShieldCheck className="h-3 w-3" />
-          Midtrans secured
-        </span>
+          BAYAR GG secured
+        </HairlineBadge>
       </div>
 
       {transactions.length === 0 ? (
         <p className="rounded-xl border border-dashed border-sf-border p-4 text-center text-xs text-sf-muted">
-          Belum ada transaksi. Bukti pembayaran akan muncul di sini setelah checkout Midtrans.
+          Belum ada transaksi. Bukti pembayaran akan muncul di sini setelah checkout QRIS BAYAR GG.
         </p>
       ) : (
-        <div className="divide-y divide-sf-border overflow-hidden rounded-2xl border border-sf-border">
+        <HairlineCard innerClassName="divide-y divide-[var(--border-subtle)]">
           {transactions.map((transaction) => (
             <div
               key={transaction.id}
@@ -81,7 +75,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                 </p>
                 <p className="mt-0.5 text-[11px] text-sf-muted">
                   {new Date(transaction.created_at).toLocaleString('id-ID')} ·{' '}
-                  {formatIdr(transaction.amount_idr)} ·{' '}
+                  {formatIdr(transaction.final_amount_idr ?? transaction.amount_idr)} ·{' '}
                   {STATUS_LABELS[transaction.status] || transaction.status}
                 </p>
               </div>
@@ -95,7 +89,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
               </button>
             </div>
           ))}
-        </div>
+        </HairlineCard>
       )}
 
       {selected && (
@@ -149,9 +143,9 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                 <div className="flex justify-between gap-3">
                   <dt className="text-sf-muted">Metode</dt>
                   <dd className="text-sf-foreground">
-                    {selected.payment_type
-                      ? PAYMENT_LABELS[selected.payment_type] || selected.payment_type
-                      : 'Midtrans'}
+                    {selected.payment_method
+                      ? PAYMENT_LABELS[selected.payment_method] || selected.payment_method
+                      : 'QRIS via BAYAR GG'}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
@@ -163,7 +157,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                 <div className="flex justify-between gap-3 border-t border-sf-border pt-2 text-sm">
                   <dt className="font-bold text-sf-foreground">Total</dt>
                   <dd className="font-black text-sf-foreground">
-                    {formatIdr(selected.amount_idr)}
+                    {formatIdr(selected.final_amount_idr ?? selected.amount_idr)}
                   </dd>
                 </div>
               </dl>

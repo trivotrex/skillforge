@@ -86,6 +86,7 @@ export default function ContactPage() {
                     support@skillforge.my.id
                   </a>
                 </li>
+                <li>Metode pembayaran: QRIS melalui BAYAR GG</li>
                 <li>Jam operasional: Senin – Jumat, 09.00 – 18.00 WIB</li>
                 <li>Response SLA: Maksimal 1x24 jam Hari Kerja</li>
                 <li>

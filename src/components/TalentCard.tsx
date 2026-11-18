@@ -7,6 +7,7 @@ import type { Profile } from '@/types/database';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProfileAvatar, ProfileBanner } from '@/components/profile/ProfileMedia';
+import { BlurFade, BorderBeam } from '@/components/ui/magic-primitives';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
 interface TalentCardProps {
@@ -38,11 +39,13 @@ export function TalentCard({
   const isViewer = viewerId === profile.id;
 
   return (
+    <BlurFade className="h-full">
     <SpotlightCard
       className={`flex h-full flex-col overflow-hidden rounded-2xl border sf-card-hover ${
         pro ? 'sf-pro-card' : 'border-sf-border bg-sf-surface'
       }`}
     >
+      {pro && <BorderBeam className="rounded-2xl" />}
       {profile.banner_url && (
         <div className="h-14 w-full shrink-0">
           <ProfileBanner url={profile.banner_url} className="h-full w-full" />
@@ -143,5 +146,6 @@ export function TalentCard({
       </div>
       </div>
     </SpotlightCard>
+    </BlurFade>
   );
 }

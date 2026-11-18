@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight, Lock, ShieldCheck } from 'lucide-react';
 
@@ -35,6 +36,12 @@ export function AuthTeaserGate({
   secondaryHref = '/',
   secondaryLabel = 'Explore Open Projects',
 }: AuthTeaserGateProps) {
+  const pathname = usePathname();
+  const resolvedSignInHref =
+    signInHref === '/login'
+      ? `/login?redirect=${encodeURIComponent(pathname || '/dashboard')}`
+      : signInHref;
+
   return (
     <div className="relative isolate flex-1 overflow-hidden bg-sf-canvas min-h-screen text-sf-foreground">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
@@ -67,7 +74,10 @@ export function AuthTeaserGate({
         </div>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Link href={signInHref} className="sf-btn-primary text-sm">
+          <Link
+            href={resolvedSignInHref}
+            className="relative z-20 pointer-events-auto sf-btn-primary text-sm"
+          >
             Sign In with Campus Email
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>

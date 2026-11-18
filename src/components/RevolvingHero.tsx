@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { RotatingText } from '@/components/react-bits/RotatingText';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { Magnet } from '@/components/react-bits/Magnet';
+import { Aurora, Marquee, NumberTicker } from '@/components/ui/magic-primitives';
+import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import type { OpenBoardCounts } from '@/lib/boardCounts';
@@ -125,6 +128,19 @@ export function RevolvingHero({
   }, [campusId, teamType, skills]);
 
   const campus = campuses.find((item) => item.id === campusId) ?? campuses[0];
+  const campusRoleCounts = useMemo(() => {
+    const countsByCampus = new Map<string, number>();
+    (projects ?? []).forEach((project) => {
+      if (project.status !== 'Open') return;
+      const open = project.roles.filter((role) => role.status === 'Open').length;
+      countsByCampus.set(
+        project.university_id ?? '',
+        (countsByCampus.get(project.university_id ?? '') ?? 0) + open
+      );
+    });
+    return countsByCampus;
+  }, [projects]);
+
   const openRoles = useMemo(() => {
     const campusRoles = (projects ?? [])
       .filter((project) => project.status === 'Open' && project.university_id === campusId)
@@ -172,7 +188,8 @@ export function RevolvingHero({
       id="hero"
       className="relative isolate overflow-hidden border-b border-sf-border bg-sf-canvas"
     >
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-[1.1fr_0.9fr]">
+      <Aurora className="opacity-80" />
+      <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:py-24 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-sf-border bg-sf-surface px-3 py-1.5 text-xs font-medium tracking-tight text-sf-foreground">
             <Sparkles className="h-3.5 w-3.5 text-sf-action" aria-hidden="true" />
@@ -180,10 +197,10 @@ export function RevolvingHero({
           </span>
 
           <h1 className="mt-6 font-sans text-[clamp(2.4rem,5.4vw,4.4rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-sf-foreground">
-            Don&apos;t build alone.
+            Don&apos;t build alone this semester.
             <span className="mt-2 block font-normal">
-              Find your squad for{' '}
-              <RotatingText texts={ROTATING_PHRASES} className="sf-serif-italic sf-hero-accent" />.
+              Find your campus squad for{' '}
+              <RotatingText words={ROTATING_PHRASES} className="sf-serif-italic sf-hero-accent" />.
             </span>
           </h1>
 
@@ -193,48 +210,63 @@ export function RevolvingHero({
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href="#opportunities-board" className="sf-btn-primary text-sm">
-              Browse open roles
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-            <Link href="/talent" className="sf-btn-secondary text-sm">
-              Find workmates
-            </Link>
+            <Magnet>
+              <a href="#opportunities-board" className="sf-btn-primary text-sm">
+                Meet Your Matches
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </Magnet>
+            <Magnet>
+              <Link href="/projects/create" className="sf-btn-secondary text-sm">
+                Post a Project
+              </Link>
+            </Magnet>
           </div>
 
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-sf-quiet">
-            <span>
-              <strong className="font-bold text-sf-foreground">{counts?.projects ?? '—'}</strong> active projects
+            <span className="inline-flex items-center gap-1.5">
+              <LivePulseDot tone="emerald" />
+              <NumberTicker value={counts?.projects ?? 0} className="font-bold text-sf-foreground" /> active projects
             </span>
             <span>
-              <strong className="font-bold text-sf-foreground">{counts?.roles ?? '—'}</strong> open roles
+              <NumberTicker value={counts?.roles ?? 0} className="font-bold text-sf-foreground" /> open roles
             </span>
             <span>
-              <strong className="font-bold text-sf-foreground">{campuses.length}</strong> campuses
+              <NumberTicker value={campuses.length} className="font-bold text-sf-foreground" /> campuses
             </span>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[10.5px] text-sf-quiet">
-            <span className="mr-1 font-semibold text-sf-foreground">Campus network</span>
-            {campuses.map((campusItem) => (
-              <button
-                key={campusItem.id}
-                type="button"
-                onClick={() => {
-                  setCampusId(campusItem.id);
-                  onSelectCampus(campusItem.id);
-                }}
-                aria-pressed={campusId === campusItem.id}
-                className={`rounded-md border px-1.5 py-0.5 transition-colors ${
-                  campusId === campusItem.id
-                    ? 'border-sf-action/50 bg-sf-action/10 text-sf-foreground'
-                    : 'border-sf-border bg-sf-surface text-sf-quiet hover:text-sf-foreground'
-                }`}
-              >
-                {campusItem.short_name}
-              </button>
-            ))}
-          </div>
+          <Marquee speed={24} className="mt-3 max-w-[560px]">
+            {campuses.map((campusItem) => {
+              const roleCount = campusRoleCounts.get(campusItem.id) ?? 0;
+              return (
+                <button
+                  key={campusItem.id}
+                  type="button"
+                  onClick={() => {
+                    setCampusId(campusItem.id);
+                    onSelectCampus(campusItem.id);
+                  }}
+                  aria-pressed={campusId === campusItem.id}
+                  className={`flex min-w-[132px] select-none flex-col gap-1 rounded-xl border px-3 py-2 text-left transition-colors ${
+                    campusId === campusItem.id
+                      ? 'border-[var(--border-hover)] bg-[var(--bg-elevated)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-hover)]'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-sf-foreground">
+                    <LivePulseDot tone={roleCount > 0 ? 'emerald' : 'amber'} />
+                    {campusItem.short_name}
+                  </span>
+                  <span className="text-[9px] font-medium text-sf-quiet">
+                    {roleCount > 0
+                      ? `${roleCount} open ${roleCount === 1 ? 'role' : 'roles'}`
+                      : 'Coming Soon'}
+                  </span>
+                </button>
+              );
+            })}
+          </Marquee>
         </div>
 
         <SpotlightCard className="rounded-[28px] border border-sf-border bg-sf-surface p-2 shadow-[0_28px_60px_-42px_rgba(0,0,0,0.7)]">

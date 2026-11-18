@@ -11,6 +11,7 @@ import { CategoryPill } from './ui/CategoryPill';
 import { ProProjectPill } from './subscription/ProProjectPill';
 import { TierBadge } from './subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
+import { BlurFade, BorderBeam } from '@/components/ui/magic-primitives';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -93,11 +94,13 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const quickRole = best?.role ?? openRoles[0] ?? null;
 
   return (
+    <BlurFade className="h-full">
     <SpotlightCard
       className={`flex h-full flex-col justify-between rounded-2xl border p-5 sf-card-hover ${
         proProject ? 'sf-pro-card sf-pro-glow' : 'border-sf-border bg-sf-surface'
       }`}
     >
+      {proProject && <BorderBeam className="rounded-2xl" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <CategoryPill category={project.category} />
@@ -246,5 +249,6 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
         />
       )}
     </SpotlightCard>
+    </BlurFade>
   );
 }

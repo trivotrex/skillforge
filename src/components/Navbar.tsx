@@ -80,6 +80,10 @@ export function Navbar() {
   }, [reduced]);
 
   const isActive = (path: string) => pathname === path;
+  const loginHref =
+    pathname && !['/', '/login'].includes(pathname)
+      ? `/login?redirect=${encodeURIComponent(pathname)}`
+      : '/login';
   const currentUniv = profile?.university || (profile?.university_id ? PRESEEDED_UNIVERSITIES.find((u) => u.id === profile.university_id) : undefined);
 
   return (
@@ -313,14 +317,14 @@ export function Navbar() {
             ) : (
               <div className="flex items-center gap-2">
                 <Link
-                  href="/login"
-                  className="text-xs sm:text-sm font-semibold text-slate-300 hover:text-white px-3 py-1.5 transition-colors"
+                  href={loginHref}
+                  className="relative z-20 pointer-events-auto text-xs sm:text-sm font-semibold text-slate-300 hover:text-white px-3 py-1.5 transition-colors"
                 >
                   Log In
                 </Link>
                 <Link
                   href="/login?mode=signup"
-                  className="sf-btn-primary h-9 text-xs"
+                  className="relative z-20 pointer-events-auto sf-btn-primary h-9 text-xs"
                 >
                   Sign Up
                 </Link>

@@ -381,7 +381,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const demoEnabled = process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH === 'true';
 
     if (configured && !demoEnabled) {
-      throw new Error('Plan changes are processed through the Midtrans checkout.');
+      throw new Error('Plan changes are processed through the BAYAR GG QRIS checkout.');
     }
     if (!user) return;
 

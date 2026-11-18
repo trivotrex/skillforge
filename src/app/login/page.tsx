@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { INITIAL_PROFILES } from '@/lib/initialData';
@@ -25,8 +25,17 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
+  const redirectParam = searchParams.get('redirect');
+  const targetPath =
+    redirectParam &&
+    redirectParam.startsWith('/') &&
+    !redirectParam.startsWith('//') &&
+    !redirectParam.includes('\\')
+      ? redirectParam
+      : '/dashboard';
 
-  const { signIn, signUp, sendOtp, verifyOtp, isConfigured, switchDemoUser } = useAuth();
+  const { user, signIn, signUp, sendOtp, verifyOtp, isConfigured, switchDemoUser } = useAuth();
+  const redirectingRef = useRef(false);
 
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
   const [authMethod, setAuthMethod] = useState<'otp' | 'password'>('password');
@@ -46,6 +55,31 @@ function LoginContent() {
   const detectedUniv = useMemo(() => {
     return resolveUniversityByEmail(email);
   }, [email]);
+
+  const completeAuthRedirect = () => {
+    if (redirectingRef.current) return;
+    redirectingRef.current = true;
+    router.refresh();
+    router.replace(targetPath);
+    window.setTimeout(() => {
+      if (window.location.pathname.startsWith('/login')) {
+        window.location.assign(targetPath);
+      }
+    }, 300);
+  };
+
+  useEffect(() => {
+    if (!user || mode !== 'signin' || redirectingRef.current) return;
+    redirectingRef.current = true;
+    router.refresh();
+    router.replace(targetPath);
+    const fallback = window.setTimeout(() => {
+      if (window.location.pathname.startsWith('/login')) {
+        window.location.assign(targetPath);
+      }
+    }, 300);
+    return () => window.clearTimeout(fallback);
+  }, [user, mode, router, targetPath]);
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,7 +125,11 @@ function LoginContent() {
         p.skill_tags.length > 0
       );
       if (isComplete) {
-        router.push('/dashboard');
+        if (mode === 'signin') {
+          completeAuthRedirect();
+        } else {
+          router.push('/dashboard');
+        }
       } else {
         router.push('/onboarding');
       }
@@ -156,7 +194,7 @@ function LoginContent() {
           setIsLoading(false);
           return;
         }
-        router.push('/');
+        completeAuthRedirect();
       }
     } catch (err: any) {
       setError(err?.message || 'Authentication error');
@@ -167,7 +205,7 @@ function LoginContent() {
 
   const handleQuickDemoSelect = async (profileId: string) => {
     await switchDemoUser(profileId);
-    router.push('/');
+    completeAuthRedirect();
   };
 
   const switchMode = (newMode: 'signin' | 'signup') => {
@@ -477,7 +515,7 @@ function LoginContent() {
               className="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? (
-                'Processing...'
+                mode === 'signin' ? 'Signing in...' : 'Processing...'
               ) : mode === 'signin' ? (
                 <>
                   Sign In

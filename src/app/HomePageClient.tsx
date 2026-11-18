@@ -7,28 +7,14 @@ import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { RevolvingHero } from '@/components/RevolvingHero';
 import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedRolesGrid';
-import { ExploreSection } from '@/components/ExploreSection';
+import { ExploreSection, type ExploreCampusOption } from '@/components/ExploreSection';
+import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
 const QUIZ_STORAGE_KEY = 'skillforge_quiz_skills';
-
-const STEPS = [
-  {
-    title: 'Verify your campus',
-    body: 'Sign in with a .ac.id or .edu email so every profile maps to a real student.',
-  },
-  {
-    title: 'Build your skill profile',
-    body: 'Add your major, cohort, and the skills you actually want to use this semester.',
-  },
-  {
-    title: 'Apply or post a role',
-    body: 'Pitch a team in 30 seconds, or post an open role and review the matches.',
-  },
-];
 
 export default function BountyBoardPage({ initialCounts }: { initialCounts: OpenBoardCounts | null }) {
   const { profile } = useAuth();
@@ -112,6 +98,37 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
     return sortProjectsForBoard(filtered, 'recommended', matchSkills);
   }, [campusFilter, matchSkills, projects]);
 
+  const campusOptions = useMemo<ExploreCampusOption[]>(() => {
+    const options = new Map<string, ExploreCampusOption>();
+    PRESEEDED_UNIVERSITIES.forEach((university) => {
+      options.set(university.id, {
+        id: university.id,
+        shortName: university.short_name,
+        count: 0,
+      });
+    });
+
+    (projects ?? []).forEach((project) => {
+      const university =
+        project.university ||
+        PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
+      if (!university) return;
+      const existing = options.get(university.id) ?? {
+        id: university.id,
+        shortName: university.short_name,
+        count: 0,
+      };
+      existing.count += project.status === 'Open'
+        ? project.roles.filter((role) => role.status === 'Open').length
+        : 0;
+      options.set(university.id, existing);
+    });
+
+    return Array.from(options.values()).sort(
+      (a, b) => b.count - a.count || a.shortName.localeCompare(b.shortName)
+    );
+  }, [projects]);
+
   const boardCounts = useMemo(() => (projects ? computeOpenBoardCounts(projects) : null), [projects]);
   const heroCounts = boardCounts ?? initialCounts;
   const campusFilterUniversity =
@@ -149,28 +166,13 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
         matchSkills={matchSkills}
         isLoading={isLoading}
         campusName={campusFilterUniversity?.short_name ?? null}
+        campusId={campusFilter}
+        campusOptions={campusOptions}
+        onSelectCampus={handleSelectCampus}
         onClearCampus={() => setCampusFilter('all')}
       />
 
-      <section id="how-it-works" className="border-t border-sf-border bg-sf-rail/40">
-        <div className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-16">
-          <div className="max-w-2xl">
-            <h2 className="text-xl font-bold text-sf-foreground sm:text-2xl">How it works</h2>
-            <p className="mt-1 text-sm text-sf-muted">Three steps from a verified account to a working team.</p>
-          </div>
-          <ol className="mt-8 grid gap-4 md:grid-cols-3">
-            {STEPS.map((step, index) => (
-              <li key={step.title} className="rounded-2xl border border-sf-border bg-sf-surface p-6">
-                <span className="font-mono text-xs font-bold tabular-nums text-sf-action">
-                  0{index + 1}
-                </span>
-                <h3 className="mt-3 text-base font-bold text-sf-foreground">{step.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-sf-muted">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <HowItWorksScrollytelling />
 
       <section className="container mx-auto max-w-6xl px-4 py-16">
         <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-sf-border bg-sf-surface p-6 sm:flex-row sm:items-center sm:p-8">

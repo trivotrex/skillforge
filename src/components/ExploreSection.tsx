@@ -3,22 +3,43 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, ChevronRight, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, Pause, Play } from 'lucide-react';
 import type { ProjectWithRoles } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
+import { CommandSearchBar, SegmentedSwitcher } from '@/components/ui/designeer-controls';
+import { BorderBeam } from '@/components/ui/magic-primitives';
+import { TactileCheckPill } from '@/components/ui/uiverse-micro';
+import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 
 const CATEGORIES = ['All', 'Hackathon Team', 'Student Project', 'Club/UKM', 'Campus Startup', 'Campus Event'];
+const QUICK_FILTERS = [
+  { id: 'Open Only', skills: [] },
+  { id: 'Frontend', skills: ['react', 'vue', 'next', 'typescript', 'javascript', 'frontend', 'css', 'tailwind'] },
+  { id: 'Backend', skills: ['node', 'express', 'go', 'java', 'python', 'backend', 'api', 'sql', 'postgres'] },
+  { id: 'UI/UX', skills: ['figma', 'ui', 'ux', 'design', 'prototype'] },
+  { id: 'AI/Data', skills: ['ai', 'ml', 'data', 'pandas', 'tensorflow', 'pytorch', 'sql'] },
+  { id: 'Business', skills: ['business', 'marketing', 'sales', 'finance', 'product', 'sponsor'] },
+] as const;
+
+export interface ExploreCampusOption {
+  id: string;
+  shortName: string;
+  count: number;
+}
 
 interface ExploreSectionProps {
   projects: ProjectWithRoles[];
   matchSkills: string[];
   isLoading?: boolean;
   campusName?: string | null;
+  campusId?: string;
+  campusOptions?: ExploreCampusOption[];
+  onSelectCampus?: (universityId: string) => void;
   onClearCampus?: () => void;
   onRefresh?: () => void;
 }
@@ -51,15 +72,21 @@ export function ExploreSection({
   matchSkills,
   isLoading = false,
   campusName,
+  campusId = 'all',
+  campusOptions = [],
+  onSelectCampus,
   onClearCampus,
 }: ExploreSectionProps) {
   const router = useRouter();
   const { reduced } = useMotionPreference();
   const [mode, setMode] = useState<'list' | 'carousel'>('list');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
+  const [quickFilter, setQuickFilter] = useState<string | null>(null);
+  const [sort, setSort] = useState<'recommended' | 'match' | 'newest'>('recommended');
   const [isZooming, setIsZooming] = useState(false);
   const dragRef = useRef<{ x: number; active: number } | null>(null);
   const draggedRef = useRef(false);
@@ -81,8 +108,20 @@ export function ExploreSection({
   }, [searchInput]);
 
   const filtered = useMemo(() => {
-    return projects.filter((project) => {
+    const list = projects.filter((project) => {
       if (category !== 'All' && project.category !== category) return false;
+      if (quickFilter) {
+        if (quickFilter === 'Open Only') {
+          if (project.status !== 'Open') return false;
+        } else {
+          const filter = QUICK_FILTERS.find((item) => item.id === quickFilter);
+          const haystack = project.roles
+            .flatMap((role) => [role.role_title, ...role.required_skills])
+            .join(' ')
+            .toLowerCase();
+          if (filter && !filter.skills.some((skill) => haystack.includes(skill))) return false;
+        }
+      }
       if (!query) return true;
       return (
         project.title.toLowerCase().includes(query) ||
@@ -94,11 +133,31 @@ export function ExploreSection({
         )
       );
     });
-  }, [category, projects, query]);
+
+    return [...list].sort((a, b) => {
+      if (sort === 'newest') {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+      if (sort === 'match') {
+        return projectMatch(b, matchSkills) - projectMatch(a, matchSkills);
+      }
+      const proDiff = Number(isProjectPro(b)) - Number(isProjectPro(a));
+      if (proDiff !== 0) return proDiff;
+      return projectMatch(b, matchSkills) - projectMatch(a, matchSkills);
+    });
+  }, [category, matchSkills, projects, query, quickFilter, sort]);
+
+  useEffect(() => {
+    if (!isPlaying || mode !== 'carousel' || reduced || filtered.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((index) => (index + 1) % filtered.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [filtered.length, isPlaying, mode, reduced]);
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [category, query]);
+  }, [category, query, quickFilter, sort]);
 
   useEffect(() => {
     if (activeIndex > filtered.length - 1) {
@@ -113,11 +172,13 @@ export function ExploreSection({
       draggedRef.current = false;
       return;
     }
+    setIsPlaying(false);
     setActiveIndex(index);
     setMode('carousel');
   };
 
   const zoomInto = (project: ProjectWithRoles) => {
+    setIsPlaying(false);
     if (reduced) {
       router.push(`/projects/${project.id}`);
       return;
@@ -131,6 +192,7 @@ export function ExploreSection({
       draggedRef.current = false;
       return;
     }
+    setIsPlaying(false);
     if (index !== activeIndex) {
       setActiveIndex(index);
       return;
@@ -139,6 +201,7 @@ export function ExploreSection({
   };
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    setIsPlaying(false);
     dragRef.current = { x: event.clientX, active: activeIndex };
     draggedRef.current = false;
   };
@@ -151,8 +214,13 @@ export function ExploreSection({
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current) return;
     const delta = event.clientX - dragRef.current.x;
-    if (delta < -56) setActiveIndex((index) => Math.min(filtered.length - 1, index + 1));
-    if (delta > 56) setActiveIndex((index) => Math.max(0, index - 1));
+    setIsPlaying(false);
+    if (delta < -56) {
+      setActiveIndex((index) => (index === filtered.length - 1 ? 0 : index + 1));
+    }
+    if (delta > 56) {
+      setActiveIndex((index) => (index === 0 ? filtered.length - 1 : index - 1));
+    }
     dragRef.current = null;
   };
 
@@ -172,81 +240,95 @@ export function ExploreSection({
           </Link>
         </div>
 
-        <div className="mb-4 inline-flex rounded-xl border border-sf-border bg-sf-surface p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setIsZooming(false);
-              setMode('list');
-            }}
-            aria-pressed={mode === 'list'}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold transition-colors ${
-              mode === 'list'
-                ? 'bg-sf-raised text-sf-foreground'
-                : 'text-sf-muted hover:text-sf-foreground'
-            }`}
-          >
-            ☰ List View
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsZooming(false);
-              setMode('carousel');
-            }}
-            aria-pressed={mode === 'carousel'}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold transition-colors ${
-              mode === 'carousel'
-                ? 'bg-sf-raised text-sf-foreground'
-                : 'text-sf-muted hover:text-sf-foreground'
-            }`}
-          >
-            ❖ Spotlight Carousel
-          </button>
-        </div>
+        <SegmentedSwitcher
+          className="mb-4"
+          ariaLabel="Explore view"
+          value={mode}
+          onChange={(next) => {
+            setIsZooming(false);
+            setIsPlaying(false);
+            setMode(next);
+          }}
+          options={[
+            { id: 'list', label: '☰ List View' },
+            { id: 'carousel', label: '❖ Spotlight Carousel' },
+          ]}
+        />
 
         <div
           className="sticky z-30 -mx-4 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ top: 'var(--navbar-offset, 64px)' }}
         >
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
-            <div className="relative min-w-[190px] flex-1">
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sf-quiet" />
-              <input
-                type="search"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search projects, roles, or skills"
-                className="h-9 w-full rounded-xl border border-sf-border bg-sf-surface pl-9 pr-3 text-xs text-sf-foreground placeholder:text-sf-quiet focus:border-sf-action focus:outline-none"
-              />
-            </div>
+          <CommandSearchBar
+            className="mx-auto max-w-6xl"
+            value={searchInput}
+            onChange={setSearchInput}
+            onClear={() => setSearchInput('')}
+            activeFilterCount={
+              (category !== 'All' ? 1 : 0) + (quickFilter ? 1 : 0) + (campusName ? 1 : 0) + (query ? 1 : 0)
+            }
+          >
+            <select
+              value={campusId === 'all' ? '' : campusId}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (!next) onClearCampus?.();
+                else onSelectCampus?.(next);
+              }}
+              aria-label="Filter by campus"
+              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] focus:border-[var(--sf-action)] focus:outline-none"
+            >
+              <option value="">Active Campuses</option>
+              {campusOptions.map((campus) => (
+                <option key={campus.id} value={campus.id}>
+                  {campus.shortName} ({campus.count})
+                </option>
+              ))}
+            </select>
             <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
               {CATEGORIES.map((item) => (
-                <button
+                <TactileCheckPill
                   key={item}
-                  type="button"
+                  selected={category === item}
                   onClick={() => setCategory(item)}
-                  className={`h-9 shrink-0 rounded-xl px-3 text-[11px] font-semibold transition-colors ${
-                    category === item
-                      ? 'bg-sf-action text-[#1b1208]'
-                      : 'border border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                  }`}
                 >
                   {item}
-                </button>
+                </TactileCheckPill>
               ))}
             </div>
+            <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5">
+              {QUICK_FILTERS.map((filter) => (
+                <TactileCheckPill
+                  key={filter.id}
+                  selected={quickFilter === filter.id}
+                  onClick={() => setQuickFilter((current) => (current === filter.id ? null : filter.id))}
+                >
+                  {filter.id}
+                </TactileCheckPill>
+              ))}
+            </div>
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value as typeof sort)}
+              aria-label="Sort projects"
+              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] focus:border-[var(--sf-action)] focus:outline-none"
+            >
+              <option value="recommended">Pro &amp; Recommended</option>
+              <option value="match">Highest Match</option>
+              <option value="newest">Newest</option>
+            </select>
             {campusName && onClearCampus && (
               <button
                 type="button"
                 onClick={onClearCampus}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-action/35 bg-sf-action/10 px-3 text-[11px] font-semibold text-sf-foreground"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-3 text-[11px] font-semibold text-[var(--text-primary)]"
               >
+                <LivePulseDot tone="emerald" />
                 {campusName}
                 <span aria-hidden="true">×</span>
               </button>
             )}
-          </div>
+          </CommandSearchBar>
         </div>
 
         {isLoading ? (
@@ -264,6 +346,7 @@ export function ExploreSection({
               onClick={() => {
                 setSearchInput('');
                 setCategory('All');
+                setQuickFilter(null);
                 onClearCampus?.();
               }}
               className="sf-btn-secondary mt-5 text-xs"
@@ -302,7 +385,8 @@ export function ExploreSection({
                       <CategoryPill category={project.category} />
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-sf-muted">
-                      <span className="rounded-md border border-sf-border bg-sf-inset px-1.5 py-0.5 font-medium">
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-sf-border bg-sf-inset px-1.5 py-0.5 font-medium">
+                        <LivePulseDot tone={roles.length > 0 ? 'emerald' : 'amber'} />
                         {university?.short_name ?? 'Campus'}
                       </span>
                       <span>
@@ -345,6 +429,15 @@ export function ExploreSection({
               <span className="font-mono text-[11px] tabular-nums text-sf-quiet">
                 {activeIndex + 1} / {filtered.length}
               </span>
+              <button
+                type="button"
+                onClick={() => setIsPlaying((playing) => !playing)}
+                disabled={reduced || filtered.length <= 1}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[11px] font-semibold text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40"
+              >
+                {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                {isPlaying ? 'Pause' : 'Play'}
+              </button>
             </div>
 
             <div
@@ -391,6 +484,7 @@ export function ExploreSection({
                         pointerEvents: visible && !isZooming ? 'auto' : 'none',
                       }}
                     >
+                      {pro && <BorderBeam className="rounded-2xl" />}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <CategoryPill category={project.category} />
@@ -443,19 +537,23 @@ export function ExploreSection({
 
               <button
                 type="button"
-                onClick={() => setActiveIndex((index) => Math.max(0, index - 1))}
-                disabled={activeIndex === 0}
+                onClick={() => {
+                  setIsPlaying(false);
+                  setActiveIndex((index) => (index === 0 ? filtered.length - 1 : index - 1));
+                }}
                 aria-label="Previous project"
-                className="absolute left-2 top-1/2 z-30 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface/90 text-sf-muted backdrop-blur-sm transition-colors hover:text-sf-foreground disabled:opacity-30 sm:left-4"
+                className="absolute left-2 top-1/2 z-30 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface/90 text-sf-muted backdrop-blur-sm transition-colors hover:text-sf-foreground sm:left-4"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
               <button
                 type="button"
-                onClick={() => setActiveIndex((index) => Math.min(filtered.length - 1, index + 1))}
-                disabled={activeIndex === filtered.length - 1}
+                onClick={() => {
+                  setIsPlaying(false);
+                  setActiveIndex((index) => (index === filtered.length - 1 ? 0 : index + 1));
+                }}
                 aria-label="Next project"
-                className="absolute right-2 top-1/2 z-30 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface/90 text-sf-muted backdrop-blur-sm transition-colors hover:text-sf-foreground disabled:opacity-30 sm:right-4"
+                className="absolute right-2 top-1/2 z-30 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface/90 text-sf-muted backdrop-blur-sm transition-colors hover:text-sf-foreground sm:right-4"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -466,7 +564,10 @@ export function ExploreSection({
                 <button
                   key={project.id}
                   type="button"
-                  onClick={() => setActiveIndex(index)}
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setActiveIndex(index);
+                  }}
                   aria-label={`Go to ${project.title}`}
                   className={`h-1.5 rounded-full transition-all ${
                     index === activeIndex ? 'w-5 bg-sf-action' : 'w-1.5 bg-sf-border-strong'

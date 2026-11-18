@@ -2,9 +2,12 @@ import { NextResponse } from 'next/server';
 import { getRequestUser } from '@/lib/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import {
-  applyMidtransStatus,
+  BAYARGG_CHECK_PAYMENT_URL,
+  applyBayarGgPaid,
+  bayarGgStatus,
+  extractBayarGgInvoice,
   formatIdr,
-  type MidtransNotification,
+  type BayarGgWebhookPayload,
 } from '@/lib/payments';
 import type { PaymentTransaction } from '@/types/database';
 
@@ -38,52 +41,79 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
     }
 
-    const serverKey = process.env.MIDTRANS_SERVER_KEY;
-    if (!serverKey) {
-      return NextResponse.json({ error: 'Midtrans is not configured.' }, { status: 500 });
-    }
-
-    const isProduction = process.env.MIDTRANS_IS_PRODUCTION === 'true';
-    const statusUrl = isProduction
-      ? `https://api.midtrans.com/v2/${encodeURIComponent(orderId)}/status`
-      : `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(orderId)}/status`;
-
     let current = transaction as PaymentTransaction;
     let activated = false;
 
-    try {
-      const midtransResponse = await fetch(statusUrl, {
-        headers: {
-          Authorization: `Basic ${Buffer.from(`${serverKey}:`).toString('base64')}`,
-          Accept: 'application/json',
-        },
-        cache: 'no-store',
-      });
+    const invoice = current.gateway_invoice_id;
+    const apiKey = process.env.BAYARGG_API_KEY;
 
-      if (midtransResponse.ok) {
-        const payload = (await midtransResponse.json()) as MidtransNotification;
-        const result = await applyMidtransStatus(current, payload);
-        current = result.transaction;
-        activated = result.activated;
+    if (
+      current.status === 'pending' &&
+      invoice &&
+      apiKey
+    ) {
+      try {
+        const bayarGgResponse = await fetch(
+          `${BAYARGG_CHECK_PAYMENT_URL}?invoice=${encodeURIComponent(invoice)}`,
+          {
+            headers: {
+              'X-API-Key': apiKey,
+              Accept: 'application/json',
+            },
+            cache: 'no-store',
+          }
+        );
+
+        if (bayarGgResponse.ok) {
+          const raw = (await bayarGgResponse.json().catch(() => null)) as
+            | BayarGgWebhookPayload
+            | null;
+          if (raw) {
+            const payload = (
+              typeof raw.data === 'object' && raw.data !== null
+                ? { ...(raw.data as Record<string, unknown>), ...raw }
+                : raw
+            ) as BayarGgWebhookPayload;
+
+            if (bayarGgStatus(payload) === 'paid') {
+              const result = await applyBayarGgPaid(current, {
+                ...payload,
+                invoice: extractBayarGgInvoice(payload) || invoice,
+              });
+              current = result.transaction;
+              activated = result.activated;
+            }
+          }
+        }
+      } catch (statusError) {
+        console.warn('Could not refresh BAYAR GG status:', statusError);
       }
-    } catch (statusError) {
-      console.warn('Could not refresh Midtrans status:', statusError);
     }
+
+    const { data: profile } = await admin
+      .from('profiles')
+      .select('subscription_tier, subscription_expires_at')
+      .eq('id', auth.user.id)
+      .maybeSingle();
 
     return NextResponse.json({
       transaction: current,
       activated,
+      status: current.status,
+      tier: profile?.subscription_tier || current.plan_tier,
+      expires_at: profile?.subscription_expires_at || null,
       receipt: {
         merchant: 'SkillForge (skillforge.my.id)',
         order_id: current.order_id,
+        invoice: current.gateway_invoice_id,
         date: current.created_at,
         item:
           current.plan_tier === 'plus'
             ? 'SkillForge Plus Membership - 30 Hari'
             : 'SkillForge Pro Membership - 30 Hari',
-        amount_idr: current.amount_idr,
-        amount_label: formatIdr(current.amount_idr),
-        payment_type: current.payment_type,
+        amount_idr: current.final_amount_idr ?? current.amount_idr,
+        amount_label: formatIdr(current.final_amount_idr ?? current.amount_idr),
+        payment_method: current.payment_method || 'qris',
         status: current.status,
       },
     });

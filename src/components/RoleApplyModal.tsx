@@ -126,7 +126,7 @@ export function RoleApplyModal({
         openUpgradeModal({
           feature: 'Unlimited role applications',
           title: 'Unlock unlimited applications with Plus',
-          description: `Campus Explorer allows ${usageLimits.activeApplications} active applications at a time. Plus is Rp 32.000/bulan and removes the cap across every campus.`,
+          description: `Campus Explorer allows ${usageLimits.activeApplications} active applications at a time. Plus is Rp 15.000/bulan and removes the cap across every campus.`,
           recommendedTier: 'plus',
         });
         return;
@@ -286,14 +286,14 @@ export function RoleApplyModal({
                           feature: 'Skill-gap & role-fit breakdown',
                           title: 'Unlock the full skill-gap story with Plus',
                           description:
-                            'Plus is Rp 32.000/bulan and shows matched skills, missing skills to learn, pitch tips, and all future applications.',
+                            'Plus is Rp 15.000/bulan and shows matched skills, missing skills to learn, pitch tips, and all future applications.',
                           recommendedTier: 'plus',
                         })
                       }
                       className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-sf-action/35 bg-sf-action/10 px-2.5 py-1.5 text-[11px] font-bold text-sf-foreground transition-transform active:scale-[0.97]"
                     >
                       <Sparkles className="h-3 w-3 text-sf-action" aria-hidden="true" />
-                      See full breakdown · Plus Rp 32.000
+                      See full breakdown · Plus Rp 15.000
                     </button>
                   </div>
                 )}
@@ -316,7 +316,7 @@ export function RoleApplyModal({
                         feature: 'Unlimited role applications',
                         title: 'Apply everywhere with Plus',
                         description:
-                          'Plus removes the 2-application cap, unlocks cross-campus applications, and includes the full skill breakdown for Rp 32.000/bulan.',
+                          'Plus removes the 2-application cap, unlocks cross-campus applications, and includes the full skill breakdown for Rp 15.000/bulan.',
                         recommendedTier: 'plus',
                       })
                     }
@@ -335,7 +335,7 @@ export function RoleApplyModal({
                       feature: 'Recommended Pro application',
                       title: 'Get pinned to the top of the inbox',
                       description:
-                        'Pro members (Rp 79.000/bulan) have their applications tagged Recommended and pinned above standard applicants for the project lead.',
+                        'Pro members (Rp 25.000/bulan) have their applications tagged Recommended and pinned above standard applicants for the project lead.',
                       recommendedTier: 'pro',
                     })
                   }
@@ -343,7 +343,7 @@ export function RoleApplyModal({
                 >
                   <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sf-gold" aria-hidden="true" />
                   <span>
-                    <strong className="font-bold text-sf-foreground">🌟 Pro members (Rp 79.000/bulan)</strong> have their
+                    <strong className="font-bold text-sf-foreground">🌟 Pro members (Rp 25.000/bulan)</strong> have their
                     application pinned as &lsquo;Recommended&rsquo; at the top of the project lead&apos;s inbox.
                   </span>
                 </button>

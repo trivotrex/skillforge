@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 
 interface RotatingTextProps {
-  texts: string[];
+  texts?: string[];
+  words?: string[];
   intervalMs?: number;
   className?: string;
   /** Optional callback so a parent can react to the visible phrase. */
@@ -17,26 +18,28 @@ interface RotatingTextProps {
  */
 export function RotatingText({
   texts,
+  words,
   intervalMs = 3200,
   className = '',
   onIndexChange,
 }: RotatingTextProps) {
   const { reduced } = useMotionPreference();
   const [index, setIndex] = useState(0);
+  const phrases = texts ?? words ?? [];
 
   useEffect(() => {
-    if (reduced || texts.length <= 1) return;
+    if (reduced || phrases.length <= 1) return;
     const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % texts.length);
+      setIndex((current) => (current + 1) % phrases.length);
     }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [intervalMs, reduced, texts.length]);
+  }, [intervalMs, phrases.length, reduced]);
 
   useEffect(() => {
     onIndexChange?.(index);
   }, [index, onIndexChange]);
 
-  const phrase = texts[index] ?? texts[0] ?? '';
+  const phrase = phrases[index] ?? phrases[0] ?? '';
 
   return (
     <span className="sf-rotating" aria-live="polite">

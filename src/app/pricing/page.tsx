@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { BlurFade } from '@/components/ui/magic-primitives';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { StarBorder } from '@/components/react-bits/StarBorder';
 import { Magnet } from '@/components/react-bits/Magnet';
@@ -83,20 +84,20 @@ const FAQ = [
     a: 'Ya. Campus Explorer adalah Rp 0 selamanya: jelajahi proyek, kampus, dan mahasiswa, serta kirim dua lamaran aktif. Tidak perlu kartu.',
   },
   {
-    q: 'Apa yang saya dapat dengan Plus Rp 32.000?',
+    q: 'Apa yang saya dapat dengan Plus Rp 15.000?',
     a: 'Keanggotaan software digital 30 hari: lamaran tanpa batas, hingga lima proyek aktif, skill-gap breakdown lengkap, dan undangan talenta langsung. Tidak ada pengiriman fisik, saldo dompet, atau top-up kredit.',
   },
   {
-    q: 'Apa yang membuat Pro Rp 79.000 berbeda?',
+    q: 'Apa yang membuat Pro Rp 25.000 berbeda?',
     a: 'Pro adalah keanggotaan digital 30 hari dengan semua fitur Plus, highlighted project posts, aplikasi prioritas, dan Pro Builder boost. Aktif langsung setelah pembayaran terverifikasi.',
   },
   {
     q: 'Apakah ada biaya tambahan atau biaya gateway?',
-    a: 'Tidak. Harga Rp 32.000 dan Rp 79.000 sudah termasuk PPN. SkillForge tidak menambahkan biaya admin atau surcharge pembayaran di atas harga tersebut.',
+    a: 'Tidak. Harga Rp 15.000 dan Rp 25.000 sudah termasuk PPN. SkillForge tidak menambahkan biaya admin atau surcharge pembayaran di atas harga tersebut.',
   },
   {
     q: 'Bagaimana pembayaran dan bukti transaksi bekerja?',
-    a: 'Setujui Ketentuan Bertransaksi, bayar melalui Midtrans (QRIS, e-wallet, virtual account, atau kartu 3D-Secure), lalu membership aktif otomatis setelah verifikasi. Bukti transaksi tersedia di Settings dan disimpan minimal 24 bulan.',
+    a: 'Setujui Ketentuan Bertransaksi, bayar melalui QRIS BAYAR GG, lalu membership aktif otomatis setelah verifikasi. Bukti transaksi tersedia di Settings dan disimpan minimal 24 bulan.',
   },
   {
     q: 'Bisakah saya membatalkan membership?',
@@ -150,7 +151,7 @@ export default function PricingPage() {
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <PageHeroHeader
-        badge="Student-friendly plans · Rp 32.000 & Rp 79.000 per bulan"
+        badge="Student-friendly plans · Rp 15.000 & Rp 25.000 per bulan"
         badgeIcon={Sparkles}
         title={
           <>
@@ -159,12 +160,12 @@ export default function PricingPage() {
             <span className="sf-serif-italic text-sf-action">Built for campus budgets.</span>
           </>
         }
-        subtitle="Free to browse. Rp 32.000 for unlimited applications. Rp 79.000 for priority reach."
+        subtitle="Free to browse. Rp 15.000 for unlimited applications. Rp 25.000 for priority reach."
         accentVariant={0}
         stats={[
           { label: 'Your current plan', value: tierLabel(tier) },
-          { label: 'Plus', value: 'Rp 32.000' },
-          { label: 'Pro', value: 'Rp 79.000' },
+          { label: 'Plus', value: 'Rp 15.000' },
+          { label: 'Pro', value: 'Rp 25.000' },
         ]}
         actions={
           <>
@@ -211,8 +212,8 @@ export default function PricingPage() {
                       {plan === 'free'
                         ? 'Free Rp 0'
                         : plan === 'plus'
-                          ? '✦ Plus Rp 32.000'
-                          : '⚡ Pro Rp 79.000'}
+                          ? '✦ Plus Rp 15.000'
+                          : '⚡ Pro Rp 25.000'}
                     </button>
                   );
                 })}
@@ -317,8 +318,8 @@ export default function PricingPage() {
                                 : 'Get maximum campus reach with Pro',
                             description:
                               plan === 'plus'
-                                ? 'Plus Rp 32.000 per 30 hari: unlimited applications, five active projects, skill breakdowns, and direct invites. Termasuk PPN, tanpa biaya tambahan.'
-                                : 'Pro Rp 79.000 per 30 hari: highlighted posts, priority applications, and the Pro Builder directory boost. Termasuk PPN, tanpa biaya tambahan.',
+                                ? 'Plus Rp 15.000 per 30 hari: unlimited applications, five active projects, skill breakdowns, and direct invites. Termasuk PPN, tanpa biaya tambahan.'
+                                : 'Pro Rp 25.000 per 30 hari: highlighted posts, priority applications, and the Pro Builder directory boost. Termasuk PPN, tanpa biaya tambahan.',
                             recommendedTier: plan,
                           })
                         }
@@ -344,9 +345,9 @@ export default function PricingPage() {
             );
 
             return (
-              <ScrollReveal key={plan} delay={index * 80} className="h-full">
+              <BlurFade key={plan} delay={index * 0.08} className="h-full">
                 {card}
-              </ScrollReveal>
+              </BlurFade>
             );
           })}
         </div>
@@ -424,7 +425,7 @@ export default function PricingPage() {
           </div>
         </ScrollReveal>
 
-        {/* Midtrans transaction & refund policy */}
+        {/* BAYAR GG transaction & refund policy */}
         <ScrollReveal className="mt-10">
           <div className="grid gap-4 lg:grid-cols-2">
             <section
@@ -435,14 +436,14 @@ export default function PricingPage() {
                 Ketentuan Bertransaksi
               </h2>
               <ol className="mt-3 space-y-2 text-xs leading-relaxed text-sf-muted">
-                <li>1. Pilih paket Plus <strong className="text-sf-foreground">Rp 32.000/bulan</strong> atau Pro <strong className="text-sf-foreground">Rp 79.000/bulan</strong>.</li>
+                <li>1. Pilih paket Plus <strong className="text-sf-foreground">Rp 15.000/bulan</strong> atau Pro <strong className="text-sf-foreground">Rp 25.000/bulan</strong>.</li>
                 <li>2. Periksa ringkasan harga dalam Rupiah (IDR) dan centang persetujuan transaksi.</li>
-                <li>3. Selesaikan pembayaran melalui Midtrans: QRIS, e-wallet (GoPay/DANA/ShopeePay), Virtual Account, atau kartu 3D-Secure.</li>
+                <li>3. Selesaikan pembayaran QRIS melalui BAYAR GG. Kode QRIS dapat dibayar dari aplikasi bank atau e-wallet yang mendukung QRIS.</li>
                 <li>4. Membership software digital aktif otomatis setelah pembayaran terverifikasi. Tidak ada pengiriman fisik, saldo dompet, atau top-up kredit.</li>
                 <li>5. Bukti transaksi digital tersedia di dashboard/settings dan email, disimpan minimal 24 bulan.</li>
               </ol>
               <p className="mt-3 rounded-xl border border-sf-emerald/25 bg-sf-emerald/[0.06] p-3 text-[11px] leading-relaxed text-sf-muted">
-                Harga sudah termasuk PPN. Tidak ada biaya gateway, biaya admin, atau surcharge tambahan di atas Rp 32.000 dan Rp 79.000.
+                Harga sudah termasuk PPN. Tidak ada biaya gateway, biaya admin, atau surcharge tambahan di atas Rp 15.000 dan Rp 25.000.
               </p>
             </section>
 
@@ -464,7 +465,7 @@ export default function PricingPage() {
                   Refund yang disetujui diproses dalam 5–14 hari kerja sesuai kebijakan bank atau penyedia e-wallet penerbit. Pengguna juga dapat membatalkan membership kapan saja dari <Link href="/settings" className="font-semibold text-sf-action hover:underline">/settings</Link>.
                 </p>
                 <p className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 text-[11px] text-sf-muted">
-                  Sengketa/chargeback akan ditinjau bersama Midtrans dan bukti transaksi yang tersimpan. Membership tidak diperpanjang otomatis.
+                  Sengketa/chargeback akan ditinjau bersama BAYAR GG dan bukti transaksi yang tersimpan. Membership tidak diperpanjang otomatis.
                 </p>
               </div>
             </section>
@@ -502,7 +503,7 @@ export default function PricingPage() {
               <div>
                 <h2 className="text-lg font-bold text-sf-foreground">Ready to build with your campus?</h2>
                 <p className="mt-1 text-xs text-sf-muted">
-                  Free to browse. Rp 32.000 to unlock everything. Rp 79.000 to be seen first.
+                  Free to browse. Rp 15.000 to unlock everything. Rp 25.000 to be seen first.
                 </p>
               </div>
             </div>

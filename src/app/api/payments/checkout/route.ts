@@ -1,13 +1,38 @@
 import { NextResponse } from 'next/server';
 import { getRequestUser } from '@/lib/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { PAID_PLANS, type PaidPlanTier } from '@/lib/payments';
+import {
+  BAYARGG_CREATE_PAYMENT_URL,
+  PAID_PLANS,
+  type PaidPlanTier,
+} from '@/lib/payments';
 
 export const runtime = 'nodejs';
 
 interface CheckoutBody {
   planTier?: string;
   consentAccepted?: boolean;
+}
+
+type BayarGgRecord = Record<string, unknown>;
+
+function pickString(source: BayarGgRecord, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+function pickNumber(source: BayarGgRecord, keys: string[]): number | null {
+  for (const key of keys) {
+    const value = source[key];
+    const parsed = typeof value === 'string' ? Number(value) : value;
+    if (typeof parsed === 'number' && Number.isFinite(parsed) && parsed > 0) {
+      return Math.round(parsed);
+    }
+  }
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -28,134 +53,150 @@ export async function POST(request: Request) {
 
     const auth = await getRequestUser(request);
     if (!auth) {
-      return NextResponse.json({ error: 'Silakan masuk untuk melanjutkan pembayaran.' }, { status: 401 });
+      return NextResponse.json(
+        { error: 'Silakan masuk untuk melanjutkan pembayaran.' },
+        { status: 401 }
+      );
     }
 
-    const serverKey = process.env.MIDTRANS_SERVER_KEY;
-    if (!serverKey) {
+    const apiKey = process.env.BAYARGG_API_KEY;
+    if (!apiKey) {
       return NextResponse.json(
-        { error: 'Midtrans server key belum dikonfigurasi.' },
+        { error: 'BAYAR GG API key belum dikonfigurasi.' },
         { status: 503 }
       );
     }
 
     const plan = PAID_PLANS[planTier];
     const orderId = `SF-${planTier.toUpperCase()}-${Date.now()}-${auth.user.id.slice(0, 6)}`;
-    const isProduction = process.env.MIDTRANS_IS_PRODUCTION === 'true';
-    const snapUrl = isProduction
-      ? 'https://app.midtrans.com/snap/v1/transactions'
-      : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
+    const paymentMethod = process.env.BAYARGG_PAYMENT_METHOD || 'qris';
+    const siteUrl = (
+      process.env.NEXT_PUBLIC_SITE_URL || 'https://skillforge.my.id'
+    ).replace(/\/+$/, '');
+    const callbackUrl = `${siteUrl}/api/webhooks/bayargg`;
 
-    const admin = getSupabaseAdmin();
-    const { data: transaction, error: transactionError } = await admin
-      .from('payment_transactions')
-      .insert({
-        order_id: orderId,
-        user_id: auth.user.id,
-        plan_tier: planTier,
-        amount_idr: plan.amountIdr,
-        currency: 'IDR',
-        status: 'pending',
-        customer_consent_at: new Date().toISOString(),
-      })
-      .select('*')
-      .single();
-
-    if (transactionError || !transaction) {
-      console.error('Could not create payment transaction:', transactionError);
-      return NextResponse.json(
-        {
-          error:
-            'Tabel pembayaran belum siap. Jalankan supabase/migrations/20261113_midtrans_production.sql.',
-        },
-        { status: 500 }
-      );
-    }
-
-    const enabledPayments = [
-      'other_qris',
-      'gopay',
-      'dana',
-      'shopeepay',
-      'credit_card',
-      'mandiri_clickpay',
-      'echannel',
-      'bni_va',
-      'bri_va',
-      'permata_va',
-      'cimb_va',
-      ...(process.env.MIDTRANS_ENABLE_BCA_VA === 'true' ? ['bca_va'] : []),
-    ];
-
-    const firstName = auth.profile?.full_name?.trim().split(/\s+/)[0] || 'Student';
-
-    const midtransPayload = {
-      transaction_details: {
-        order_id: orderId,
-        gross_amount: plan.amountIdr,
-      },
-      item_details: [
-        {
-          id: planTier,
-          price: plan.amountIdr,
-          quantity: 1,
-          name: plan.itemName,
-          category: 'Software',
-          merchant_name: 'SkillForge',
-        },
-      ],
-      customer_details: {
-        first_name: firstName,
-        email: auth.user.email || auth.profile?.college_email || '',
-      },
-      credit_card: {
-        secure: true,
-      },
-      enabled_payments: enabledPayments,
-      callbacks: {
-        finish: 'https://skillforge.my.id/settings?payment=success',
-      },
-    };
-
-    const midtransResponse = await fetch(snapUrl, {
+    const bayarGgResponse = await fetch(BAYARGG_CREATE_PAYMENT_URL, {
       method: 'POST',
       headers: {
-        Authorization: `Basic ${Buffer.from(`${serverKey}:`).toString('base64')}`,
+        'X-API-Key': apiKey,
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      body: JSON.stringify(midtransPayload),
+      body: JSON.stringify({
+        amount: plan.amountIdr,
+        payment_method: paymentMethod,
+        description: `${orderId} - SkillForge ${planTier === 'pro' ? 'Pro' : 'Plus'} (30 Hari)`,
+        payment_url: 'https://www.bayar.gg/pay',
+        callback_url: callbackUrl,
+      }),
+      cache: 'no-store',
     });
 
-    const midtransData = (await midtransResponse.json().catch(() => null)) as
-      | { token?: string; redirect_url?: string; error_messages?: string[] }
+    const rawResponse = (await bayarGgResponse.json().catch(() => null)) as
+      | BayarGgRecord
       | null;
 
-    if (!midtransResponse.ok || !midtransData?.token) {
-      console.error('Midtrans Snap error:', midtransResponse.status, midtransData);
+    if (!bayarGgResponse.ok || !rawResponse) {
+      console.error('BAYAR GG create-payment error:', bayarGgResponse.status, rawResponse);
+      const gatewayMessage = rawResponse
+        ? pickString(rawResponse, ['message', 'error'])
+        : null;
       return NextResponse.json(
         {
           error:
-            midtransData?.error_messages?.join(', ') ||
-            'Midtrans tidak dapat membuat transaksi. Silakan coba lagi.',
+            gatewayMessage ||
+            'BAYAR GG tidak dapat membuat transaksi. Silakan coba lagi.',
         },
         { status: 502 }
       );
     }
 
-    await admin
-      .from('payment_transactions')
-      .update({
-        snap_token: midtransData.token,
-        snap_redirect_url: midtransData.redirect_url || null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', transaction.id);
+    const payload =
+      (rawResponse.data as BayarGgRecord | undefined) ??
+      (rawResponse.result as BayarGgRecord | undefined) ??
+      rawResponse;
+    const gatewayInvoiceId = pickString(payload, [
+      'invoice',
+      'invoice_id',
+      'invoice_number',
+      'gateway_invoice_id',
+      'id',
+    ]);
+    if (!gatewayInvoiceId) {
+      console.error('BAYAR GG response missing invoice:', rawResponse);
+      return NextResponse.json(
+        { error: 'BAYAR GG tidak mengembalikan ID invoice.' },
+        { status: 502 }
+      );
+    }
+
+    const rawPaymentUrl = pickString(payload, [
+      'payment_url',
+      'checkout_url',
+      'invoice_url',
+      'url',
+    ]);
+    const paymentUrl = rawPaymentUrl
+      ? rawPaymentUrl.startsWith('/')
+        ? `https://www.bayar.gg${rawPaymentUrl}`
+        : rawPaymentUrl
+      : null;
+    const qrString =
+      pickString(payload, [
+        'qr_string',
+        'qr_code',
+        'qris_string',
+        'qr_content',
+        'qr_data',
+      ]) || pickString(payload, ['qr_url', 'qris_url', 'qr_image']);
+    const finalAmount =
+      pickNumber(payload, [
+        'final_amount',
+        'total_amount',
+        'grand_total',
+        'amount_total',
+        'total',
+        'amount',
+        'nominal',
+      ]) ?? plan.amountIdr;
+    const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+
+    const admin = getSupabaseAdmin();
+    const { error: transactionError } = await admin.from('payment_transactions').insert({
+      order_id: orderId,
+      gateway_invoice_id: gatewayInvoiceId,
+      user_id: auth.user.id,
+      plan_tier: planTier,
+      amount_idr: plan.amountIdr,
+      final_amount_idr: finalAmount,
+      currency: 'IDR',
+      payment_method: paymentMethod,
+      payment_url: paymentUrl,
+      qr_string: qrString,
+      status: 'pending',
+      expires_at: expiresAt,
+      customer_consent_at: new Date().toISOString(),
+    });
+
+    if (transactionError) {
+      console.error('Could not create payment transaction:', transactionError);
+      return NextResponse.json(
+        {
+          error:
+            'Tabel pembayaran belum siap. Jalankan supabase/migrations/20261118_bayargg_payments.sql.',
+        },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
-      token: midtransData.token,
-      redirect_url: midtransData.redirect_url || null,
       order_id: orderId,
+      invoice: gatewayInvoiceId,
+      amount_idr: plan.amountIdr,
+      final_amount_idr: finalAmount,
+      payment_url: paymentUrl,
+      qr_string: qrString,
+      expires_at: expiresAt,
     });
   } catch (error) {
     console.error('Checkout error:', error);
