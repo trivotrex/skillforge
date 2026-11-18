@@ -19,8 +19,8 @@ html.dark {
   --sf-field-bg: #131624;
   --sf-foreground: #f4f4f8;
   --sf-text-muted: #9ca3c2;
-  --sf-text-subtle: #7c84a3;
-  --sf-text-quiet: #68708e;
+  --sf-text-subtle: #959db6;
+  --sf-text-quiet: #8b93ad;
   --sf-action: #ff5e3a;
   --sf-action-hover: #e04826;
   --sf-action-subtle: #2a1a17;
@@ -69,8 +69,8 @@ html.light {
   --sf-field-bg: #f3f0ea;
   --sf-foreground: #181820;
   --sf-text-muted: #525568;
-  --sf-text-subtle: #6a6d80;
-  --sf-text-quiet: #7c7f93;
+  --sf-text-subtle: #5f6275;
+  --sf-text-quiet: #626579;
   --sf-action: #ff5e3a;
   --sf-action-hover: #e04826;
   --sf-action-subtle: #fbe7df;
@@ -443,6 +443,7 @@ html[data-theme='light'] .sf-hero-accent {
 /* RotatingText — vertical crossfade of the revolving phrase. */
 .sf-rotating {
   display: inline-block;
+  max-width: 100%;
   position: relative;
   vertical-align: baseline;
 }

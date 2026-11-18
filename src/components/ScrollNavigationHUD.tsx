@@ -23,6 +23,18 @@ export function ScrollNavigationHUD() {
   const progressRef = useRef<HTMLDivElement>(null);
   const [activeId, setActiveId] = useState('hero');
   const [showTop, setShowTop] = useState(false);
+  const [availableSections, setAvailableSections] = useState<typeof SECTIONS>([]);
+
+  useEffect(() => {
+    const hasBoard = Boolean(
+      document.getElementById('hero') || document.getElementById('opportunities-board')
+    );
+    setAvailableSections(
+      hasBoard
+        ? SECTIONS.filter((section) => Boolean(document.getElementById(section.id)))
+        : []
+    );
+  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -101,9 +113,9 @@ export function ScrollNavigationHUD() {
         <div ref={progressRef} className="h-full origin-left bg-sf-action" style={{ transform: 'scaleX(0)' }} />
       </div>
 
-      <nav aria-label="Section navigation" className="fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
+      <nav aria-label="Section navigation" className={`fixed right-4 top-1/2 z-40 -translate-y-1/2 ${availableSections.length > 0 ? 'hidden xl:block' : 'hidden'}`}>
         <ul className="space-y-2">
-          {SECTIONS.map((section) => {
+          {availableSections.map((section) => {
             const isActive = activeId === section.id;
             return (
               <li key={section.id}>
@@ -115,10 +127,10 @@ export function ScrollNavigationHUD() {
                   className="group flex w-full items-center justify-end gap-2"
                 >
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition-[opacity,background-color,color] duration-300 ${
+                    className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-[opacity,background-color,color] duration-300 ${
                       isActive
-                        ? 'bg-slate-950/80 text-sky-200 opacity-100 backdrop-blur-md'
-                        : 'text-slate-400 opacity-0 group-hover:opacity-100'
+                        ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] opacity-100 backdrop-blur-md'
+                        : 'border-transparent text-[var(--text-muted)] opacity-0 group-hover:opacity-100'
                     }`}
                   >
                     {section.label}
@@ -140,7 +152,7 @@ export function ScrollNavigationHUD() {
         type="button"
         onClick={() => glideToTop({ reduced })}
         aria-label="Back to top"
-        className={`fixed bottom-5 right-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.12] bg-slate-950/[0.65] text-slate-200 shadow-lg shadow-black/30 backdrop-blur-xl transition-[opacity,transform,background-color,color] duration-300 hover:bg-white/10 hover:text-white active:scale-[0.97] ${
+        className={`fixed bottom-5 right-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-glass)] text-[var(--text-secondary)] shadow-lg shadow-black/20 backdrop-blur-xl transition-[opacity,transform,background-color,color] duration-300 hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] active:scale-[0.97] ${
           showTop ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
         }`}
       >

@@ -84,14 +84,14 @@ export function NumberTicker({
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: '-40px' });
   const reduced = useReducedMotion();
-  const [display, setDisplay] = useState(reduced ? value : 0);
+  const [display, setDisplay] = useState(0);
 
   useEffect(() => {
-    if (!inView) return;
     if (reduced) {
       setDisplay(value);
       return;
     }
+    if (!inView) return;
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -196,7 +196,7 @@ export function Marquee({
     >
       <div ref={trackRef} className="flex w-max gap-3 will-change-transform">
         <div className="flex shrink-0 gap-3">{children}</div>
-        <div className="flex shrink-0 gap-3" aria-hidden="true">
+        <div className="flex shrink-0 gap-3" aria-hidden="true" inert>
           {children}
         </div>
       </div>

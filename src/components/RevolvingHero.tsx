@@ -212,7 +212,7 @@ export function RevolvingHero({
           </span>
         </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:items-end">
+        <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-7">
             <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px] font-semibold tracking-tight text-[var(--text-secondary)]">
               <Sparkles className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
@@ -227,7 +227,6 @@ export function RevolvingHero({
                   words={ROTATING_PHRASES}
                   className="sf-serif-italic sf-hero-accent"
                 />
-                .
               </span>
             </h1>
 
@@ -271,7 +270,7 @@ export function RevolvingHero({
                 {[
                   { label: 'Projects', value: counts?.projects ?? 0 },
                   { label: 'Open roles', value: counts?.roles ?? 0 },
-                  { label: 'Campuses', value: campuses.length },
+                  { label: 'Network', value: campuses.length },
                 ].map((stat) => (
                   <div
                     key={stat.label}
@@ -308,7 +307,7 @@ export function RevolvingHero({
                         {campus?.short_name ?? 'campus'}
                       </span>
                       <span className="font-mono text-sm font-black text-[var(--sf-emerald)]">
-                        {topMatch.match}%
+                        {skills.length > 0 ? `${topMatch.match}%` : 'Open'}
                       </span>
                     </div>
                   </>

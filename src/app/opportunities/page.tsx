@@ -7,6 +7,9 @@ import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import type { ProjectWithRoles } from '@/types/database';
 import { ProjectCard } from '@/components/ProjectCard';
+import { NumberTicker } from '@/components/ui/magic-primitives';
+import { HairlineDivider } from '@/components/ui/hairline-primitives';
+import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { computeOpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard, type BoardSort } from '@/lib/boardSort';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -135,16 +138,57 @@ export default function OpportunitiesPage() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <div className="container mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-3 px-4 pb-4 pt-8">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Open opportunities</h1>
-          <p className="mt-1 text-xs text-sf-muted">
-            {counts ? `${counts.projects} projects · ${counts.roles} open roles` : 'Loading board…'}
-          </p>
+      <div className="container mx-auto max-w-6xl px-4 pb-5 pt-8">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
+              <LivePulseDot tone="emerald" />
+              04 / Opportunity board
+            </p>
+            <h1 className="mt-2 text-[clamp(2.4rem,5vw,4rem)] font-black leading-[0.98] tracking-[-0.055em] text-[var(--text-primary)]">
+              Open opportunities.
+            </h1>
+            <p className="mt-3 max-w-xl text-sm text-[var(--text-secondary)]">
+              Every verified team looking for a builder right now, sorted by Pro priority, fit, and
+              freshness.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-5 sm:gap-7">
+            <div>
+              <NumberTicker
+                value={counts?.projects ?? 0}
+                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+              />
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Projects
+              </p>
+            </div>
+            <div>
+              <NumberTicker
+                value={counts?.roles ?? 0}
+                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+              />
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Open roles
+              </p>
+            </div>
+            <div>
+              <NumberTicker
+                value={campusOptions.length}
+                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+              />
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                Campuses
+              </p>
+            </div>
+            <Link href="/projects/create" className="sf-btn-secondary h-10 text-xs">
+              Post a project
+            </Link>
+          </div>
         </div>
-        <Link href="/projects/create" className="sf-btn-secondary h-9 text-xs">
-          Post a project
-        </Link>
+
+        <HairlineDivider className="mt-5" />
       </div>
 
       <div
