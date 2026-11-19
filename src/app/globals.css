@@ -806,6 +806,17 @@ html[data-theme='dark'] body {
   }
 }
 
+/* Marquee */
+.sf-marquee-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+}
+
+.sf-marquee-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 /* Campus Launchpad Deck: architectural dot matrix + project zoom settle. */
 .sf-grid-field {
   background-image:

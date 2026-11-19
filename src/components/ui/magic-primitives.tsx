@@ -115,12 +115,13 @@ export function NumberTicker({
 export function Marquee({
   children,
   className = '',
-  speed = 34,
+  speed = 28,
   pauseOnHover = true,
   pauseOnFocus = true,
 }: {
   children: React.ReactNode;
   className?: string;
+  /** Pixels per second. */
   speed?: number;
   pauseOnHover?: boolean;
   pauseOnFocus?: boolean;
@@ -128,32 +129,73 @@ export function Marquee({
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
+  const loopWidthRef = useRef(0);
+  const speedRef = useRef(speed);
+  const currentSpeedRef = useRef(speed);
   const pausedRef = useRef(false);
   const hoverRef = useRef(false);
   const focusRef = useRef(false);
   const dragRef = useRef<{ x: number; start: number } | null>(null);
+  const draggedRef = useRef(false);
   const reduced = useReducedMotion();
+
+  useEffect(() => {
+    speedRef.current = speed;
+  }, [speed]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const measure = () => {
+      const firstSet = track.firstElementChild as HTMLElement | null;
+      if (!firstSet) return;
+      const gap = parseFloat(getComputedStyle(track).columnGap || '0') || 12;
+      loopWidthRef.current = firstSet.getBoundingClientRect().width + gap;
+    };
+
+    measure();
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (observer) {
+      observer.observe(track);
+      const firstSet = track.firstElementChild;
+      if (firstSet) observer.observe(firstSet);
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
 
   useEffect(() => {
     if (reduced) return;
     let frame = 0;
     let last = performance.now();
+
     const tick = (now: number) => {
-      const delta = Math.min(64, now - last);
+      const deltaSec = Math.min(64, now - last) / 1000;
       last = now;
-      const paused = pausedRef.current || dragRef.current;
-      if (!paused) {
-        offsetRef.current -= (speed * delta) / 1000;
-        if (offsetRef.current <= -50) offsetRef.current += 50;
-        if (trackRef.current) {
-          trackRef.current.style.transform = `translate3d(${offsetRef.current}%, 0, 0)`;
-        }
+      const loopWidth = loopWidthRef.current;
+      const targetSpeed =
+        pausedRef.current || dragRef.current ? 0 : Math.max(0, speedRef.current);
+      currentSpeedRef.current +=
+        (targetSpeed - currentSpeedRef.current) * Math.min(1, deltaSec * 10);
+
+      if (loopWidth > 0 && trackRef.current) {
+        offsetRef.current -= currentSpeedRef.current * deltaSec;
+        if (offsetRef.current <= -loopWidth) offsetRef.current += loopWidth;
+        if (offsetRef.current > 0) offsetRef.current -= loopWidth;
+        trackRef.current.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
       }
+
       frame = requestAnimationFrame(tick);
     };
+
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [reduced, speed]);
+  }, [reduced]);
 
   const pause = (hover: boolean, focus: boolean) => {
     hoverRef.current = hover;
@@ -165,38 +207,57 @@ export function Marquee({
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden ${className}`}
+      className={`relative ${reduced ? 'sf-marquee-scroll overflow-x-auto overflow-y-hidden' : 'overflow-hidden'} ${className}`}
       onMouseEnter={() => pause(true, focusRef.current)}
       onMouseLeave={() => pause(false, focusRef.current)}
       onFocusCapture={() => pause(hoverRef.current, true)}
       onBlurCapture={() => pause(hoverRef.current, false)}
       onPointerDown={(event) => {
+        if (reduced) return;
         dragRef.current = { x: event.clientX, start: offsetRef.current };
+        draggedRef.current = false;
         pausedRef.current = true;
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
       onPointerMove={(event) => {
-        if (!dragRef.current || !containerRef.current) return;
-        const width = containerRef.current.getBoundingClientRect().width || 1;
-        offsetRef.current =
-          dragRef.current.start + ((event.clientX - dragRef.current.x) / width) * 50;
+        if (reduced || !dragRef.current) return;
+        const delta = event.clientX - dragRef.current.x;
+        if (Math.abs(delta) > 4) draggedRef.current = true;
+        offsetRef.current = dragRef.current.start + delta;
+        const loopWidth = loopWidthRef.current;
+        if (loopWidth > 0) {
+          while (offsetRef.current <= -loopWidth) offsetRef.current += loopWidth;
+          while (offsetRef.current > 0) offsetRef.current -= loopWidth;
+        }
         if (trackRef.current) {
-          trackRef.current.style.transform = `translate3d(${offsetRef.current}%, 0, 0)`;
+          trackRef.current.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
         }
       }}
       onPointerUp={() => {
+        if (reduced) return;
         dragRef.current = null;
-        pausedRef.current = (pauseOnHover && hoverRef.current) || (pauseOnFocus && focusRef.current);
+        pausedRef.current =
+          (pauseOnHover && hoverRef.current) || (pauseOnFocus && focusRef.current);
+        window.setTimeout(() => {
+          draggedRef.current = false;
+        }, 0);
       }}
       onPointerCancel={() => {
         dragRef.current = null;
+        draggedRef.current = false;
         pausedRef.current = false;
       }}
-      style={{ touchAction: 'pan-y' }}
+      onClickCapture={(event) => {
+        if (!draggedRef.current) return;
+        event.preventDefault();
+        event.stopPropagation();
+        draggedRef.current = false;
+      }}
+      style={{ touchAction: reduced ? 'pan-x' : 'pan-y' }}
     >
-      <div ref={trackRef} className="flex w-max gap-3 will-change-transform">
-        <div className="flex shrink-0 gap-3">{children}</div>
-        <div className="flex shrink-0 gap-3" aria-hidden="true" inert>
+      <div ref={trackRef} className="flex w-max items-center gap-3 will-change-transform">
+        <div className="flex shrink-0 items-center gap-3">{children}</div>
+        <div className="flex shrink-0 items-center gap-3" aria-hidden="true" inert>
           {children}
         </div>
       </div>

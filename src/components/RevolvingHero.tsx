@@ -31,6 +31,36 @@ const SUGGESTED_SKILLS = [
   'Data Analysis (SQL, Pandas)',
 ];
 const MATCHER_STORAGE_KEY = 'skillforge_hero_matcher';
+const LOCAL_CAMPUS_IDS = new Set([
+  'univ-ui',
+  'univ-itb',
+  'univ-ugm',
+  'univ-unair',
+  'univ-its',
+  'univ-ub',
+  'univ-unpad',
+  'univ-undip',
+  'univ-uns',
+  'univ-ipb',
+  'univ-unhas',
+  'univ-usu',
+  'univ-unud',
+  'univ-uny',
+  'univ-unj',
+  'univ-ciputra',
+  'univ-binus',
+  'univ-telkom',
+  'univ-uph',
+  'univ-trisakti',
+  'univ-untar',
+  'univ-atmajaya',
+  'univ-unpar',
+  'univ-petra',
+  'univ-umn',
+  'univ-president',
+  'univ-ubaya',
+  'univ-uii',
+]);
 
 interface RevolvingHeroProps {
   projects: ProjectWithRoles[] | null;
@@ -165,6 +195,20 @@ export function RevolvingHero({
 
   const topMatch = openRoles[0];
   const isLoading = projects === null;
+
+  const stripCampuses = useMemo(() => {
+    const ranked = [...campuses].sort((a, b) => {
+      const roleDiff =
+        (campusRoleCounts.get(b.id) ?? 0) - (campusRoleCounts.get(a.id) ?? 0);
+      return roleDiff !== 0 ? roleDiff : a.short_name.localeCompare(b.short_name);
+    });
+    const active = ranked.filter((item) => (campusRoleCounts.get(item.id) ?? 0) > 0);
+    const activeIds = new Set(active.map((item) => item.id));
+    const upcoming = ranked
+      .filter((item) => !activeIds.has(item.id) && LOCAL_CAMPUS_IDS.has(item.id))
+      .slice(0, 8);
+    return [...active, ...upcoming];
+  }, [campuses, campusRoleCounts]);
 
   const toggleSkill = useCallback(
     (skill: string) => {
@@ -420,8 +464,8 @@ export function RevolvingHero({
           </div>
         </HairlineCard>
 
-        <Marquee speed={24} className="mt-6">
-          {campuses.map((campusItem) => {
+        <Marquee speed={28} className="mt-6">
+          {stripCampuses.map((campusItem) => {
             const roleCount = campusRoleCounts.get(campusItem.id) ?? 0;
             return (
               <button
@@ -432,17 +476,17 @@ export function RevolvingHero({
                   onSelectCampus(campusItem.id);
                 }}
                 aria-pressed={campusId === campusItem.id}
-                className={`flex min-w-[150px] select-none flex-col gap-1 rounded-xl border px-3 py-2 text-left transition-colors ${
+                className={`flex min-w-[175px] shrink-0 select-none flex-col gap-1 whitespace-nowrap rounded-xl border px-3 py-2 text-left transition-colors ${
                   campusId === campusItem.id
                     ? 'border-[var(--border-hover)] bg-[var(--bg-elevated)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-hover)]'
                 }`}
               >
-                <span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-primary)]">
+                <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-[var(--text-primary)]">
                   <LivePulseDot tone={roleCount > 0 ? 'emerald' : 'amber'} />
                   {campusItem.short_name}
                 </span>
-                <span className="text-[9px] font-medium text-[var(--text-muted)]">
+                <span className="whitespace-nowrap text-[9px] font-medium text-[var(--text-muted)]">
                   {roleCount > 0
                     ? `${roleCount} open ${roleCount === 1 ? 'role' : 'roles'}`
                     : 'Coming Soon'}
