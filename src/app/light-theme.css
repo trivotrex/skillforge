@@ -155,12 +155,9 @@ input[type="radio"] {
   color: #ffffff !important;
 }
 
-/* ---- Surfaces ------------------------------------------------------------ */
+/* ---- Surfaces (legacy slate fallback only; hexes migrated to semantic tokens) ---- */
 
-[class~="bg-slate-950"],
-[class*="bg-[#0a0f1d]"],
-[class*="bg-[#020617]"],
-[class*="bg-[#030712]"] {
+[class~="bg-slate-950"] {
   background-color: var(--sf-canvas) !important;
 }
 
@@ -169,31 +166,10 @@ input[type="radio"] {
 }
 
 [class~="bg-slate-900"],
-[class*="bg-[#0f172a]"] {
-  background-color: var(--sf-surface) !important;
-}
-
 [class*="bg-slate-900/"] {
   background-color: var(--sf-surface) !important;
 }
 
-[class*="bg-[#0c1427]"],
-[class*="bg-[#080d1a]"],
-[class*="bg-[#0d1526]"] {
-  background-color: var(--sf-inset) !important;
-}
-
-[class*="bg-[#16223e]"],
-[class*="bg-[#1e293b]"],
-[class*="bg-[#131f3b]"],
-[class*="bg-[#14203d]"],
-[class*="bg-[#131f38]"],
-[class*="bg-[#111c38]"],
-[class*="bg-[#1b2947]"],
-[class*="bg-[#1a2744]"],
-[class*="bg-[#1a2b50]"],
-[class*="bg-[#182645]"],
-[class*="bg-[#1f3158]"],
 [class~="bg-slate-800"],
 [class*="bg-slate-800/"],
 [class~="bg-slate-700"] {
@@ -341,13 +317,6 @@ html[data-theme='light'] [class*="bg-white/"] {
 
 /* ---- Borders and dividers ------------------------------------------------ */
 
-[class*="border-[#1e2d4a]"],
-[class*="border-[#24375b]"],
-[class*="border-[#25375c]"],
-[class*="border-[#1e2e4f]"],
-[class*="border-[#1e293b]"],
-[class*="border-[#334155]"],
-[class*="border-[#253966]"],
 [class*="border-white/10"],
 [class*="border-white/12"],
 [class*="border-white/15"],

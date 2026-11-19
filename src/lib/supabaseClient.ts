@@ -16,8 +16,12 @@ import {
   ApplicationMessage,
   SubscriptionTier,
   PaymentTransaction,
+  NotificationPreferences,
+  ProjectVouch,
+  TrustSummary,
 } from '@/types/database';
 import { normalizeTier, subscriptionStorageKeyFor } from './subscription';
+import { INITIAL_VOUCHES, computeTrustSummary } from './vouch';
 import {
   INITIAL_PROFILES,
   INITIAL_PROJECTS,
@@ -140,6 +144,26 @@ const STORAGE_KEY_ROLES = 'skillforge_roles';
 const STORAGE_KEY_APPLICATIONS = 'skillforge_applications';
 const STORAGE_KEY_INVITATIONS = 'skillforge_invitations';
 const STORAGE_KEY_APP_MESSAGES = 'skillforge_app_messages';
+const STORAGE_KEY_VOUCHES = 'skillforge_vouches';
+const STORAGE_KEY_NOTIFICATION_PREFS = 'skillforge_notification_prefs';
+
+export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+  email_shortlist: true,
+  email_messages: true,
+  email_invites: true,
+  email_weekly_digest: false,
+};
+
+function enrichProfileWithVouches(profile: Profile, vouches: ProjectVouch[]): Profile {
+  const userVouches = vouches.filter((v) => v.vouchee_id === profile.id);
+  const summary = computeTrustSummary(userVouches, profile.skill_tags ?? []);
+  return {
+    ...profile,
+    trust_score: summary.trustScore,
+    vouch_count: summary.vouchCount,
+    verified_skills: summary.verifiedSkills,
+  };
+}
 
 function getLocalItem<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -440,13 +464,16 @@ export const dataService = {
               p.skill_tags?.some((s) => s.toLowerCase().includes(q))
           );
         }
-        return results;
+        const vouches = await this.getAllVouches();
+        return results.map((p) => enrichProfileWithVouches(p, vouches));
       }
     }
 
+    const vouches = await this.getAllVouches();
     let profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES)
       .filter(isCompletedProfile)
-      .map(withProfileTier);
+      .map(withProfileTier)
+      .map((p) => enrichProfileWithVouches(p, vouches));
 
     if (filter?.universityId && filter.universityId !== 'all') {
       profiles = profiles.filter((p) => p.university_id === filter.universityId);
@@ -500,9 +527,11 @@ export const dataService = {
         return [];
       }
 
+      const vouches = await this.getAllVouches();
       let projects = (projectsData || []).map((proj) =>
         withOwnerTier({
           ...proj,
+          creator: proj.creator ? enrichProfileWithVouches(proj.creator as Profile, vouches) : proj.creator,
           roles: (rolesData || []).filter((r) => r.project_id === proj.id),
         })
       ) as ProjectWithRoles[];
@@ -522,9 +551,13 @@ export const dataService = {
       return projects;
     }
 
+    const vouches = await this.getAllVouches();
     const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
     const roles = getLocalItem<RoleNeeded[]>(STORAGE_KEY_ROLES, INITIAL_ROLES);
-    const profiles = [...getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES), ...INITIAL_CREATOR_PROFILES];
+    const profiles = [
+      ...getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES),
+      ...INITIAL_CREATOR_PROFILES,
+    ].map((p) => enrichProfileWithVouches(p, vouches));
 
     let mapped: ProjectWithRoles[] = projects.map((p) =>
       withOwnerTier({
@@ -1714,6 +1747,175 @@ export const dataService = {
     }
   },
 
+  // Peer Vouches & Trust Scores
+  async getAllVouches(): Promise<ProjectVouch[]> {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase
+          .from('project_vouches')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (!error && data) {
+          const localExtra = getLocalItem<ProjectVouch[]>(STORAGE_KEY_VOUCHES, []);
+          const seen = new Set((data as ProjectVouch[]).map((v) => v.id));
+          return [...(data as ProjectVouch[]), ...localExtra.filter((v) => !seen.has(v.id))];
+        }
+      } catch {
+        // Table may not be migrated yet; fall back cleanly to local/seeded vouches.
+      }
+    }
+    return getLocalItem<ProjectVouch[]>(STORAGE_KEY_VOUCHES, INITIAL_VOUCHES);
+  },
+
+  async getTrustSummaryForUser(userId: string, skillTags: string[] = []): Promise<TrustSummary> {
+    const all = await this.getAllVouches();
+    return computeTrustSummary(
+      all.filter((v) => v.vouchee_id === userId),
+      skillTags
+    );
+  },
+
+  async submitVouch(payload: {
+    projectId: string;
+    roleId?: string | null;
+    voucherId: string;
+    voucheeId: string;
+    vouchedSkills: string[];
+    reliabilityRating: number;
+    comment?: string;
+  }): Promise<ProjectVouch> {
+    if (payload.voucherId === payload.voucheeId) {
+      throw new Error('You cannot vouch for yourself.');
+    }
+
+    const record: ProjectVouch = {
+      id: `vouch-${Date.now()}`,
+      project_id: payload.projectId,
+      role_id: payload.roleId ?? null,
+      voucher_id: payload.voucherId,
+      vouchee_id: payload.voucheeId,
+      vouched_skills: payload.vouchedSkills,
+      reliability_rating: Math.max(1, Math.min(5, Math.round(payload.reliabilityRating))),
+      comment: payload.comment ?? null,
+      created_at: new Date().toISOString(),
+    };
+
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase
+          .from('project_vouches')
+          .insert({
+            project_id: record.project_id,
+            role_id: record.role_id,
+            voucher_id: record.voucher_id,
+            vouchee_id: record.vouchee_id,
+            vouched_skills: record.vouched_skills,
+            reliability_rating: record.reliability_rating,
+            comment: record.comment,
+          })
+          .select()
+          .single();
+        if (!error && data) {
+          return data as ProjectVouch;
+        }
+        if (error && error.code === '23505') {
+          throw new Error('You have already vouched for this teammate on this project.');
+        }
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('already vouched')) throw err;
+        // Fall back to local persistence if the remote migration hasn't been applied yet.
+      }
+    }
+
+    const existing = getLocalItem<ProjectVouch[]>(STORAGE_KEY_VOUCHES, INITIAL_VOUCHES);
+    const duplicate = existing.some(
+      (v) =>
+        v.project_id === record.project_id &&
+        v.voucher_id === record.voucher_id &&
+        v.vouchee_id === record.vouchee_id
+    );
+    if (duplicate) {
+      throw new Error('You have already vouched for this teammate on this project.');
+    }
+    const next = [record, ...existing];
+    setLocalItem(STORAGE_KEY_VOUCHES, next);
+    return record;
+  },
+
+  // Notification Preferences
+  async getNotificationPreferences(userId: string): Promise<NotificationPreferences> {
+    const localKey = `${STORAGE_KEY_NOTIFICATION_PREFS}:${userId}`;
+    const localSaved = getLocalItem<Partial<NotificationPreferences> | null>(localKey, null);
+
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('notification_preferences')
+          .eq('id', userId)
+          .single();
+        if (!error && data && (data as { notification_preferences?: Partial<NotificationPreferences> }).notification_preferences) {
+          const merged: NotificationPreferences = {
+            ...DEFAULT_NOTIFICATION_PREFERENCES,
+            ...(data as { notification_preferences: Partial<NotificationPreferences> }).notification_preferences,
+          };
+          setLocalItem(localKey, merged);
+          return merged;
+        }
+      } catch {
+        // Ignore if column not yet migrated; fall through to auth metadata / localStorage.
+      }
+
+      try {
+        const { data: userData } = await supabase.auth.getUser();
+        const metaPrefs = userData?.user?.user_metadata?.notification_preferences as
+          | Partial<NotificationPreferences>
+          | undefined;
+        if (metaPrefs) {
+          return { ...DEFAULT_NOTIFICATION_PREFERENCES, ...metaPrefs };
+        }
+      } catch {
+        // Ignore auth lookup failure.
+      }
+    }
+
+    return { ...DEFAULT_NOTIFICATION_PREFERENCES, ...(localSaved ?? {}) };
+  },
+
+  async saveNotificationPreferences(
+    userId: string,
+    prefs: NotificationPreferences
+  ): Promise<NotificationPreferences> {
+    const normalized: NotificationPreferences = {
+      email_shortlist: Boolean(prefs.email_shortlist),
+      email_messages: Boolean(prefs.email_messages),
+      email_invites: Boolean(prefs.email_invites),
+      email_weekly_digest: Boolean(prefs.email_weekly_digest),
+    };
+    const localKey = `${STORAGE_KEY_NOTIFICATION_PREFS}:${userId}`;
+    setLocalItem(localKey, normalized);
+
+    if (isSupabaseConfigured()) {
+      try {
+        await supabase
+          .from('profiles')
+          .update({ notification_preferences: normalized })
+          .eq('id', userId);
+      } catch {
+        // Column may not exist yet; auth metadata + localStorage still persist.
+      }
+      try {
+        await supabase.auth.updateUser({
+          data: { notification_preferences: normalized },
+        });
+      } catch {
+        // Best-effort mirror to auth metadata.
+      }
+    }
+
+    return normalized;
+  },
+
   // Reset demo storage to fresh state if needed
   resetDemoData(): void {
     if (typeof window === 'undefined') return;
@@ -1722,5 +1924,6 @@ export const dataService = {
     localStorage.removeItem(STORAGE_KEY_ROLES);
     localStorage.removeItem(STORAGE_KEY_APPLICATIONS);
     localStorage.removeItem(STORAGE_KEY_INVITATIONS);
+    localStorage.removeItem(STORAGE_KEY_VOUCHES);
   },
 };

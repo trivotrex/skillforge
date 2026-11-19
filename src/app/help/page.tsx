@@ -106,7 +106,7 @@ export default function HelpPage() {
   };
 
   return (
-    <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
+    <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
       <PageHeroHeader
         badge="Help Center & FAQs"
         badgeIcon={HelpCircle}
@@ -161,7 +161,7 @@ export default function HelpPage() {
               className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.97] ${
                 activeCategory === cat
                   ? 'bg-blue-600 text-white shadow-md'
-                  : 'border border-[#1e2d4a] bg-[#0f172a] text-slate-400 hover:text-white'
+                  : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-slate-400 hover:text-white'
               }`}
             >
               {cat}
@@ -172,7 +172,7 @@ export default function HelpPage() {
         {/* Accordion */}
         <div id="faq-list" className="scroll-mt-24 space-y-3">
           {filteredFaqs.length === 0 ? (
-            <div className="rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-10 text-center">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
               <p className="text-sm font-semibold text-white">No matching questions</p>
               <p className="mt-1 text-xs text-slate-400">Try a different search term or category.</p>
             </div>
@@ -180,7 +180,7 @@ export default function HelpPage() {
             filteredFaqs.map((faq, idx) => {
               const isOpen = openIndex === idx;
               return (
-                <div key={faq.question} className="overflow-hidden rounded-2xl border border-[#1e2d4a] bg-[#0f172a]">
+                <div key={faq.question} className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                   <button
                     type="button"
                     onClick={() => setOpenIndex(isOpen ? null : idx)}
@@ -188,7 +188,7 @@ export default function HelpPage() {
                     className="flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-bold text-white transition-colors hover:text-sky-300"
                   >
                     <span className="flex items-center gap-2.5">
-                      <span className="rounded-full border border-[#24375b] bg-[#16223e] px-2 py-0.5 text-xs font-medium text-slate-400">
+                      <span className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-medium text-slate-400">
                         {faq.category}
                       </span>
                       <span>{faq.question}</span>
@@ -199,7 +199,7 @@ export default function HelpPage() {
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-[#1e2d4a]/60 px-5 pb-5 pt-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                    <div className="border-t border-[var(--border-subtle)]/60 px-5 pb-5 pt-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
                       {faq.answer}
                     </div>
                   )}
@@ -210,7 +210,7 @@ export default function HelpPage() {
         </div>
 
         {/* Support banner */}
-        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-[#1e2d4a] bg-[#0c1427] p-8 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-8 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <h3 className="flex items-center gap-2 text-base font-bold text-white">
               <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />

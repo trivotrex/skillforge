@@ -200,7 +200,7 @@ function ProjectDetailContent() {
             </span>
           </div>
         )}
-        <div className="overflow-hidden rounded-2xl border border-[#1e2d4a]">
+        <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
           <ProjectCover
             seed={project.cover_seed || project.id}
             alt={project.title}
@@ -210,7 +210,7 @@ function ProjectDetailContent() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {univ && (
-              <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-[#16223e] text-slate-200 border border-[#25375c] flex items-center gap-1">
+              <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-strong)] flex items-center gap-1">
                 <Building2 className="w-3.5 h-3.5 text-sky-400" />
                 {univ.name} ({univ.short_name})
               </span>
@@ -353,7 +353,7 @@ function ProjectDetailContent() {
               Open roles
             </h2>
           </div>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#16223e] text-slate-200 border border-[#24375b]">
+          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-strong)]">
             {project.roles.length} Position{project.roles.length === 1 ? '' : 's'}
           </span>
         </div>
@@ -366,7 +366,7 @@ function ProjectDetailContent() {
 
             return (
               <ScrollReveal key={role.id} delay={(index % 4) * 55} scrollLinked>
-              <div className="sf-interactive-card flex flex-col justify-between gap-5 rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5 shadow-md sm:p-6 md:flex-row md:items-center">
+              <div className="sf-interactive-card flex flex-col justify-between gap-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-md sm:p-6 md:flex-row md:items-center">
                 <div className="space-y-3 flex-1">
                   <div className="flex items-center gap-2.5">
                     <h3 className="text-base sm:text-lg font-bold text-white">
@@ -384,7 +384,7 @@ function ProjectDetailContent() {
                       {role.required_skills.map((skill) => (
                         <span
                           key={skill}
-                          className="text-xs px-2.5 py-1 rounded-xl bg-[#16223e] text-slate-200 border border-[#24375b] font-medium"
+                          className="text-xs px-2.5 py-1 rounded-xl bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-strong)] font-medium"
                         >
                           {skill}
                         </span>
@@ -434,7 +434,7 @@ function ProjectDetailContent() {
                 </div>
 
                 {/* Right Action Column */}
-                <div className="shrink-0 flex flex-col sm:items-end justify-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-[#1e2d4a]">
+                <div className="shrink-0 flex flex-col sm:items-end justify-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-[var(--border-subtle)]">
                   {existingApplication && existingApplication.status !== 'Withdrawn' ? (
                     <div className="flex flex-col items-start sm:items-end gap-1">
                       <div className="flex items-center gap-1.5 text-xs font-bold">
@@ -466,17 +466,17 @@ function ProjectDetailContent() {
                           Re-apply for this Role
                         </button>
                       ) : (
-                        <span className="text-xs font-medium text-slate-400 bg-[#0c1427] border border-[#1e2d4a] px-3 py-1.5 rounded-xl">
+                        <span className="text-xs font-medium text-slate-400 bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl">
                           {!isProjectOpen ? 'Project Closed' : 'Position Filled'}
                         </span>
                       )}
                     </div>
                   ) : isCreator ? (
-                    <span className="text-xs font-medium text-slate-400 bg-[#0c1427] border border-[#1e2d4a] px-3 py-1.5 rounded-xl">
+                    <span className="text-xs font-medium text-slate-400 bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl">
                       Your Project Role
                     </span>
                   ) : !isRoleOpen ? (
-                    <span className="text-xs font-medium text-slate-400 bg-[#0c1427] border border-[#1e2d4a] px-3 py-1.5 rounded-xl">
+                    <span className="text-xs font-medium text-slate-400 bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl">
                       {!project || project.status !== 'Open' ? 'Project Closed' : 'Position Filled'}
                     </span>
                   ) : (
@@ -503,7 +503,7 @@ function ProjectDetailContent() {
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
+          <div className="bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
               <Trash2 className="w-6 h-6" />
             </div>
@@ -563,10 +563,10 @@ export default function ProjectDetailPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="container mx-auto px-4 max-w-4xl py-12 animate-pulse space-y-6 bg-[#0a0f1d] min-h-screen text-slate-100">
-          <div className="h-6 w-32 bg-[#16223e] rounded" />
-          <div className="h-10 w-2/3 bg-[#16223e] rounded" />
-          <div className="h-32 bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-6" />
+        <div className="container mx-auto px-4 max-w-4xl py-12 animate-pulse space-y-6 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+          <div className="h-6 w-32 bg-[var(--bg-elevated)] rounded" />
+          <div className="h-10 w-2/3 bg-[var(--bg-elevated)] rounded" />
+          <div className="h-32 bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6" />
         </div>
       }
     >

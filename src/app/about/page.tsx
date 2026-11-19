@@ -67,7 +67,7 @@ export default function AboutPage() {
     );
 
   return (
-    <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
+    <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
       <PageHeroHeader
         badge="About SkillForge"
         badgeIcon={Building2}

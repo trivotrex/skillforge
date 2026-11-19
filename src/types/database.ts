@@ -22,6 +22,32 @@ export interface University {
   badge_color?: string;
 }
 
+export interface NotificationPreferences {
+  email_shortlist: boolean;
+  email_messages: boolean;
+  email_invites: boolean;
+  email_weekly_digest: boolean;
+}
+
+export interface ProjectVouch {
+  id: string;
+  project_id: string;
+  role_id?: string | null;
+  voucher_id: string;
+  vouchee_id: string;
+  vouched_skills: string[];
+  reliability_rating: number;
+  comment?: string | null;
+  created_at: string;
+}
+
+export interface TrustSummary {
+  trustScore: number | null;
+  vouchCount: number;
+  verifiedSkills: Array<{ skill: string; count: number }>;
+  skillAccuracyPct: number;
+}
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -44,6 +70,10 @@ export interface Profile {
   subscription_tier?: SubscriptionTier;
   subscription_expires_at?: string | null;
   subscription_updated_at?: string | null;
+  notification_preferences?: NotificationPreferences | null;
+  trust_score?: number | null;
+  vouch_count?: number;
+  verified_skills?: Array<{ skill: string; count: number }>;
   created_at?: string;
 }
 

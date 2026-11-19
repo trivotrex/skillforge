@@ -19,6 +19,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProjectEditorModal } from '@/components/ProjectEditorModal';
+import { VouchModal } from '@/components/VouchModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { TierBadge } from '@/components/subscription/TierBadge';
@@ -43,6 +44,7 @@ import {
   Undo2,
   MessageSquare,
   ChevronDown,
+  ShieldCheck,
   Zap,
 } from 'lucide-react';
 
@@ -73,6 +75,11 @@ export default function DashboardPage() {
   const [reapplyTarget, setReapplyTarget] = useState<ApplicationWithDetails | null>(null);
   const [applicationToRemove, setApplicationToRemove] = useState<ApplicationWithDetails | null>(null);
   const [editingProject, setEditingProject] = useState<ProjectWithRoles | null>(null);
+  const [vouchTarget, setVouchTarget] = useState<{
+    project: ProjectWithRoles['roles'][number] extends never ? never : NonNullable<ApplicationWithDetails['project']>;
+    role?: ApplicationWithDetails['role'];
+    teammate: NonNullable<ApplicationWithDetails['applicant']>;
+  } | null>(null);
 
   const loadDashboardData = useCallback(async () => {
     if (isAuthLoading) return;
@@ -377,7 +384,7 @@ export default function DashboardPage() {
   const closedProjects = myProjects.filter((project) => project.status === 'Closed');
 
   return (
-    <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 bg-[#0a0f1d] min-h-screen text-slate-100">
+    <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
       {/* Dashboard Top Header */}
       <ScrollReveal>
       {profile?.banner_url && (
@@ -385,7 +392,7 @@ export default function DashboardPage() {
           <ProfileBanner url={profile.banner_url} className="h-full w-full" />
         </div>
       )}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#1e2d4a] pb-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
             <ProfileAvatar
@@ -425,7 +432,7 @@ export default function DashboardPage() {
           </Link>
           <Link
             href="/profile"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-slate-300 hover:text-white hover:bg-[#14203d] text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-300 hover:text-white hover:bg-[var(--bg-elevated)] text-xs font-semibold transition-colors"
           >
             <Settings className="w-4 h-4" />
             Profile
@@ -437,7 +444,7 @@ export default function DashboardPage() {
       {/* Metrics Cards */}
       <ScrollReveal delay={70} scrollLinked>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5">
+        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               Projects I am Leading
@@ -446,12 +453,12 @@ export default function DashboardPage() {
               {activeProjects.length}
             </span>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-[#0c1427] text-slate-400 border border-[#1e2d4a] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[var(--bg-inset)] text-slate-400 border border-[var(--border-subtle)] flex items-center justify-center">
             <Briefcase className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5">
+        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               Applications for My Roles
@@ -467,12 +474,12 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-[#0c1427] text-slate-400 border border-[#1e2d4a] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[var(--bg-inset)] text-slate-400 border border-[var(--border-subtle)] flex items-center justify-center">
             <User className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[#1e2d4a] bg-[#0f172a] p-5">
+        <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               My Applications & Invites
@@ -488,7 +495,7 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-[#0c1427] text-slate-400 border border-[#1e2d4a] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[var(--bg-inset)] text-slate-400 border border-[var(--border-subtle)] flex items-center justify-center">
             <Send className="w-5 h-5" />
           </div>
         </div>
@@ -500,7 +507,7 @@ export default function DashboardPage() {
       <div
         role="tablist"
         aria-label="Dashboard sections"
-        className="flex w-full min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain whitespace-nowrap border-b border-[#1e2d4a] pb-px"
+        className="flex w-full min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain whitespace-nowrap border-b border-[var(--border-subtle)] pb-px"
         data-lenis-prevent
       >
         <button
@@ -520,7 +527,7 @@ export default function DashboardPage() {
         >
           <Briefcase className="w-4 h-4" />
           Projects I&apos;m Running
-          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#16223e] text-slate-200 font-extrabold border border-[#24375b]">
+          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-slate-200 font-extrabold border border-[var(--border-strong)]">
             {activeProjects.length}
           </span>
         </button>
@@ -542,7 +549,7 @@ export default function DashboardPage() {
         >
           <Send className="w-4 h-4" />
           Applications Submitted
-          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#16223e] text-slate-200 font-extrabold border border-[#24375b]">
+          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-slate-200 font-extrabold border border-[var(--border-strong)]">
             {activeSubmittedApplications.length}
           </span>
         </button>
@@ -569,7 +576,7 @@ export default function DashboardPage() {
               {pendingInvites}
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#16223e] text-slate-200 font-extrabold border border-[#24375b]">
+            <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-slate-200 font-extrabold border border-[var(--border-strong)]">
               {myInvitations.length}
             </span>
           )}
@@ -592,11 +599,11 @@ export default function DashboardPage() {
             </div>
 
             {incomingApplications.length === 0 ? (
-              <div className="bg-[#0f172a] rounded-3xl border border-dashed border-[#1e2d4a] p-8 text-center text-xs text-slate-400">
+              <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-8 text-center text-xs text-slate-400">
                 No applicants have applied to your project roles yet.
               </div>
             ) : (
-              <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
+              <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] overflow-hidden divide-y divide-[var(--border-subtle)]">
                 {sortedIncomingApplications.map((app) => {
                   const proApplicant = applicationIsPro(app);
                   return (
@@ -605,7 +612,7 @@ export default function DashboardPage() {
                     className={`p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
                       proApplicant
                         ? 'm-2 rounded-xl border border-amber-400/35 bg-amber-500/[0.06] hover:bg-amber-500/[0.09]'
-                        : 'hover:bg-[#131f3b]'
+                        : 'hover:bg-[var(--bg-elevated)]'
                     }`}
                   >
                     <div className="space-y-1.5 flex-1">
@@ -775,7 +782,7 @@ export default function DashboardPage() {
             )}
 
             {activeProjects.length === 0 ? (
-              <div className="bg-[#0f172a] rounded-3xl border border-dashed border-[#1e2d4a] p-8 text-center space-y-3">
+              <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-8 text-center space-y-3">
                 <p className="text-xs text-slate-400">
                   {myProjects.length === 0
                     ? "You haven't posted any project recruitment listings yet."
@@ -797,12 +804,12 @@ export default function DashboardPage() {
                   <div
                     key={proj.id}
                     className={`rounded-2xl border p-5 space-y-4 flex flex-col justify-between ${
-                      isProjectPro(proj) ? 'sf-pro-card sf-pro-glow' : 'bg-[#0f172a] border-[#1e2d4a]'
+                      isProjectPro(proj) ? 'sf-pro-card sf-pro-glow' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
                     }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#16223e] text-slate-300 border border-[#24375b]">
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-slate-300 border border-[var(--border-strong)]">
                           {proj.category}
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -812,8 +819,8 @@ export default function DashboardPage() {
                             title={proj.status === 'Open' ? 'Close this project to new applications' : 'Reopen this project for applications'}
                             className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
                               proj.status === 'Open'
-                                ? 'bg-[#0c1427] text-slate-300 border-[#1e2d4a] hover:border-emerald-800/60 hover:text-emerald-300'
-                                : 'bg-[#0c1427] text-slate-400 border-[#1e2d4a] hover:border-sky-800/60 hover:text-sky-300'
+                                ? 'bg-[var(--bg-inset)] text-slate-300 border-[var(--border-subtle)] hover:border-emerald-800/60 hover:text-emerald-300'
+                                : 'bg-[var(--bg-inset)] text-slate-400 border-[var(--border-subtle)] hover:border-sky-800/60 hover:text-sky-300'
                             }`}
                           >
                             <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
@@ -849,14 +856,14 @@ export default function DashboardPage() {
                     </div>
 
                     {/* Roles under this project */}
-                    <div className="pt-3 border-t border-[#1e2d4a] space-y-2">
+                    <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
                       <span className="text-xs font-bold text-slate-300 block">
                         Roles & Positions ({proj.roles.length}):
                       </span>
                       {proj.roles.map((r) => (
                         <div
                           key={r.id}
-                          className="flex items-center justify-between p-2 rounded-xl bg-[#0c1427] text-xs border border-[#1e2d4a]"
+                          className="flex items-center justify-between p-2 rounded-xl bg-[var(--bg-inset)] text-xs border border-[var(--border-subtle)]"
                         >
                           <span className="font-semibold text-slate-200">{r.role_title}</span>
                           <button
@@ -912,7 +919,7 @@ export default function DashboardPage() {
           </div>
 
           {activeSubmittedApplications.length === 0 && withdrawnApplications.length === 0 ? (
-            <div className="bg-[#0f172a] rounded-3xl border border-dashed border-[#1e2d4a] p-12 text-center space-y-3">
+            <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-12 text-center space-y-3">
               <p className="text-xs text-slate-400">You haven&apos;t submitted any applications yet.</p>
               <Link
                 href="/"
@@ -924,7 +931,7 @@ export default function DashboardPage() {
           ) : (
             <div className="space-y-6">
             {activeSubmittedApplications.length > 0 ? (
-            <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
+            <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] overflow-hidden divide-y divide-[var(--border-subtle)]">
               {activeSubmittedApplications.map((app) => {
                 const creator = app.project?.creator;
                 const isAccepted = app.status === 'Accepted';
@@ -940,7 +947,7 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={app.id}
-                    className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#131f3b] transition-colors"
+                    className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors"
                   >
                     <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -962,13 +969,13 @@ export default function DashboardPage() {
                       </div>
 
                       {/* Pitch excerpt */}
-                      <p className="text-xs text-slate-300 italic bg-[#0c1427] p-2.5 rounded-xl border border-[#1e2d4a] mt-2">
+                      <p className="text-xs text-slate-300 italic bg-[var(--bg-inset)] p-2.5 rounded-xl border border-[var(--border-subtle)] mt-2">
                         &ldquo;{app.message}&rdquo;
                       </p>
 
                       {/* Privacy-Safe Contact Channel & In-App Message Thread for Accepted/Shortlisted Candidate */}
                       {(isAccepted || app.status === 'Shortlisted') && (
-                        <div className="mt-3 p-3 rounded-xl bg-sf-inset border border-[#1e2d4a] flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div className="mt-3 p-3 rounded-xl bg-sf-inset border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs">
                           <div className="flex items-center gap-2 text-sky-300 font-bold">
                             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                             <span>{isAccepted ? 'Accepted! Coordinate with your project lead:' : 'Shortlisted! Open candidate thread:'}</span>
@@ -991,11 +998,27 @@ export default function DashboardPage() {
                                 setActiveMessageApp(app);
                                 setIsMessageDrawerOpen(true);
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md shadow-sky-600/30 transition-all cursor-pointer"
+                              className="sf-btn-primary h-8 rounded-lg px-3 text-xs cursor-pointer"
                             >
                               <MessageSquare className="w-3.5 h-3.5" />
                               Open Team Thread
                             </button>
+                            {isAccepted && app.project && creator && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setVouchTarget({
+                                    project: app.project!,
+                                    role: app.role,
+                                    teammate: creator,
+                                  })
+                                }
+                                className="sf-btn-secondary h-8 rounded-lg px-3 text-xs cursor-pointer"
+                              >
+                                <ShieldCheck className="w-3.5 h-3.5 text-[var(--sf-emerald-soft)]" />
+                                Vouch Lead
+                              </button>
+                            )}
                           </div>
                         </div>
                       )}
@@ -1007,7 +1030,7 @@ export default function DashboardPage() {
                         <button
                           type="button"
                           onClick={() => setApplicationToWithdraw(app)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-slate-700 hover:border-rose-800 bg-[#0c1427] hover:bg-rose-950/40 text-slate-400 hover:text-rose-300 text-xs font-semibold transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-slate-700 hover:border-rose-800 bg-[var(--bg-inset)] hover:bg-rose-950/40 text-slate-400 hover:text-rose-300 text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <Undo2 className="w-3 h-3" />
                           Withdraw
@@ -1019,7 +1042,7 @@ export default function DashboardPage() {
               })}
             </div>
             ) : (
-              <div className="bg-[#0f172a] rounded-3xl border border-dashed border-[#1e2d4a] p-8 text-center text-xs text-slate-400">
+              <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-8 text-center text-xs text-slate-400">
                 No active applications right now. Live applications will appear here.
               </div>
             )}
@@ -1041,7 +1064,7 @@ export default function DashboardPage() {
                     aria-hidden="true"
                   />
                 </summary>
-                <div className="bg-[#0f172a]/60 rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
+                <div className="bg-[var(--bg-surface)]/60 rounded-3xl border border-[var(--border-subtle)] overflow-hidden divide-y divide-[var(--border-subtle)]">
                   {withdrawnApplications.map((app) => (
                     <div
                       key={app.id}
@@ -1055,14 +1078,14 @@ export default function DashboardPage() {
                           >
                             {app.project?.title || 'Campus Project'}
                           </Link>
-                          <span className="text-xs font-semibold text-slate-400 bg-[#0c1427] px-2 py-0.5 rounded-full border border-[#1e2d4a]">
+                          <span className="text-xs font-semibold text-slate-400 bg-[var(--bg-inset)] px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
                             Role: {app.role?.role_title}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500">
                           Submitted {new Date(app.created_at).toLocaleDateString()}
                         </p>
-                        <p className="text-xs text-slate-400 italic bg-[#0c1427] p-2.5 rounded-xl border border-[#1e2d4a] mt-1">
+                        <p className="text-xs text-slate-400 italic bg-[var(--bg-inset)] p-2.5 rounded-xl border border-[var(--border-subtle)] mt-1">
                           &ldquo;{app.message}&rdquo;
                         </p>
                       </div>
@@ -1100,7 +1123,7 @@ export default function DashboardPage() {
           </div>
 
           {myInvitations.length === 0 ? (
-            <div className="bg-[#0f172a] rounded-3xl border border-dashed border-[#1e2d4a] p-12 text-center space-y-3">
+            <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-12 text-center space-y-3">
               <p className="text-xs text-slate-400">No pending workmate invitations at this time.</p>
               <Link
                 href="/profile"
@@ -1110,11 +1133,11 @@ export default function DashboardPage() {
               </Link>
             </div>
           ) : (
-            <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] overflow-hidden divide-y divide-[#1e2d4a]">
+            <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] overflow-hidden divide-y divide-[var(--border-subtle)]">
               {myInvitations.map((inv) => (
                 <div
                   key={inv.id}
-                  className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#131f3b] transition-colors"
+                  className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[var(--bg-elevated)] transition-colors"
                 >
                   <div className="space-y-2 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1133,7 +1156,7 @@ export default function DashboardPage() {
                     </div>
 
                     {inv.custom_message && (
-                      <p className="text-xs text-slate-300 bg-[#0c1427] p-3 rounded-xl border border-[#1e2d4a]">
+                      <p className="text-xs text-slate-300 bg-[var(--bg-inset)] p-3 rounded-xl border border-[var(--border-subtle)]">
                         &ldquo;{inv.custom_message}&rdquo;
                       </p>
                     )}
@@ -1149,7 +1172,7 @@ export default function DashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleUpdateInvitation(inv.id, 'Declined')}
-                          className="px-3.5 py-1.5 rounded-xl border border-[#1e2d4a] hover:bg-[#16223e] text-slate-300 text-xs font-bold transition-all cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-slate-300 text-xs font-bold transition-all cursor-pointer"
                         >
                           Decline
                         </button>
@@ -1230,7 +1253,7 @@ export default function DashboardPage() {
       {/* Remove Applicant Confirmation Modal */}
       {applicationToRemove && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
+          <div className="bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
               <Trash2 className="w-6 h-6" />
             </div>
@@ -1271,7 +1294,7 @@ export default function DashboardPage() {
       {/* Delete Project Confirmation Modal */}
       {projectToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
+          <div className="bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
               <Trash2 className="w-6 h-6" />
             </div>
@@ -1306,7 +1329,7 @@ export default function DashboardPage() {
       {/* Withdraw Application Confirmation Modal */}
       {applicationToWithdraw && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-amber-900/60 p-6 shadow-2xl space-y-4">
+          <div className="bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-amber-900/60 p-6 shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-amber-950 text-amber-400 border border-amber-800/80 flex items-center justify-center">
               <Undo2 className="w-6 h-6" />
             </div>
@@ -1343,6 +1366,15 @@ export default function DashboardPage() {
         project={editingProject}
         onClose={() => setEditingProject(null)}
         onSaved={loadDashboardData}
+      />
+
+      <VouchModal
+        isOpen={vouchTarget !== null}
+        project={vouchTarget?.project ?? null}
+        role={vouchTarget?.role ?? null}
+        teammate={vouchTarget?.teammate ?? null}
+        onClose={() => setVouchTarget(null)}
+        onVouched={loadDashboardData}
       />
     </div>
   );

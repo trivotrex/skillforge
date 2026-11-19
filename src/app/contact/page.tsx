@@ -50,7 +50,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
+    <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
       <PageHeroHeader
         badge="Get in Touch"
         badgeIcon={Mail}
@@ -156,7 +156,7 @@ export default function ContactPage() {
           {/* Right: form */}
           <ScrollReveal>
             {isSuccess ? (
-              <div className="rounded-3xl border border-emerald-500/30 bg-[#0f172a] p-8 text-center">
+              <div className="rounded-3xl border border-emerald-500/30 bg-[var(--bg-surface)] p-8 text-center">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-800 bg-emerald-950 text-emerald-400">
                   <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
                 </div>
@@ -180,7 +180,7 @@ export default function ContactPage() {
             ) : (
               <form
                 onSubmit={handleSubmit}
-                className="space-y-5 rounded-3xl border border-white/[0.1] bg-[#0f172a] p-6 shadow-xl sm:p-8"
+                className="space-y-5 rounded-3xl border border-white/[0.1] bg-[var(--bg-surface)] p-6 shadow-xl sm:p-8"
               >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
@@ -194,7 +194,7 @@ export default function ContactPage() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g. Adrian Wijaya"
-                      className="w-full rounded-xl border border-[#1e2d4a] bg-[#0c1427] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -208,7 +208,7 @@ export default function ContactPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="e.g. student@ui.ac.id"
-                      className="w-full rounded-xl border border-[#1e2d4a] bg-[#0c1427] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                   </div>
                 </div>
@@ -223,7 +223,7 @@ export default function ContactPage() {
                     value={university}
                     onChange={(e) => setUniversity(e.target.value)}
                     placeholder="e.g. Universitas Indonesia"
-                    className="w-full rounded-xl border border-[#1e2d4a] bg-[#0c1427] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
@@ -239,7 +239,7 @@ export default function ContactPage() {
                         className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] ${
                           category === option
                             ? 'border-sky-500/40 bg-sky-500/15 text-sky-100'
-                            : 'border-[#1e2d4a] bg-[#0c1427] text-slate-400 hover:text-white'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-400 hover:text-white'
                         }`}
                       >
                         {option}
@@ -259,7 +259,7 @@ export default function ContactPage() {
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder="Summary of your inquiry"
-                    className="w-full rounded-xl border border-[#1e2d4a] bg-[#0c1427] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
@@ -274,7 +274,7 @@ export default function ContactPage() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Provide context, links, or screenshots if reporting an error…"
-                    className="w-full rounded-xl border border-[#1e2d4a] bg-[#0c1427] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 

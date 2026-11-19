@@ -77,28 +77,28 @@ const COMPARISON: Array<{
 
 const FAQ = [
   {
-    q: 'Apakah paket Free benar-benar gratis?',
-    a: 'Ya. Campus Explorer adalah Rp 0 selamanya: jelajahi proyek, kampus, dan mahasiswa, serta kirim dua lamaran aktif. Tidak perlu kartu.',
+    q: 'Is the Free plan genuinely free forever?',
+    a: 'Yes. Campus Explorer is Rp 0 forever: browse every project, campus, and student profile, and keep up to 2 active applications at a time. No card required.',
   },
   {
-    q: 'Apa yang saya dapat dengan Plus Rp 15.000?',
-    a: 'Keanggotaan software digital 30 hari: lamaran tanpa batas, hingga lima proyek aktif, skill-gap breakdown lengkap, dan undangan talenta langsung. Tidak ada pengiriman fisik, saldo dompet, atau top-up kredit.',
+    q: 'What do I get with Plus (Rp 15.000/mo)?',
+    a: 'A 30-day digital software membership: unlimited applications across campuses, up to 5 active projects, full skill-gap breakdowns, portfolio badges, and direct talent invites. No physical shipping, wallet balance, or credit top-ups.',
   },
   {
-    q: 'Apa yang membuat Pro Rp 25.000 berbeda?',
-    a: 'Pro adalah keanggotaan digital 30 hari dengan semua fitur Plus, highlighted project posts, aplikasi prioritas, dan Pro Builder boost. Aktif langsung setelah pembayaran terverifikasi.',
+    q: 'What makes Pro (Rp 25.000/mo) different?',
+    a: 'Pro is a 30-day digital membership with everything in Plus, unlimited active projects, highlighted Pro project posts, priority application pinning, and Pro Builder directory placement. Activates automatically once payment is verified.',
   },
   {
-    q: 'Apakah ada biaya tambahan atau biaya gateway?',
-    a: 'Tidak. Harga Rp 15.000 dan Rp 25.000 sudah termasuk PPN. SkillForge tidak menambahkan biaya admin atau surcharge pembayaran di atas harga tersebut.',
+    q: 'Are there any gateway fees or hidden surcharges?',
+    a: 'No. Rp 15.000 and Rp 25.000 include VAT (PPN). SkillForge adds zero admin fees or payment surcharges at checkout.',
   },
   {
-    q: 'Bagaimana pembayaran dan bukti transaksi bekerja?',
-    a: 'Setujui Ketentuan Bertransaksi, bayar melalui QRIS BAYAR GG, lalu membership aktif otomatis setelah verifikasi. Bukti transaksi tersedia di Settings dan disimpan minimal 24 bulan.',
+    q: 'How do payments and receipts work?',
+    a: 'Accept the Transaction Terms, scan the QRIS code via BAYAR GG, and your membership activates automatically once verified. Digital receipts are available in Settings and archived for at least 24 months.',
   },
   {
-    q: 'Bisakah saya membatalkan membership?',
-    a: 'Ya. Membership tidak diperpanjang otomatis. Anda dapat membatalkannya kapan saja dari Settings. Untuk refund atas duplikasi atau kegagalan teknis, hubungi support@skillforge.my.id dalam 7 hari kalender dengan Order ID.',
+    q: 'Can I cancel my membership anytime?',
+    a: 'Yes. Memberships do not auto-renew, and you can cancel anytime from Settings. For duplicate charges or technical activation failures, email support@skillforge.my.id within 7 calendar days with your Order ID.',
   },
 ];
 
@@ -257,7 +257,7 @@ export default function PricingPage() {
                     <span className="text-4xl font-bold tracking-tight text-[var(--text-primary)]">
                       {meta.priceLabel}
                     </span>
-                    <span className="text-xs font-semibold text-[var(--text-quiet)]">/ bulan</span>
+                    <span className="text-xs font-semibold text-[var(--text-quiet)]">/ mo</span>
                   </p>
                   <p className="mt-1 text-[10px] font-medium text-[var(--text-quiet)]">{meta.priceUsdLabel}</p>
                 </div>
@@ -301,7 +301,7 @@ export default function PricingPage() {
                     </span>
                   ) : plan === 'free' ? (
                     <Link href="/settings" className="sf-btn-secondary w-full text-xs">
-                      Kelola membership
+                      Manage membership
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   ) : (
@@ -316,8 +316,8 @@ export default function PricingPage() {
                               : 'Get maximum campus reach with Pro',
                           description:
                             plan === 'plus'
-                              ? 'Plus Rp 15.000 per 30 hari: unlimited applications, five active projects, skill breakdowns, and direct invites. Termasuk PPN, tanpa biaya tambahan.'
-                              : 'Pro Rp 25.000 per 30 hari: highlighted posts, priority applications, and the Pro Builder directory boost. Termasuk PPN, tanpa biaya tambahan.',
+                              ? 'Plus Rp 15.000 per 30 days: unlimited applications, five active projects, skill breakdowns, and direct invites. Tax included, zero hidden fees.'
+                              : 'Pro Rp 25.000 per 30 days: highlighted posts, priority applications, and the Pro Builder directory boost. Tax included, zero hidden fees.',
                           recommendedTier: plan,
                         })
                       }
@@ -426,43 +426,43 @@ export default function PricingPage() {
         <ScrollReveal className="mt-10">
           <div className="grid gap-4 lg:grid-cols-2">
             <section
-              id="ketentuan-bertransaksi"
-              className="rounded-[24px] border border-sf-border bg-sf-surface p-5 sm:p-6"
+              id="transaction-terms"
+              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
             >
-              <h2 className="text-lg font-bold text-sf-foreground">
-                Ketentuan Bertransaksi
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                Transaction Terms
               </h2>
-              <ol className="mt-3 space-y-2 text-xs leading-relaxed text-sf-muted">
-                <li>1. Pilih paket Plus <strong className="text-sf-foreground">Rp 15.000/bulan</strong> atau Pro <strong className="text-sf-foreground">Rp 25.000/bulan</strong>.</li>
-                <li>2. Periksa ringkasan harga dalam Rupiah (IDR) dan centang persetujuan transaksi.</li>
-                <li>3. Selesaikan pembayaran QRIS melalui BAYAR GG. Kode QRIS dapat dibayar dari aplikasi bank atau e-wallet yang mendukung QRIS.</li>
-                <li>4. Membership software digital aktif otomatis setelah pembayaran terverifikasi. Tidak ada pengiriman fisik, saldo dompet, atau top-up kredit.</li>
-                <li>5. Bukti transaksi digital tersedia di dashboard/settings dan email, disimpan minimal 24 bulan.</li>
+              <ol className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <li>1. Choose Plus <strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/mo</strong> or Pro <strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/mo</strong>.</li>
+                <li>2. Review the Indonesian Rupiah (IDR) summary and accept the transaction terms.</li>
+                <li>3. Complete QRIS payment via BAYAR GG using any QRIS-compatible Indonesian banking app or e-wallet.</li>
+                <li>4. Your 30-day digital software membership activates automatically once verified. No physical shipping, wallet balance, or credit top-ups.</li>
+                <li>5. Digital receipts remain available in Settings and email, archived for at least 24 months.</li>
               </ol>
-              <p className="mt-3 rounded-xl border border-sf-emerald/25 bg-sf-emerald/[0.06] p-3 text-[11px] leading-relaxed text-sf-muted">
-                Harga sudah termasuk PPN. Tidak ada biaya gateway, biaya admin, atau surcharge tambahan di atas Rp 15.000 dan Rp 25.000.
+              <p className="mt-3 rounded-xl border border-[var(--sf-emerald)]/25 bg-[var(--sf-emerald)]/[0.06] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+                Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or checkout surcharges above Rp 15.000 and Rp 25.000.
               </p>
             </section>
 
             <section
               id="refund"
-              className="rounded-[24px] border border-sf-border bg-sf-surface p-5 sm:p-6"
+              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
             >
-              <h2 className="text-lg font-bold text-sf-foreground">
-                Kebijakan Pembatalan, Pengembalian Dana (Refund) &amp; Sengketa
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                Cancellation, Refund &amp; Dispute Policy
               </h2>
-              <div className="mt-3 space-y-2 text-xs leading-relaxed text-sf-muted">
+              <div className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                 <p>
-                  Jika terjadi pembayaran ganda atau kegagalan teknis yang menyebabkan membership berbayar tidak aktif dalam 1x24 jam, ajukan refund penuh secara manual dalam 7 hari kalender.
+                  If a duplicate charge occurs or a technical failure prevents your paid membership from activating within 24 hours, request a full manual refund within 7 calendar days.
                 </p>
                 <p>
-                  Kirim email ke <a href="mailto:support@skillforge.my.id" className="font-semibold text-sf-action hover:underline">support@skillforge.my.id</a> dengan <strong className="text-sf-foreground">Order ID</strong> dan bukti pembayaran.
+                  Email <a href="mailto:support@skillforge.my.id" className="font-semibold text-[var(--sf-action)] hover:underline">support@skillforge.my.id</a> with your <strong className="text-[var(--text-primary)]">Order ID</strong> and payment proof.
                 </p>
                 <p>
-                  Refund yang disetujui diproses dalam 5–14 hari kerja sesuai kebijakan bank atau penyedia e-wallet penerbit. Pengguna juga dapat membatalkan membership kapan saja dari <Link href="/settings" className="font-semibold text-sf-action hover:underline">/settings</Link>.
+                  Approved refunds are processed within 5–14 business days depending on your issuing bank or e-wallet provider. You can also cancel your membership anytime from <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">/settings</Link>.
                 </p>
-                <p className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 text-[11px] text-sf-muted">
-                  Sengketa/chargeback akan ditinjau bersama BAYAR GG dan bukti transaksi yang tersimpan. Membership tidak diperpanjang otomatis.
+                <p className="rounded-xl border border-[var(--sf-gold)]/25 bg-[var(--sf-gold)]/[0.06] p-3 text-xs text-[var(--text-secondary)]">
+                  Disputes and chargebacks are reviewed alongside BAYAR GG using stored transaction receipts. Memberships do not auto-renew.
                 </p>
               </div>
             </section>

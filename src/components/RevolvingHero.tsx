@@ -6,6 +6,7 @@ import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { Marquee, NumberTicker } from '@/components/ui/magic-primitives';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
+import { CampusStamp } from '@/components/ui/CampusStamp';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -301,13 +302,23 @@ export function RevolvingHero({
                 ) : topMatch ? (
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
-                        {campus?.short_name ?? 'Campus'} · {topMatch.project.category}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
-                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        94% Trust
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <CampusStamp code={campus?.short_name} />
+                        <span className="text-xs font-medium text-[var(--text-secondary)]">
+                          {topMatch.project.category}
+                        </span>
+                      </div>
+                      {topMatch.project.creator?.trust_score != null &&
+                      (topMatch.project.creator?.vouch_count ?? 0) > 0 ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          {topMatch.project.creator.trust_score}% Trust ({topMatch.project.creator.vouch_count})
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+                          New Builder
+                        </span>
+                      )}
                     </div>
 
                     <h2 className="mt-3 text-balance text-lg font-bold leading-snug tracking-tight text-[var(--text-primary)]">
@@ -450,9 +461,9 @@ export function RevolvingHero({
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-hover)]'
                 }`}
               >
-                <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold text-[var(--text-primary)]">
+                <span className="flex items-center gap-2 whitespace-nowrap">
                   <LivePulseDot tone={roleCount > 0 ? 'emerald' : 'amber'} />
-                  {campusItem.short_name}
+                  <CampusStamp code={campusItem.short_name} />
                 </span>
                 <span className="whitespace-nowrap text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
                   {roleCount > 0

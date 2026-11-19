@@ -10,8 +10,9 @@ const SECTIONS: TocSection[] = [
   { id: 'terms-posting', title: '2. Posting guidelines' },
   { id: 'terms-accounts', title: '3. Real student identity' },
   { id: 'terms-outcomes', title: '4. Outcomes disclaimer' },
-  { id: 'terms-transactions', title: '5. Ketentuan bertransaksi' },
-  { id: 'terms-refunds', title: '6. Refund & sengketa' },
+  { id: 'terms-transactions', title: '5. Transaction terms' },
+  { id: 'refund', title: '6. Refund & disputes' },
+  { id: 'terms-id-summary', title: 'Ringkasan (ID)' },
 ];
 
 const TLDR = [
@@ -34,7 +35,7 @@ const TLDR = [
 
 export default function TermsPage() {
   return (
-    <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
+    <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
       <PageHeroHeader
         badge="Terms of Service · Last updated November 2026"
         badgeIcon={FileText}
@@ -107,52 +108,61 @@ export default function TermsPage() {
               </p>
             </section>
 
-            <section id="terms-transactions" className="scroll-mt-24 rounded-2xl border border-white/[0.1] bg-sf-surface p-6 sm:p-7">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-                <ShieldCheck className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-                5. Ketentuan Bertransaksi (Online Transaction Guidelines)
+            <section id="terms-transactions" className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
+                <ShieldCheck className="h-5 w-5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+                5. Online transaction terms
               </h2>
-              <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
+              <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                 <p>
-                  Plus tersedia sebesar <strong className="text-white">Rp 15.000/bulan</strong> dan Pro sebesar{' '}
-                  <strong className="text-white">Rp 25.000/bulan</strong>. Keduanya adalah keanggotaan software
-                  digital (SaaS) selama 30 hari, bukan produk fisik dan bukan saldo dompet digital atau top-up kredit.
+                  Plus is available at <strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/mo</strong> and Pro at{' '}
+                  <strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/mo</strong>. Both are 30-day digital software (SaaS) memberships — not physical goods, digital wallet balances, or credit top-ups.
                 </p>
                 <p>
-                  Siswa memilih paket, memeriksa ringkasan dalam Rupiah (IDR), menyetujui ketentuan transaksi,
-                  lalu membayar melalui QRIS yang diproses BAYAR GG. Membership aktif otomatis setelah
-                  pembayaran terverifikasi.
+                  Students choose a plan, review the Indonesian Rupiah (IDR) summary, accept these transaction terms, and complete QRIS payment processed by BAYAR GG. Memberships activate automatically once verified.
                 </p>
                 <p>
-                  Harga sudah termasuk PPN. SkillForge tidak menambahkan biaya gateway, biaya admin, atau
-                  surcharge apa pun di atas harga yang tertera. Bukti transaksi digital tersedia di dashboard
-                  dan email, serta disimpan minimal 24 bulan.
+                  Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or surcharges above the listed price. Digital receipts are available in Settings and email, archived for at least 24 months.
                 </p>
               </div>
             </section>
 
-            <section id="terms-refunds" className="scroll-mt-24 rounded-2xl border border-white/[0.1] bg-sf-surface p-6 sm:p-7">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-                <AlertTriangle className="h-5 w-5 text-amber-400" aria-hidden="true" />
-                6. Kebijakan Pembatalan, Pengembalian Dana (Refund) &amp; Sengketa
+            <section id="refund" className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
+                <AlertTriangle className="h-5 w-5 text-[var(--sf-gold)]" aria-hidden="true" />
+                6. Cancellation, refund &amp; dispute policy
               </h2>
-              <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
+              <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                 <p>
-                  Jika terjadi pembayaran ganda atau kegagalan teknis yang menyebabkan membership berbayar
-                  tidak aktif dalam 1x24 jam, pengguna dapat mengajukan refund penuh secara manual dalam
-                  7 hari kalender dengan mengirim email ke{' '}
-                  <a href="mailto:support@skillforge.my.id" className="font-semibold text-sky-300 underline">
+                  If a duplicate charge occurs or a technical issue prevents your paid membership from activating within 24 hours, you may request a full manual refund within 7 calendar days by emailing{' '}
+                  <a href="mailto:support@skillforge.my.id" className="font-semibold text-[var(--sf-action)] underline">
                     support@skillforge.my.id
                   </a>{' '}
-                  beserta Order ID dan bukti pembayaran.
+                  with your Order ID and payment proof.
                 </p>
                 <p>
-                  Refund yang disetujui diproses dalam 5–14 hari kerja sesuai kebijakan bank atau penyedia
-                  e-wallet penerbit. Pengguna dapat membatalkan membership kapan saja dari Settings.
-                  Membership tidak diperpanjang otomatis.
+                  Approved refunds are processed within 5–14 business days according to your issuing bank or e-wallet provider. You can cancel your membership anytime from Settings; memberships do not auto-renew.
                 </p>
                 <p>
-                  Sengketa atau chargeback akan ditinjau bersama BAYAR GG dan bukti transaksi yang tersimpan.
+                  Disputes or chargebacks are reviewed together with BAYAR GG using archived transaction receipts.
+                </p>
+              </div>
+            </section>
+
+            <section id="terms-id-summary" className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-6 sm:p-7">
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                Indonesian Compliance Summary (Ringkasan Ketentuan Transaksi &amp; Refund)
+              </h2>
+              <div className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <p>
+                  Paket Plus (<strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/bulan</strong>) dan Pro (<strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/bulan</strong>) adalah keanggotaan software digital 30 hari yang dibayar via QRIS BAYAR GG, sudah termasuk PPN tanpa biaya tambahan, tidak diperpanjang otomatis, dan bukti transaksi disimpan minimal 24 bulan.
+                </p>
+                <p>
+                  Untuk pengajuan refund akibat pembayaran ganda atau kendala aktivasi dalam 1x24 jam, hubungi{' '}
+                  <a href="mailto:support@skillforge.my.id" className="font-semibold text-[var(--sf-action)] underline">
+                    support@skillforge.my.id
+                  </a>{' '}
+                  dalam 7 hari kalender dengan Order ID dan bukti bayar (proses 5–14 hari kerja).
                 </p>
               </div>
             </section>

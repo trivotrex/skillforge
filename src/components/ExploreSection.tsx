@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ChevronRight, Pause, Play } from 'lucide-react';
 import type { ProjectWithRoles } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
+import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { CommandSearchBar, SegmentedSwitcher } from '@/components/ui/designeer-controls';
 import { NumberTicker } from '@/components/ui/magic-primitives';
@@ -424,7 +425,7 @@ export function ExploreSection({
                       : 'hover:bg-[var(--bg-elevated)]/75'
                   }`}
                 >
-                  <span className="w-7 shrink-0 text-[11px] tabular-nums text-[var(--text-quiet)]">
+                  <span className="w-7 shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-quiet)]">
                     {String(index + 1).padStart(2, '0')}
                   </span>
 
@@ -437,10 +438,8 @@ export function ExploreSection({
                       <CategoryPill category={project.category} />
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)]">
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-medium">
-                        {university?.short_name ?? 'Campus'}
-                      </span>
-                      <span>
+                      <CampusStamp code={university?.short_name} />
+                      <span className="tabular-nums">
                         {roles.length} open {roles.length === 1 ? 'role' : 'roles'}
                       </span>
                       {project.time_commitment && (

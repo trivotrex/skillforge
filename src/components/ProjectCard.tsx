@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { RoleApplyModal } from './RoleApplyModal';
 import { SpotlightCard } from './react-bits/SpotlightCard';
 import { CategoryPill } from './ui/CategoryPill';
+import { CampusStamp } from './ui/CampusStamp';
 import { ProProjectPill } from './subscription/ProProjectPill';
 import { TierBadge } from './subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
@@ -21,12 +22,16 @@ interface ProjectCardProps {
   matchSkills?: string[];
 }
 
-const PAGE_NOW = Date.now();
-
-function relativeTime(iso: string): string {
+function formatStaticDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  const minutes = Math.max(1, Math.round((PAGE_NOW - date.getTime()) / 60_000));
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
+function formatRelativeTime(iso: string, nowMs: number): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const minutes = Math.max(1, Math.round((nowMs - date.getTime()) / 60_000));
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
@@ -48,7 +53,19 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const proProject = isProjectPro(project);
   const openRoles = project.roles.filter((role) => role.status === 'Open');
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
+  const [nowMs, setNowMs] = useState<number | null>(null);
   const roleRowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const postedLabel =
+    nowMs === null
+      ? formatStaticDate(project.created_at)
+      : formatRelativeTime(project.created_at, nowMs);
   const roleDragRef = useRef<{ x: number; left: number } | null>(null);
   const roleMovedRef = useRef(false);
 
@@ -102,11 +119,11 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <CampusStamp code={university?.short_name} />
           <CategoryPill category={project.category} />
-          <span className="text-xs font-medium text-sf-muted">
-            {university?.short_name ?? 'Campus'}
+          <span className="text-xs tabular-nums text-[var(--text-muted)]" suppressHydrationWarning>
+            · {postedLabel}
           </span>
-          <span className="text-xs text-sf-quiet">· {relativeTime(project.created_at)}</span>
         </div>
         {proProject && <ProProjectPill compact />}
       </div>
@@ -207,9 +224,15 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
             size={24}
             className="rounded-full"
           />
-          <span className="min-w-0 truncate text-xs text-sf-muted">
+          <span className="min-w-0 truncate text-xs text-[var(--text-secondary)]">
             {project.creator?.full_name || 'Campus Student'}
           </span>
+          {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+              {project.creator.trust_score}%
+            </span>
+          )}
           <TierBadge
             tier={project.owner_tier ?? project.creator?.subscription_tier ?? 'free'}
             variant="compact"

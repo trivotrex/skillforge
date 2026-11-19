@@ -13,6 +13,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
+import { CampusStamp } from '@/components/ui/CampusStamp';
+import { INITIAL_VOUCHES, computeTrustSummary } from '@/lib/vouch';
+
+const SAMPLE_VOUCH_SUMMARY = computeTrustSummary(
+  INITIAL_VOUCHES.filter((v) => v.vouchee_id === 'user-demo-1'),
+  ['Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL / Supabase']
+);
 
 const STEPS = [
   {
@@ -91,7 +98,7 @@ export function HowItWorksScrollytelling() {
                         <h3 className="text-sm font-bold text-[var(--text-primary)]">
                           {step.title}
                         </h3>
-                        <span className="text-xs font-semibold tabular-nums text-[var(--text-muted)]">
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-muted)]">
                           0{index + 1}
                         </span>
                       </div>
@@ -148,31 +155,30 @@ export function HowItWorksScrollytelling() {
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    94% Trust Score
+                    {SAMPLE_VOUCH_SUMMARY.trustScore ?? 96}% Trust Score ({SAMPLE_VOUCH_SUMMARY.vouchCount} vouches)
                   </span>
                 </div>
 
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 space-y-4">
                   <div className="flex items-center gap-3">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-elevated)] text-sm font-bold text-[var(--text-primary)]">
-                      NP
+                      AP
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[var(--text-primary)]">
-                        Nadia Putri
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+                          Adrian Pratama
+                        </p>
+                        <CampusStamp code="UI" />
+                      </div>
                       <p className="text-xs text-[var(--text-secondary)]">
-                        Computer Science · UI · Class of 2026
+                        Computer Science · Class of 2024
                       </p>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { skill: 'React', vouches: 4 },
-                      { skill: 'TypeScript', vouches: 3 },
-                      { skill: 'Figma', vouches: 2 },
-                    ].map((item) => (
+                    {SAMPLE_VOUCH_SUMMARY.verifiedSkills.slice(0, 4).map((item) => (
                       <span
                         key={item.skill}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
@@ -180,14 +186,16 @@ export function HowItWorksScrollytelling() {
                         <Check className="h-3.5 w-3.5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                         {item.skill}
                         <span className="tabular-nums text-[11px] text-[var(--text-muted)]">
-                          +{item.vouches}
+                          +{item.count}
                         </span>
                       </span>
                     ))}
                   </div>
 
                   <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                    <span>Peer vouches from 3 completed squads</span>
+                    <span className="tabular-nums">
+                      Peer vouches from {SAMPLE_VOUCH_SUMMARY.vouchCount} completed squads
+                    </span>
                     <span className="font-semibold text-[var(--sf-emerald-soft)]">Available</span>
                   </div>
                 </div>

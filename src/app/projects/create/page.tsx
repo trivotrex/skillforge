@@ -285,10 +285,10 @@ export default function CreateProjectPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 max-w-3xl py-12 animate-pulse space-y-6 bg-[#0a0f1d] min-h-screen text-slate-100">
-        <div className="h-6 w-32 bg-[#16223e] rounded" />
-        <div className="h-10 w-2/3 bg-[#16223e] rounded" />
-        <div className="h-64 bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-6" />
+      <div className="container mx-auto px-4 max-w-3xl py-12 animate-pulse space-y-6 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+        <div className="h-6 w-32 bg-[var(--bg-elevated)] rounded" />
+        <div className="h-10 w-2/3 bg-[var(--bg-elevated)] rounded" />
+        <div className="h-64 bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6" />
       </div>
     );
   }
@@ -310,7 +310,7 @@ export default function CreateProjectPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6 bg-[#0a0f1d] min-h-screen text-slate-100">
+    <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
       {/* Back button */}
       <Link
         href="/"
@@ -320,7 +320,7 @@ export default function CreateProjectPage() {
         Back to Projects Board
       </Link>
 
-      <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-6 sm:p-8 shadow-xl space-y-6">
+      <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6 sm:p-8 shadow-xl space-y-6">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-950/70 text-sky-300 text-xs font-semibold mb-2 border border-blue-800/60 shadow-xs">
             <Sparkles className="w-3.5 h-3.5 text-sky-400" />
@@ -366,7 +366,7 @@ export default function CreateProjectPage() {
               placeholder="e.g., Campus Autonomous Drone System or National FinTech Hackathon"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
             />
           </div>
 
@@ -388,8 +388,8 @@ export default function CreateProjectPage() {
                   }}
                   className={`p-3 rounded-xl text-xs font-bold border transition-all text-left flex items-center justify-between cursor-pointer ${
                     category === cat
-                      ? 'border-sky-500 bg-[#16223e] text-sky-300 ring-1 ring-sky-500'
-                      : 'border-[#1e2d4a] bg-[#0c1427] text-slate-300 hover:bg-[#14203d]'
+                      ? 'border-sky-500 bg-[var(--bg-elevated)] text-sky-300 ring-1 ring-sky-500'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-300 hover:bg-[var(--bg-elevated)]'
                   }`}
                 >
                   <span>{cat}</span>
@@ -404,8 +404,8 @@ export default function CreateProjectPage() {
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
               Project Banner <span className="text-slate-500">(optional)</span>
             </label>
-            <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-[#1e2d4a] bg-[#0c1427] p-4 sm:flex-row sm:items-center">
-              <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[#1e2d4a] bg-[#080d1a] sm:w-56">
+            <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 sm:flex-row sm:items-center">
+              <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] sm:w-56">
                 {coverImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -538,12 +538,12 @@ export default function CreateProjectPage() {
               placeholder="Describe your project, objectives, expected timeline, and meeting cadence..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
+              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
             />
           </div>
 
           {/* Roles Needed Section */}
-          <div className="space-y-4 pt-4 border-t border-[#1e2d4a]">
+          <div className="space-y-4 pt-4 border-t border-[var(--border-subtle)]">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
@@ -557,7 +557,7 @@ export default function CreateProjectPage() {
               <button
                 type="button"
                 onClick={addRole}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#16223e] hover:bg-blue-900/60 text-xs font-bold text-sky-300 border border-[#24375b] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-blue-900/60 text-xs font-bold text-sky-300 border border-[var(--border-strong)] transition-colors cursor-pointer"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 Add Another Role
@@ -569,7 +569,7 @@ export default function CreateProjectPage() {
               {roles.map((role, idx) => (
                 <div
                   key={idx}
-                  className="p-5 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] space-y-4 relative"
+                  className="p-5 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] space-y-4 relative"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-sky-300 bg-blue-950 px-2.5 py-0.5 rounded-full border border-blue-800">
@@ -597,7 +597,7 @@ export default function CreateProjectPage() {
                       placeholder="e.g., Lead Frontend Developer, UI/UX Product Designer, Head of Sponsorship"
                       value={role.role_title}
                       onChange={(e) => updateRoleTitle(idx, e.target.value)}
-                      className="w-full text-sm p-2.5 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                      className="w-full text-sm p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                     />
                   </div>
 
@@ -608,7 +608,7 @@ export default function CreateProjectPage() {
                     </label>
 
                     {/* Skill tags list */}
-                    <div className="flex flex-wrap gap-1.5 min-h-[32px] p-2 bg-[#080d1a] rounded-xl border border-[#1e2d4a]">
+                    <div className="flex flex-wrap gap-1.5 min-h-[32px] p-2 bg-[var(--bg-inset)] rounded-xl border border-[var(--border-subtle)]">
                       {role.required_skills.length === 0 ? (
                         <span className="text-xs text-slate-500 italic">
                           No skills selected yet. Click quick suggestions below or type a custom skill.
@@ -644,8 +644,8 @@ export default function CreateProjectPage() {
                             onClick={() => addSkillToRole(idx, s)}
                             className={`text-[11px] px-2 py-0.5 rounded-lg border transition-all cursor-pointer ${
                               isAdded
-                                ? 'bg-[#0f172a] text-slate-600 border-[#1e2d4a] cursor-not-allowed opacity-50'
-                                : 'bg-[#131f3b] text-slate-300 border-[#24375b] hover:border-sky-400 hover:text-white'
+                                ? 'bg-[var(--bg-surface)] text-slate-600 border-[var(--border-subtle)] cursor-not-allowed opacity-50'
+                                : 'bg-[var(--bg-elevated)] text-slate-300 border-[var(--border-strong)] hover:border-sky-400 hover:text-white'
                             }`}
                           >
                             + {s}
@@ -671,7 +671,7 @@ export default function CreateProjectPage() {
                             addSkillToRole(idx, role.skillInput);
                           }
                         }}
-                        className="flex-1 text-xs px-3 py-2 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                        className="flex-1 text-xs px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                       />
                       <button
                         type="button"
@@ -688,10 +688,10 @@ export default function CreateProjectPage() {
           </div>
 
           {/* Submit Action */}
-          <div className="pt-4 border-t border-[#1e2d4a] flex items-center justify-end gap-3">
+          <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-end gap-3">
             <Link
               href="/"
-              className="px-4 py-2.5 rounded-xl border border-[#1e2d4a] hover:bg-[#131f3b] text-slate-300 text-xs font-bold transition-colors"
+              className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-slate-300 text-xs font-bold transition-colors"
             >
               Cancel
             </Link>

@@ -26,6 +26,7 @@ import {
   Mail,
   Sparkles,
   ArrowRight,
+  Loader2,
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -62,11 +63,33 @@ export default function SettingsPage() {
   const [passwordStatus, setPasswordStatus] = useState<{ success?: string; error?: string } | null>(null);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
-  // Email Notification Preferences
-  const [notifyApplications, setNotifyApplications] = useState(true);
-  const [notifyStatusUpdates, setNotifyStatusUpdates] = useState(true);
+  // Email Notification Preferences (persisted to Supabase profiles.notification_preferences)
+  const [notifyShortlist, setNotifyShortlist] = useState(true);
+  const [notifyMessages, setNotifyMessages] = useState(true);
   const [notifyInvites, setNotifyInvites] = useState(true);
+  const [notifyDigest, setNotifyDigest] = useState(false);
+  const [isSavingPrefs, setIsSavingPrefs] = useState(false);
   const [prefsSaved, setPrefsSaved] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    dataService
+      .getNotificationPreferences(user.id)
+      .then((prefs) => {
+        if (!active) return;
+        setNotifyShortlist(prefs.email_shortlist);
+        setNotifyMessages(prefs.email_messages);
+        setNotifyInvites(prefs.email_invites);
+        setNotifyDigest(prefs.email_weekly_digest);
+      })
+      .catch(() => {
+        // Defaults remain active if fetch fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // Account deletion modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -131,11 +154,29 @@ export default function SettingsPage() {
     }
   };
 
-  const handleSavePreferences = (e: React.FormEvent) => {
+  const handleSavePreferences = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPrefsSaved(true);
-    notify({ title: 'Preferences saved', tone: 'success' });
-    setTimeout(() => setPrefsSaved(false), 3000);
+    if (!user) return;
+    try {
+      setIsSavingPrefs(true);
+      await dataService.saveNotificationPreferences(user.id, {
+        email_shortlist: notifyShortlist,
+        email_messages: notifyMessages,
+        email_invites: notifyInvites,
+        email_weekly_digest: notifyDigest,
+      });
+      setPrefsSaved(true);
+      notify({ title: 'Notification preferences saved', tone: 'success' });
+      window.setTimeout(() => setPrefsSaved(false), 3000);
+    } catch (err) {
+      notify({
+        title: 'Could not save preferences',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        tone: 'error',
+      });
+    } finally {
+      setIsSavingPrefs(false);
+    }
   };
 
   const handleDeleteAccount = async () => {
@@ -184,14 +225,14 @@ export default function SettingsPage() {
       }
       setCancelConfirm(false);
       notify({
-        title: 'Membership dibatalkan',
-        description: 'Akun kembali ke Campus Explorer. Riwayat transaksi tetap tersimpan.',
+        title: 'Membership cancelled',
+        description: 'Your account returned to Campus Explorer. Past billing receipts remain archived.',
         tone: 'success',
       });
     } catch (err) {
       notify({
-        title: 'Gagal membatalkan membership',
-        description: err instanceof Error ? err.message : 'Silakan coba lagi.',
+        title: 'Could not cancel membership',
+        description: err instanceof Error ? err.message : 'Please try again.',
         tone: 'error',
       });
     } finally {
@@ -255,7 +296,7 @@ export default function SettingsPage() {
                   Billing &amp; Membership
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Membership software digital 30 hari. Aktivasi langsung setelah pembayaran terverifikasi.
+                  30-day digital software membership. Activates automatically once QRIS payment is verified.
                 </p>
               </div>
             </div>
@@ -265,31 +306,31 @@ export default function SettingsPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
               <p className="text-xs font-semibold text-[var(--text-muted)]">
-                Paket aktif
+                Active plan
               </p>
               <p className="mt-1 text-lg font-bold text-[var(--text-primary)]">{TIER_META[tier].name}</p>
               <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
                 {tier === 'free'
-                  ? 'Rp 0 / bulan · Selamanya gratis'
-                  : `${TIER_META[tier].priceLabel} / bulan · ${TIER_META[tier].priceUsdLabel}`}
+                  ? 'Rp 0 / mo · Free forever'
+                  : `${TIER_META[tier].priceLabel} / mo · ${TIER_META[tier].priceUsdLabel}`}
               </p>
               {tier !== 'free' && (
-                <p className="mt-2 text-[11px] text-sf-quiet">
-                  Aktif sampai:{' '}
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                  Active until:{' '}
                   {profile?.subscription_expires_at
-                    ? new Date(profile.subscription_expires_at).toLocaleDateString('id-ID', {
+                    ? new Date(profile.subscription_expires_at).toLocaleDateString('en-US', {
                         day: 'numeric',
                         month: 'long',
                         year: 'numeric',
                       })
-                    : '30 hari sejak pembayaran'}
+                    : '30 days from payment'}
                 </p>
               )}
             </div>
 
-            <div className="rounded-2xl border border-sf-border bg-sf-inset p-4">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
-                Tingkatkan paket
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+              <p className="text-xs font-semibold text-[var(--text-muted)]">
+                Upgrade plan
               </p>
               <div className="mt-2 flex flex-col gap-2">
                 {tier === 'free' && (
@@ -300,13 +341,13 @@ export default function SettingsPage() {
                         feature: 'Plus membership',
                         title: 'Unlock unlimited applications',
                         description:
-                          'Plus Rp 15.000 per 30 hari: unlimited applications, 5 projects, skill-gap breakdown, and direct talent invites.',
+                          'Plus Rp 15.000 per 30 days: unlimited applications, 5 projects, skill-gap breakdown, and direct talent invites.',
                         recommendedTier: 'plus',
                       })
                     }
-                    className="sf-btn-primary h-9 text-xs"
+                    className="sf-btn-primary h-9 rounded-lg text-xs tabular-nums"
                   >
-                     Plus · {TIER_META.plus.priceLabel} / bulan
+                    Plus · {TIER_META.plus.priceLabel} / mo
                   </button>
                 )}
                 {tier !== 'pro' && (
@@ -317,20 +358,20 @@ export default function SettingsPage() {
                         feature: 'Pro membership',
                         title: 'Get maximum campus reach',
                         description:
-                          'Pro Rp 25.000 per 30 hari: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.',
+                          'Pro Rp 25.000 per 30 days: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.',
                         recommendedTier: 'pro',
                       })
                     }
-                    className="sf-btn-secondary h-9 text-xs"
+                    className="sf-btn-secondary h-9 rounded-lg text-xs tabular-nums"
                   >
-                     Pro · {TIER_META.pro.priceLabel} / bulan
+                    Pro · {TIER_META.pro.priceLabel} / mo
                   </button>
                 )}
                 {tier === 'pro' && (
-                  <p className="text-xs text-sf-muted">Paket tertinggi sudah aktif.</p>
+                  <p className="text-xs text-[var(--text-secondary)]">You are on the highest tier.</p>
                 )}
-                <p className="text-[10px] leading-relaxed text-sf-quiet">
-                  Pembayaran QRIS diproses oleh BAYAR GG. Harga sudah termasuk PPN dan tidak ada biaya tambahan di checkout.
+                <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  QRIS payments are processed via BAYAR GG. Prices include VAT with zero checkout surcharges.
                 </p>
               </div>
             </div>
@@ -382,38 +423,45 @@ export default function SettingsPage() {
             <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3">
               {cancelConfirm ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[11px] text-sf-muted">
-                    Batalkan membership sekarang? Akses Plus/Pro berakhir segera. Riwayat transaksi tetap tersimpan.
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Cancel membership now? Plus/Pro access ends immediately. Billing receipts remain saved.
                   </p>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setCancelConfirm(false)}
-                      className="h-8 rounded-lg border border-sf-border bg-sf-surface px-3 text-[11px] font-semibold text-sf-muted"
+                      className="sf-btn-secondary h-8 rounded-lg px-3 text-xs"
                     >
-                      Tidak
+                      Keep plan
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleCancelMembership()}
                       disabled={isCancelling}
-                      className="h-8 rounded-lg bg-rose-600 px-3 text-[11px] font-bold text-white disabled:opacity-60"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white disabled:opacity-60"
                     >
-                      {isCancelling ? 'Membatalkan…' : 'Ya, batalkan'}
+                      {isCancelling ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          Cancelling…
+                        </>
+                      ) : (
+                        'Yes, cancel'
+                      )}
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[11px] text-sf-muted">
-                    Membership tidak diperpanjang otomatis. Anda dapat membatalkan kapan saja.
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Memberships do not auto-renew. You can cancel anytime.
                   </p>
                   <button
                     type="button"
                     onClick={() => setCancelConfirm(true)}
-                    className="h-8 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 text-[11px] font-bold text-rose-300"
+                    className="h-8 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 text-xs font-semibold text-rose-300"
                   >
-                    Batalkan membership
+                    Cancel membership
                   </button>
                 </div>
               )}
@@ -431,17 +479,17 @@ export default function SettingsPage() {
         <ProfileMediaEditor />
 
         {/* 2. Password Change Section */}
-        <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
+        <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-5">
           <div className="flex items-center gap-2.5">
-            <KeyRound className="w-5 h-5 text-sky-400" />
-            <h2 className="text-base sm:text-lg font-bold text-white">
+            <KeyRound className="w-5 h-5 text-[var(--sf-action)]" />
+            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
               Change Password
             </h2>
           </div>
 
           <form onSubmit={handleUpdatePassword} className="space-y-4 max-w-md">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                 New Password
               </label>
               <input
@@ -450,12 +498,12 @@ export default function SettingsPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Min. 6 characters"
-                className="w-full text-xs p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="w-full text-xs p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                 Confirm New Password
               </label>
               <input
@@ -464,12 +512,12 @@ export default function SettingsPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
-                className="w-full text-xs p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="w-full text-xs p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)]"
               />
             </div>
 
             {passwordStatus?.error && (
-              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-200 text-xs flex items-center gap-2">
+              <div className="sf-shake p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-200 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                 <span>{passwordStatus.error}</span>
               </div>
@@ -485,64 +533,86 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={isUpdatingPassword || !newPassword}
-              className="sf-button-primary px-4 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-50 transition-all cursor-pointer shadow-md"
+              className="sf-btn-primary h-9 rounded-lg text-xs"
             >
-              {isUpdatingPassword ? 'Updating...' : 'Save New Password'}
+              {isUpdatingPassword ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  Updating password...
+                </>
+              ) : (
+                'Save New Password'
+              )}
             </button>
           </form>
         </div>
 
         {/* 3. Notification Preferences */}
-        <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
+        <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-5">
           <div className="flex items-center gap-2.5">
-            <Bell className="w-5 h-5 text-indigo-400" />
-            <h2 className="text-base sm:text-lg font-bold text-white">
+            <Bell className="w-5 h-5 text-[var(--sf-action)]" />
+            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
               Email Notification Preferences
             </h2>
           </div>
 
-          <form onSubmit={handleSavePreferences} className="space-y-4">
-            <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] cursor-pointer hover:bg-[#111c38] transition-colors">
+          <form onSubmit={handleSavePreferences} className="space-y-3">
+            <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors">
               <input
                 type="checkbox"
-                checked={notifyApplications}
-                onChange={(e) => setNotifyApplications(e.target.checked)}
-                className="mt-0.5 rounded text-sky-500 focus:ring-sky-500 w-4 h-4"
+                checked={notifyShortlist}
+                onChange={(e) => setNotifyShortlist(e.target.checked)}
+                className="mt-0.5 rounded w-4 h-4 accent-[var(--sf-action)]"
               />
               <div className="text-xs">
-                <span className="font-bold text-white block">Incoming Applicant Alerts</span>
-                <span className="text-slate-400">
-                  Receive verified email notices when a student submits an application pitch to your project.
+                <span className="font-semibold text-[var(--text-primary)] block">Shortlist &amp; Application Decisions</span>
+                <span className="text-[var(--text-secondary)]">
+                  Get notified when project leads shortlist, accept, or update your applications.
                 </span>
               </div>
             </label>
 
-            <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] cursor-pointer hover:bg-[#111c38] transition-colors">
+            <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors">
               <input
                 type="checkbox"
-                checked={notifyStatusUpdates}
-                onChange={(e) => setNotifyStatusUpdates(e.target.checked)}
-                className="mt-0.5 rounded text-sky-500 focus:ring-sky-500 w-4 h-4"
+                checked={notifyMessages}
+                onChange={(e) => setNotifyMessages(e.target.checked)}
+                className="mt-0.5 rounded w-4 h-4 accent-[var(--sf-action)]"
               />
               <div className="text-xs">
-                <span className="font-bold text-white block">Application Decision Updates</span>
-                <span className="text-slate-400">
-                  Receive instant notices when project leads Shortlist, Accept, or update your submitted applications.
+                <span className="font-semibold text-[var(--text-primary)] block">Squad Message Alerts</span>
+                <span className="text-[var(--text-secondary)]">
+                  Receive email notices when a teammate or lead replies in an active thread.
                 </span>
               </div>
             </label>
 
-            <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] cursor-pointer hover:bg-[#111c38] transition-colors">
+            <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors">
               <input
                 type="checkbox"
                 checked={notifyInvites}
                 onChange={(e) => setNotifyInvites(e.target.checked)}
-                className="mt-0.5 rounded text-sky-500 focus:ring-sky-500 w-4 h-4"
+                className="mt-0.5 rounded w-4 h-4 accent-[var(--sf-action)]"
               />
               <div className="text-xs">
-                <span className="font-bold text-white block">Workmate Invitations</span>
-                <span className="text-slate-400">
-                  Receive email alerts when campus leaders invite your profile directly to their team.
+                <span className="font-semibold text-[var(--text-primary)] block">Workmate Invitations</span>
+                <span className="text-[var(--text-secondary)]">
+                  Receive alerts when campus project leads invite your profile directly to a role.
+                </span>
+              </div>
+            </label>
+
+            <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] cursor-pointer hover:bg-[var(--bg-elevated)] transition-colors">
+              <input
+                type="checkbox"
+                checked={notifyDigest}
+                onChange={(e) => setNotifyDigest(e.target.checked)}
+                className="mt-0.5 rounded w-4 h-4 accent-[var(--sf-action)]"
+              />
+              <div className="text-xs">
+                <span className="font-semibold text-[var(--text-primary)] block">Weekly Campus Digest</span>
+                <span className="text-[var(--text-secondary)]">
+                  A once-a-week roundup of new open roles matching your skill tags.
                 </span>
               </div>
             </label>
@@ -550,13 +620,21 @@ export default function SettingsPage() {
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
+                disabled={isSavingPrefs}
+                className="sf-btn-primary h-9 rounded-lg text-xs"
               >
-                Save Preferences
+                {isSavingPrefs ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    Saving preferences...
+                  </>
+                ) : (
+                  'Save Preferences'
+                )}
               </button>
               {prefsSaved && (
-                <span className="text-xs font-bold text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4" /> Preferences saved!
+                <span className="sf-check-pop text-xs font-semibold text-[var(--sf-emerald-soft)] flex items-center gap-1">
+                  <CheckCircle2 className="w-4 h-4" /> Saved
                 </span>
               )}
             </div>
@@ -564,18 +642,18 @@ export default function SettingsPage() {
         </div>
 
         {/* 4. Danger Zone: Delete Account */}
-        <div className="p-5 rounded-2xl bg-rose-950/20 border border-rose-900/50 space-y-4">
+        <div className="p-5 rounded-2xl bg-rose-950/15 border border-rose-500/30 space-y-4">
           <div className="flex items-center gap-2.5 text-rose-400 font-bold">
             <Trash2 className="w-5 h-5" />
-            <h2 className="text-base sm:text-lg text-white">Danger Zone</h2>
+            <h2 className="text-base sm:text-lg text-[var(--text-primary)]">Danger Zone</h2>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed max-w-xl">
-            Deleting your account will permanently remove your student profile, skills portfolio, applications, and any project roles you have created. This action cannot be reversed.
+          <p className="text-xs text-[var(--text-secondary)] leading-relaxed max-w-xl">
+            Deleting your account permanently removes your student profile, skills portfolio, applications, and any project roles you created. This cannot be undone.
           </p>
           <button
             type="button"
             onClick={() => setShowDeleteModal(true)}
-            className="px-4 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/80 text-xs font-bold transition-all cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/35 text-xs font-semibold transition-colors cursor-pointer"
           >
             Delete Account Permanently
           </button>
@@ -584,19 +662,19 @@ export default function SettingsPage() {
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[#0f172a] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4 text-slate-100">
-            <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
-              <Trash2 className="w-6 h-6" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-500/40 p-6 shadow-2xl space-y-4 text-[var(--text-primary)]">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center">
+              <Trash2 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Delete Account?</h3>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Are you sure you want to delete your SkillForge student profile? All your data and open project applications will be wiped.
+              <h3 className="text-lg font-bold text-[var(--text-primary)]">Delete Account?</h3>
+              <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                Are you sure you want to delete your SkillForge student profile? All your data and open project applications will be removed.
               </p>
             </div>
             {deleteError && (
-              <div className="p-2.5 rounded-xl bg-rose-950/60 text-rose-300 text-xs">
+              <div className="p-2.5 rounded-xl bg-rose-500/15 text-rose-300 text-xs">
                 {deleteError}
               </div>
             )}
@@ -605,7 +683,7 @@ export default function SettingsPage() {
                 type="button"
                 disabled={isDeletingAccount}
                 onClick={() => setShowDeleteModal(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+                className="sf-btn-secondary h-9 rounded-lg text-xs"
               >
                 Cancel
               </button>
@@ -613,9 +691,16 @@ export default function SettingsPage() {
                 type="button"
                 disabled={isDeletingAccount}
                 onClick={handleDeleteAccount}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/50 transition-all cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 px-4 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
               >
-                {isDeletingAccount ? 'Deleting...' : 'Confirm Account Deletion'}
+                {isDeletingAccount ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    Deleting...
+                  </>
+                ) : (
+                  'Confirm Account Deletion'
+                )}
               </button>
             </div>
           </div>

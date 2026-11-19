@@ -105,10 +105,10 @@ export function InviteWorkmateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#030712]/80 backdrop-blur-md animate-fadeIn">
-      <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] shadow-2xl w-full max-w-lg overflow-hidden animate-scaleUp">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-canvas)]/80 backdrop-blur-md animate-fadeIn">
+      <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-2xl w-full max-w-lg overflow-hidden animate-scaleUp">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#1e2d4a] bg-[#0c1427]/60">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]/60">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold">
               <Sparkles className="w-5 h-5" />
@@ -123,7 +123,7 @@ export function InviteWorkmateModal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1e293b] transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[var(--bg-elevated)] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -165,10 +165,10 @@ export function InviteWorkmateModal({
                   <select
                     value={selectedProjectId}
                     onChange={(e) => handleProjectChange(e.target.value)}
-                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-2xs"
+                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-2xs"
                   >
                     {myProjects.map((p) => (
-                      <option key={p.id} value={p.id} className="bg-[#0c1427] text-white">
+                      <option key={p.id} value={p.id} className="bg-[var(--bg-inset)] text-white">
                         {p.title} ({p.category})
                       </option>
                     ))}
@@ -180,17 +180,17 @@ export function InviteWorkmateModal({
                     Select Open Role to Offer
                   </label>
                   {availableRoles.length === 0 ? (
-                    <div className="p-2.5 rounded-xl bg-[#0c1427] border border-[#1e2d4a] text-xs text-slate-400">
+                    <div className="p-2.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-xs text-slate-400">
                       This project has no open unfilled roles.
                     </div>
                   ) : (
                     <select
                       value={selectedRoleId}
                       onChange={(e) => setSelectedRoleId(e.target.value)}
-                      className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-2xs"
+                      className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-2xs"
                     >
                       {availableRoles.map((r) => (
-                        <option key={r.id} value={r.id} className="bg-[#0c1427] text-white">
+                        <option key={r.id} value={r.id} className="bg-[var(--bg-inset)] text-white">
                           {r.role_title} — Needs: {r.required_skills.join(', ')}
                         </option>
                       ))}
@@ -207,7 +207,7 @@ export function InviteWorkmateModal({
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tell the candidate why their specific skills fit your project..."
-                    className="w-full text-xs sm:text-sm p-3.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-2xs resize-none transition-all"
+                    className="w-full text-xs sm:text-sm p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-2xs resize-none transition-all"
                   />
                 </div>
 
@@ -215,7 +215,7 @@ export function InviteWorkmateModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2.5 rounded-xl border border-[#1e2d4a] hover:bg-[#1e293b] text-slate-300 hover:text-white text-xs font-bold transition-all"
+                    className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-slate-300 hover:text-white text-xs font-bold transition-all"
                   >
                     Cancel
                   </button>

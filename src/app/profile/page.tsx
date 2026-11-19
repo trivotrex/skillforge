@@ -202,7 +202,7 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4 bg-[#0a0f1d] min-h-screen text-slate-100">
+      <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
         <h2 className="text-xl font-bold text-white">Sign in to view your Profile</h2>
         <Link
           href="/login"
@@ -231,7 +231,7 @@ export default function ProfilePage() {
   );
 
   return (
-    <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6 bg-[#0a0f1d] min-h-screen text-slate-100">
+    <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
       <Link
         href="/dashboard"
         className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
@@ -240,12 +240,12 @@ export default function ProfilePage() {
         Back to Dashboard
       </Link>
 
-      <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] shadow-xl overflow-hidden p-6 sm:p-8 space-y-6">
+      <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-xl overflow-hidden p-6 sm:p-8 space-y-6">
         <div className="-mx-6 -mt-6 mb-6 h-28 overflow-hidden border-b border-sf-border sm:-mx-8 sm:-mt-8">
           <ProfileBanner url={profile?.banner_url} className="h-full w-full" />
         </div>
         {/* Profile Card Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1e2d4a]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-4">
             <ProfileAvatar
               url={profile?.avatar_url}
@@ -282,7 +282,7 @@ export default function ProfilePage() {
                 href={profile.portfolio_url}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] hover:bg-[#14203d] text-xs font-semibold text-slate-300 flex items-center gap-1 transition-colors"
+                className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-slate-300 flex items-center gap-1 transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Portfolio
@@ -293,7 +293,7 @@ export default function ProfilePage() {
                 href={profile.linkedin_url}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] hover:bg-[#14203d] text-xs font-semibold text-slate-300 flex items-center gap-1 transition-colors"
+                className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-slate-300 flex items-center gap-1 transition-colors"
               >
                 <LinkedInIcon className="w-3.5 h-3.5 text-sky-400" />
                 LinkedIn
@@ -351,7 +351,7 @@ export default function ProfilePage() {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
               />
             </div>
 
@@ -363,7 +363,7 @@ export default function ProfilePage() {
                 type="email"
                 value={collegeEmail}
                 onChange={(e) => setCollegeEmail(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-slate-200 font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-200 font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
           </div>
@@ -378,7 +378,7 @@ export default function ProfilePage() {
               <select
                 value={selectedUnivId}
                 onChange={(e) => setSelectedUnivId(e.target.value)}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <optgroup label="Indonesian Public Universities (PTN)">
                   {publicUnivs.map((u) => (
@@ -419,14 +419,14 @@ export default function ProfilePage() {
                 placeholder="e.g. Faculty of Computer Science"
                 value={faculty}
                 onChange={(e) => setFaculty(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
               />
             </div>
           </div>
 
           {/* Custom University Section */}
           {selectedUnivId === '__other__' && (
-            <div className="p-4 rounded-2xl bg-[#0c1427] border border-sky-900/60 space-y-3">
+            <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-sky-900/60 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-sky-300">
                 <Globe className="w-4 h-4 text-sky-400" />
                 <span>Verify Unlisted or International Campus</span>
@@ -445,7 +445,7 @@ export default function ProfilePage() {
                     placeholder="e.g. Universitas Ciputra or Monash University"
                     value={customUnivName}
                     onChange={(e) => setCustomUnivName(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
@@ -459,7 +459,7 @@ export default function ProfilePage() {
                       placeholder="e.g. ciputra.ac.id or student@monash.edu"
                       value={customUnivDomain}
                       onChange={(e) => setCustomUnivDomain(e.target.value)}
-                      className="flex-1 text-xs p-2.5 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                     <button
                       type="button"
@@ -522,7 +522,7 @@ export default function ProfilePage() {
               <select
                 value={major}
                 onChange={(e) => setMajor(e.target.value)}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <option value="">Select your major...</option>
                 {POPULAR_CAMPUS_MAJORS.map((m) => (
@@ -538,7 +538,7 @@ export default function ProfilePage() {
                   placeholder="Specify your major"
                   value={customMajor}
                   onChange={(e) => setCustomMajor(e.target.value)}
-                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 mt-2"
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 mt-2"
                 />
               )}
             </div>
@@ -550,7 +550,7 @@ export default function ProfilePage() {
               <select
                 value={cohortYear}
                 onChange={(e) => setCohortYear(Number(e.target.value))}
-                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full text-sm px-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 {[2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => (
                   <option key={yr} value={yr}>
@@ -562,7 +562,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Contact Details (WhatsApp, Telegram, LinkedIn) */}
-          <div className="space-y-2 pt-2 border-t border-[#1e2d4a]">
+          <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300 block">
               Direct Contact & Socials (Unlocked on Shortlisted or Accepted Applications)
             </span>
@@ -578,7 +578,7 @@ export default function ProfilePage() {
                     placeholder="081234567890"
                     value={whatsappNumber}
                     onChange={(e) => setWhatsappNumber(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                   />
                 </div>
               </div>
@@ -594,7 +594,7 @@ export default function ProfilePage() {
                     placeholder="@username"
                     value={telegramHandle}
                     onChange={(e) => setTelegramHandle(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                   />
                 </div>
               </div>
@@ -610,7 +610,7 @@ export default function ProfilePage() {
                     placeholder="https://linkedin.com/in/..."
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                   />
                 </div>
               </div>
@@ -618,7 +618,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Bio & Portfolio */}
-          <div className="space-y-4 pt-2 border-t border-[#1e2d4a]">
+          <div className="space-y-4 pt-2 border-t border-[var(--border-subtle)]">
             <div className="space-y-1">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 Short Bio / Pitch
@@ -628,7 +628,7 @@ export default function ProfilePage() {
                 placeholder="Introduce yourself, your academic interests, and past project or club experience..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
               />
             </div>
 
@@ -641,13 +641,13 @@ export default function ProfilePage() {
                 placeholder="https://github.com/your-username or behance.net/..."
                 value={portfolioUrl}
                 onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
               />
             </div>
           </div>
 
           {/* Skills Management */}
-          <div className="space-y-3 pt-4 border-t border-[#1e2d4a]">
+          <div className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
                 My Skills & Proficiencies ({selectedSkills.length} selected)
@@ -696,7 +696,7 @@ export default function ProfilePage() {
                           className={`text-xs px-2.5 py-1 rounded-xl border transition-all cursor-pointer ${
                             isSelected
                               ? 'bg-blue-600 text-white border-blue-500 font-bold'
-                              : 'bg-[#0c1427] text-slate-300 border-[#1e2d4a] hover:border-slate-500 hover:bg-[#14203d]'
+                              : 'bg-[var(--bg-inset)] text-slate-300 border-[var(--border-subtle)] hover:border-slate-500 hover:bg-[var(--bg-elevated)]'
                           }`}
                         >
                           {isSelected ? '✓ ' : '+ '}
@@ -720,7 +720,7 @@ export default function ProfilePage() {
                   placeholder="e.g. Solidity, After Effects, Sponsorship Pitching"
                   value={customSkillInput}
                   onChange={(e) => setCustomSkillInput(e.target.value)}
-                  className="flex-1 text-xs px-3 py-2 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                  className="flex-1 text-xs px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
                 />
                 <button
                   type="button"
@@ -734,7 +734,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Submit Button */}
-          <div className="pt-4 border-t border-[#1e2d4a] flex items-center justify-end">
+          <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-end">
             <button
               type="submit"
               disabled={isSaving}

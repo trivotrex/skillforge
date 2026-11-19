@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { dataService } from '@/lib/supabaseClient';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -21,6 +22,7 @@ import {
   AlertTriangle,
   Sparkles,
   LayoutDashboard,
+  MessageSquare,
 } from 'lucide-react';
 
 export function Navbar() {
@@ -31,6 +33,84 @@ export function Navbar() {
   const [personaOpen, setPersonaOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const [unreadDashboard, setUnreadDashboard] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  useEffect(() => {
+    if (!user) {
+      setUnreadDashboard(0);
+      setUnreadMessages(0);
+      return;
+    }
+
+    const dashKey = `skillforge_last_seen_dashboard:${user.id}`;
+    const msgKey = `skillforge_last_seen_messages:${user.id}`;
+
+    if (pathname === '/dashboard') {
+      try {
+        window.localStorage.setItem(dashKey, String(Date.now()));
+      } catch {}
+      setUnreadDashboard(0);
+    }
+    if (pathname === '/messages') {
+      try {
+        window.localStorage.setItem(msgKey, String(Date.now()));
+      } catch {}
+      setUnreadMessages(0);
+    }
+
+    let active = true;
+    const refreshUnread = async () => {
+      try {
+        const [incoming, submitted] = await Promise.all([
+          dataService.getApplicationsForCreator(user.id),
+          dataService.getUserApplications(user.id),
+        ]);
+        if (!active) return;
+
+        const lastDashSeen = Number(window.localStorage.getItem(dashKey) || '0');
+        const lastMsgSeen = Number(window.localStorage.getItem(msgKey) || '0');
+
+        const pendingIncoming = incoming.filter((app) => {
+          const ts = new Date(app.updated_at || app.created_at).getTime();
+          return app.status === 'Pending' && ts > lastDashSeen;
+        }).length;
+        const decidedSubmitted = submitted.filter((app) => {
+          const ts = new Date(app.updated_at || app.created_at).getTime();
+          return (app.status === 'Shortlisted' || app.status === 'Accepted') && ts > lastDashSeen;
+        }).length;
+
+        if (pathname !== '/dashboard') {
+          setUnreadDashboard(pendingIncoming + decidedSubmitted);
+        }
+
+        const activeThreads = [...incoming, ...submitted].filter(
+          (app) => app.status === 'Shortlisted' || app.status === 'Accepted'
+        );
+        const uniqueThreadIds = Array.from(new Set(activeThreads.map((a) => a.id))).slice(0, 12);
+        if (uniqueThreadIds.length > 0 && pathname !== '/messages') {
+          const threadMessages = await Promise.all(
+            uniqueThreadIds.map((id) => dataService.getApplicationMessages(id).catch(() => []))
+          );
+          if (!active) return;
+          const unreadCount = threadMessages.reduce((total, msgs) => {
+            const unseen = msgs.filter(
+              (m) => m.sender_id !== user.id && new Date(m.created_at).getTime() > lastMsgSeen
+            ).length;
+            return total + unseen;
+          }, 0);
+          setUnreadMessages(unreadCount);
+        }
+      } catch {
+        // Unread badges are best-effort.
+      }
+    };
+
+    void refreshUnread();
+    return () => {
+      active = false;
+    };
+  }, [user, pathname]);
 
   React.useEffect(() => {
     const root = document.documentElement;
@@ -177,8 +257,32 @@ export function Navbar() {
                 }`}
               >
                 <LayoutDashboard className="w-[18px] h-[18px]" />
-                Dashboard
+                <span>Dashboard</span>
+                {unreadDashboard > 0 && (
+                  <span className="ml-0.5 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-bold tabular-nums text-white">
+                    {unreadDashboard > 9 ? '9+' : unreadDashboard}
+                  </span>
+                )}
               </Link>
+
+              {user && (
+                <Link
+                  href="/messages"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+                    isActive('/messages')
+                      ? 'text-[var(--sf-action)] bg-[var(--sf-action)]/10 font-semibold'
+                      : 'hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                  }`}
+                >
+                  <MessageSquare className="w-[18px] h-[18px]" />
+                  <span>Messages</span>
+                  {unreadMessages > 0 && (
+                    <span className="ml-0.5 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-bold tabular-nums text-white">
+                      {unreadMessages > 9 ? '9+' : unreadMessages}
+                    </span>
+                  )}
+                </Link>
+              )}
 
               <Link
                 href="/pricing"
@@ -233,7 +337,7 @@ export function Navbar() {
                         key={p.id}
                         type="button"
                         onClick={() => switchDemoUser(p.id)}
-                        className={`w-full text-left px-3.5 py-2.5 flex flex-col hover:bg-[#182645] transition-colors ${
+                        className={`w-full text-left px-3.5 py-2.5 flex flex-col hover:bg-[var(--bg-elevated)] transition-colors ${
                           profile?.id === p.id ? 'bg-sky-950/60 text-sf-accent-soft font-semibold border-l-2 border-sky-400' : 'text-slate-300'
                         }`}
                       >
@@ -246,7 +350,7 @@ export function Navbar() {
                         <span className="text-[11px] text-slate-400">{p.college_email}</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           {p.skill_tags.slice(0, 3).map((st) => (
-                            <span key={st} className="text-[9px] px-1.5 py-0.5 rounded bg-[#1e293b] text-slate-300">
+                            <span key={st} className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-slate-300">
                               {st}
                             </span>
                           ))}
@@ -360,13 +464,34 @@ export function Navbar() {
           </Link>
           <Link
             href="/dashboard"
-            className={`flex flex-col items-center gap-1 ${
+            className={`relative flex flex-col items-center gap-1 ${
               isActive('/dashboard') ? 'text-sf-accent-soft font-bold' : 'hover:text-slate-200'
             }`}
           >
             <LayoutDashboard className="w-4 h-4" />
             <span>Dashboard</span>
+            {unreadDashboard > 0 && (
+              <span className="absolute -right-2 -top-1 inline-flex min-w-[15px] h-[15px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[9px] font-bold tabular-nums text-white">
+                {unreadDashboard > 9 ? '9+' : unreadDashboard}
+              </span>
+            )}
           </Link>
+          {user && (
+            <Link
+              href="/messages"
+              className={`relative flex flex-col items-center gap-1 ${
+                isActive('/messages') ? 'text-sf-accent-soft font-bold' : 'hover:text-slate-200'
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              <span>Messages</span>
+              {unreadMessages > 0 && (
+                <span className="absolute -right-2 -top-1 inline-flex min-w-[15px] h-[15px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[9px] font-bold tabular-nums text-white">
+                  {unreadMessages > 9 ? '9+' : unreadMessages}
+                </span>
+              )}
+            </Link>
+          )}
           <Link
             href="/pricing"
             className={`flex flex-col items-center gap-1 ${

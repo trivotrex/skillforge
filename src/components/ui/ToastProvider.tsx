@@ -96,7 +96,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 duration={
                   toast.duration ?? (toast.tone === 'error' ? 6000 : toast.tone === 'success' ? 4200 : 4000)
                 }
-                background={isDark ? '#0f172a' : '#fffdf8'}
+                background={isDark ? '#131624' : '#f3f0ea'}
                 color={isDark ? '#f8fafc' : '#1f2a24'}
                 fuseColor={fuseColor}
                 width={356}

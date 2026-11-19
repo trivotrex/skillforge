@@ -217,16 +217,16 @@ export default function OnboardingPage() {
 
   if (isAuthLoading || !user) {
     return (
-      <div className="container mx-auto px-4 max-w-2xl py-16 space-y-6 animate-pulse bg-[#0a0f1d] min-h-screen text-slate-100">
-        <div className="h-10 bg-[#16223e] rounded-2xl w-1/3 mx-auto" />
-        <div className="h-64 bg-[#0f172a] border border-[#1e2d4a] rounded-3xl" />
+      <div className="container mx-auto px-4 max-w-2xl py-16 space-y-6 animate-pulse bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+        <div className="h-10 bg-[var(--bg-elevated)] rounded-2xl w-1/3 mx-auto" />
+        <div className="h-64 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl" />
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 max-w-2xl py-10 space-y-6 bg-[#0a0f1d] min-h-screen text-slate-100">
-      <div className="bg-[#0f172a] rounded-3xl border border-[#1e2d4a] shadow-2xl overflow-hidden p-6 sm:p-10 space-y-6">
+    <div className="container mx-auto px-4 max-w-2xl py-10 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+      <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden p-6 sm:p-10 space-y-6">
         {/* Onboarding Header */}
         <div className="text-center space-y-2">
           <SkillForgeLogo size={48} className="mx-auto" />
@@ -257,7 +257,7 @@ export default function OnboardingPage() {
               placeholder="e.g. Adrian Pratama"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
             />
           </div>
 
@@ -271,7 +271,7 @@ export default function OnboardingPage() {
               <select
                 value={selectedUnivId}
                 onChange={(e) => setSelectedUnivId(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <optgroup label="Indonesian Public Universities (PTN)">
                   {publicUnivs.map((u) => (
@@ -313,14 +313,14 @@ export default function OnboardingPage() {
                 placeholder="081234567890"
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
               />
             </div>
           </div>
 
           {/* Custom University Section */}
           {selectedUnivId === '__other__' && (
-            <div className="p-4 rounded-2xl bg-[#0c1427] border border-sky-900/60 space-y-3">
+            <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-sky-900/60 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-sky-300">
                 <Globe className="w-4 h-4 text-sky-400" />
                 <span>Verify Unlisted or International Campus</span>
@@ -339,7 +339,7 @@ export default function OnboardingPage() {
                     placeholder="e.g. Universitas Ciputra or Monash University"
                     value={customUnivName}
                     onChange={(e) => setCustomUnivName(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
@@ -353,7 +353,7 @@ export default function OnboardingPage() {
                       placeholder="e.g. ciputra.ac.id or student@monash.edu"
                       value={customUnivDomain}
                       onChange={(e) => setCustomUnivDomain(e.target.value)}
-                      className="flex-1 text-xs p-2.5 rounded-xl border border-[#1e2d4a] bg-[#080d1a] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                     <button
                       type="button"
@@ -417,7 +417,7 @@ export default function OnboardingPage() {
               <select
                 value={major}
                 onChange={(e) => setMajor(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 {POPULAR_CAMPUS_MAJORS.map((m) => (
                   <option key={m} value={m}>
@@ -433,7 +433,7 @@ export default function OnboardingPage() {
                   placeholder="Enter your custom major name..."
                   value={customMajor}
                   onChange={(e) => setCustomMajor(e.target.value)}
-                  className="w-full text-sm p-2.5 mt-2 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="w-full text-sm p-2.5 mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
                   required
                 />
               )}
@@ -447,7 +447,7 @@ export default function OnboardingPage() {
               <select
                 value={cohortYear}
                 onChange={(e) => setCohortYear(Number(e.target.value))}
-                className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 {[2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => (
                   <option key={yr} value={yr}>
@@ -473,7 +473,7 @@ export default function OnboardingPage() {
             </div>
 
             {/* Selected Skills Badges */}
-            <div className="p-3 rounded-2xl bg-[#080d1a] border border-[#1e2d4a] min-h-[45px] flex flex-wrap gap-1.5">
+            <div className="p-3 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] min-h-[45px] flex flex-wrap gap-1.5">
               {selectedSkills.map((skill) => (
                 <span
                   key={skill}
@@ -513,7 +513,7 @@ export default function OnboardingPage() {
                       className={`text-xs px-2.5 py-1 rounded-xl border font-medium transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-blue-600 border-blue-500 text-white font-bold'
-                          : 'bg-[#0c1427] border-[#1e2d4a] text-slate-300 hover:border-slate-500 hover:bg-[#14203d]'
+                          : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-slate-300 hover:border-slate-500 hover:bg-[var(--bg-elevated)]'
                       }`}
                     >
                       {isSelected ? '✓ ' : '+ '}
@@ -537,7 +537,7 @@ export default function OnboardingPage() {
                     handleAddCustomSkill(e);
                   }
                 }}
-                className="flex-1 text-xs p-2.5 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
               />
               <button
                 type="button"
@@ -561,7 +561,7 @@ export default function OnboardingPage() {
                 placeholder="A couple of sentences about what you study, your past project experiences, or your interests..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
               />
             </div>
 
@@ -575,13 +575,13 @@ export default function OnboardingPage() {
                 placeholder="https://github.com/your-username or https://behance.net/..."
                 value={portfolioUrl}
                 onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[#1e2d4a] bg-[#0c1427] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
               />
             </div>
           </div>
 
           {/* Submit Action */}
-          <div className="pt-4 border-t border-[#1e2d4a]">
+          <div className="pt-4 border-t border-[var(--border-subtle)]">
             <button
               type="submit"
               disabled={isSaving}

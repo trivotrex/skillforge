@@ -2,10 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ExternalLink, Lock } from 'lucide-react';
+import { ExternalLink, Lock, ShieldCheck } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { TierBadge } from '@/components/subscription/TierBadge';
+import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProfileAvatar, ProfileBanner } from '@/components/profile/ProfileMedia';
 import { BlurFade } from '@/components/ui/magic-primitives';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -78,9 +79,17 @@ export function TalentCard({
             {profile.cohort_year ? ` · Class of ${profile.cohort_year}` : ''}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-md border border-sf-border bg-sf-inset px-2 py-0.5 font-medium text-sf-muted">
-              {university?.short_name ?? 'Campus'}
-            </span>
+            <CampusStamp code={university?.short_name} />
+            {profile.trust_score != null && (profile.vouch_count ?? 0) > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                {profile.trust_score}% ({profile.vouch_count})
+              </span>
+            ) : (
+              <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                New Builder
+              </span>
+            )}
             {profile.is_available_for_workmates !== false && (
               <span className="inline-flex items-center gap-1 font-medium text-sf-emerald-soft">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
