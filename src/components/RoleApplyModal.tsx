@@ -17,6 +17,7 @@ import {
   Sparkles,
   User,
   GraduationCap,
+  Loader2,
   Lock,
   Zap,
 } from 'lucide-react';
@@ -196,11 +197,11 @@ export function RoleApplyModal({
         >
           {isSubmitted ? (
             <div className="py-8 flex flex-col items-center justify-center text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-950 text-emerald-400 border border-emerald-800/60 flex items-center justify-center shadow-lg shadow-emerald-950/40">
+              <div className="sf-check-pop w-12 h-12 rounded-2xl bg-[var(--sf-emerald)]/15 text-[var(--sf-emerald-soft)] border border-[var(--sf-emerald)]/35 flex items-center justify-center">
                 <CheckCircle2 className="w-7 h-7" />
               </div>
-              <h4 ref={successHeadingRef} tabIndex={-1} className="text-lg font-bold text-white focus:outline-none" role="status" aria-live="polite">Application Submitted!</h4>
-              <p className="text-sm text-slate-400 max-w-sm">
+              <h4 ref={successHeadingRef} tabIndex={-1} className="text-lg font-bold text-[var(--text-primary)] focus:outline-none" role="status" aria-live="polite">Application Submitted!</h4>
+              <p className="text-sm text-[var(--text-secondary)] max-w-sm">
                 Your pitch note and skill profile have been sent to the project committee. You can track progress in your Dashboard.
               </p>
               <button
@@ -387,7 +388,7 @@ export function RoleApplyModal({
               </div>
 
               {error && (
-                <div role="alert" className="p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center gap-2">
+                <div role="alert" className="sf-shake p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                   <span>{error}</span>
                 </div>
@@ -398,22 +399,25 @@ export function RoleApplyModal({
                 <button
                   type="button"
                   onClick={closeDialog}
-                  className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+                  className="sf-btn-secondary h-9 text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || needsOnboarding || !isAvailable}
-                  className="sf-button-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all"
+                  className="sf-btn-primary h-9 text-xs"
                 >
                   {isSubmitting ? (
-                    'Submitting...'
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Submitting application...
+                    </>
                   ) : !isAvailable ? (
                     'Position Closed'
                   ) : (
                     <>
-                      <Send className="w-3.5 h-3.5" />
+                      <Send className="h-4 w-4" />
                       Submit Application
                     </>
                   )}

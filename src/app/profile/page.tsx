@@ -405,7 +405,7 @@ export default function ProfilePage() {
                 </optgroup>
 
                 <optgroup label="Other / Unlisted">
-                  <option value="__other__">➕ Other / Unlisted Campus (Custom Verification)...</option>
+                  <option value="__other__">Other / Unlisted Campus (Custom Verification)...</option>
                 </optgroup>
               </select>
             </div>

@@ -24,8 +24,6 @@ interface PageHeroHeaderProps {
 }
 
 export function PageHeroHeader({
-  badge,
-  badgeIcon: Icon,
   title,
   subtitle,
   stats,
@@ -38,15 +36,8 @@ export function PageHeroHeader({
     <section
       className={`relative isolate overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] ${className}`}
     >
-      <div className="relative mx-auto max-w-6xl px-4 pb-14 pt-8 sm:pb-16">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3 text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-          <span className="inline-flex items-center gap-1.5">
-            {Icon && <Icon className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />}
-            {badge}
-          </span>
-        </div>
-
-        <div className="mt-8 grid items-end gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+      <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-8 sm:pb-14">
+        <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
           <div>
             <h1 className="max-w-[22ch] text-balance text-[clamp(2.6rem,5.4vw,4.8rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
               {title}

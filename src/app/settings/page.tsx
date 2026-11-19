@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
+import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
 import { PLAN_ORDER, TIER_META } from '@/lib/subscription';
@@ -74,11 +75,10 @@ export default function SettingsPage() {
 
   if (isAuthLoading) {
     return (
-      <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
-        <main className="container mx-auto px-4 max-w-3xl py-16 space-y-6 animate-pulse">
-          <div className="h-8 bg-[#16223e] rounded-2xl w-1/3" />
-          <div className="h-32 bg-[#0f172a] border border-[#1e2d4a] rounded-3xl" />
-          <div className="h-64 bg-[#0f172a] border border-[#1e2d4a] rounded-3xl" />
+      <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
+        <main className="container mx-auto px-4 max-w-3xl py-12 space-y-6">
+          <ProfileHeaderSkeleton />
+          <DashboardListSkeleton rows={3} />
         </main>
       </div>
     );
@@ -200,11 +200,11 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
-      <main className="container mx-auto px-4 max-w-3xl py-12 space-y-8">
+    <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
+      <main className="container mx-auto px-4 max-w-3xl py-10 space-y-6">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sf-action)] transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
           Back to Dashboard
@@ -212,49 +212,49 @@ export default function SettingsPage() {
 
         <ScrollReveal>
           <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-black text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
               Settings
             </h1>
           </div>
         </ScrollReveal>
 
         {/* 1. Account Summary Card */}
-        <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg flex items-center justify-between gap-4">
+        <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <ProfileAvatar
               url={profile?.avatar_url}
               name={profile?.full_name}
               size={48}
-              className="rounded-2xl"
+              className="rounded-xl"
             />
             <div>
-              <h3 className="font-extrabold text-white text-base">
+              <h3 className="font-bold text-[var(--text-primary)] text-base">
                 {profile?.full_name || 'My Profile'}
               </h3>
-              <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
-                <Mail className="w-3.5 h-3.5 text-sky-400" />
+              <p className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
+                <Mail className="w-3.5 h-3.5 text-[var(--sf-action)]" />
                 {profile?.college_email || user?.email}
               </p>
             </div>
           </div>
           <Link
             href="/onboarding"
-            className="px-3.5 py-1.5 rounded-xl bg-[#16223e] hover:bg-[#1f3158] text-slate-200 border border-[#253966] text-xs font-bold transition-all"
+            className="sf-btn-secondary h-9 rounded-lg text-xs"
           >
             Edit Profile
           </Link>
         </div>
 
         {/* 2. Billing & Membership */}
-        <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] shadow-lg space-y-5">
+        <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Sparkles className="w-5 h-5 text-sf-action" />
+              <Sparkles className="w-5 h-5 text-[var(--sf-action)]" />
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-white">
+                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
                   Billing &amp; Membership
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[var(--text-secondary)]">
                   Membership software digital 30 hari. Aktivasi langsung setelah pembayaran terverifikasi.
                 </p>
               </div>
@@ -263,12 +263,12 @@ export default function SettingsPage() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-sf-border bg-sf-inset p-4">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+              <p className="text-xs font-semibold text-[var(--text-muted)]">
                 Paket aktif
               </p>
-              <p className="mt-1 text-lg font-black text-sf-foreground">{TIER_META[tier].name}</p>
-              <p className="mt-1 text-xs text-sf-muted">
+              <p className="mt-1 text-lg font-bold text-[var(--text-primary)]">{TIER_META[tier].name}</p>
+              <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
                 {tier === 'free'
                   ? 'Rp 0 / bulan · Selamanya gratis'
                   : `${TIER_META[tier].priceLabel} / bulan · ${TIER_META[tier].priceUsdLabel}`}

@@ -11,7 +11,6 @@ import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedR
 import { ExploreSection, type ExploreCampusOption } from '@/components/ExploreSection';
 import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
-import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
 import { isProjectPro } from '@/lib/subscription';
@@ -179,37 +178,29 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
       <HowItWorksScrollytelling />
 
       <section className="relative isolate overflow-hidden border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-        <div className="relative container mx-auto max-w-6xl px-4 py-16">
+        <div className="relative container mx-auto max-w-7xl px-4 py-14">
           <HairlineCard innerClassName="relative overflow-hidden p-6 sm:p-10">
             <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <div>
-                <h2 className="max-w-[20ch] text-balance text-[clamp(2.2rem,4.8vw,4.4rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
-                  Ready to find your squad?
+                <h2 className="max-w-[20ch] text-balance text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)]">
+                  Ready to join a campus team?
                 </h2>
                 <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
-                  Join free, scan the live board, and send your first pitch this week.
+                  Verify your .ac.id or .edu email, scan open roles, and send your first pitch this week.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <a href="#opportunities-board" className="sf-btn-primary h-11 px-5 text-sm">
-                  Browse roles
+              <div className="flex flex-wrap gap-3">
+                <a href="#opportunities-board" className="sf-btn-primary h-11 pl-5 pr-4 text-sm">
+                  Browse open roles
                   <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                 </a>
                 <Link
                   href="/login?mode=signup"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-transparent px-5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)]"
+                  className="sf-btn-secondary h-11 px-5 text-sm"
                 >
-                  Join free
+                  Create free account
                 </Link>
               </div>
-            </div>
-            <div className="relative mt-8 flex flex-wrap items-center gap-4 border-t border-[var(--border-subtle)] pt-4 text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-              <span className="inline-flex items-center gap-1.5">
-                <LivePulseDot tone="emerald" />
-                Free for verified students
-              </span>
-              <span>.ac.id / .edu only</span>
-              <span>No card required</span>
             </div>
           </HairlineCard>
         </div>

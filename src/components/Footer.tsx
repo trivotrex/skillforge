@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Mail, ShieldCheck } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 
@@ -21,38 +21,25 @@ const focusRing =
 
 export function Footer() {
   return (
-    <footer id="site-footer" className="border-t border-sf-border bg-sf-rail">
-      <ScrollReveal className="container mx-auto max-w-6xl px-4 py-12">
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          <div className="max-w-sm">
-            <SkillForgeLogo size={30} withWordmark wordmarkClassName="text-lg" />
-            <p className="mt-4 text-sm leading-relaxed text-slate-400">
-              Where university builders find their squad for hackathons, startups, and campus projects.
+    <footer id="site-footer" className="border-t border-[var(--border-subtle)] bg-[var(--sf-rail)]">
+      <ScrollReveal className="container mx-auto max-w-7xl px-4 py-8">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
+            <SkillForgeLogo size={26} withWordmark wordmarkClassName="text-base" />
+            <p className="text-xs text-[var(--text-secondary)]">
+              Verified campus teammates for hackathons, capstones, and startups.
             </p>
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-emerald-800/50 bg-emerald-950/40 px-3 py-1.5 text-xs font-medium text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Verified campus email network
-            </span>
-            <div className="mt-4">
-              <a
-                href="mailto:support@skillforge.my.id"
-                className={`inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-white ${focusRing}`}
-              >
-                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                support@skillforge.my.id
-              </a>
-            </div>
           </div>
 
           <nav
             aria-label="Footer"
-            className="flex max-w-lg flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400 md:justify-end"
+            className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-[var(--text-secondary)] md:justify-end"
           >
             {FOOTER_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`transition-colors hover:text-white ${focusRing}`}
+                className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}
               >
                 {link.label}
               </Link>
@@ -60,17 +47,25 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-sf-border pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; {new Date().getFullYear()} SkillForge Campus Network. All rights reserved.</p>
+        <div className="mt-6 flex flex-col gap-3 pt-4 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-4">
+            <p>&copy; {new Date().getFullYear()} SkillForge</p>
+            <a
+              href="mailto:support@skillforge.my.id"
+              className={`inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)] ${focusRing}`}
+            >
+              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+              support@skillforge.my.id
+            </a>
+          </div>
           <div className="flex items-center gap-5">
-            <Link href="/privacy" className={`transition-colors hover:text-white ${focusRing}`}>
+            <Link href="/privacy" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
               Privacy
             </Link>
-            <Link href="/terms" className={`transition-colors hover:text-white ${focusRing}`}>
+            <Link href="/terms" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
               Terms
             </Link>
           </div>
-          <p>Built for campuses around the globe.</p>
         </div>
       </ScrollReveal>
     </footer>

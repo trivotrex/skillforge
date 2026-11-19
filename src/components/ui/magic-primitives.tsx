@@ -4,40 +4,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const MotionSpan = motion.span as any;
 const MotionDiv = motion.div as any;
 
-export function BorderBeam({
-  className = '',
-  active = true,
-}: {
+export function BorderBeam(_props: {
   className?: string;
   active?: boolean;
 }) {
-  const reduced = useReducedMotion();
-  if (!active) return null;
-
-  return (
-    <span
-      aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] ${className}`}
-    >
-      <MotionSpan
-        className="absolute inset-[-120%] rounded-[inherit]"
-        style={{
-          background:
-            'conic-gradient(from 0deg, transparent 0deg, #F59E0B 36deg, #FF5E3A 76deg, transparent 132deg)',
-          WebkitMask:
-            'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-          WebkitMaskComposite: 'xor' as const,
-          maskComposite: 'exclude' as const,
-          padding: 1,
-        }}
-        animate={reduced ? undefined : { rotate: 360 }}
-        transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-      />
-    </span>
-  );
+  void _props;
+  return null;
 }
 
 export function BlurFade({
@@ -105,7 +79,7 @@ export function NumberTicker({
   }, [duration, inView, reduced, value]);
 
   return (
-    <span ref={ref} className={`font-mono tabular-nums ${className}`}>
+    <span ref={ref} className={`tabular-nums ${className}`}>
       {display}
       {suffix}
     </span>
@@ -265,23 +239,7 @@ export function Marquee({
   );
 }
 
-export function Aurora({ className = '' }: { className?: string }) {
-  return (
-    <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`} aria-hidden="true">
-      <div
-        className="absolute -left-1/4 -top-1/3 h-[70vh] w-[80vw] rounded-full blur-3xl"
-        style={{
-          background:
-            'radial-gradient(ellipse at center, color-mix(in srgb, var(--sf-indigo) 22%, transparent), transparent 68%)',
-        }}
-      />
-      <div
-        className="absolute -right-1/4 top-0 h-[55vh] w-[65vw] rounded-full blur-3xl"
-        style={{
-          background:
-            'radial-gradient(ellipse at center, color-mix(in srgb, var(--sf-action) 16%, transparent), transparent 70%)',
-        }}
-      />
-    </div>
-  );
+export function Aurora(_props: { className?: string }) {
+  void _props;
+  return null;
 }

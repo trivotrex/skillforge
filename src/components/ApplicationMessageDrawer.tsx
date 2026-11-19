@@ -198,7 +198,7 @@ export function ApplicationMessageDrawer({
               </span>
               <span>{new Date(application.created_at).toLocaleDateString()}</span>
             </div>
-            <p className="text-xs text-slate-200 italic leading-relaxed whitespace-pre-wrap">
+            <p className="text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">
               &ldquo;{application.message}&rdquo;
             </p>
           </div>

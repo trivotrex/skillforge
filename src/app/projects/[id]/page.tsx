@@ -17,6 +17,7 @@ import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { CategoryPill } from '@/components/ui/CategoryPill';
+import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { useSubscription } from '@/hooks/useSubscription';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -131,31 +132,34 @@ function ProjectDetailContent() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 max-w-4xl py-12 animate-pulse space-y-6 bg-[#0a0f1d] min-h-screen text-slate-100">
-        <div className="h-6 w-32 bg-[#16223e] rounded" />
-        <div className="h-10 w-2/3 bg-[#16223e] rounded" />
-        <div className="h-48 bg-[#0f172a] rounded-3xl border border-[#1e2d4a] p-6" />
+      <div className="flex-1 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
+        <div className="container mx-auto px-4 max-w-4xl py-10 space-y-6">
+          <ProfileHeaderSkeleton />
+          <DashboardListSkeleton rows={3} />
+        </div>
       </div>
     );
   }
 
   if (!project) {
     return (
-      <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4 bg-[#0a0f1d] min-h-screen text-slate-100">
-        <div className="w-12 h-12 rounded-2xl bg-[#16223e] text-slate-400 flex items-center justify-center mx-auto border border-[#24375b]">
-          <AlertCircle className="w-6 h-6" />
+      <div className="flex-1 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
+        <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4">
+          <div className="w-12 h-12 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center mx-auto border border-[var(--border-subtle)]">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-bold text-[var(--text-primary)]">Project Not Found</h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            The requested recruitment post may have been removed or does not exist.
+          </p>
+          <Link
+            href="/opportunities"
+            className="sf-btn-primary h-10 text-xs"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Back to Projects Board
+          </Link>
         </div>
-        <h2 className="text-xl font-bold text-white">Project Not Found</h2>
-        <p className="text-xs text-slate-400">
-          The requested recruitment post may have been removed or does not exist.
-        </p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Back to Projects Board
-        </Link>
       </div>
     );
   }
@@ -175,11 +179,11 @@ function ProjectDetailContent() {
     : 'Open rolling';
 
   return (
-    <div className="sf-project-settle container mx-auto px-4 max-w-4xl py-8 space-y-8 bg-[#0a0f1d] min-h-screen text-slate-100">
+    <div className="sf-project-settle container mx-auto px-4 max-w-4xl py-8 space-y-8 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       {/* Back Link */}
       <Link
-        href="/"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
+        href="/opportunities"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sf-action)] transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
         Back to Projects Board
@@ -233,25 +237,25 @@ function ProjectDetailContent() {
           </h1>
 
           {/* Project Creator Card */}
-          <div className="mt-4 flex items-center gap-3 p-3.5 rounded-2xl bg-[#0c1427] border border-[#1e2d4a] max-w-md">
+          <div className="mt-4 flex items-center gap-3 p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] max-w-md">
             <ProfileAvatar
               url={project.creator?.avatar_url}
               name={project.creator?.full_name}
               size={44}
-              className="rounded-2xl"
+              className="rounded-xl"
             />
             <div className="text-xs">
               <span className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-bold text-white">
-                  Lead: {project.creator?.full_name || 'Campus Student'}
+                <span className="font-bold text-[var(--text-primary)]">
+                  {project.creator?.full_name || 'Campus Student'}
                 </span>
                 <TierBadge tier={creatorTier} />
               </span>
-              <div className="flex flex-wrap items-center gap-1.5 text-slate-400 mt-0.5">
+              <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-secondary)] mt-0.5">
                 <span>{project.creator?.major || 'University Student'}</span>
                 {project.creator?.cohort_year && (
                   <>
-                    <span aria-hidden="true" className="text-slate-600">·</span>
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
                     <span>Class of {project.creator.cohort_year}</span>
                   </>
                 )}
@@ -261,10 +265,10 @@ function ProjectDetailContent() {
                   href={project.creator.portfolio_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline font-medium block mt-0.5"
+                  className="inline-flex items-center gap-1 text-[11px] text-[var(--sf-action)] hover:underline font-medium mt-0.5"
                 >
                   <ExternalLink className="w-3 h-3" />
-                  Portfolio Link
+                  Portfolio
                 </a>
               )}
             </div>
@@ -272,34 +276,31 @@ function ProjectDetailContent() {
         </div>
 
         {/* Project Description */}
-        <div className="space-y-2 border-t border-[#1e2d4a] pt-6">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            About
-          </h3>
-          <p className="text-sm sm:text-base text-slate-300 whitespace-pre-line leading-relaxed font-normal">
+        <div className="pt-2">
+          <p className="text-sm sm:text-base text-[var(--text-secondary)] whitespace-pre-line leading-relaxed font-normal">
             {project.description}
           </p>
         </div>
 
-        {/* Timeline & team breakdown (kept off the board card face) */}
-        <div className="grid grid-cols-2 gap-3 border-t border-[#1e2d4a] pt-6 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#1e2d4a] bg-[#0c1427] p-3">
-            <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+        {/* Timeline & team breakdown */}
+        <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-3">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
+            <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Apply by
             </span>
-            <span className="mt-1 block text-sm font-semibold text-white">{deadlineLabel}</span>
+            <span className="mt-1 block text-sm font-semibold text-[var(--text-primary)]">{deadlineLabel}</span>
           </div>
-          <div className="rounded-xl border border-[#1e2d4a] bg-[#0c1427] p-3">
-            <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
+            <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Commitment
             </span>
-            <span className="mt-1 block text-sm font-semibold text-white">{project.time_commitment ?? 'Flexible'}</span>
+            <span className="mt-1 block text-sm font-semibold text-[var(--text-primary)]">{project.time_commitment ?? 'Flexible'}</span>
           </div>
-          <div className="rounded-xl border border-[#1e2d4a] bg-[#0c1427] p-3">
-            <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
+            <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <Users className="h-3.5 w-3.5" aria-hidden="true" /> Team
             </span>
-            <span className="mt-1 block text-sm font-semibold text-white">
+            <span className="mt-1 block text-sm font-semibold tabular-nums text-[var(--text-primary)]">
               {project.team_size ? `${project.team_size} students` : 'Small team'}
             </span>
           </div>

@@ -11,7 +11,7 @@ import { CategoryPill } from './ui/CategoryPill';
 import { ProProjectPill } from './subscription/ProProjectPill';
 import { TierBadge } from './subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
-import { BlurFade, BorderBeam } from '@/components/ui/magic-primitives';
+import { BlurFade } from '@/components/ui/magic-primitives';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -100,7 +100,6 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
         proProject ? 'sf-pro-card sf-pro-glow' : 'border-sf-border bg-sf-surface'
       }`}
     >
-      {proProject && <BorderBeam className="rounded-2xl" />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <CategoryPill category={project.category} />
@@ -148,7 +147,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                     }
                     setSelectedRole(role);
                   }}
-                  className="group/role flex w-[220px] shrink-0 items-center justify-between gap-3 rounded-xl border border-sf-border bg-sf-canvas/50 px-3 py-2 text-left transition-colors hover:border-sf-border-strong hover:bg-sf-raised"
+                  className="group/role flex w-[220px] shrink-0 items-center justify-between gap-3 rounded-lg border border-sf-border bg-sf-canvas/50 px-3 py-2 text-left transition-colors hover:border-sf-border-strong hover:bg-sf-raised"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold text-sf-foreground">
@@ -200,7 +199,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
         )}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-sf-border pt-4">
+      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
         <div className="flex min-w-0 items-center gap-2">
           <ProfileAvatar
             url={project.creator?.avatar_url}
@@ -219,7 +218,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
         <div className="flex shrink-0 items-center gap-2">
           {hasMatchContext && best && openRoles.length > 0 && (
-            <span className="rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-sf-emerald-soft">
+            <span className="rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2 py-0.5 text-xs font-bold tabular-nums text-sf-emerald-soft">
               {best.match.scorePercentage}% match
             </span>
           )}
@@ -227,12 +226,12 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
             <button
               type="button"
               onClick={() => setSelectedRole(quickRole)}
-              className="sf-btn-primary h-9 text-xs"
+              className="sf-btn-primary h-9 rounded-lg text-xs"
             >
               Apply
             </button>
           ) : (
-            <Link href={`/projects/${project.id}`} className="sf-btn-secondary h-9 text-xs">
+            <Link href={`/projects/${project.id}`} className="sf-btn-secondary h-9 rounded-lg text-xs">
               View
             </Link>
           )}

@@ -37,6 +37,7 @@ declare module 'lucide-react' {
   export const ChevronUp: LucideIcon;
   export const Clock: LucideIcon;
   export const Compass: LucideIcon;
+  export const Download: LucideIcon;
   export const ExternalLink: LucideIcon;
   export const Eye: LucideIcon;
   export const EyeOff: LucideIcon;
@@ -55,6 +56,7 @@ declare module 'lucide-react' {
   export const LayoutDashboard: LucideIcon;
   export const Minus: LucideIcon;
   export const Link: LucideIcon;
+  export const Loader2: LucideIcon;
   export const Lock: LucideIcon;
   export const LogOut: LucideIcon;
   export const Mail: LucideIcon;
@@ -63,11 +65,14 @@ declare module 'lucide-react' {
   export const MessageCircle: LucideIcon;
   export const MessageSquare: LucideIcon;
   export const Moon: LucideIcon;
+  export const MousePointer: LucideIcon;
+  export const Palette: LucideIcon;
   export const Pause: LucideIcon;
   export const Phone: LucideIcon;
   export const Play: LucideIcon;
   export const Plus: LucideIcon;
   export const PlusCircle: LucideIcon;
+  export const QrCode: LucideIcon;
   export const Rocket: LucideIcon;
   export const RotateCcw: LucideIcon;
   export const Search: LucideIcon;
@@ -78,6 +83,7 @@ declare module 'lucide-react' {
   export const Sun: LucideIcon;
   export const Target: LucideIcon;
   export const Trash2: LucideIcon;
+  export const Type: LucideIcon;
   export const Undo2: LucideIcon;
   export const User: LucideIcon;
   export const UserCheck: LucideIcon;

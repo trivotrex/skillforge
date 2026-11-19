@@ -22,6 +22,7 @@ import {
   Bookmark,
   Phone,
   AlertCircle,
+  Loader2,
   RotateCcw,
 } from 'lucide-react';
 
@@ -39,6 +40,7 @@ export function ApplicantReviewModal({
   onStatusUpdated,
 }: ApplicantReviewModalProps) {
   const [isUpdating, setIsUpdating] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState<ApplicationStatus | null>(null);
   const [currentStatus, setCurrentStatus] = useState<ApplicationStatus>(application?.status || 'Pending');
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -102,6 +104,7 @@ export function ApplicantReviewModal({
     if (isUpdating) return;
     try {
       setIsUpdating(true);
+      setUpdatingStatus(status);
       setActionError(null);
       await dataService.updateApplicationStatus(application.id, status);
       setCurrentStatus(status);
@@ -121,6 +124,7 @@ export function ApplicantReviewModal({
       setActionError(describeApplicationError(err));
     } finally {
       setIsUpdating(false);
+      setUpdatingStatus(null);
     }
   };
 
@@ -421,28 +425,54 @@ export function ApplicantReviewModal({
                     type="button"
                     disabled={isUpdating || isShortlisted}
                     onClick={() => requestStatusChange('Shortlisted')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/10 text-sky-300 border border-sky-500/30 hover:bg-sky-500/20 text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--sf-action)]/10 text-[var(--sf-action)] border border-[var(--sf-action)]/30 hover:bg-[var(--sf-action)]/20 text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]"
                   >
-                    {isShortlisted ? <Check className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
-                    {isShortlisted ? 'Shortlisted' : 'Shortlist'}
+                    {updatingStatus === 'Shortlisted' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : isShortlisted ? (
+                      <Check className="w-3.5 h-3.5 sf-check-pop" />
+                    ) : (
+                      <Bookmark className="w-3.5 h-3.5" />
+                    )}
+                    {updatingStatus === 'Shortlisted'
+                      ? 'Shortlisting...'
+                      : isShortlisted
+                        ? 'Shortlisted'
+                        : 'Shortlist'}
                   </button>
                   <button
                     type="button"
                     disabled={isUpdating || currentStatus === 'Declined'}
                     onClick={() => requestStatusChange('Declined')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-bold border border-slate-700 hover:border-rose-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-rose-500/20 hover:text-rose-300 text-[var(--text-secondary)] text-xs font-bold border border-[var(--border-subtle)] hover:border-rose-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]"
                   >
-                    <XCircle className="w-3.5 h-3.5" />
-                    {currentStatus === 'Declined' ? 'Declined' : 'Decline'}
+                    {updatingStatus === 'Declined' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <XCircle className="w-3.5 h-3.5" />
+                    )}
+                    {updatingStatus === 'Declined'
+                      ? 'Declining...'
+                      : currentStatus === 'Declined'
+                        ? 'Declined'
+                        : 'Decline'}
                   </button>
                   <button
                     type="button"
                     disabled={isUpdating || isAccepted}
                     onClick={() => requestStatusChange('Accepted')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]"
                   >
-                    <CheckCircle className="w-3.5 h-3.5" />
-                    {isAccepted ? 'Accepted' : 'Accept Candidate'}
+                    {updatingStatus === 'Accepted' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle className="w-3.5 h-3.5" />
+                    )}
+                    {updatingStatus === 'Accepted'
+                      ? 'Accepting...'
+                      : isAccepted
+                        ? 'Accepted'
+                        : 'Accept Candidate'}
                   </button>
                 </div>
               </>

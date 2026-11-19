@@ -36,10 +36,10 @@ export function Navbar() {
     const root = document.documentElement;
     root.style.setProperty(
       '--navbar-offset',
-      isHeaderHidden && !reduced ? '0px' : '64px'
+      isHeaderHidden && !reduced ? '0px' : '56px'
     );
     return () => {
-      root.style.setProperty('--navbar-offset', '64px');
+      root.style.setProperty('--navbar-offset', '56px');
     };
   }, [isHeaderHidden, reduced]);
 
@@ -120,21 +120,21 @@ export function Navbar() {
         }`}
       >
         <div
-          className={`container mx-auto flex items-center justify-between px-4 ${
-            reduced ? '' : 'transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
-          } ${isScrolled ? 'py-2.5' : 'py-4'}`}
+          className={`container mx-auto max-w-7xl flex items-center justify-between px-4 ${
+            reduced ? '' : 'transition-[padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
+          } ${isScrolled ? 'py-2' : 'py-2.5'}`}
         >
           {/* Logo & Campus Tag */}
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <SkillForgeLogo size={32} />
+          <div className="flex items-center gap-5">
+            <Link href="/" className="flex items-center gap-2 group">
+              <SkillForgeLogo size={28} />
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-[var(--text-primary)] tracking-[-0.02em] text-lg leading-tight">
+                  <span className="font-bold text-[var(--text-primary)] tracking-[-0.02em] text-base leading-tight">
                     Skill<span className="text-[var(--sf-action)]">Forge</span>
                   </span>
                   {currentUniv && (
-                    <span className="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider bg-[var(--sf-action)] text-white border border-[var(--sf-action)]">
+                    <span className="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider bg-[var(--sf-action)] text-white">
                       {currentUniv.short_name}
                     </span>
                   )}
@@ -143,52 +143,52 @@ export function Navbar() {
             </Link>
 
             {/* Main Nav Links */}
-            <nav className="hidden md:flex items-center gap-1 ml-4 text-sm font-medium text-slate-300">
+            <nav className="hidden md:flex items-center gap-1 ml-2 text-sm font-medium text-[var(--text-secondary)]">
               <Link
                 href="/opportunities"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
                   isActive('/opportunities')
-                    ? 'text-sf-accent-soft bg-sf-accent/10 font-semibold border border-sf-border-strong shadow-sm'
-                    : 'hover:text-white hover:bg-sf-raised'
+                    ? 'text-[var(--sf-action)] bg-[var(--sf-action)]/10 font-semibold'
+                    : 'hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
-                <Compass className="w-4 h-4" />
+                <Compass className="w-[18px] h-[18px]" />
                 Opportunities
               </Link>
 
               <Link
                 href="/talent"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
                   isActive('/talent')
-                    ? 'text-sf-accent-soft bg-sf-accent/10 font-semibold border border-sf-border-strong shadow-sm'
-                    : 'hover:text-white hover:bg-sf-raised'
+                    ? 'text-[var(--sf-action)] bg-[var(--sf-action)]/10 font-semibold'
+                    : 'hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
-                <Users className="w-4 h-4" />
+                <Users className="w-[18px] h-[18px]" />
                 Find Workmates
               </Link>
 
               <Link
                 href="/dashboard"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
                   isActive('/dashboard')
-                    ? 'text-sf-accent-soft bg-sf-accent/10 font-semibold border border-sf-border-strong shadow-sm'
-                    : 'hover:text-white hover:bg-sf-raised'
+                    ? 'text-[var(--sf-action)] bg-[var(--sf-action)]/10 font-semibold'
+                    : 'hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
-                <LayoutDashboard className="w-4 h-4" />
+                <LayoutDashboard className="w-[18px] h-[18px]" />
                 Dashboard
               </Link>
 
               <Link
                 href="/pricing"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-[background-color,color,border-color] ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
                   isActive('/pricing')
-                    ? 'text-sf-accent-soft bg-sf-accent/10 font-semibold border border-sf-border-strong shadow-sm'
-                    : 'hover:text-white hover:bg-sf-raised'
+                    ? 'text-[var(--sf-action)] bg-[var(--sf-action)]/10 font-semibold'
+                    : 'hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-[18px] h-[18px]" />
                 Pricing
               </Link>
             </nav>

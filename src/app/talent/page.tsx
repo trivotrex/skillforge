@@ -202,10 +202,10 @@ export default function TalentDirectoryPage() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <div className="container mx-auto max-w-6xl px-4 pb-5 pt-8">
+      <div className="container mx-auto max-w-7xl px-4 pb-5 pt-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h1 className="max-w-[20ch] text-balance text-[clamp(2.4rem,5vw,4rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
+            <h1 className="max-w-[20ch] text-balance text-[clamp(2.2rem,4.6vw,3.6rem)] font-bold leading-[1.0] tracking-[-0.04em] text-[var(--text-primary)]">
               Students ready to join a project
             </h1>
             <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
@@ -218,31 +218,31 @@ export default function TalentDirectoryPage() {
             <div>
               <NumberTicker
                 value={allTalents.length}
-                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Students
               </p>
             </div>
             <div>
               <NumberTicker
                 value={campusOptions.length}
-                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Campuses
               </p>
             </div>
             <div>
               <NumberTicker
                 value={availableCount}
-                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Available now
               </p>
             </div>
-            <Link href="/projects/create" className="sf-btn-secondary h-10 text-xs">
+            <Link href="/projects/create" className="sf-btn-primary h-10 text-xs">
               Post a project
             </Link>
           </div>
@@ -250,10 +250,10 @@ export default function TalentDirectoryPage() {
       </div>
 
       <div
-        className="sticky z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{ top: 'var(--navbar-offset, 64px)' }}
+        className="sticky z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl transition-[top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ top: 'var(--navbar-offset, 56px)' }}
       >
-        <div className="container mx-auto max-w-6xl px-4">
+        <div className="container mx-auto max-w-7xl px-4">
           <CommandSearchBar
             className="w-full"
             value={searchInput}
@@ -318,7 +318,7 @@ export default function TalentDirectoryPage() {
         </div>
       </div>
 
-      <main className="container mx-auto max-w-6xl px-4 py-6">
+      <main className="container mx-auto max-w-7xl px-4 py-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((item) => (

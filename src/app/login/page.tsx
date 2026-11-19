@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Eye,
   EyeOff,
+  Loader2,
 } from 'lucide-react';
 
 function LoginContent() {
@@ -267,7 +268,7 @@ function LoginContent() {
               {PRESEEDED_UNIVERSITIES.slice(0, 8).map((university) => (
                 <span
                   key={university.id}
-                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]"
+                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[10px] font-semibold tracking-wide text-[var(--text-muted)]"
                 >
                   {university.short_name}
                 </span>
@@ -319,14 +320,14 @@ function LoginContent() {
 
         {/* Error / Success Banners */}
         {error && (
-          <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center gap-2">
+          <div role="alert" className="sf-shake p-3.5 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
             <span>{error}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-200 text-xs flex items-center gap-2">
+          <div role="status" className="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-200 text-xs flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
             <span>{successMsg}</span>
           </div>
@@ -334,17 +335,17 @@ function LoginContent() {
 
         {/* SIGN IN: Auth Method Switcher (Password vs OTP) */}
         {mode === 'signin' && (
-          <div className="flex rounded-2xl bg-[var(--bg-inset)] p-1 border border-[var(--border-subtle)] text-xs font-bold">
+          <div className="flex rounded-xl bg-[var(--bg-inset)] p-1 border border-[var(--border-subtle)] text-xs font-semibold">
             <button
               type="button"
               onClick={() => {
                 setAuthMethod('password');
                 setIsOtpSent(false);
               }}
-              className={`flex-1 py-1.5 rounded-xl transition-all ${
+              className={`flex-1 py-1.5 rounded-lg transition-colors ${
                 authMethod === 'password'
-                  ? 'bg-[var(--bg-elevated)] text-[var(--sf-accent-soft)] shadow-sm border border-sky-800/50'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               Password
@@ -355,10 +356,10 @@ function LoginContent() {
                 setAuthMethod('otp');
                 setIsOtpSent(false);
               }}
-              className={`flex-1 py-1.5 rounded-xl transition-all ${
+              className={`flex-1 py-1.5 rounded-lg transition-colors ${
                 authMethod === 'otp'
-                  ? 'bg-[var(--bg-elevated)] text-[var(--sf-accent-soft)] shadow-sm border border-sky-800/50'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               Email Code (OTP)
@@ -397,7 +398,14 @@ function LoginContent() {
               disabled={isLoading}
               className="sf-btn-primary w-full py-3 text-xs sm:text-sm"
             >
-              {isLoading ? 'Verifying...' : 'Verify Code & Enter SkillForge'}
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Verifying code...
+                </>
+              ) : (
+                'Verify Code & Enter SkillForge'
+              )}
             </button>
 
             <button
@@ -450,10 +458,13 @@ function LoginContent() {
               className="sf-btn-primary w-full py-3 text-xs sm:text-sm"
             >
               {isLoading ? (
-                'Dispatching Code...'
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Sending verification code...
+                </>
               ) : (
                 <>
-                  <KeyRound className="w-4 h-4 text-sky-200" />
+                  <KeyRound className="w-4 h-4" />
                   Send 6-Digit Verification Code
                 </>
               )}
@@ -575,16 +586,19 @@ function LoginContent() {
               className="sf-btn-primary w-full py-3 text-xs sm:text-sm"
             >
               {isLoading ? (
-                mode === 'signin' ? 'Signing in...' : 'Processing...'
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  {mode === 'signin' ? 'Signing in...' : 'Creating account...'}
+                </>
               ) : mode === 'signin' ? (
                 <>
                   Sign In
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 translate-x-[0.5px]" />
                 </>
               ) : (
                 <>
-                  Create Account & Send Verification Code
-                  <ArrowRight className="w-4 h-4" />
+                  Create Account &amp; Send Verification Code
+                  <ArrowRight className="w-4 h-4 translate-x-[0.5px]" />
                 </>
               )}
             </button>
@@ -626,7 +640,19 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="container mx-auto p-12 text-center text-xs text-[var(--text-secondary)]">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-[calc(100vh-4rem)] bg-[var(--bg-canvas)] px-4 py-12">
+          <div className="mx-auto max-w-md rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 space-y-5 animate-pulse">
+            <div className="mx-auto h-12 w-12 rounded-2xl bg-[var(--bg-elevated)]" />
+            <div className="mx-auto h-6 w-48 rounded bg-[var(--bg-elevated)]" />
+            <div className="h-10 w-full rounded-xl bg-[var(--bg-elevated)]" />
+            <div className="h-10 w-full rounded-xl bg-[var(--bg-elevated)]" />
+            <div className="h-11 w-full rounded-xl bg-[var(--bg-elevated)]" />
+          </div>
+        </div>
+      }
+    >
       <LoginContent />
     </Suspense>
   );

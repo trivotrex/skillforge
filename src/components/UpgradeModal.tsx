@@ -8,8 +8,9 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Loader2,
+  QrCode,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 import type { SubscriptionTier } from '@/types/database';
@@ -321,18 +322,14 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
         aria-modal="true"
         aria-labelledby="upgrade-modal-title"
         tabIndex={-1}
-        className="w-full max-w-3xl rounded-[28px] border border-sf-border bg-sf-canvas/95 p-2 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.85)] backdrop-blur-2xl animate-scaleUp focus:outline-none"
+        className="w-full max-w-3xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 p-2 shadow-2xl backdrop-blur-2xl animate-scaleUp focus:outline-none"
       >
-        <SpotlightCard className="rounded-[20px] border border-sf-border bg-sf-surface/90 p-5 sm:p-7">
+        <SpotlightCard className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-action/30 bg-sf-action/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-sf-action">
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                {step === 'paid' ? 'Pembayaran terverifikasi' : prompt.feature}
-              </span>
               <h2
                 id="upgrade-modal-title"
-                className="mt-3 text-xl font-black tracking-[-0.03em] text-sf-foreground sm:text-2xl"
+                className="text-balance text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl"
               >
                 {step === 'qris'
                   ? 'Scan QRIS untuk mengaktifkan membership'
@@ -340,7 +337,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                     ? 'Membership kamu sudah aktif'
                     : prompt.title}
               </h2>
-              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-sf-muted">
+              <p className="mt-1.5 max-w-xl text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
                 {step === 'qris'
                   ? 'Bayar dengan aplikasi bank atau e-wallet apa pun yang mendukung QRIS. Status dicek otomatis.'
                   : step === 'paid'
@@ -352,7 +349,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
               type="button"
               onClick={onClose}
               aria-label="Close upgrade dialog"
-              className="shrink-0 rounded-xl border border-sf-border bg-sf-inset p-2 text-sf-muted transition-colors hover:text-sf-foreground active:scale-[0.97]"
+              className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] active:scale-[0.98]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -360,7 +357,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
           {step === 'summary' && (
             <>
-              <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {PAID_PLAN_ORDER.map((tier) => {
                   const meta = TIER_META[tier];
                   const isSelected = selectedTier === tier;
@@ -371,35 +368,37 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                       type="button"
                       onClick={() => setSelectedTier(tier)}
                       aria-pressed={isSelected}
-                      className={`relative rounded-2xl border p-4 text-left transition-[transform,border-color,background-color,box-shadow] duration-200 active:scale-[0.99] ${
+                      className={`relative rounded-xl border p-4 text-left transition-colors duration-200 active:scale-[0.99] ${
                         tier === 'pro'
-                          ? 'border-sf-gold/45 bg-sf-gold/[0.06]'
+                          ? isSelected
+                            ? 'border-[var(--sf-gold)] bg-[var(--sf-gold)]/10'
+                            : 'border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/[0.04]'
                           : isSelected
-                            ? 'border-sf-action/55 bg-sf-action/[0.07]'
-                            : 'border-sf-border bg-sf-inset/60 hover:border-sf-border-strong'
-                      } ${isSelected ? 'shadow-[0_0_26px_-12px_rgba(255,94,58,0.55)]' : ''}`}
+                            ? 'border-[var(--sf-action)] bg-[var(--sf-action)]/10'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:border-[var(--border-strong)]'
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-sf-foreground">
+                        <span className="text-xs font-bold text-[var(--text-primary)]">
                           {tier === 'pro' ? 'Pro' : 'Plus'}
                         </span>
                         {isCurrent && (
-                          <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[9px] font-bold text-sf-emerald-soft">
+                          <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[10px] font-semibold text-sf-emerald-soft">
                             Paket aktif
                           </span>
                         )}
                       </div>
-                      <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
-                        <span className="text-xl font-black tracking-tight text-sf-foreground">
+                      <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+                        <span className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
                           {meta.priceLabel}
                         </span>
-                        <span className="text-[10px] font-semibold text-sf-quiet">/ bulan</span>
-                        <span className="text-[10px] text-sf-quiet">{meta.priceUsdLabel}</span>
+                        <span className="text-xs font-medium text-[var(--text-muted)]">/ bulan</span>
+                        <span className="text-[11px] text-[var(--text-muted)]">{meta.priceUsdLabel}</span>
                       </div>
-                      <ul className="mt-2 space-y-1">
+                      <ul className="mt-2.5 space-y-1.5">
                         {PLAN_BULLETS[tier].map((bullet) => (
-                          <li key={bullet} className="flex gap-1.5 text-[10.5px] leading-snug text-sf-muted">
-                            <Check className="mt-0.5 h-3 w-3 shrink-0 text-sf-emerald-soft" aria-hidden="true" />
+                          <li key={bullet} className="flex gap-1.5 text-xs leading-snug text-[var(--text-secondary)]">
+                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                             <span>{bullet}</span>
                           </li>
                         ))}
@@ -409,33 +408,33 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 })}
               </div>
 
-              <div className="mt-4 rounded-2xl border border-sf-border bg-sf-inset/60 p-4">
+              <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-sf-foreground">
+                  <p className="text-xs font-bold text-[var(--text-primary)]">
                     {selectedMeta.name} · 30 hari · QRIS
                   </p>
-                  <p className="text-sm font-black text-sf-foreground">{selectedMeta.priceLabel}</p>
+                  <p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">{selectedMeta.priceLabel}</p>
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-sf-muted">
+                <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                   Membership software digital 30 hari, aktif otomatis setelah pembayaran QRIS terverifikasi.
                   Tidak ada pengiriman fisik, tidak ada saldo dompet digital, dan tidak ada top-up kredit.
                   Tidak ada biaya tambahan di luar harga yang tertera.
                 </p>
 
-                <label className="mt-3 flex items-start gap-2 rounded-xl border border-sf-border bg-sf-surface p-3">
+                <label className="mt-3 flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
                   <input
                     type="checkbox"
                     checked={consentAccepted}
                     onChange={(event) => setConsentAccepted(event.target.checked)}
                     className="mt-0.5 h-4 w-4 accent-[var(--sf-action)]"
                   />
-                  <span className="text-[10.5px] leading-relaxed text-sf-muted">
+                  <span className="text-xs leading-relaxed text-[var(--text-secondary)]">
                     Saya menyetujui{' '}
-                    <Link href="/terms" className="font-semibold text-sf-action hover:underline">
+                    <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
                       Ketentuan Bertransaksi
                     </Link>
                     ,{' '}
-                    <Link href="/terms" className="font-semibold text-sf-action hover:underline">
+                    <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
                       Kebijakan Pengembalian Dana (Refund)
                     </Link>
                     , dan memberikan persetujuan pemrosesan data transaksi melalui BAYAR GG QRIS.
@@ -443,7 +442,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 </label>
 
                 {error && (
-                  <p role="alert" className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+                  <p role="alert" className="sf-shake mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
                     {error}
                   </p>
                 )}
@@ -452,14 +451,19 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                   type="button"
                   onClick={() => void startCheckout()}
                   disabled={isProcessing || !consentAccepted}
-                  className="sf-btn-primary mt-3 h-11 w-full text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                  className="sf-btn-primary mt-3 h-11 w-full rounded-lg text-xs tabular-nums disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isProcessing
-                    ? 'Membuat QRIS…'
-                    : `Bayar via QRIS BAYAR GG · ${selectedMeta.priceLabel}`}
+                  {isProcessing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Generating QRIS…
+                    </>
+                  ) : (
+                    `Bayar via QRIS BAYAR GG · ${selectedMeta.priceLabel}`
+                  )}
                 </button>
-                <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-sf-quiet">
-                  <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-sf-emerald-soft" aria-hidden="true" />
+                <p className="mt-2.5 flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                   Secured by BAYAR GG (QRIS · verifikasi otomatis · PCI-DSS compliant)
                 </p>
               </div>
@@ -469,7 +473,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
           {step === 'qris' && checkout && (
             <div className="mt-5 space-y-4">
               <div className="grid gap-4 sm:grid-cols-[240px_1fr]">
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-sf-border bg-white p-3">
+                <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white p-3">
                   {qrSrc ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -481,46 +485,46 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                     />
                   ) : (
                     <div className="flex h-[220px] w-[220px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
-                      <span className="text-3xl" aria-hidden="true">▦</span>
-                      <p className="text-[11px] font-semibold text-slate-600">
+                      <QrCode className="h-8 w-8 text-slate-500" aria-hidden="true" />
+                      <p className="text-xs font-semibold text-slate-600">
                         QRIS tersedia di halaman BAYAR GG
                       </p>
                     </div>
                   )}
-                  <p className="mt-2 text-center text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                  <p className="mt-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                     QRIS · BAYAR GG
                   </p>
                 </div>
 
                 <div className="min-w-0 space-y-3">
-                  <div className="rounded-2xl border border-sf-border bg-sf-inset/60 p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                    <p className="text-xs font-semibold text-[var(--text-muted)]">
                       Nominal transfer
                     </p>
-                    <p className="mt-1 text-2xl font-black tracking-tight text-sf-foreground">
+                    <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
                       {formatIdr(checkout.final_amount_idr)}
                     </p>
-                    <p className="mt-1 text-[10.5px] leading-relaxed text-sf-muted">
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                       Pastikan nominal transfer sesuai hingga 3 digit terakhir agar terverifikasi otomatis.
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-sf-border bg-sf-inset/60 p-3">
-                    <span className="inline-flex items-center gap-2 text-[11px] font-semibold text-sf-foreground">
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                       <LivePulseDot tone={isExpired ? 'amber' : 'emerald'} />
                       {isExpired ? 'QRIS kedaluwarsa' : 'Menunggu pembayaran QRIS...'}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-sf-foreground">
-                      <Clock className="h-3.5 w-3.5 text-sf-muted" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
+                      <Clock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                       {formatCountdown(secondsLeft)}
                     </span>
                   </div>
 
-                  <div className="rounded-xl border border-sf-border bg-sf-surface px-3 py-2">
-                    <p className="truncate font-mono text-[10px] text-sf-quiet">
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+                    <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
                       {checkout.order_id}
                     </p>
-                    <p className="truncate font-mono text-[10px] text-sf-quiet">
+                    <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
                       Invoice: {checkout.invoice}
                     </p>
                   </div>
@@ -531,24 +535,31 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                         href={checkout.payment_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="sf-btn-secondary h-10 w-full text-xs"
+                        className="sf-btn-secondary h-10 w-full rounded-lg text-xs"
                       >
                         Buka Halaman QRIS BAYAR GG
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
                       </a>
                     )}
                     <button
                       type="button"
                       onClick={() => void manualCheck()}
                       disabled={isChecking}
-                      className="sf-btn-primary h-10 w-full text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                      className="sf-btn-primary h-10 w-full rounded-lg text-xs disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {isChecking ? 'Memeriksa status…' : 'Saya Sudah Bayar / Cek Status'}
+                      {isChecking ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          Memeriksa status…
+                        </>
+                      ) : (
+                        'Saya Sudah Bayar / Cek Status'
+                      )}
                     </button>
                     <button
                       type="button"
                       onClick={resetCheckout}
-                      className="text-[11px] font-semibold text-sf-muted underline-offset-2 hover:text-sf-foreground hover:underline"
+                      className="text-xs font-semibold text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
                     >
                       Ganti paket atau metode pembayaran
                     </button>
@@ -557,65 +568,65 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
               </div>
 
               {paymentStatus !== 'pending' && paymentStatus !== 'paid' && (
-                <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
+                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
                   Status QRIS: {paymentStatus}. Buat kode baru dari tombol “Ganti paket” jika sudah kedaluwarsa.
                 </p>
               )}
 
               {error && (
-                <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+                <p role="alert" className="sf-shake rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
                   {error}
                 </p>
               )}
 
-              <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-sf-quiet">
-                <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-sf-emerald-soft" aria-hidden="true" />
+              <p className="flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                 Pembayaran diproses oleh BAYAR GG. SkillForge tidak menyimpan data kartu atau kredensial perbankanmu.
               </p>
             </div>
           )}
 
           {step === 'paid' && (
-            <div className="mt-6 flex flex-col items-center rounded-3xl border border-sf-emerald/30 bg-sf-emerald/[0.08] px-5 py-8 text-center">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full border border-sf-emerald/40 bg-sf-emerald/15 text-sf-emerald-soft">
-                <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
+            <div className="mt-6 flex flex-col items-center rounded-xl border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/[0.08] px-5 py-8 text-center">
+              <span className="sf-check-pop flex h-14 w-14 items-center justify-center rounded-full border border-[var(--sf-emerald)]/40 bg-[var(--sf-emerald)]/15 text-[var(--sf-emerald-soft)]">
+                <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
               </span>
-              <h3 className="mt-4 text-lg font-black text-sf-foreground">
+              <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">
                 Pembayaran QRIS terverifikasi
               </h3>
-              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-sf-muted">
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
                 {selectedTier === 'pro' ? 'PRO' : 'PLUS'} sudah aktif di akunmu. Membership berlaku 30 hari
                 dan badge baru langsung terlihat di profil, proyek, serta lamaranmu.
               </p>
-              <div className="mt-4 grid w-full max-w-sm gap-2 rounded-2xl border border-sf-border bg-sf-surface p-3 text-left text-[11px]">
+              <div className="mt-4 grid w-full max-w-sm gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-left text-xs">
                 <div className="flex justify-between gap-3">
-                  <span className="text-sf-muted">Order ID</span>
-                  <span className="truncate font-mono text-sf-foreground">{checkout?.order_id || '-'}</span>
+                  <span className="text-[var(--text-muted)]">Order ID</span>
+                  <span className="truncate font-mono text-[var(--text-primary)]">{checkout?.order_id || '-'}</span>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-sf-muted">Total</span>
-                  <span className="font-bold text-sf-foreground">
+                  <span className="text-[var(--text-muted)]">Total</span>
+                  <span className="font-bold tabular-nums text-[var(--text-primary)]">
                     {formatIdr(checkout?.final_amount_idr ?? selectedMeta.priceIdr)}
                   </span>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-sf-muted">Metode</span>
-                  <span className="font-semibold text-sf-foreground">QRIS via BAYAR GG</span>
+                  <span className="text-[var(--text-muted)]">Metode</span>
+                  <span className="font-semibold text-[var(--text-primary)]">QRIS via BAYAR GG</span>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="sf-btn-primary mt-4 h-10 min-w-40 text-xs"
+                className="sf-btn-primary mt-5 h-10 min-w-40 rounded-lg text-xs"
               >
                 Selesai
               </button>
             </div>
           )}
 
-          <div className="mt-4 flex items-center justify-between gap-3 border-t border-sf-border pt-3">
-            <p className="text-[10px] text-sf-quiet">Paket aktif: {tierLabel(subscriptionTier)}</p>
-            <Link href="/contact" className="text-[10px] font-semibold text-sf-action hover:underline">
+          <div className="mt-5 flex items-center justify-between gap-3 pt-2">
+            <p className="text-xs text-[var(--text-muted)]">Paket aktif: {tierLabel(subscriptionTier)}</p>
+            <Link href="/contact" className="text-xs font-semibold text-[var(--sf-action)] hover:underline">
               Butuh bantuan pembayaran?
             </Link>
           </div>

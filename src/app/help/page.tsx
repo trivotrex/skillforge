@@ -74,10 +74,10 @@ const FAQ_ITEMS: FaqItem[] = [
 ];
 
 const TOPICS = [
-  { emoji: '🎓', label: 'Campus Email Verification', category: 'Verification', icon: GraduationCap },
-  { emoji: '🎯', label: 'How Skill Match Works', category: 'Matching', icon: Target },
-  { emoji: '', label: 'Posting & Managing Roles', category: 'Projects', icon: Rocket },
-  { emoji: '💬', label: 'Shortlisting & WhatsApp Chat', category: 'Privacy', icon: MessageSquare },
+  { label: 'Campus Email Verification', category: 'Verification', icon: GraduationCap },
+  { label: 'How Skill Match Works', category: 'Matching', icon: Target },
+  { label: 'Posting & Managing Roles', category: 'Projects', icon: Rocket },
+  { label: 'Shortlisting & WhatsApp Chat', category: 'Privacy', icon: MessageSquare },
 ] as const;
 
 const CATEGORIES = ['All', 'Verification', 'Matching', 'Projects', 'Privacy'] as const;
@@ -132,21 +132,20 @@ export default function HelpPage() {
         {/* Popular topics */}
         <ScrollReveal>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {TOPICS.map(({ emoji, label, category, icon: Icon }) => (
+            {TOPICS.map(({ label, category, icon: Icon }) => (
               <button
                 key={label}
                 type="button"
                 onClick={() => jumpToFaq(category)}
-                className="group rounded-2xl border border-white/[0.1] bg-sf-surface p-5 text-left transition-all duration-200 hover:-translate-y-1.5 hover:border-blue-400/55 hover:bg-slate-900/90 hover:shadow-[0_20px_40px_-15px_rgba(59,130,246,0.28)] active:scale-[0.99]"
+                className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-left transition-colors duration-200 hover:border-[var(--border-hover)] hover:bg-[var(--bg-elevated)] active:scale-[0.99]"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/5 text-sky-300">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-action)]">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="mt-3 flex items-center gap-2 text-sm font-bold text-white">
-                  <span aria-hidden="true">{emoji}</span>
+                <span className="mt-3 block text-sm font-bold text-[var(--text-primary)]">
                   {label}
                 </span>
-                <span className="mt-1 block text-[11px] text-slate-400">Jump to answers</span>
+                <span className="mt-1 block text-xs text-[var(--text-muted)]">Jump to answers</span>
               </button>
             ))}
           </div>

@@ -13,6 +13,7 @@ import {
 } from '@/types/database';
 import { ApplicantReviewModal } from '@/components/ApplicantReviewModal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
+import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
@@ -255,19 +256,19 @@ export default function DashboardPage() {
   const renderOwnedProject = (proj: ProjectWithRoles) => (
     <div
       key={proj.id}
-      className={`rounded-2xl border p-5 space-y-4 flex flex-col justify-between ${
-        isProjectPro(proj) ? 'sf-pro-card sf-pro-glow' : 'bg-[#0f172a] border-[#1e2d4a]'
+      className={`rounded-2xl border p-5 space-y-5 flex flex-col justify-between ${
+        isProjectPro(proj) ? 'sf-pro-card sf-pro-glow' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
       }`}
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#16223e] text-slate-300 border border-[#24375b]">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
               {proj.category}
             </span>
             {isProjectPro(proj) && <ProProjectPill compact />}
             {proj.status === 'Closed' && (
-              <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-300">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 Closed
               </span>
             )}
@@ -277,62 +278,55 @@ export default function DashboardPage() {
               type="button"
               onClick={() => handleToggleProjectStatus(proj.id, proj.status)}
               title={proj.status === 'Open' ? 'Close this project to new applications' : 'Reopen this project for applications'}
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
-                proj.status === 'Open'
-                  ? 'bg-[#0c1427] text-slate-300 border-[#1e2d4a] hover:border-emerald-800/60 hover:text-emerald-300'
-                  : 'bg-[#0c1427] text-slate-400 border-[#1e2d4a] hover:border-sky-800/60 hover:text-sky-300'
-              }`}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-              {proj.status === 'Open' ? 'Close project' : 'Reopen project'}
+              <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--text-muted)]'}`} />
+              {proj.status === 'Open' ? 'Close' : 'Reopen'}
             </button>
             <button
               type="button"
               onClick={() => setEditingProject(proj)}
               title="Edit project, roles, and slots"
-              className="p-1 text-slate-400 hover:text-sky-300 hover:bg-sky-950/40 border border-transparent hover:border-sky-900/60 rounded-lg transition-colors cursor-pointer"
+              className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded-lg transition-colors cursor-pointer"
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setProjectToDelete(proj)}
               title="Delete project"
-              className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 border border-transparent hover:border-rose-900/60 rounded-lg transition-colors cursor-pointer"
+              className="p-1.5 text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-4 h-4" />
             </button>
           </div>
         </div>
 
         <Link href={`/projects/${proj.id}`}>
-          <h3 className="font-extrabold text-white text-base hover:text-sky-400 transition-colors">
+          <h3 className="font-bold text-[var(--text-primary)] text-base hover:text-[var(--sf-action)] transition-colors">
             {proj.title}
           </h3>
         </Link>
-        <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed font-normal">
+        <p className="text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed font-normal">
           {proj.description}
         </p>
       </div>
 
       {/* Roles under this project */}
-      <div className="pt-3 border-t border-[#1e2d4a] space-y-2">
-        <span className="text-xs font-bold text-slate-300 block">
-          Roles & Positions ({proj.roles.length}):
-        </span>
+      <div className="space-y-2">
         {proj.roles.map((r) => (
           <div
             key={r.id}
-            className="flex items-center justify-between p-2 rounded-xl bg-[#0c1427] text-xs border border-[#1e2d4a]"
+            className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--bg-inset)] text-xs border border-[var(--border-subtle)]"
           >
-            <span className="font-semibold text-slate-200">{r.role_title}</span>
+            <span className="font-semibold text-[var(--text-primary)]">{r.role_title}</span>
             <button
               type="button"
               onClick={() => handleToggleRoleStatus(r.id, r.status)}
-              className={`px-2 py-0.5 rounded font-bold text-[10px] cursor-pointer ${
+              className={`px-2 py-0.5 rounded font-semibold text-[11px] cursor-pointer ${
                 r.status === 'Open'
-                  ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60 hover:bg-emerald-900'
-                  : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
+                  ? 'bg-[var(--sf-emerald)]/12 text-[var(--sf-emerald-soft)] border border-[var(--sf-emerald)]/30'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
               }`}
             >
               {r.status}
@@ -345,14 +339,11 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 animate-pulse bg-[#0a0f1d] min-h-screen text-slate-100">
-        <div className="h-10 bg-[#16223e] rounded-2xl w-1/3" />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="h-24 bg-[#0f172a] border border-[#1e2d4a] rounded-2xl" />
-          <div className="h-24 bg-[#0f172a] border border-[#1e2d4a] rounded-2xl" />
-          <div className="h-24 bg-[#0f172a] border border-[#1e2d4a] rounded-2xl" />
+      <div className="flex-1 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
+        <div className="container mx-auto px-4 max-w-6xl py-8 space-y-6">
+          <ProfileHeaderSkeleton />
+          <DashboardListSkeleton rows={4} />
         </div>
-        <div className="h-64 bg-[#0f172a] border border-[#1e2d4a] rounded-3xl" />
       </div>
     );
   }

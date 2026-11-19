@@ -47,7 +47,7 @@ export function SmartMatchBadge({
   return (
     <div className="inline-flex flex-col gap-1.5">
       <div
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${badgeColor} transition-all`}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums border ${badgeColor} transition-all`}
         title={hasNoRequirements
           ? 'This role has no required skills, so a skill overlap score is not available.'
           : 'Skill overlap is a guide based on the listed requirements, not a prediction of application success.'}

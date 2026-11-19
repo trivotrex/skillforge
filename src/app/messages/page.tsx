@@ -8,6 +8,7 @@ import { ApplicationWithDetails } from '@/types/database';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
+import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import {
   MessageSquare,
@@ -64,9 +65,11 @@ export default function MessagesPage() {
 
   if (isAuthLoading) {
     return (
-      <div className="container mx-auto px-4 max-w-4xl py-16 space-y-6 animate-pulse bg-[#0a0f1d] min-h-screen text-slate-100">
-        <div className="h-10 bg-[#16223e] rounded-2xl w-1/3" />
-        <div className="h-64 bg-[#0f172a] border border-[#1e2d4a] rounded-3xl" />
+      <div className="flex-1 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
+        <div className="container mx-auto px-4 max-w-4xl py-12 space-y-6">
+          <div className="h-8 w-40 animate-pulse rounded-lg bg-[var(--bg-elevated)]" />
+          <DashboardListSkeleton rows={4} />
+        </div>
       </div>
     );
   }
@@ -89,55 +92,43 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="flex-1 pb-16 bg-[#0a0f1d] min-h-screen text-slate-100">
-      <main className="container mx-auto px-4 max-w-4xl py-12 space-y-8">
+    <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
+      <main className="container mx-auto px-4 max-w-4xl py-10 space-y-6">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sf-action)] transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
           Back to Dashboard
         </Link>
 
         <ScrollReveal>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1e2d4a] pb-6">
-            <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-black text-white">
-                Messages
-              </h1>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-slate-400 bg-white/[0.03] border border-sf-border px-3 py-1.5 rounded-lg shrink-0">
-              <ShieldCheck className="w-4 h-4 text-slate-500" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+              Messages
+            </h1>
+            <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-lg shrink-0">
+              <ShieldCheck className="w-4 h-4 text-[var(--sf-emerald-soft)]" />
               <span>Privacy protected</span>
             </div>
           </div>
         </ScrollReveal>
 
         {isLoading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e2d4a] animate-pulse space-y-3"
-              >
-                <div className="h-5 bg-[#16223e] rounded w-1/3" />
-                <div className="h-4 bg-[#16223e] rounded w-1/2" />
-              </div>
-            ))}
-          </div>
+          <DashboardListSkeleton rows={4} />
         ) : threads.length === 0 ? (
-          <div className="p-10 rounded-3xl bg-[#0f172a] border border-[#1e2d4a] text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#16223e] text-slate-400 flex items-center justify-center mx-auto border border-[#24375b]">
-              <MessageSquare className="w-6 h-6" />
+          <div className="p-10 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-center space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center mx-auto border border-[var(--border-subtle)]">
+              <MessageSquare className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-white">No Active Message Threads Yet</h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-              Message threads automatically unlock when a project creator marks your application as <span className="font-semibold text-amber-300">Shortlisted</span> or <span className="font-semibold text-emerald-300">Accepted</span>.
+            <h3 className="text-lg font-bold text-[var(--text-primary)]">No Active Message Threads Yet</h3>
+            <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+              Message threads unlock automatically when a project lead marks your application as <span className="font-semibold text-[var(--sf-gold)]">Shortlisted</span> or <span className="font-semibold text-[var(--sf-emerald-soft)]">Accepted</span>.
             </p>
-            <div className="pt-2 flex justify-center gap-3">
+            <div className="pt-2 flex justify-center">
               <Link
-                href="/"
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition-all shadow-md"
+                href="/opportunities"
+                className="sf-btn-primary h-10 text-xs"
               >
                 Explore Open Opportunities
               </Link>
@@ -155,28 +146,28 @@ export default function MessagesPage() {
                     setSelectedApp(app);
                     setIsDrawerOpen(true);
                   }}
-                  className="p-5 rounded-2xl bg-[#0f172a] hover:bg-[#131f38] border border-[#1e2d4a] hover:border-sky-500/50 transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+                  className="p-5 rounded-2xl bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
                 >
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-[#16223e] border border-[#253966] text-sky-400 flex items-center justify-center shrink-0 font-bold">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--sf-action)] flex items-center justify-center shrink-0">
                       <MessageSquare className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-white text-sm group-hover:text-sky-300 transition-colors">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="font-bold text-[var(--text-primary)] text-sm group-hover:text-[var(--sf-action)] transition-colors">
                           {app.role?.role_title || 'Project Role'}
                         </h4>
-                        <span className="text-xs text-slate-500">·</span>
-                        <span className="text-xs text-slate-400 font-medium">
+                        <span className="text-xs text-[var(--text-muted)]">·</span>
+                        <span className="text-xs text-[var(--text-secondary)] font-medium">
                           {app.project?.title || 'Project'}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 mt-1 flex items-center gap-2">
-                        <span>{isCreator ? `Applicant: ${otherParty || 'Candidate'}` : `Project Lead: ${otherParty || 'Creator'}`}</span>
+                      <p className="text-xs text-[var(--text-secondary)] mt-1 flex items-center gap-2">
+                        <span>{otherParty || (isCreator ? 'Candidate' : 'Project Lead')}</span>
                         {app.project?.university?.short_name && (
                           <>
-                            <span>·</span>
-                            <span className="text-slate-500">{app.project.university.short_name}</span>
+                            <span className="text-[var(--text-muted)]">·</span>
+                            <span className="text-[var(--text-muted)]">{app.project.university.short_name}</span>
                           </>
                         )}
                       </p>
@@ -192,10 +183,10 @@ export default function MessagesPage() {
                         setSelectedApp(app);
                         setIsDrawerOpen(true);
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#16223e] group-hover:bg-blue-600 text-slate-200 group-hover:text-white text-xs font-semibold border border-[#253966] group-hover:border-transparent transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="sf-btn-secondary h-9 rounded-lg pl-3.5 pr-2.5 text-xs"
                     >
                       <span>Open Chat</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-4 h-4 translate-x-[0.5px]" />
                     </button>
                   </div>
                 </div>

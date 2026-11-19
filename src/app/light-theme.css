@@ -43,7 +43,8 @@ h3,
 
 .sf-serif-italic,
 .font-serif {
-  font-family: var(--sf-serif) !important;
+  font-family: var(--font-jakarta), "Segoe UI", system-ui, sans-serif !important;
+  font-style: normal !important;
 }
 
 input,
@@ -274,17 +275,12 @@ html[data-theme='light'] [class*="bg-white/"] {
 }
 
 [class~="bg-blue-600"],
-[class~="bg-blue-500"] {
-  background-color: var(--sf-action) !important;
-  background-image: linear-gradient(180deg, #ff5e3a 0%, #e04826 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
+[class~="bg-blue-500"],
 [class~="bg-sky-600"],
 [class~="bg-sky-500"] {
   background-color: var(--sf-action) !important;
-  background-image: linear-gradient(180deg, #ff5e3a 0%, #e04826 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background-image: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 [class~="bg-emerald-600"],
@@ -425,11 +421,12 @@ select option {
   color: var(--sf-foreground);
 }
 
-/* Pro surfaces stay warm, not dark, on cream. */
+/* Pro surfaces stay warm and clean in Light Mode. */
 html[data-theme='light'] .sf-pro-card {
-  background-image: linear-gradient(180deg, #fff4e5 0%, #fffdf8 100%);
-  border-color: #d97706;
-  box-shadow: 0 8px 30px -6px rgba(180, 83, 9, 0.18);
+  background-color: var(--bg-surface);
+  background-image: none;
+  border-color: #b45309;
+  box-shadow: none;
 }
 
 .text-violet-200,

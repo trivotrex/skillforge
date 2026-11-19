@@ -1,34 +1,47 @@
 'use client';
 
-import React from 'react';
-import { ArrowDown, CheckCircle2, GraduationCap, Send, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  GraduationCap,
+  Mail,
+  Send,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
-import { BlurFade } from '@/components/ui/magic-primitives';
-import { LivePulseDot } from '@/components/ui/uiverse-micro';
 
 const STEPS = [
   {
+    id: 'verify',
     title: 'Verify your campus',
     body: 'Sign in with a .ac.id or .edu email so every profile maps to a real student.',
     icon: GraduationCap,
   },
   {
+    id: 'vouch',
     title: 'Build your skill profile',
-    body: 'Add your major, cohort, and the skills you actually want to use this semester.',
-    icon: Sparkles,
+    body: 'Add your major, cohort, and peer-vouched skills so teams see your Trust Score.',
+    icon: ShieldCheck,
   },
   {
+    id: 'apply',
     title: 'Apply or post a role',
-    body: 'Pitch a team in 30 seconds, or post an open role and review the matches.',
+    body: 'Send a 30-second pitch with your live skill match and unlock squad chat on shortlist.',
     icon: Send,
   },
-];
+] as const;
 
 export function HowItWorksScrollytelling() {
+  const [activeIndex, setActiveIndex] = useState(0);
+
   return (
     <section id="how-it-works" className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-      <div className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-16">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="container mx-auto max-w-7xl scroll-mt-24 px-4 py-14">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <h2 className="max-w-[22ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
               How campus matching works
@@ -39,10 +52,10 @@ export function HowItWorksScrollytelling() {
           </div>
           <a
             href="#opportunities-board"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+            className="sf-btn-secondary h-9 pl-3.5 pr-3 text-xs"
           >
             Skip to projects
-            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowDown className="h-4 w-4" aria-hidden="true" />
           </a>
         </div>
 
@@ -50,78 +63,177 @@ export function HowItWorksScrollytelling() {
           <div className="space-y-3">
             {STEPS.map((step, index) => {
               const Icon = step.icon;
+              const isActive = index === activeIndex;
               return (
-                <BlurFade key={step.title} delay={index * 0.08}>
-                  <HairlineCard innerClassName="p-5">
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--sf-action)]">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold tabular-nums text-[var(--text-muted)]">
-                            0{index + 1}
-                          </span>
-                          <LivePulseDot tone={index === 0 ? 'emerald' : 'amber'} />
-                        </div>
-                        <h3 className="mt-1 text-sm font-bold text-[var(--text-primary)]">
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => setActiveIndex(index)}
+                  aria-pressed={isActive}
+                  className={`w-full rounded-2xl border p-5 text-left transition-colors active:scale-[0.99] ${
+                    isActive
+                      ? 'border-[var(--sf-action)]/45 bg-[var(--bg-surface)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]/60 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]'
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                        isActive
+                          ? 'border-[var(--sf-action)]/35 bg-[var(--sf-action)]/12 text-[var(--sf-action)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-[var(--text-primary)]">
                           {step.title}
                         </h3>
-                        <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                          {step.body}
-                        </p>
+                        <span className="text-xs font-semibold tabular-nums text-[var(--text-muted)]">
+                          0{index + 1}
+                        </span>
                       </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {step.body}
+                      </p>
                     </div>
-                  </HairlineCard>
-                </BlurFade>
+                  </div>
+                </button>
               );
             })}
           </div>
 
-          <BlurFade delay={0.16}>
-            <HairlineCard
-              className="lg:sticky lg:top-24"
-              innerClassName="overflow-hidden p-0"
-            >
-              <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-                  Your campus launch sequence
-                </p>
-              </div>
-              <div className="space-y-3 p-5">
-                {[
-                  ['Campus verified', 'ac.id identity matched'],
-                  ['Skill profile live', 'Match score ready'],
-                  ['Squad request sent', 'Project lead notified'],
-                ].map(([title, body], index) => (
-                  <div
-                    key={title}
-                    className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
-                  >
-                    <CheckCircle2
-                      className={`mt-0.5 h-4 w-4 shrink-0 ${
-                        index === 2 ? 'text-[var(--sf-gold)]' : 'text-[var(--sf-emerald)]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="text-xs font-bold text-[var(--text-primary)]">{title}</p>
-                      <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{body}</p>
-                    </div>
+          <HairlineCard className="lg:sticky lg:top-20" innerClassName="p-5 sm:p-6">
+            {activeIndex === 0 && (
+              <div key="verify" className="sf-tab-enter space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                    Campus email verification
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-emerald-soft)]">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    Verified .ac.id
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 space-y-3">
+                  <div className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-sm font-medium text-[var(--text-primary)]">
+                    <Mail className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                    <span>nadia.putri@ui.ac.id</span>
                   </div>
-                ))}
-                <div className="rounded-xl border border-[var(--sf-action)]/25 bg-[var(--sf-action)]/[0.06] p-3">
-                  <p className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-primary)]">
-                    <Sparkles className="h-3.5 w-3.5 text-[var(--sf-action)]" />
-                    No cold applications
-                  </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                    Every pitch arrives with a real skill match, campus context, and a clear next step.
-                  </p>
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-3 py-2.5 text-xs">
+                    <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+                      <CheckCircle2 className="h-4 w-4 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+                      Universitas Indonesia (UI)
+                    </span>
+                    <span className="font-semibold text-[var(--sf-emerald-soft)]">Detected</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                    <span>6-digit OTP verification</span>
+                    <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+                      482 910
+                    </span>
+                  </div>
                 </div>
               </div>
-            </HairlineCard>
-          </BlurFade>
+            )}
+
+            {activeIndex === 1 && (
+              <div key="vouch" className="sf-tab-enter space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                    Verified student profile
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    94% Trust Score
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-elevated)] text-sm font-bold text-[var(--text-primary)]">
+                      NP
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+                        Nadia Putri
+                      </p>
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        Computer Science · UI · Class of 2026
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { skill: 'React', vouches: 4 },
+                      { skill: 'TypeScript', vouches: 3 },
+                      { skill: 'Figma', vouches: 2 },
+                    ].map((item) => (
+                      <span
+                        key={item.skill}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+                      >
+                        <Check className="h-3.5 w-3.5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+                        {item.skill}
+                        <span className="tabular-nums text-[11px] text-[var(--text-muted)]">
+                          +{item.vouches}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                    <span>Peer vouches from 3 completed squads</span>
+                    <span className="font-semibold text-[var(--sf-emerald-soft)]">Available</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeIndex === 2 && (
+              <div key="apply" className="sf-tab-enter space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                    Quick Apply preview
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    88% match
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 space-y-3">
+                  <div>
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
+                      Frontend Engineer · Campus AI Study Buddy
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                      UI · Hackathon Team · 3 matched skills
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    Built our faculty portal in Next.js + TypeScript last semester. Ready to own the
+                    dashboard UI and ship before Sunday&apos;s demo.
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <span className="text-xs text-[var(--text-muted)]">
+                      WhatsApp unlocks once shortlisted
+                    </span>
+                    <a href="#opportunities-board" className="sf-btn-primary h-9 rounded-lg pl-3.5 pr-2.5 text-xs">
+                      Try on live board
+                      <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
+          </HairlineCard>
         </div>
       </div>
     </section>

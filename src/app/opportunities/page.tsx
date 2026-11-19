@@ -137,10 +137,10 @@ export default function OpportunitiesPage() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <div className="container mx-auto max-w-6xl px-4 pb-5 pt-8">
+      <div className="container mx-auto max-w-7xl px-4 pb-5 pt-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h1 className="max-w-[22ch] text-balance text-[clamp(2.4rem,5vw,4rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
+            <h1 className="max-w-[22ch] text-balance text-[clamp(2.2rem,4.6vw,3.6rem)] font-bold leading-[1.0] tracking-[-0.04em] text-[var(--text-primary)]">
               Open roles hiring across campuses
             </h1>
             <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
@@ -153,31 +153,31 @@ export default function OpportunitiesPage() {
             <div>
               <NumberTicker
                 value={counts?.projects ?? 0}
-                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Projects
               </p>
             </div>
             <div>
               <NumberTicker
                 value={counts?.roles ?? 0}
-                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Open roles
               </p>
             </div>
             <div>
               <NumberTicker
                 value={campusOptions.length}
-                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Campuses
               </p>
             </div>
-            <Link href="/projects/create" className="sf-btn-secondary h-10 text-xs">
+            <Link href="/projects/create" className="sf-btn-primary h-10 text-xs">
               Post a project
             </Link>
           </div>
@@ -185,10 +185,10 @@ export default function OpportunitiesPage() {
       </div>
 
       <div
-        className="sticky z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{ top: 'var(--navbar-offset, 64px)' }}
+        className="sticky z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl transition-[top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ top: 'var(--navbar-offset, 56px)' }}
       >
-        <div className="container mx-auto max-w-6xl px-4">
+        <div className="container mx-auto max-w-7xl px-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[210px] flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sf-quiet" aria-hidden="true" />
@@ -236,13 +236,17 @@ export default function OpportunitiesPage() {
               type="button"
               aria-pressed={openOnly}
               onClick={() => setOpenOnly((value) => !value)}
-              className={`h-10 rounded-xl border px-3 text-xs font-medium transition-colors ${
+              className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
                 openOnly
                   ? 'border-sf-emerald/35 bg-sf-emerald/10 text-sf-emerald-soft'
                   : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
               }`}
             >
-              🟢 Open roles
+              <span
+                className={`h-2 w-2 rounded-full ${openOnly ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--text-muted)]'}`}
+                aria-hidden="true"
+              />
+              Open roles
             </button>
 
             <select
@@ -289,7 +293,7 @@ export default function OpportunitiesPage() {
         </div>
       </div>
 
-      <main className="container mx-auto max-w-6xl px-4 py-6">
+      <main className="container mx-auto max-w-7xl px-4 py-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2">
             {[1, 2, 3, 4].map((item) => (

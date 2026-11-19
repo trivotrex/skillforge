@@ -8,8 +8,8 @@ import type { ProjectWithRoles } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { CommandSearchBar, SegmentedSwitcher } from '@/components/ui/designeer-controls';
-import { BorderBeam, NumberTicker } from '@/components/ui/magic-primitives';
-import { HairlineCard, HairlineDivider } from '@/components/ui/hairline-primitives';
+import { NumberTicker } from '@/components/ui/magic-primitives';
+import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -241,7 +241,7 @@ export function ExploreSection({
 
   return (
     <section id="opportunities-board" className="scroll-mt-24">
-      <div className="container mx-auto max-w-6xl px-4 py-14">
+      <div className="container mx-auto max-w-7xl px-4 py-12">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
             <h2 className="max-w-[24ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
@@ -259,8 +259,8 @@ export function ExploreSection({
                 value={filtered.length}
                 className="block text-3xl font-bold leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                Matching projects
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Projects
               </p>
             </div>
             <div>
@@ -268,7 +268,7 @@ export function ExploreSection({
                 value={boardStats.openRoleTotal}
                 className="block text-3xl font-bold leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Open roles
               </p>
             </div>
@@ -277,16 +277,14 @@ export function ExploreSection({
                 value={boardStats.campusTotal}
                 className="block text-3xl font-bold leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Campuses
               </p>
             </div>
           </div>
         </div>
 
-        <HairlineDivider className="my-5" />
-
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-6 mb-4 flex flex-wrap items-center justify-between gap-3">
           <SegmentedSwitcher
             ariaLabel="Explore view"
             value={mode}
@@ -302,16 +300,16 @@ export function ExploreSection({
           />
           <Link href="/opportunities" className="sf-link-inline text-xs">
             View all opportunities
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
           </Link>
         </div>
 
         <div
-          className="sticky z-30 -mx-4 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-3 backdrop-blur-xl transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ top: 'var(--navbar-offset, 64px)' }}
+          className="sticky z-30 -mx-4 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-2.5 backdrop-blur-xl transition-[top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ top: 'var(--navbar-offset, 56px)' }}
         >
           <CommandSearchBar
-            className="mx-auto max-w-6xl"
+            className="mx-auto max-w-7xl"
             value={searchInput}
             onChange={setSearchInput}
             onClear={() => setSearchInput('')}
@@ -403,7 +401,7 @@ export function ExploreSection({
             </button>
           </div>
         ) : mode === 'list' ? (
-          <HairlineCard className="mt-5" innerClassName="sf-explore-stage overflow-hidden rounded-[calc(1rem-1px)]">
+          <HairlineCard className="mt-5" innerClassName="overflow-hidden rounded-[calc(1rem-1px)]">
             <div className="hidden grid-cols-[40px_minmax(0,1fr)_160px_72px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)] sm:grid sm:px-5">
               <span>Index</span>
               <span>Project / role signal</span>
@@ -479,8 +477,8 @@ export function ExploreSection({
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Back to List View
               </button>
-              <span className="text-[11px] tabular-nums text-sf-quiet">
-                {activeIndex + 1} / {filtered.length}
+              <span className="text-xs font-medium tabular-nums text-[var(--text-muted)]">
+                {String(activeIndex + 1).padStart(2, '0')} / {String(filtered.length).padStart(2, '0')}
               </span>
               <button
                 type="button"
@@ -488,13 +486,13 @@ export function ExploreSection({
                 disabled={reduced || filtered.length <= 1}
                 className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[11px] font-semibold text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40"
               >
-                {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />}
                 {isPlaying ? 'Pause' : 'Play'}
               </button>
             </div>
 
             <div
-              className="sf-explore-stage relative overflow-hidden rounded-3xl border border-sf-border bg-sf-surface px-3 py-6 sm:px-6"
+              className="relative overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-6 sm:px-6"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -537,7 +535,6 @@ export function ExploreSection({
                         pointerEvents: visible && !isZooming ? 'auto' : 'none',
                       }}
                     >
-                      {pro && <BorderBeam className="rounded-2xl" />}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <CategoryPill category={project.category} />

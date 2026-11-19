@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { ScrollReveal } from '@/components/ScrollReveal';
-import { BlurFade, BorderBeam } from '@/components/ui/magic-primitives';
+import { BlurFade } from '@/components/ui/magic-primitives';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -104,7 +104,7 @@ const FAQ = [
 
 function FeatureValue({ value }: { value: boolean | string }) {
   if (typeof value === 'string') {
-    return <span className="font-mono text-[11px] font-bold tabular-nums text-sf-foreground">{value}</span>;
+    return <span className="text-xs font-semibold tabular-nums text-[var(--text-primary)]">{value}</span>;
   }
   if (value) {
     return (
@@ -170,7 +170,7 @@ export default function PricingPage() {
         }
       />
 
-      <main className="container mx-auto max-w-6xl px-4 py-12">
+      <main className="container mx-auto max-w-7xl px-4 py-12">
         {/* Instant demo switch — hidden in production */}
         {demoEnabled && (
           <ScrollReveal>
@@ -232,15 +232,14 @@ export default function PricingPage() {
 
             const card = (
               <SpotlightCard
-                className={`relative flex h-full flex-col rounded-[24px] border p-5 sm:p-6 ${
+                className={`relative flex h-full flex-col rounded-2xl border p-5 sm:p-6 ${
                   isPro
-                    ? 'border-sf-gold/55 bg-sf-gold/[0.05] shadow-[0_0_34px_-12px_rgba(245,158,11,0.45)]'
+                    ? 'border-[var(--sf-gold)]/55 bg-[var(--sf-gold)]/[0.04]'
                     : isPlus
-                      ? 'border-sf-action/45 bg-sf-surface shadow-[0_0_30px_-16px_rgba(255,107,74,0.45)]'
-                      : 'border-sf-border bg-sf-surface'
+                      ? 'border-[var(--sf-action)]/45 bg-[var(--bg-surface)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
                 }`}
               >
-                {isPro && <BorderBeam className="rounded-[24px]" />}
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-sf-quiet">
@@ -330,7 +329,7 @@ export default function PricingPage() {
                   )}
                 </div>
 
-                <p className="mt-2 text-center font-mono text-[10px] tabular-nums text-sf-quiet">
+                <p className="mt-2.5 text-center text-[11px] tabular-nums text-[var(--text-muted)]">
                   {limits.activeProjects === Number.POSITIVE_INFINITY
                     ? 'Unlimited active projects'
                     : `${limits.activeProjects} active project${limits.activeProjects === 1 ? '' : 's'}`}
@@ -364,21 +363,21 @@ export default function PricingPage() {
                 Pro projects are pinned above standard projects with a gold border and priority placement.
               </p>
             </div>
-            <div className="rounded-2xl border border-sf-gold/55 bg-sf-surface p-4 shadow-[0_0_30px_-8px_rgba(245,158,11,0.35)]">
+            <div className="rounded-xl border border-[var(--sf-gold)]/45 bg-[var(--bg-surface)] p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[9px] font-bold text-sf-gold">
-                   Highlighted Pro Project
+                <span className="rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[10px] font-bold text-sf-gold">
+                  Highlighted Pro Project
                 </span>
-                <span className="rounded-full border border-sf-border bg-sf-raised px-2 py-0.5 text-[9px] font-semibold text-sf-muted">
+                <span className="rounded-full border border-sf-border bg-sf-raised px-2 py-0.5 text-[10px] font-semibold text-sf-muted">
                   UI · Hackathon
                 </span>
               </div>
               <p className="mt-2 text-sm font-bold text-sf-foreground">Campus AI Study Buddy</p>
-              <p className="mt-1 text-[11px] text-sf-quiet">Frontend engineer · 3 roles open · featured first</p>
-              <div className="mt-3 rounded-xl border border-sf-gold/35 bg-sf-gold/[0.07] p-2.5">
+              <p className="mt-1 text-xs text-sf-quiet">Frontend engineer · 3 roles open · featured first</p>
+              <div className="mt-3 rounded-lg border border-sf-gold/35 bg-sf-gold/[0.07] p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold text-sf-gold"> Recommended Pro Candidate</span>
-                  <span className="font-mono text-[10px] font-bold text-sf-emerald-soft">96%</span>
+                  <span className="text-[11px] font-bold text-sf-gold">Recommended Pro Candidate</span>
+                  <span className="text-xs font-bold tabular-nums text-sf-emerald-soft">96%</span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sf-raised">
                   <div className="h-full w-[96%] rounded-full bg-amber-500" />
