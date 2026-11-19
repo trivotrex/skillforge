@@ -11,6 +11,7 @@ import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedR
 import { ExploreSection, type ExploreCampusOption } from '@/components/ExploreSection';
 import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
+import { LaunchCurtain } from '@/components/ui/LaunchCurtain';
 import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
 import { isProjectPro } from '@/lib/subscription';
@@ -147,6 +148,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
+      <LaunchCurtain />
       <RevolvingHero
         projects={projects}
         counts={heroCounts}
@@ -178,14 +180,14 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
       <HowItWorksScrollytelling />
 
       <section className="relative isolate overflow-hidden border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-        <div className="relative container mx-auto max-w-7xl px-4 py-14">
-          <HairlineCard innerClassName="relative overflow-hidden p-6 sm:p-10">
+        <div className="relative container mx-auto max-w-7xl px-4 py-16 sm:py-20">
+          <HairlineCard innerClassName="sf-surface relative overflow-hidden p-8 sm:p-12">
             <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <div>
-                <h2 className="max-w-[20ch] text-balance text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)]">
-                  Ready to join a campus team?
+                <h2 className="max-w-[16ch] text-balance text-[clamp(2.2rem,4.8vw,4rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
+                  Start your next campus build
                 </h2>
-                <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
+                <p className="mt-4 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
                   Verify your .ac.id or .edu email, scan open roles, and send your first pitch this week.
                 </p>
               </div>
