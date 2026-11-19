@@ -8,8 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import type { ProjectWithRoles } from '@/types/database';
 import { ProjectCard } from '@/components/ProjectCard';
 import { NumberTicker } from '@/components/ui/magic-primitives';
-import { HairlineDivider } from '@/components/ui/hairline-primitives';
-import { LivePulseDot } from '@/components/ui/uiverse-micro';
+import { ProjectCardSkeleton } from '@/components/ui/skeletons';
 import { computeOpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard, type BoardSort } from '@/lib/boardSort';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -141,14 +140,10 @@ export default function OpportunitiesPage() {
       <div className="container mx-auto max-w-6xl px-4 pb-5 pt-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-              <LivePulseDot tone="emerald" />
-              04 / Opportunity board
-            </p>
-            <h1 className="mt-2 text-[clamp(2.4rem,5vw,4rem)] font-black leading-[0.98] tracking-[-0.055em] text-[var(--text-primary)]">
-              Open opportunities.
+            <h1 className="max-w-[22ch] text-balance text-[clamp(2.4rem,5vw,4rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
+              Open roles hiring across campuses
             </h1>
-            <p className="mt-3 max-w-xl text-sm text-[var(--text-secondary)]">
+            <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
               Every verified team looking for a builder right now, sorted by Pro priority, fit, and
               freshness.
             </p>
@@ -160,7 +155,7 @@ export default function OpportunitiesPage() {
                 value={counts?.projects ?? 0}
                 className="block text-3xl font-black leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Projects
               </p>
             </div>
@@ -169,7 +164,7 @@ export default function OpportunitiesPage() {
                 value={counts?.roles ?? 0}
                 className="block text-3xl font-black leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Open roles
               </p>
             </div>
@@ -178,7 +173,7 @@ export default function OpportunitiesPage() {
                 value={campusOptions.length}
                 className="block text-3xl font-black leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Campuses
               </p>
             </div>
@@ -187,8 +182,6 @@ export default function OpportunitiesPage() {
             </Link>
           </div>
         </div>
-
-        <HairlineDivider className="mt-5" />
       </div>
 
       <div
@@ -236,7 +229,7 @@ export default function OpportunitiesPage() {
                   : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
               }`}
             >
-              ⚡ Best match
+               Best match
             </button>
 
             <button
@@ -300,7 +293,7 @@ export default function OpportunitiesPage() {
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2">
             {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="h-64 animate-pulse rounded-2xl border border-sf-border bg-sf-surface" />
+              <ProjectCardSkeleton key={item} />
             ))}
           </div>
         ) : filteredProjects.length === 0 ? (

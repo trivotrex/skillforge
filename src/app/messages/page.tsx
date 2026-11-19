@@ -137,7 +137,7 @@ export default function MessagesPage() {
             <div className="pt-2 flex justify-center gap-3">
               <Link
                 href="/"
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition-all shadow-md shadow-blue-600/30"
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition-all shadow-md"
               >
                 Explore Open Opportunities
               </Link>

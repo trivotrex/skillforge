@@ -284,7 +284,7 @@ export function ApplicantReviewModal({
                 </span>
               </div>
               <div>
-                <p className="text-xs font-medium tracking-tight text-amber-300">🌟 PRIORITY PRO APPLICANT</p>
+                <p className="text-xs font-medium tracking-tight text-amber-300"> PRIORITY PRO APPLICANT</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-sf-muted">
                   Pinned to the top. <strong className="text-amber-300">Top Priority Match</strong> — review this
                   candidate first.

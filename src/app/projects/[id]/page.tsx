@@ -151,7 +151,7 @@ function ProjectDetailContent() {
         </p>
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
         >
           <ChevronLeft className="w-4 h-4" />
           Back to Projects Board
@@ -485,7 +485,7 @@ function ProjectDetailContent() {
                         setSelectedRole(role);
                         setIsApplyModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all hover:scale-105 cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all hover:scale-105 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       Apply for this Role

@@ -142,7 +142,7 @@ input[type="radio"] {
   color: var(--sf-text-subtle) !important;
 }
 
-/* Accent buttons and pills keep deep ink on the coral-amber fill. */
+/* Accent buttons keep white type on the darkened ember fill. */
 .sf-btn-primary,
 .sf-button-primary,
 .sf-btn-primary *,
@@ -151,7 +151,7 @@ input[type="radio"] {
 [class~="bg-blue-500"],
 [class~="bg-rose-600"],
 [class~="bg-rose-500"] {
-  color: #1b1208 !important;
+  color: #ffffff !important;
 }
 
 /* ---- Surfaces ------------------------------------------------------------ */

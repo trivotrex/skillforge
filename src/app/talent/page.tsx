@@ -12,8 +12,8 @@ import { InviteWorkmateModal } from '@/components/InviteWorkmateModal';
 import { TalentCard } from '@/components/TalentCard';
 import { CommandSearchBar } from '@/components/ui/designeer-controls';
 import { NumberTicker } from '@/components/ui/magic-primitives';
-import { HairlineDivider } from '@/components/ui/hairline-primitives';
-import { LivePulseDot, TactileCheckPill } from '@/components/ui/uiverse-micro';
+import { TalentCardSkeleton } from '@/components/ui/skeletons';
+import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 
@@ -205,14 +205,10 @@ export default function TalentDirectoryPage() {
       <div className="container mx-auto max-w-6xl px-4 pb-5 pt-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-              <LivePulseDot tone="emerald" />
-              03 / Talent roster
-            </p>
-            <h1 className="mt-2 text-[clamp(2.4rem,5vw,4rem)] font-black leading-[0.98] tracking-[-0.055em] text-[var(--text-primary)]">
-              Find workmates.
+            <h1 className="max-w-[20ch] text-balance text-[clamp(2.4rem,5vw,4rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
+              Students ready to join a project
             </h1>
-            <p className="mt-3 max-w-xl text-sm text-[var(--text-secondary)]">
+            <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
               Verified students across campuses, filterable by the skills your project actually
               needs.
             </p>
@@ -224,7 +220,7 @@ export default function TalentDirectoryPage() {
                 value={allTalents.length}
                 className="block text-3xl font-black leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Students
               </p>
             </div>
@@ -233,7 +229,7 @@ export default function TalentDirectoryPage() {
                 value={campusOptions.length}
                 className="block text-3xl font-black leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Campuses
               </p>
             </div>
@@ -242,7 +238,7 @@ export default function TalentDirectoryPage() {
                 value={availableCount}
                 className="block text-3xl font-black leading-none text-[var(--text-primary)]"
               />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Available now
               </p>
             </div>
@@ -251,8 +247,6 @@ export default function TalentDirectoryPage() {
             </Link>
           </div>
         </div>
-
-        <HairlineDivider className="mt-5" />
       </div>
 
       <div
@@ -328,7 +322,7 @@ export default function TalentDirectoryPage() {
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div key={item} className="h-56 animate-pulse rounded-2xl border border-sf-border bg-sf-surface" />
+              <TalentCardSkeleton key={item} />
             ))}
           </div>
         ) : filteredTalents.length === 0 ? (

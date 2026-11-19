@@ -427,7 +427,7 @@ export default function DashboardPage() {
           </Link>
           <Link
             href="/projects/create"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all"
           >
             <PlusCircle className="w-4 h-4" />
             New Post
@@ -625,7 +625,7 @@ export default function DashboardPage() {
                         <TierBadge tier={applicationTier(app)} />
                         {proApplicant && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium tracking-tight text-amber-300">
-                            🌟 PRIORITY PRO APPLICANT
+                             PRIORITY PRO APPLICANT
                           </span>
                         )}
                         {app.applicant?.university && (
@@ -667,7 +667,7 @@ export default function DashboardPage() {
                         />
                         {proApplicant && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amber-300">
-                            ⚡ Top Priority Match
+                             Top Priority Match
                           </span>
                         )}
                       </div>
@@ -715,7 +715,7 @@ export default function DashboardPage() {
                           setSelectedApplication(app);
                           setIsReviewModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         Review Pitch
@@ -757,7 +757,7 @@ export default function DashboardPage() {
                   </span>
                   <div>
                     <p className="text-sm font-bold text-white">
-                      ⚡ Boost with Pro (Rp 25.000/bulan) to pin this project to Featured Roles
+                       Boost with Pro (Rp 25.000/bulan) to pin this project to Featured Roles
                     </p>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
                       Get 3x more campus applicants: highlighted posts glow on the board, ride the Featured Roles
@@ -793,7 +793,7 @@ export default function DashboardPage() {
                 {myProjects.length === 0 && (
                   <Link
                     href="/projects/create"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
                   >
                     <PlusCircle className="w-4 h-4" />
                     Create Your First Post
@@ -925,7 +925,7 @@ export default function DashboardPage() {
               <p className="text-xs text-slate-400">You haven&apos;t submitted any applications yet.</p>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
               >
                 Explore Projects Board
               </Link>
@@ -1113,7 +1113,7 @@ export default function DashboardPage() {
               <p className="text-xs text-slate-400">No pending workmate invitations at this time.</p>
               <Link
                 href="/profile"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
               >
                 Ensure &quot;Available for Workmates&quot; is turned on in your profile!
               </Link>

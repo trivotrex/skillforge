@@ -180,7 +180,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="sf-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#1b1208]"
+                className="sf-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
               >
                 <FileText className="h-3.5 w-3.5" />
                 Cetak / Simpan PDF

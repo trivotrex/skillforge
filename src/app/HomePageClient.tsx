@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
@@ -10,10 +10,8 @@ import { RevolvingHero } from '@/components/RevolvingHero';
 import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedRolesGrid';
 import { ExploreSection, type ExploreCampusOption } from '@/components/ExploreSection';
 import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
-import { Aurora } from '@/components/ui/magic-primitives';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
-import { Magnet } from '@/components/react-bits/Magnet';
 import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
 import { isProjectPro } from '@/lib/subscription';
@@ -156,6 +154,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
         onSelectCampus={handleSelectCampus}
         quizSkills={quizSkills ?? profileSkills}
         onSkillsChange={handleQuizChange}
+        onApplied={loadProjects}
       />
 
       {!isLoading && featuredRoles.length > 0 && (
@@ -180,44 +179,33 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
       <HowItWorksScrollytelling />
 
       <section className="relative isolate overflow-hidden border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-        <Aurora className="opacity-60" />
-        <div aria-hidden="true" className="sf-grid-field absolute inset-0 opacity-60" />
         <div className="relative container mx-auto max-w-6xl px-4 py-16">
           <HairlineCard innerClassName="relative overflow-hidden p-6 sm:p-10">
-            <div aria-hidden="true" className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[var(--sf-action)]/10 blur-3xl" />
             <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <div>
-                <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-                  <LivePulseDot tone="emerald" />
-                  04 / Your move
-                </p>
-                <h2 className="mt-3 max-w-2xl text-[clamp(2.2rem,4.8vw,4.4rem)] font-black leading-[0.96] tracking-[-0.055em] text-[var(--text-primary)]">
+                <h2 className="max-w-[20ch] text-balance text-[clamp(2.2rem,4.8vw,4.4rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
                   Ready to find your squad?
                 </h2>
-                <p className="mt-3 max-w-xl text-sm text-[var(--text-secondary)]">
+                <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
                   Join free, scan the live board, and send your first pitch this week.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Magnet>
-                  <a href="#opportunities-board" className="sf-btn-primary h-11 px-5 text-sm">
-                    Browse roles
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                </Magnet>
-                <Magnet>
-                  <Link
-                    href="/login?mode=signup"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
-                  >
-                    Join free
-                  </Link>
-                </Magnet>
+                <a href="#opportunities-board" className="sf-btn-primary h-11 px-5 text-sm">
+                  Browse roles
+                  <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
+                </a>
+                <Link
+                  href="/login?mode=signup"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-transparent px-5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)]"
+                >
+                  Join free
+                </Link>
               </div>
             </div>
-            <div className="relative mt-8 flex flex-wrap items-center gap-4 border-t border-[var(--border-subtle)] pt-4 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+            <div className="relative mt-8 flex flex-wrap items-center gap-4 border-t border-[var(--border-subtle)] pt-4 text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
+                <LivePulseDot tone="emerald" />
                 Free for verified students
               </span>
               <span>.ac.id / .edu only</span>

@@ -243,7 +243,7 @@ export function ProfileMediaEditor() {
           </div>
           {scanning === 'banner' && (
             <div className="absolute inset-0 flex items-center justify-center bg-sf-canvas/80 text-xs font-semibold text-sf-foreground backdrop-blur-sm">
-              🛡️ Verifying campus safety standards...
+               Verifying campus safety standards...
             </div>
           )}
         </div>
@@ -356,7 +356,7 @@ export function ProfileMediaEditor() {
         </div>
 
         {scanning && (
-          <p className="text-[11px] font-medium text-sf-muted">🛡️ Verifying campus safety standards...</p>
+          <p className="text-[11px] font-medium text-sf-muted"> Verifying campus safety standards...</p>
         )}
         {error && (
           <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">

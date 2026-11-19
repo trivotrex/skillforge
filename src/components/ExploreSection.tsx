@@ -10,8 +10,8 @@ import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { CommandSearchBar, SegmentedSwitcher } from '@/components/ui/designeer-controls';
 import { BorderBeam, NumberTicker } from '@/components/ui/magic-primitives';
 import { HairlineCard, HairlineDivider } from '@/components/ui/hairline-primitives';
+import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
-import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -244,14 +244,10 @@ export function ExploreSection({
       <div className="container mx-auto max-w-6xl px-4 py-14">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
-            <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-              <LivePulseDot tone="emerald" />
-              02 / Live opportunity board
-            </p>
-            <h2 className="mt-2 text-3xl font-black tracking-[-0.045em] text-[var(--text-primary)] sm:text-4xl">
-              Scan the board.
+            <h2 className="max-w-[24ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+              Open roles hiring across campuses
             </h2>
-            <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
+            <p className="mt-2 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
               Search every open role, filter by the skills you actually want to use, then open the
               card that fits.
             </p>
@@ -261,27 +257,27 @@ export function ExploreSection({
             <div>
               <NumberTicker
                 value={filtered.length}
-                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-bold leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 Matching projects
               </p>
             </div>
             <div>
               <NumberTicker
                 value={boardStats.openRoleTotal}
-                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-bold leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 Open roles
               </p>
             </div>
             <div>
               <NumberTicker
                 value={boardStats.campusTotal}
-                className="block text-3xl font-black leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-bold leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 Campuses
               </p>
             </div>
@@ -300,8 +296,8 @@ export function ExploreSection({
               setMode(next);
             }}
             options={[
-              { id: 'list', label: '☰ List View' },
-              { id: 'carousel', label: '❖ Spotlight Carousel' },
+              { id: 'list', label: 'List view' },
+              { id: 'carousel', label: 'Carousel' },
             ]}
           />
           <Link href="/opportunities" className="sf-link-inline text-xs">
@@ -378,7 +374,6 @@ export function ExploreSection({
                 onClick={onClearCampus}
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-3 text-[11px] font-semibold text-[var(--text-primary)]"
               >
-                <LivePulseDot tone="emerald" />
                 {campusName}
                 <span aria-hidden="true">×</span>
               </button>
@@ -387,10 +382,8 @@ export function ExploreSection({
         </div>
 
         {isLoading ? (
-          <div className="mt-5 space-y-2">
-            {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="h-16 animate-pulse rounded-xl border border-sf-border bg-sf-surface" />
-            ))}
+          <div className="mt-5">
+            <DashboardListSkeleton rows={4} />
           </div>
         ) : filtered.length === 0 ? (
           <div className="mt-5 rounded-2xl border border-sf-border bg-sf-surface p-10 text-center">
@@ -411,7 +404,7 @@ export function ExploreSection({
           </div>
         ) : mode === 'list' ? (
           <HairlineCard className="mt-5" innerClassName="sf-explore-stage overflow-hidden rounded-[calc(1rem-1px)]">
-            <div className="hidden grid-cols-[40px_minmax(0,1fr)_160px_72px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)] sm:grid sm:px-5">
+            <div className="hidden grid-cols-[40px_minmax(0,1fr)_160px_72px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)] sm:grid sm:px-5">
               <span>Index</span>
               <span>Project / role signal</span>
               <span>Campus</span>
@@ -433,7 +426,7 @@ export function ExploreSection({
                       : 'hover:bg-[var(--bg-elevated)]/75'
                   }`}
                 >
-                  <span className="w-7 shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-quiet)]">
+                  <span className="w-7 shrink-0 text-[11px] tabular-nums text-[var(--text-quiet)]">
                     {String(index + 1).padStart(2, '0')}
                   </span>
 
@@ -447,7 +440,6 @@ export function ExploreSection({
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)]">
                       <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-medium">
-                        <LivePulseDot tone={roles.length > 0 ? 'emerald' : 'amber'} />
                         {university?.short_name ?? 'Campus'}
                       </span>
                       <span>
@@ -464,7 +456,7 @@ export function ExploreSection({
 
                   <span className="hidden shrink-0 items-center gap-2 sm:flex">
                     <span
-                      className={`font-mono text-xs font-bold tabular-nums ${
+                      className={`text-xs font-bold tabular-nums ${
                         match >= 60 ? 'text-[var(--sf-emerald)]' : 'text-[var(--text-secondary)]'
                       }`}
                     >
@@ -487,7 +479,7 @@ export function ExploreSection({
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Back to List View
               </button>
-              <span className="font-mono text-[11px] tabular-nums text-sf-quiet">
+              <span className="text-[11px] tabular-nums text-sf-quiet">
                 {activeIndex + 1} / {filtered.length}
               </span>
               <button
@@ -576,7 +568,7 @@ export function ExploreSection({
 
                       <div className="mt-auto flex items-center justify-between gap-3 pt-5">
                         <span
-                          className={`font-mono text-sm font-bold tabular-nums ${
+                          className={`text-sm font-bold tabular-nums ${
                             match >= 60 ? 'text-sf-emerald-soft' : 'text-sf-muted'
                           }`}
                         >
@@ -584,7 +576,7 @@ export function ExploreSection({
                         </span>
                         <span
                           className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold ${
-                            isActive ? 'sf-button-primary text-[#1b1208]' : 'border border-sf-border text-sf-muted'
+                            isActive ? 'sf-button-primary' : 'border border-sf-border text-sf-muted'
                           }`}
                         >
                           {isActive ? 'Enter Project Studio' : 'Focus'}

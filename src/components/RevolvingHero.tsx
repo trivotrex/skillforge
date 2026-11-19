@@ -2,24 +2,16 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Sparkles } from 'lucide-react';
-import { RotatingText } from '@/components/react-bits/RotatingText';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
-import { Magnet } from '@/components/react-bits/Magnet';
-import { Aurora, Marquee, NumberTicker } from '@/components/ui/magic-primitives';
+import { Marquee, NumberTicker } from '@/components/ui/magic-primitives';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
+import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import type { OpenBoardCounts } from '@/lib/boardCounts';
 import type { ProjectWithRoles, University } from '@/types/database';
-
-const ROTATING_PHRASES = [
-  'weekend hackathons',
-  'student startups',
-  'UKM & club apps',
-  'capstone research',
-];
 
 const TEAM_TYPES = ['Hackathon', 'Startup', 'UKM / Club', 'Research'];
 const SUGGESTED_SKILLS = [
@@ -68,6 +60,7 @@ interface RevolvingHeroProps {
   onSelectCampus: (universityId: string) => void;
   quizSkills?: string[];
   onSkillsChange?: (skills: string[]) => void;
+  onApplied?: () => void;
 }
 
 function matchesTeamType(category: string, teamType: string): boolean {
@@ -83,10 +76,15 @@ export function RevolvingHero({
   onSelectCampus,
   quizSkills,
   onSkillsChange,
+  onApplied,
 }: RevolvingHeroProps) {
   const [campusId, setCampusId] = useState('univ-ui');
   const [teamType, setTeamType] = useState(TEAM_TYPES[0]);
   const [skills, setSkills] = useState<string[]>(quizSkills ?? []);
+  const [quickApply, setQuickApply] = useState<{
+    project: ProjectWithRoles;
+    role: ProjectWithRoles['roles'][number];
+  } | null>(null);
 
   const campuses = useMemo(() => {
     const catalog = new Map<string, University>();
@@ -233,88 +231,58 @@ export function RevolvingHero({
       id="hero"
       className="relative isolate overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
     >
-      <Aurora className="opacity-75" />
-      <div aria-hidden="true" className="sf-grid-field absolute inset-0 opacity-80" />
-      <div
-        aria-hidden="true"
-        className="absolute -left-28 top-24 h-64 w-64 rounded-full bg-[var(--sf-action)]/10 blur-3xl"
-      />
-
       <div className="relative z-10 mx-auto max-w-6xl px-4 pb-14 pt-6 sm:pb-20">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-          <span className="inline-flex items-center gap-2">
-            <LivePulseDot tone="emerald" />
-            Live campus board
-          </span>
-          <span className="hidden text-[var(--text-secondary)] sm:inline">
-            .ac.id &amp; .edu verified
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="text-[var(--text-secondary)]">{counts?.projects ?? 0} projects</span>
-            <span aria-hidden="true">/</span>
-            <span className="text-[var(--text-secondary)]">{counts?.roles ?? 0} open roles</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3 text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+          <span>Verified .ac.id &amp; .edu students</span>
+          <span className="tabular-nums">
+            {counts?.projects ?? 0} projects · {counts?.roles ?? 0} open roles
           </span>
         </div>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px] font-semibold tracking-tight text-[var(--text-secondary)]">
-              <Sparkles className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-              The launchpad for student squads
-            </span>
-
-            <h1 className="mt-6 max-w-4xl text-[clamp(3rem,6.8vw,6.2rem)] font-black leading-[0.92] tracking-[-0.065em] text-[var(--text-primary)]">
-              Don&apos;t build alone this semester.
-              <span className="mt-3 block font-normal leading-[1.02]">
-                Find your campus squad for{' '}
-                <RotatingText
-                  words={ROTATING_PHRASES}
-                  className="sf-serif-italic sf-hero-accent"
-                />
-              </span>
+            <h1 className="max-w-[22ch] text-balance text-[clamp(2.8rem,5.6vw,5rem)] font-bold leading-[0.98] tracking-[-0.05em] text-[var(--text-primary)]">
+              Find verified campus teammates for hackathons, capstones, and startups.
             </h1>
 
-            <p className="mt-6 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+            <p className="mt-6 max-w-xl text-pretty text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
               Pitch a role in 30 seconds, match by real skills, and unlock squad chat once
-              you&apos;re shortlisted. Built for hackathons, student startups, UKM clubs, and
-              capstone research.
+              you&apos;re shortlisted.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Magnet>
-                <a href="#opportunities-board" className="sf-btn-primary h-11 px-5 text-sm">
-                  Meet Your Matches
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </Magnet>
-              <Magnet>
-                <Link
-                  href="/projects/create"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
-                >
-                  Post a Project
-                </Link>
-              </Magnet>
+              <a href="#opportunities-board" className="sf-btn-primary h-11 px-5 text-sm">
+                Find a Project
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <Link
+                href="/projects/create"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-transparent px-5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)]"
+              >
+                Post a Project
+              </Link>
             </div>
           </div>
 
           <div className="lg:col-span-5">
             <SpotlightCard className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
-                  Live signal
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Top campus match
                 </p>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-                  <LivePulseDot tone="emerald" />
-                  Synced
-                </span>
+                {topMatch?.project.creator && (
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[var(--sf-emerald)]">
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    Verified peer
+                  </span>
+                )}
               </div>
 
               <div className="mt-5 grid grid-cols-3 gap-2">
                 {[
                   { label: 'Projects', value: counts?.projects ?? 0 },
                   { label: 'Open roles', value: counts?.roles ?? 0 },
-                  { label: 'Network', value: campuses.length },
+                  { label: 'Campuses', value: stripCampuses.filter((item) => (campusRoleCounts.get(item.id) ?? 0) > 0).length },
                 ].map((stat) => (
                   <div
                     key={stat.label}
@@ -322,9 +290,9 @@ export function RevolvingHero({
                   >
                     <NumberTicker
                       value={stat.value}
-                      className="block text-2xl font-black tracking-tight text-[var(--text-primary)]"
+                      className="block text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]"
                     />
-                    <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                    <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
                       {stat.label}
                     </p>
                   </div>
@@ -332,14 +300,15 @@ export function RevolvingHero({
               </div>
 
               <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
-                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
-                  Top match on this campus
-                </p>
                 {isLoading ? (
-                  <p className="mt-2 text-sm text-[var(--text-secondary)]">Reading the board…</p>
+                  <div className="space-y-3">
+                    <div className="h-4 w-28 animate-pulse rounded bg-[var(--bg-elevated)]" />
+                    <div className="h-5 w-3/4 animate-pulse rounded bg-[var(--bg-elevated)]" />
+                    <div className="h-3 w-1/2 animate-pulse rounded bg-[var(--bg-elevated)]" />
+                  </div>
                 ) : topMatch ? (
                   <>
-                    <p className="mt-2 text-lg font-black leading-tight tracking-tight text-[var(--text-primary)]">
+                    <p className="text-balance text-lg font-bold leading-tight tracking-tight text-[var(--text-primary)]">
                       {topMatch.role.role_title}
                     </p>
                     <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">
@@ -350,46 +319,51 @@ export function RevolvingHero({
                         {openRoles.length} open role{openRoles.length === 1 ? '' : 's'} at{' '}
                         {campus?.short_name ?? 'campus'}
                       </span>
-                      <span className="font-mono text-sm font-black text-[var(--sf-emerald)]">
-                        {skills.length > 0 ? `${topMatch.match}%` : 'Open'}
+                      <span className="text-sm font-bold tabular-nums text-[var(--sf-emerald)]">
+                        {skills.length > 0 ? `${topMatch.match}% match` : 'Open role'}
                       </span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQuickApply({ project: topMatch.project, role: topMatch.role })
+                      }
+                      className="sf-btn-primary mt-4 h-10 w-full text-xs"
+                    >
+                      Quick Apply
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSeeMatches}
+                      className="mt-2 h-9 w-full text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                    >
+                      See all matching roles
+                    </button>
                   </>
                 ) : (
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  <p className="text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
                     No open roles in this track yet. Switch campus or team type to scan another
                     corner of the board.
                   </p>
                 )}
               </div>
-
-              <button
-                type="button"
-                onClick={handleSeeMatches}
-                className="sf-btn-primary mt-4 h-10 w-full text-xs"
-              >
-                {openRoles.length > 0
-                  ? `See ${openRoles.length} matching role${openRoles.length === 1 ? '' : 's'}`
-                  : 'Browse all campuses'}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
             </SpotlightCard>
           </div>
         </div>
 
         <HairlineCard className="mt-8" innerClassName="overflow-hidden p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
-              Launch console
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              Find a campus match
             </p>
-            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--text-quiet)]">
-              Campus + track + skills → instant match
+            <span className="text-[10px] text-[var(--text-muted)]">
+              Campus, track, and skills
             </span>
           </div>
 
           <div className="grid gap-3 p-4 lg:grid-cols-[0.9fr_0.9fr_1.6fr_auto] lg:items-end">
             <label className="block min-w-0">
-              <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <span className="mb-1.5 block text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Campus
               </span>
               <select
@@ -406,7 +380,7 @@ export function RevolvingHero({
             </label>
 
             <label className="block min-w-0">
-              <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+              <span className="mb-1.5 block text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Track
               </span>
               <select
@@ -424,10 +398,10 @@ export function RevolvingHero({
 
             <div className="min-w-0">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                <span className="text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                   Skills
                 </span>
-                <span className="font-mono text-[9px] tabular-nums text-[var(--text-quiet)]">
+                <span className="text-[9px] tabular-nums text-[var(--text-quiet)]">
                   {skills.length}/6
                 </span>
               </div>
@@ -496,6 +470,19 @@ export function RevolvingHero({
           })}
         </Marquee>
       </div>
+
+      {quickApply && (
+        <RoleApplyModal
+          isOpen
+          role={quickApply.role}
+          project={quickApply.project}
+          onClose={() => setQuickApply(null)}
+          onSuccess={() => {
+            setQuickApply(null);
+            onApplied?.();
+          }}
+        />
+      )}
     </section>
   );
 }

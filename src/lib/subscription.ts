@@ -57,7 +57,7 @@ export const TIER_META: Record<SubscriptionTier, TierMeta> = {
     priceUsdLabel: 'Termasuk PPN',
     tagline: 'Keanggotaan software digital 30 hari: lamaran tanpa batas dan skill-gap lengkap.',
     shortLabel: 'Plus',
-    badge: '✦ Plus Member',
+    badge: 'Plus Member',
   },
   pro: {
     id: 'pro',
@@ -68,7 +68,7 @@ export const TIER_META: Record<SubscriptionTier, TierMeta> = {
     priceUsdLabel: 'Termasuk PPN',
     tagline: 'Keanggotaan software digital 30 hari dengan prioritas tampil dan Pro Builder boost.',
     shortLabel: 'Pro',
-    badge: '⚡ Pro',
+    badge: 'Pro',
   },
 };
 
@@ -114,14 +114,14 @@ export const TIER_LIMITS: Record<SubscriptionTier, TierLimits> = {
 };
 
 export function tierLabel(tier: SubscriptionTier): string {
-  if (tier === 'pro') return '⚡ Pro';
-  if (tier === 'plus') return '✦ Plus';
+  if (tier === 'pro') return 'Pro';
+  if (tier === 'plus') return 'Plus';
   return 'Free';
 }
 
 export function tierBadgeLabel(tier: SubscriptionTier, proAsBuilder = false): string {
-  if (tier === 'pro') return proAsBuilder ? '⚡ PRO BUILDER' : '⚡ PRO';
-  if (tier === 'plus') return '✦ PLUS';
+  if (tier === 'pro') return proAsBuilder ? 'PRO BUILDER' : 'PRO';
+  if (tier === 'plus') return 'PLUS';
   return 'FREE';
 }
 

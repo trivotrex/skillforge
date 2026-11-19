@@ -76,7 +76,7 @@ const FAQ_ITEMS: FaqItem[] = [
 const TOPICS = [
   { emoji: '🎓', label: 'Campus Email Verification', category: 'Verification', icon: GraduationCap },
   { emoji: '🎯', label: 'How Skill Match Works', category: 'Matching', icon: Target },
-  { emoji: '🚀', label: 'Posting & Managing Roles', category: 'Projects', icon: Rocket },
+  { emoji: '', label: 'Posting & Managing Roles', category: 'Projects', icon: Rocket },
   { emoji: '💬', label: 'Shortlisting & WhatsApp Chat', category: 'Privacy', icon: MessageSquare },
 ] as const;
 
@@ -161,7 +161,7 @@ export default function HelpPage() {
               onClick={() => setActiveCategory(cat)}
               className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.97] ${
                 activeCategory === cat
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                  ? 'bg-blue-600 text-white shadow-md'
                   : 'border border-[#1e2d4a] bg-[#0f172a] text-slate-400 hover:text-white'
               }`}
             >

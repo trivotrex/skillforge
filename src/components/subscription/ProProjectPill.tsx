@@ -9,7 +9,7 @@ interface ProProjectPillProps {
 }
 
 export function ProProjectPill({
-  label = '⚡ PRO FEATURED',
+  label = 'PRO FEATURED',
   compact = false,
   className = '',
 }: ProProjectPillProps) {

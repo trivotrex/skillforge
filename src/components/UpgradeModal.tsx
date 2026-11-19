@@ -16,7 +16,6 @@ import type { SubscriptionTier } from '@/types/database';
 import { TIER_META, tierLabel } from '@/lib/subscription';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
-import { Magnet } from '@/components/react-bits/Magnet';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { supabase } from '@/lib/supabaseClient';
@@ -55,8 +54,8 @@ const PLAN_BULLETS: Record<PaidTier, string[]> = {
   ],
   pro: [
     'Everything in Plus, with no project limits',
-    '⚡ Highlighted project posts + Featured Roles boost',
-    '🌟 Recommended applications + Pro Builder directory boost',
+    'Highlighted project posts + Featured Roles boost',
+    'Recommended applications + Pro Builder directory boost',
   ],
 };
 
@@ -345,7 +344,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 {step === 'qris'
                   ? 'Bayar dengan aplikasi bank atau e-wallet apa pun yang mendukung QRIS. Status dicek otomatis.'
                   : step === 'paid'
-                    ? `${selectedMeta.name} aktif selama 30 hari. Badge ${selectedTier === 'pro' ? '⚡ PRO' : '✦ PLUS'} sudah diterapkan ke akunmu.`
+                    ? `${selectedMeta.name} aktif selama 30 hari. Badge ${selectedTier === 'pro' ? 'PRO' : 'PLUS'} sudah diterapkan ke akunmu.`
                     : prompt.description}
               </p>
             </div>
@@ -382,7 +381,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-extrabold text-sf-foreground">
-                          {tier === 'pro' ? '⚡ Pro' : '✦ Plus'}
+                          {tier === 'pro' ? 'Pro' : 'Plus'}
                         </span>
                         {isCurrent && (
                           <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[9px] font-bold text-sf-emerald-soft">
@@ -449,18 +448,16 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                   </p>
                 )}
 
-                <Magnet className="mt-3 w-full">
-                  <button
-                    type="button"
-                    onClick={() => void startCheckout()}
-                    disabled={isProcessing || !consentAccepted}
-                    className="sf-btn-primary w-full text-xs disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isProcessing
-                      ? 'Membuat QRIS…'
-                      : `Bayar via QRIS BAYAR GG · ${selectedMeta.priceLabel}`}
-                  </button>
-                </Magnet>
+                <button
+                  type="button"
+                  onClick={() => void startCheckout()}
+                  disabled={isProcessing || !consentAccepted}
+                  className="sf-btn-primary mt-3 h-11 w-full text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isProcessing
+                    ? 'Membuat QRIS…'
+                    : `Bayar via QRIS BAYAR GG · ${selectedMeta.priceLabel}`}
+                </button>
                 <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-sf-quiet">
                   <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-sf-emerald-soft" aria-hidden="true" />
                   Secured by BAYAR GG (QRIS · verifikasi otomatis · PCI-DSS compliant)
@@ -587,7 +584,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 Pembayaran QRIS terverifikasi
               </h3>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-sf-muted">
-                {selectedTier === 'pro' ? '⚡ PRO' : '✦ PLUS'} sudah aktif di akunmu. Membership berlaku 30 hari
+                {selectedTier === 'pro' ? 'PRO' : 'PLUS'} sudah aktif di akunmu. Membership berlaku 30 hari
                 dan badge baru langsung terlihat di profil, proyek, serta lamaranmu.
               </p>
               <div className="mt-4 grid w-full max-w-sm gap-2 rounded-2xl border border-sf-border bg-sf-surface p-3 text-left text-[11px]">

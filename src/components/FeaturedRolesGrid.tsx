@@ -7,7 +7,6 @@ import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { BlurFade, BorderBeam } from '@/components/ui/magic-primitives';
 import { HairlineDivider } from '@/components/ui/hairline-primitives';
-import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -35,16 +34,11 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
     <section id="featured-roles" className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-14">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-            <LivePulseDot tone="emerald" />
-            01 / Featured signals
-          </p>
-          <h2 className="mt-2 text-3xl font-black tracking-[-0.04em] text-[var(--text-primary)] sm:text-4xl">
-            Roles worth opening.
+          <h2 className="max-w-[22ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+            Roles hiring now
           </h2>
-          <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
-            The highest-signal open roles on the board this week, ordered by Pro priority and
-            freshness.
+          <p className="mt-2 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
+            The strongest open roles on the board this week, ordered by Pro priority and freshness.
           </p>
         </div>
         <Link href="/opportunities" className="sf-link-inline text-xs">
@@ -88,7 +82,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                       {isProjectPro(project) && <ProProjectPill compact />}
                       <CategoryPill category={project.category} />
                     </div>
-                    <span className="font-mono text-[10px] tabular-nums text-[var(--text-quiet)]">
+                    <span className="text-[10px] tabular-nums text-[var(--text-quiet)]">
                       0{index + 1}
                     </span>
                   </div>
@@ -132,12 +126,12 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
 
                 <div className="mt-auto flex items-center justify-between gap-3 pt-6">
                   {matchSkills.length > 0 ? (
-                    <span className="inline-flex items-baseline gap-1 font-mono text-[var(--sf-emerald)]">
-                      <strong className="text-lg font-black">{match.scorePercentage}%</strong>
+                    <span className="inline-flex items-baseline gap-1 tabular-nums text-[var(--sf-emerald)]">
+                      <strong className="text-lg font-bold">{match.scorePercentage}%</strong>
                       <span className="text-[10px] uppercase tracking-[0.12em]">fit</span>
                     </span>
                   ) : (
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                    <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
                       Open role
                     </span>
                   )}

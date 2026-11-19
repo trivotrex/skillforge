@@ -343,7 +343,7 @@ export function RoleApplyModal({
                 >
                   <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sf-gold" aria-hidden="true" />
                   <span>
-                    <strong className="font-bold text-sf-foreground">🌟 Pro members (Rp 25.000/bulan)</strong> have their
+                    <strong className="font-bold text-sf-foreground"> Pro members (Rp 25.000/bulan)</strong> have their
                     application pinned as &lsquo;Recommended&rsquo; at the top of the project lead&apos;s inbox.
                   </span>
                 </button>
@@ -405,7 +405,7 @@ export function RoleApplyModal({
                 <button
                   type="submit"
                   disabled={isSubmitting || needsOnboarding || !isAvailable}
-                  className="sf-button-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-[#1b1208] transition-all"
+                  className="sf-button-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all"
                 >
                   {isSubmitting ? (
                     'Submitting...'

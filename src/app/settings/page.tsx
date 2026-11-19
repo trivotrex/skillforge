@@ -306,7 +306,7 @@ export default function SettingsPage() {
                     }
                     className="sf-btn-primary h-9 text-xs"
                   >
-                    ✦ Plus · {TIER_META.plus.priceLabel} / bulan
+                     Plus · {TIER_META.plus.priceLabel} / bulan
                   </button>
                 )}
                 {tier !== 'pro' && (
@@ -323,7 +323,7 @@ export default function SettingsPage() {
                     }
                     className="sf-btn-secondary h-9 text-xs"
                   >
-                    ⚡ Pro · {TIER_META.pro.priceLabel} / bulan
+                     Pro · {TIER_META.pro.priceLabel} / bulan
                   </button>
                 )}
                 {tier === 'pro' && (
@@ -355,7 +355,7 @@ export default function SettingsPage() {
                           title:
                             plan === 'free'
                               ? 'Switched to Campus Explorer'
-                              : `${plan === 'pro' ? '⚡ Pro' : '✦ Plus'} activated`,
+                              : `${plan === 'pro' ? 'Pro' : 'Plus'} activated`,
                           description: `${TIER_META[plan].name} is now your active plan.`,
                           tone: 'success',
                         });
@@ -485,7 +485,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={isUpdatingPassword || !newPassword}
-              className="sf-button-primary px-4 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-50 transition-all cursor-pointer shadow-md shadow-blue-600/30"
+              className="sf-button-primary px-4 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-50 transition-all cursor-pointer shadow-md"
             >
               {isUpdatingPassword ? 'Updating...' : 'Save New Password'}
             </button>
@@ -550,7 +550,7 @@ export default function SettingsPage() {
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
               >
                 Save Preferences
               </button>

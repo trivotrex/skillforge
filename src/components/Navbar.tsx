@@ -130,16 +130,12 @@ export function Navbar() {
               <SkillForgeLogo size={32} />
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-white tracking-[-0.02em] text-lg leading-tight">
-                    Skill<span className="text-amber-400">Forge</span>
+                  <span className="font-extrabold text-[var(--text-primary)] tracking-[-0.02em] text-lg leading-tight">
+                    Skill<span className="text-[var(--sf-action)]">Forge</span>
                   </span>
-                  {currentUniv ? (
-                    <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-sf-action text-white border border-sf-action">
+                  {currentUniv && (
+                    <span className="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider bg-[var(--sf-action)] text-white border border-[var(--sf-action)]">
                       {currentUniv.short_name}
-                    </span>
-                  ) : (
-                    <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-sf-inset text-sf-muted border border-sf-border">
-                      Campus Network
                     </span>
                   )}
                 </div>

@@ -107,7 +107,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
         className={
           variant === 'mobile'
             ? 'flex flex-col items-center gap-1 text-xs font-bold text-sf-action transition-colors hover:text-sf-action-hover'
-            : 'inline-flex items-center gap-1.5 rounded-xl bg-sf-action px-3.5 py-2 text-xs font-bold text-[#1b1208] shadow-[0_10px_24px_-16px_rgba(31,42,36,0.45)] ring-1 ring-black/5 transition-[transform,filter,box-shadow] duration-200 hover:bg-sf-action-hover active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent'
+            : 'inline-flex items-center gap-1.5 rounded-xl bg-sf-action px-3.5 py-2 text-xs font-bold shadow-[0_10px_24px_-16px_rgba(31,42,36,0.45)] ring-1 ring-black/5 transition-[transform,filter,box-shadow] duration-200 hover:bg-sf-action-hover active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent'
         }
       >
         {variant === 'mobile' ? (

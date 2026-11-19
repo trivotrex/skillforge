@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Check,
-  GraduationCap,
   Lock,
   Rocket,
   ShieldCheck,
@@ -16,10 +15,7 @@ import {
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { BlurFade, BorderBeam } from '@/components/ui/magic-primitives';
-import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
-import { StarBorder } from '@/components/react-bits/StarBorder';
-import { Magnet } from '@/components/react-bits/Magnet';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -46,14 +42,14 @@ const PLAN_FEATURES: Record<SubscriptionTier, string[]> = {
     'Full skill-gap & role-fit breakdown drawer',
     'Direct “Invite to Squad” on the talent board',
     'Portfolio / GitHub / CV badge links',
-    '✦ Plus Member badge beside your name',
+    'Plus Member badge beside your name',
   ],
   pro: [
     'Everything in Plus, with no project limits',
-    '⚡ Highlighted Pro project posts',
+    'Highlighted Pro project posts',
     'Featured Roles glide + board priority placement',
-    '🌟 Recommended applications pinned to #1',
-    '🚀 Pro Builder talent directory boost',
+    'Recommended applications pinned to #1',
+    'Pro Builder talent directory boost',
     'Unlimited talent invites',
   ],
 };
@@ -72,11 +68,11 @@ const COMPARISON: Array<{
   { feature: 'Skill-gap & fit breakdown', free: false, plus: true, pro: true },
   { feature: 'Invite to Squad (talent)', free: false, plus: true, pro: true },
   { feature: 'Portfolio / GitHub / CV badges', free: false, plus: true, pro: true },
-  { feature: '✦ Plus Member badge', free: false, plus: true, pro: true },
-  { feature: '⚡ Highlighted Pro project posts', free: false, plus: false, pro: true },
+  { feature: 'Plus Member badge', free: false, plus: true, pro: true },
+  { feature: 'Highlighted Pro project posts', free: false, plus: false, pro: true },
   { feature: 'Featured Roles + board priority', free: false, plus: false, pro: true },
-  { feature: '🌟 Recommended application pinning', free: false, plus: false, pro: true },
-  { feature: '🚀 Pro Builder directory boost', free: false, plus: false, pro: true },
+  { feature: 'Recommended application pinning', free: false, plus: false, pro: true },
+  { feature: 'Pro Builder directory boost', free: false, plus: false, pro: true },
 ];
 
 const FAQ = [
@@ -136,7 +132,7 @@ export default function PricingPage() {
         title:
           next === 'free'
             ? 'Switched to Campus Explorer'
-            : `${next === 'pro' ? '⚡ Pro' : '✦ Plus'} activated`,
+            : `${next === 'pro' ? 'Pro' : 'Plus'} activated`,
         description: `${TIER_META[next].name} is live across your account.`,
         tone: 'success',
       });
@@ -154,13 +150,7 @@ export default function PricingPage() {
       <PageHeroHeader
         badge="Student-friendly plans · Rp 15.000 & Rp 25.000 per bulan"
         badgeIcon={Sparkles}
-        title={
-          <>
-            Student-friendly pricing.
-            <br />
-            <span className="sf-serif-italic text-sf-action">Built for campus budgets.</span>
-          </>
-        }
+        title="Simple student pricing in Rupiah"
         subtitle="Free to browse. Rp 15.000 for unlimited applications. Rp 25.000 for priority reach."
         accentVariant={0}
         stats={[
@@ -170,8 +160,7 @@ export default function PricingPage() {
         ]}
         actions={
           <>
-            <span className="inline-flex items-center gap-2 rounded-full border border-sf-border bg-sf-surface px-3 py-2 text-xs font-semibold text-sf-muted">
-              <GraduationCap className="h-4 w-4 text-sf-action" aria-hidden="true" />
+            <span className="text-xs font-medium text-[var(--text-secondary)]">
               No card required to start
             </span>
             <Link href="/settings" className="sf-btn-secondary text-xs">
@@ -213,8 +202,8 @@ export default function PricingPage() {
                       {plan === 'free'
                         ? 'Free Rp 0'
                         : plan === 'plus'
-                          ? '✦ Plus Rp 15.000'
-                          : '⚡ Pro Rp 25.000'}
+                          ? 'Plus Rp 15.000'
+                          : 'Pro Rp 25.000'}
                     </button>
                   );
                 })}
@@ -225,14 +214,10 @@ export default function PricingPage() {
 
         {/* Plan cards */}
         <div className="mb-6">
-          <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-            <LivePulseDot tone="emerald" />
-            01 / Plans
-          </p>
-          <h2 className="mt-2 text-3xl font-black tracking-[-0.045em] text-[var(--text-primary)] sm:text-4xl">
-            One plan for every stage.
+          <h2 className="max-w-[22ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+            Choose a plan
           </h2>
-          <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
+          <p className="mt-2 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
             Start free. Upgrade only when the board gives you more work than the free plan can hold.
           </p>
         </div>
@@ -262,36 +247,36 @@ export default function PricingPage() {
                       {plan === 'free' ? 'Campus Explorer' : plan === 'plus' ? 'Full Builder Access' : 'Maximum Reach'}
                     </p>
                     <h2 className="mt-1 text-lg font-black tracking-[-0.02em] text-sf-foreground sm:text-xl">
-                      {plan === 'pro' ? '⚡ Pro' : plan === 'plus' ? '✦ Plus' : 'Free'}
+                      {plan === 'pro' ? 'Pro' : plan === 'plus' ? 'Plus' : 'Free'}
                     </h2>
                   </div>
                   <TierBadge tier={plan} showFree variant="pill" />
                 </div>
 
                 <div className="mt-3">
-                  <p className="flex flex-wrap items-baseline gap-x-1.5">
-                    <span className="text-4xl font-black tracking-[-0.04em] text-sf-foreground">
+                  <p className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+                    <span className="text-4xl font-bold tracking-tight text-[var(--text-primary)]">
                       {meta.priceLabel}
                     </span>
-                    <span className="text-xs font-semibold text-sf-quiet">/ bulan</span>
+                    <span className="text-xs font-semibold text-[var(--text-quiet)]">/ bulan</span>
                   </p>
-                  <p className="mt-1 text-[10px] font-medium text-sf-quiet">{meta.priceUsdLabel}</p>
+                  <p className="mt-1 text-[10px] font-medium text-[var(--text-quiet)]">{meta.priceUsdLabel}</p>
                 </div>
-                <p className="mt-1.5 min-h-[2.5rem] text-xs leading-relaxed text-sf-muted">{meta.tagline}</p>
+                <p className="mt-1.5 min-h-[2.5rem] text-pretty text-xs leading-relaxed text-[var(--text-secondary)]">{meta.tagline}</p>
 
                 {isPlus && (
-                  <span className="mt-3 inline-flex w-fit items-center gap-1 rounded-full border border-sf-action/40 bg-sf-action/10 px-2.5 py-1 text-[10px] font-bold text-sf-action">
-                    Most Popular · Unlocks Everything
+                  <span className="mt-3 inline-flex w-fit items-center gap-1 text-[10px] font-semibold text-[var(--sf-action)]">
+                    Most popular
                   </span>
                 )}
                 {isPro && (
-                  <StarBorder innerClassName="text-sf-gold">
-                    Max Visibility &amp; Priority
-                  </StarBorder>
+                  <span className="mt-3 inline-flex w-fit items-center gap-1 text-[10px] font-semibold text-[var(--sf-gold)]">
+                    Max visibility and priority
+                  </span>
                 )}
                 {plan === 'free' && (
-                  <span className="mt-3 inline-flex w-fit items-center gap-1 rounded-full border border-sf-border bg-sf-raised px-2.5 py-1 text-[10px] font-bold text-sf-muted">
-                    Selamanya gratis · tanpa kartu
+                  <span className="mt-3 inline-flex w-fit items-center gap-1 text-[10px] font-semibold text-[var(--text-muted)]">
+                    Free forever, no card required
                   </span>
                 )}
 
@@ -321,29 +306,27 @@ export default function PricingPage() {
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   ) : (
-                    <Magnet className="w-full">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openUpgradeModal({
-                            feature: `${meta.name} plan`,
-                            title:
-                              plan === 'plus'
-                                ? 'Unlock unlimited applications with Plus'
-                                : 'Get maximum campus reach with Pro',
-                            description:
-                              plan === 'plus'
-                                ? 'Plus Rp 15.000 per 30 hari: unlimited applications, five active projects, skill breakdowns, and direct invites. Termasuk PPN, tanpa biaya tambahan.'
-                                : 'Pro Rp 25.000 per 30 hari: highlighted posts, priority applications, and the Pro Builder directory boost. Termasuk PPN, tanpa biaya tambahan.',
-                            recommendedTier: plan,
-                          })
-                        }
-                        className="sf-btn-primary w-full text-xs"
-                      >
-                        {`Choose ${meta.shortLabel} · ${meta.priceLabel}`}
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </Magnet>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openUpgradeModal({
+                          feature: `${meta.name} plan`,
+                          title:
+                            plan === 'plus'
+                              ? 'Unlock unlimited applications with Plus'
+                              : 'Get maximum campus reach with Pro',
+                          description:
+                            plan === 'plus'
+                              ? 'Plus Rp 15.000 per 30 hari: unlimited applications, five active projects, skill breakdowns, and direct invites. Termasuk PPN, tanpa biaya tambahan.'
+                              : 'Pro Rp 25.000 per 30 hari: highlighted posts, priority applications, and the Pro Builder directory boost. Termasuk PPN, tanpa biaya tambahan.',
+                          recommendedTier: plan,
+                        })
+                      }
+                      className="sf-btn-primary w-full text-xs"
+                    >
+                      {`Choose ${meta.shortLabel} · ${meta.priceLabel}`}
+                      <ArrowRight className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
+                    </button>
                   )}
                 </div>
 
@@ -384,7 +367,7 @@ export default function PricingPage() {
             <div className="rounded-2xl border border-sf-gold/55 bg-sf-surface p-4 shadow-[0_0_30px_-8px_rgba(245,158,11,0.35)]">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[9px] font-bold text-sf-gold">
-                  ⚡ Highlighted Pro Project
+                   Highlighted Pro Project
                 </span>
                 <span className="rounded-full border border-sf-border bg-sf-raised px-2 py-0.5 text-[9px] font-semibold text-sf-muted">
                   UI · Hackathon
@@ -394,7 +377,7 @@ export default function PricingPage() {
               <p className="mt-1 text-[11px] text-sf-quiet">Frontend engineer · 3 roles open · featured first</p>
               <div className="mt-3 rounded-xl border border-sf-gold/35 bg-sf-gold/[0.07] p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold text-sf-gold">🌟 Recommended Pro Candidate</span>
+                  <span className="text-[10px] font-bold text-sf-gold"> Recommended Pro Candidate</span>
                   <span className="font-mono text-[10px] font-bold text-sf-emerald-soft">96%</span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sf-raised">
@@ -419,8 +402,8 @@ export default function PricingPage() {
                   <tr className="border-b border-sf-border text-[10px] uppercase tracking-[0.14em] text-sf-quiet">
                     <th scope="col" className="px-4 py-3 font-bold">Feature</th>
                     <th scope="col" className="px-4 py-3 font-bold">Free</th>
-                    <th scope="col" className="px-4 py-3 font-bold text-sf-action">✦ Plus</th>
-                    <th scope="col" className="px-4 py-3 font-bold text-sf-gold">⚡ Pro</th>
+                    <th scope="col" className="px-4 py-3 font-bold text-sf-action"> Plus</th>
+                    <th scope="col" className="px-4 py-3 font-bold text-sf-gold"> Pro</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -487,7 +487,7 @@ export default function CreateProjectPage() {
                 </span>
                 <div>
                   <p className="text-sm font-bold text-white">
-                    {isPro ? '⚡ Pro boost active' : '⚡ Boost with Pro (Rp 25.000/bulan)'}
+                    {isPro ? 'Pro boost active' : 'Boost with Pro (Rp 25.000/bulan)'}
                   </p>
                   <p className="mt-0.5 max-w-xl text-[11px] leading-relaxed text-slate-400">
                     Pin this project to Featured Roles, add the gold Pro treatment, and get priority above
@@ -698,7 +698,7 @@ export default function CreateProjectPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-600/30 transition-all disabled:opacity-50 hover:scale-[1.02] cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg transition-all disabled:opacity-50 hover:scale-[1.02] cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               {isSubmitting ? 'Publishing Post...' : 'Publish Recruitment Post'}

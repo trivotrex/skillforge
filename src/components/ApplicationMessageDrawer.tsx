@@ -149,7 +149,7 @@ export function ApplicationMessageDrawer({
         {/* Drawer Header */}
         <div className="p-5 bg-[#0c1427] border-b border-[#1e2d4a] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white font-black flex items-center justify-center text-sm shadow-md shadow-blue-600/30">
+            <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white font-black flex items-center justify-center text-sm shadow-md">
               {otherParty?.full_name?.charAt(0) || <User className="w-5 h-5" />}
             </div>
             <div>
@@ -291,7 +291,7 @@ export function ApplicationMessageDrawer({
               <button
                 type="submit"
                 disabled={isSending || !inputText.trim()}
-                className="sf-button-primary p-2.5 rounded-xl text-white disabled:opacity-50 transition-all cursor-pointer shadow-md shadow-blue-600/30"
+                className="sf-button-primary p-2.5 rounded-xl text-white disabled:opacity-50 transition-all cursor-pointer shadow-md"
                 title="Send message"
               >
                 <Send className="w-4 h-4" />

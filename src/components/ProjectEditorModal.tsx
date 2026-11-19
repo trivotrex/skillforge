@@ -467,7 +467,7 @@ export function ProjectEditorModal({
                       type="button"
                       onClick={handleTransfer}
                       disabled={isTransferring}
-                      className="h-9 rounded-xl bg-amber-500 px-3 text-xs font-bold text-[#1b1208] disabled:opacity-60"
+                      className="h-9 rounded-xl bg-amber-500 px-3 text-xs font-bold disabled:opacity-60"
                     >
                       {isTransferring ? 'Transferring...' : 'Confirm transfer'}
                     </button>
@@ -499,7 +499,7 @@ export function ProjectEditorModal({
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="sf-button-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-[#1b1208] disabled:opacity-60"
+            className="sf-button-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold disabled:opacity-60"
           >
             <Check className="h-3.5 w-3.5" />
             {isSaving ? 'Saving...' : 'Save project'}

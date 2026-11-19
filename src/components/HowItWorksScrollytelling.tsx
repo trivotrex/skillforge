@@ -30,15 +30,11 @@ export function HowItWorksScrollytelling() {
       <div className="container mx-auto max-w-6xl scroll-mt-24 px-4 py-16">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)]">
-              <LivePulseDot tone="emerald" />
-              03 / How it works
-            </p>
-            <h2 className="mt-2 text-3xl font-black tracking-[-0.045em] text-[var(--text-primary)] sm:text-4xl">
-              From verified to building.
+            <h2 className="max-w-[22ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+              How campus matching works
             </h2>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              Three steps from a verified account to a working team.
+            <p className="mt-2 text-pretty text-sm text-[var(--text-secondary)]">
+              Verify your student email, add the skills you want to use, then apply to a real role.
             </p>
           </div>
           <a
@@ -63,7 +59,7 @@ export function HowItWorksScrollytelling() {
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[10px] font-bold tabular-nums text-[var(--text-muted)]">
+                          <span className="text-[10px] font-bold tabular-nums text-[var(--text-muted)]">
                             0{index + 1}
                           </span>
                           <LivePulseDot tone={index === 0 ? 'emerald' : 'amber'} />

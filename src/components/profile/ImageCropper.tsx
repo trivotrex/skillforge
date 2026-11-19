@@ -163,7 +163,7 @@ export function ImageCropper({
               type="button"
               onClick={save}
               disabled={isSaving}
-              className="sf-button-primary h-9 rounded-xl px-4 text-xs font-bold text-[#1b1208] disabled:opacity-60"
+              className="sf-button-primary h-9 rounded-xl px-4 text-xs font-bold disabled:opacity-60"
             >
               {isSaving ? 'Saving...' : 'Use photo'}
             </button>

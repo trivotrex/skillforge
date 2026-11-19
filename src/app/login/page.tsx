@@ -5,9 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
-import { Aurora } from '@/components/ui/magic-primitives';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
-import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from '@/lib/universities';
 import {
   Sparkles,
@@ -220,20 +218,13 @@ function LoginContent() {
 
   return (
     <div className="relative isolate min-h-[calc(100vh-4rem)] overflow-hidden bg-[var(--bg-canvas)]">
-      <div aria-hidden="true" className="sf-grid-field absolute inset-0 opacity-60" />
       <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1.05fr_460px] lg:items-center lg:py-16">
         <div className="relative hidden min-h-[620px] flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 lg:flex">
-          <Aurora className="opacity-70" />
-          <div aria-hidden="true" className="sf-grid-field absolute inset-0 opacity-80" />
           <div className="relative">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              <LivePulseDot tone="emerald" />
-              SkillForge / Campus Network
-            </span>
-            <h2 className="mt-8 max-w-lg text-[clamp(2.8rem,4.5vw,4.6rem)] font-black leading-[0.95] tracking-[-0.06em] text-[var(--text-primary)]">
-              Your next squad is already on campus.
+            <h2 className="max-w-[18ch] text-balance text-[clamp(2.6rem,4.2vw,4.2rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
+              Build with verified students from your campus.
             </h2>
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-5 max-w-md text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
               Sign in to pitch a role, scan the live board, and match with verified students across
               hackathons, startups, UKM clubs, and capstone research.
             </p>
