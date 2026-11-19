@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { ArrowUp } from 'lucide-react';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { glideToId, glideToTop, glideToY } from '@/lib/motion';
@@ -19,6 +20,8 @@ const SECTIONS = [
  * and fall back to instant jumps when reduced motion is active.
  */
 export function ScrollNavigationHUD() {
+  const pathname = usePathname();
+  const isLanding = pathname === '/';
   const { reduced } = useMotionPreference();
   const progressRef = useRef<HTMLDivElement>(null);
   const [activeId, setActiveId] = useState('hero');
@@ -26,15 +29,19 @@ export function ScrollNavigationHUD() {
   const [availableSections, setAvailableSections] = useState<typeof SECTIONS>([]);
 
   useEffect(() => {
-    const hasBoard = Boolean(
-      document.getElementById('hero') || document.getElementById('opportunities-board')
-    );
-    setAvailableSections(
-      hasBoard
-        ? SECTIONS.filter((section) => Boolean(document.getElementById(section.id)))
-        : []
-    );
-  }, []);
+    if (!isLanding) {
+      setAvailableSections([]);
+      return;
+    }
+    const syncSections = () => {
+      setAvailableSections(
+        SECTIONS.filter((section) => Boolean(document.getElementById(section.id)))
+      );
+    };
+    syncSections();
+    const timer = window.setTimeout(syncSections, 350);
+    return () => window.clearTimeout(timer);
+  }, [isLanding]);
 
   useEffect(() => {
     let frame = 0;
@@ -113,40 +120,42 @@ export function ScrollNavigationHUD() {
         <div ref={progressRef} className="h-full origin-left bg-sf-action" style={{ transform: 'scaleX(0)' }} />
       </div>
 
-      <nav aria-label="Section navigation" className={`fixed right-4 top-1/2 z-40 -translate-y-1/2 ${availableSections.length > 0 ? 'hidden xl:block' : 'hidden'}`}>
-        <ul className="space-y-2">
-          {availableSections.map((section) => {
-            const isActive = activeId === section.id;
-            return (
-              <li key={section.id}>
-                <button
-                  type="button"
-                  onClick={() => glideToId(section.id, { reduced, offset: 84 })}
-                  aria-label={`Scroll to ${section.label}`}
-                  aria-current={isActive ? 'true' : undefined}
-                  className="group flex w-full items-center justify-end gap-2"
-                >
-                  <span
-                    className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-[opacity,background-color,color] duration-300 ${
-                      isActive
-                        ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] opacity-100 backdrop-blur-md'
-                        : 'border-transparent text-[var(--text-muted)] opacity-0 group-hover:opacity-100'
-                    }`}
+      {isLanding && availableSections.length > 0 && (
+        <nav aria-label="Section navigation" className="fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
+          <ul className="space-y-2">
+            {availableSections.map((section) => {
+              const isActive = activeId === section.id;
+              return (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    onClick={() => glideToId(section.id, { reduced, offset: 84 })}
+                    aria-label={`Scroll to ${section.label}`}
+                    aria-current={isActive ? 'true' : undefined}
+                    className="group flex w-full items-center justify-end gap-2"
                   >
-                    {section.label}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 rounded-full transition-[width,background-color] duration-300 ${
-                      isActive ? 'w-6 bg-sf-action' : 'w-2 bg-sf-border-strong group-hover:bg-sf-muted'
-                    }`}
-                  />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+                    <span
+                      className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-[opacity,background-color,color] duration-300 ${
+                        isActive
+                          ? 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] opacity-100 backdrop-blur-md'
+                          : 'border-transparent text-[var(--text-muted)] opacity-0 group-hover:opacity-100'
+                      }`}
+                    >
+                      {section.label}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 rounded-full transition-[width,background-color] duration-300 ${
+                        isActive ? 'w-6 bg-sf-action' : 'w-2 bg-sf-border-strong group-hover:bg-sf-muted'
+                      }`}
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
 
       <button
         type="button"

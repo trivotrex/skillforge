@@ -1,26 +1,37 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, ChevronRight, Pause, Play } from 'lucide-react';
-import type { ProjectWithRoles } from '@/types/database';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  ArrowRight,
+  Calendar,
+  ChevronRight,
+  Clock,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react';
+import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
-import { CommandSearchBar, SegmentedSwitcher } from '@/components/ui/designeer-controls';
+import { CommandSearchBar } from '@/components/ui/designeer-controls';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
+import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
+import { RoleApplyModal } from '@/components/RoleApplyModal';
+import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
-import { useMotionPreference } from '@/components/motion/MotionProvider';
+
+const MotionSpan = motion.span as any;
 
 const CATEGORIES = ['All', 'Hackathon Team', 'Student Project', 'Club/UKM', 'Campus Startup', 'Campus Event'];
 const QUICK_FILTERS = [
-  { id: 'Open Only', skills: [] },
   { id: 'Frontend', skills: ['react', 'vue', 'next', 'typescript', 'javascript', 'frontend', 'css', 'tailwind'] },
   { id: 'Backend', skills: ['node', 'express', 'go', 'java', 'python', 'backend', 'api', 'sql', 'postgres'] },
   { id: 'UI/UX', skills: ['figma', 'ui', 'ux', 'design', 'prototype'] },
@@ -78,31 +89,19 @@ export function ExploreSection({
   campusOptions = [],
   onSelectCampus,
   onClearCampus,
+  onRefresh,
 }: ExploreSectionProps) {
-  const router = useRouter();
-  const { reduced } = useMotionPreference();
-  const [mode, setMode] = useState<'list' | 'carousel'>('list');
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const reduced = useReducedMotion();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [quickFilter, setQuickFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<'recommended' | 'match' | 'newest'>('recommended');
-  const [isZooming, setIsZooming] = useState(false);
-  const dragRef = useRef<{ x: number; active: number } | null>(null);
-  const draggedRef = useRef(false);
-  const zoomTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const resetZoom = () => setIsZooming(false);
-    resetZoom();
-    window.addEventListener('pageshow', resetZoom);
-    return () => {
-      window.removeEventListener('pageshow', resetZoom);
-      if (zoomTimerRef.current) window.clearTimeout(zoomTimerRef.current);
-    };
-  }, []);
+  const [applyTarget, setApplyTarget] = useState<{
+    project: ProjectWithRoles;
+    role: RoleNeeded;
+  } | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(searchInput.trim().toLowerCase()), 150);
@@ -113,16 +112,12 @@ export function ExploreSection({
     const list = projects.filter((project) => {
       if (category !== 'All' && project.category !== category) return false;
       if (quickFilter) {
-        if (quickFilter === 'Open Only') {
-          if (project.status !== 'Open') return false;
-        } else {
-          const filter = QUICK_FILTERS.find((item) => item.id === quickFilter);
-          const haystack = project.roles
-            .flatMap((role) => [role.role_title, ...role.required_skills])
-            .join(' ')
-            .toLowerCase();
-          if (filter && !filter.skills.some((skill) => haystack.includes(skill))) return false;
-        }
+        const filter = QUICK_FILTERS.find((item) => item.id === quickFilter);
+        const haystack = project.roles
+          .flatMap((role) => [role.role_title, ...role.required_skills])
+          .join(' ')
+          .toLowerCase();
+        if (filter && !filter.skills.some((skill) => haystack.includes(skill))) return false;
       }
       if (!query) return true;
       return (
@@ -150,24 +145,17 @@ export function ExploreSection({
   }, [category, matchSkills, projects, query, quickFilter, sort]);
 
   useEffect(() => {
-    if (!isPlaying || mode !== 'carousel' || reduced || filtered.length <= 1) return;
-    const timer = window.setInterval(() => {
-      setActiveIndex((index) => (index + 1) % filtered.length);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [filtered.length, isPlaying, mode, reduced]);
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [category, query, quickFilter, sort]);
-
-  useEffect(() => {
-    if (activeIndex > filtered.length - 1) {
-      setActiveIndex(Math.max(0, filtered.length - 1));
+    if (filtered.length === 0) {
+      setSelectedId(null);
+      return;
     }
-  }, [activeIndex, filtered.length]);
+    if (!selectedId || !filtered.some((p) => p.id === selectedId)) {
+      setSelectedId(filtered[0].id);
+    }
+  }, [filtered, selectedId]);
 
-  const activeProject = filtered[activeIndex];
+  const selectedProject =
+    filtered.find((p) => p.id === selectedId) ?? filtered[0] ?? null;
 
   const boardStats = useMemo(() => {
     const openRoleTotal = projects.reduce((total, project) => {
@@ -183,130 +171,65 @@ export function ExploreSection({
     return { openRoleTotal, campusTotal };
   }, [projects]);
 
-  const openCarousel = (index: number) => {
-    if (draggedRef.current) {
-      draggedRef.current = false;
-      return;
-    }
-    setIsPlaying(false);
-    setActiveIndex(index);
-    setMode('carousel');
-  };
+  const activeFilterCount =
+    (category !== 'All' ? 1 : 0) +
+    (quickFilter ? 1 : 0) +
+    (campusName ? 1 : 0) +
+    (query ? 1 : 0);
 
-  const zoomInto = (project: ProjectWithRoles) => {
-    setIsPlaying(false);
-    if (reduced) {
-      router.push(`/projects/${project.id}`);
-      return;
-    }
-    setIsZooming(true);
-    zoomTimerRef.current = window.setTimeout(() => router.push(`/projects/${project.id}`), 380);
-  };
-
-  const handleCardClick = (index: number) => {
-    if (draggedRef.current) {
-      draggedRef.current = false;
-      return;
-    }
-    setIsPlaying(false);
-    if (index !== activeIndex) {
-      setActiveIndex(index);
-      return;
-    }
-    zoomInto(filtered[index]);
-  };
-
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    setIsPlaying(false);
-    dragRef.current = { x: event.clientX, active: activeIndex };
-    draggedRef.current = false;
-  };
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current) return;
-    if (Math.abs(event.clientX - dragRef.current.x) > 8) draggedRef.current = true;
-  };
-
-  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current) return;
-    const delta = event.clientX - dragRef.current.x;
-    setIsPlaying(false);
-    if (delta < -56) {
-      setActiveIndex((index) => (index === filtered.length - 1 ? 0 : index + 1));
-    }
-    if (delta > 56) {
-      setActiveIndex((index) => (index === 0 ? filtered.length - 1 : index - 1));
-    }
-    dragRef.current = null;
+  const resetFilters = () => {
+    setSearchInput('');
+    setQuery('');
+    setCategory('All');
+    setQuickFilter(null);
+    onClearCampus?.();
   };
 
   return (
     <section id="opportunities-board" className="scroll-mt-24">
-      <div className="container mx-auto max-w-7xl px-4 py-12">
-        <div className="flex flex-wrap items-end justify-between gap-5">
+      <div className="container mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h2 className="max-w-[24ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+            <h2 className="max-w-[24ch] text-balance text-3xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
               Open roles hiring across campuses
             </h2>
             <p className="mt-2 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
-              Search every open role, filter by the skills you actually want to use, then open the
-              card that fits.
+              Filter by campus or track, click any row to inspect its roles side-by-side, and pitch without losing your place.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-end gap-5 sm:gap-7">
+          <div className="flex flex-wrap items-end gap-6">
             <div>
               <NumberTicker
                 value={filtered.length}
-                className="block text-3xl font-bold leading-none tabular-nums text-[var(--text-primary)]"
+                className="block text-2xl font-medium leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Projects
-              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">Matching</p>
             </div>
             <div>
               <NumberTicker
                 value={boardStats.openRoleTotal}
-                className="block text-3xl font-bold leading-none tabular-nums text-[var(--text-primary)]"
+                className="block text-2xl font-medium leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Open roles
-              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">Open roles</p>
             </div>
             <div>
               <NumberTicker
                 value={boardStats.campusTotal}
-                className="block text-3xl font-bold leading-none tabular-nums text-[var(--text-primary)]"
+                className="block text-2xl font-medium leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Campuses
-              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">Campuses</p>
             </div>
+            <Link href="/opportunities" className="sf-link-inline pb-1 text-xs">
+              Full board
+              <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
+            </Link>
           </div>
         </div>
 
-        <div className="mt-6 mb-4 flex flex-wrap items-center justify-between gap-3">
-          <SegmentedSwitcher
-            ariaLabel="Explore view"
-            value={mode}
-            onChange={(next) => {
-              setIsZooming(false);
-              setIsPlaying(false);
-              setMode(next);
-            }}
-            options={[
-              { id: 'list', label: 'List view' },
-              { id: 'carousel', label: 'Carousel' },
-            ]}
-          />
-          <Link href="/opportunities" className="sf-link-inline text-xs">
-            View all opportunities
-            <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
-          </Link>
-        </div>
-
+        {/* Sticky Command & Filter Bar */}
         <div
-          className="sticky z-30 -mx-4 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-2.5 backdrop-blur-xl transition-[top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="sticky z-30 -mx-4 mt-6 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-3 backdrop-blur-xl transition-[top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] sm:-mx-6 sm:px-6"
           style={{ top: 'var(--navbar-offset, 56px)' }}
         >
           <CommandSearchBar
@@ -314,9 +237,8 @@ export function ExploreSection({
             value={searchInput}
             onChange={setSearchInput}
             onClear={() => setSearchInput('')}
-            activeFilterCount={
-              (category !== 'All' ? 1 : 0) + (quickFilter ? 1 : 0) + (campusName ? 1 : 0) + (query ? 1 : 0)
-            }
+            placeholder="Search projects, roles, or skills (press /)"
+            activeFilterCount={activeFilterCount}
           >
             <select
               value={campusId === 'all' ? '' : campusId}
@@ -326,313 +248,341 @@ export function ExploreSection({
                 else onSelectCampus?.(next);
               }}
               aria-label="Filter by campus"
-              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] focus:border-[var(--sf-action)] focus:outline-none"
+              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
             >
-              <option value="">Active Campuses</option>
+              <option value="">All campuses</option>
               {campusOptions.map((campus) => (
                 <option key={campus.id} value={campus.id}>
                   {campus.shortName} ({campus.count})
                 </option>
               ))}
             </select>
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
-              {CATEGORIES.map((item) => (
-                <TactileCheckPill
-                  key={item}
-                  selected={category === item}
-                  onClick={() => setCategory(item)}
-                >
-                  {item}
-                </TactileCheckPill>
-              ))}
-            </div>
-            <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5">
-              {QUICK_FILTERS.map((filter) => (
-                <TactileCheckPill
-                  key={filter.id}
-                  selected={quickFilter === filter.id}
-                  onClick={() => setQuickFilter((current) => (current === filter.id ? null : filter.id))}
-                >
-                  {filter.id}
-                </TactileCheckPill>
-              ))}
-            </div>
+
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as typeof sort)}
               aria-label="Sort projects"
-              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] focus:border-[var(--sf-action)] focus:outline-none"
+              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
             >
               <option value="recommended">Pro &amp; Recommended</option>
               <option value="match">Highest Match</option>
               <option value="newest">Newest</option>
             </select>
-            {campusName && onClearCampus && (
+
+            {activeFilterCount > 0 && (
               <button
                 type="button"
-                onClick={onClearCampus}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-3 text-[11px] font-semibold text-[var(--text-primary)]"
+                onClick={resetFilters}
+                className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                {campusName}
-                <span aria-hidden="true">×</span>
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset
               </button>
             )}
           </CommandSearchBar>
+
+          <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center gap-1.5">
+            {CATEGORIES.map((item) => (
+              <TactileCheckPill
+                key={item}
+                selected={category === item}
+                onClick={() => setCategory(item)}
+              >
+                {item}
+              </TactileCheckPill>
+            ))}
+            <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
+            {QUICK_FILTERS.map((filter) => (
+              <TactileCheckPill
+                key={filter.id}
+                selected={quickFilter === filter.id}
+                onClick={() =>
+                  setQuickFilter((current) => (current === filter.id ? null : filter.id))
+                }
+              >
+                {filter.id}
+              </TactileCheckPill>
+            ))}
+          </div>
         </div>
 
+        {/* Master-Detail Studio Inspector */}
         {isLoading ? (
-          <div className="mt-5">
-            <DashboardListSkeleton rows={4} />
+          <div className="mt-6 grid gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <DashboardListSkeleton rows={5} />
+            </div>
+            <div className="lg:col-span-5">
+              <DashboardListSkeleton rows={3} />
+            </div>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="mt-5 rounded-2xl border border-sf-border bg-sf-surface p-10 text-center">
-            <h3 className="text-base font-bold text-sf-foreground">No projects match those filters</h3>
-            <p className="mt-1 text-sm text-sf-muted">Try another category or clear the search.</p>
+          <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
+            <h3 className="text-base font-semibold text-[var(--text-primary)]">
+              No projects match those filters
+            </h3>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              Try another category, campus, or clear your search query.
+            </p>
             <button
               type="button"
-              onClick={() => {
-                setSearchInput('');
-                setCategory('All');
-                setQuickFilter(null);
-                onClearCampus?.();
-              }}
-              className="sf-btn-secondary mt-5 text-xs"
+              onClick={resetFilters}
+              className="sf-btn-secondary mt-5 h-9 text-xs"
             >
               Reset filters
             </button>
           </div>
-        ) : mode === 'list' ? (
-          <HairlineCard className="mt-5" innerClassName="overflow-hidden rounded-[calc(1rem-1px)]">
-            <div className="hidden grid-cols-[40px_minmax(0,1fr)_160px_72px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2 text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)] sm:grid sm:px-5">
-              <span>Index</span>
-              <span>Project / role signal</span>
-              <span>Campus</span>
-              <span className="text-right">Match</span>
+        ) : (
+          <div className="mt-6 grid gap-5 lg:grid-cols-12 lg:items-start">
+            {/* Left Pane: Crisp Studio Index List */}
+            <div className="lg:col-span-7">
+              <HairlineCard innerClassName="overflow-hidden rounded-[calc(1rem-1px)]">
+                <div className="hidden grid-cols-[40px_minmax(0,1fr)_88px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-2.5 text-xs font-medium text-[var(--text-muted)] sm:grid sm:px-5">
+                  <span className="font-mono">#</span>
+                  <span>Project &amp; open roles</span>
+                  <span className="text-right">Fit</span>
+                </div>
+
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {filtered.map((project, index) => {
+                    const university = campusFor(project);
+                    const roles = openRoles(project);
+                    const match = projectMatch(project, matchSkills);
+                    const pro = isProjectPro(project);
+                    const isSelected = selectedProject?.id === project.id;
+
+                    return (
+                      <button
+                        key={project.id}
+                        type="button"
+                        onClick={() => setSelectedId(project.id)}
+                        aria-pressed={isSelected}
+                        className={`group relative flex w-full items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 ${
+                          isSelected
+                            ? 'bg-[var(--bg-elevated)]/80'
+                            : pro
+                              ? 'bg-[var(--sf-gold)]/[0.04] hover:bg-[var(--bg-elevated)]/50'
+                              : 'hover:bg-[var(--bg-elevated)]/45'
+                        }`}
+                      >
+                        {isSelected && (
+                          <MotionSpan
+                            layoutId="explore-active-bar"
+                            transition={{
+                              type: 'spring',
+                              stiffness: 420,
+                              damping: 36,
+                              duration: reduced ? 0 : undefined,
+                            }}
+                            className="absolute inset-y-0 left-0 w-[3px] bg-[var(--sf-action)]"
+                          />
+                        )}
+
+                        <span className="w-7 shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                              {project.title}
+                            </span>
+                            {pro && <ProProjectPill compact />}
+                            <CategoryPill category={project.category} />
+                          </span>
+                          <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                            <CampusStamp code={university?.short_name} />
+                            <span className="tabular-nums">
+                              {roles.length} open {roles.length === 1 ? 'role' : 'roles'}
+                            </span>
+                            {project.time_commitment && (
+                              <>
+                                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                                <span>{project.time_commitment}</span>
+                              </>
+                            )}
+                          </span>
+                        </span>
+
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span
+                            className={`font-mono text-xs font-semibold tabular-nums ${
+                              match >= 60
+                                ? 'text-[var(--sf-emerald-soft)]'
+                                : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            {match > 0 ? `${match}%` : '—'}
+                          </span>
+                          <ChevronRight
+                            className={`h-4 w-4 transition-transform ${
+                              isSelected
+                                ? 'translate-x-0.5 text-[var(--sf-action)]'
+                                : 'text-[var(--text-muted)] group-hover:translate-x-0.5'
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </HairlineCard>
             </div>
-            {filtered.map((project, index) => {
-              const university = campusFor(project);
-              const roles = openRoles(project);
-              const match = projectMatch(project, matchSkills);
-              const pro = isProjectPro(project);
-              return (
-                <button
-                  key={project.id}
-                  type="button"
-                  onClick={() => openCarousel(index)}
-                  className={`group flex w-full items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5 text-left transition-colors last:border-b-0 sm:px-5 ${
-                    pro
-                      ? 'border-l-2 border-l-amber-400/80 bg-[linear-gradient(90deg,rgba(245,158,11,0.10),rgba(245,158,11,0.02)_48%,transparent)] hover:bg-amber-500/[0.12]'
-                      : 'hover:bg-[var(--bg-elevated)]/75'
+
+            {/* Right Pane: Sticky Live Project & Role Inspector */}
+            {selectedProject && (
+              <div className="lg:col-span-5 lg:sticky lg:top-40">
+                <SpotlightCard
+                  key={selectedProject.id}
+                  className={`sf-tab-enter sf-surface rounded-2xl p-5 sm:p-6 ${
+                    isProjectPro(selectedProject) ? 'sf-pro-card' : ''
                   }`}
                 >
-                  <span className="w-7 shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-quiet)]">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-                        {project.title}
-                      </span>
-                      {pro && <ProProjectPill compact />}
-                      <CategoryPill category={project.category} />
-                    </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)]">
-                      <CampusStamp code={university?.short_name} />
-                      <span className="tabular-nums">
-                        {roles.length} open {roles.length === 1 ? 'role' : 'roles'}
-                      </span>
-                      {project.time_commitment && (
-                        <>
-                          <span aria-hidden="true" className="text-[var(--text-quiet)]">·</span>
-                          <span>{project.time_commitment}</span>
-                        </>
-                      )}
-                    </span>
-                  </span>
-
-                  <span className="hidden shrink-0 items-center gap-2 sm:flex">
-                    <span
-                      className={`text-xs font-bold tabular-nums ${
-                        match >= 60 ? 'text-[var(--sf-emerald)]' : 'text-[var(--text-secondary)]'
-                      }`}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CampusStamp code={campusFor(selectedProject)?.short_name} />
+                      <CategoryPill category={selectedProject.category} />
+                      {isProjectPro(selectedProject) && <ProProjectPill compact />}
+                    </div>
+                    <Link
+                      href={`/projects/${selectedProject.id}`}
+                      className="sf-link-inline text-xs"
                     >
-                      {match > 0 ? `${match}%` : '—'}
+                      Full page
+                      <ArrowRight className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
+                    </Link>
+                  </div>
+
+                  <h3 className="mt-4 text-balance text-xl font-semibold leading-snug text-[var(--text-primary)]">
+                    {selectedProject.title}
+                  </h3>
+
+                  {/* Creator + Computed Trust Score */}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ProfileAvatar
+                        url={selectedProject.creator?.avatar_url}
+                        name={selectedProject.creator?.full_name}
+                        size={26}
+                        className="rounded-full"
+                      />
+                      <span className="text-xs font-medium text-[var(--text-secondary)]">
+                        {selectedProject.creator?.full_name || 'Campus Student'}
+                      </span>
+                    </div>
+                    {selectedProject.creator?.trust_score != null &&
+                    (selectedProject.creator?.vouch_count ?? 0) > 0 ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        {selectedProject.creator.trust_score}% Trust ({selectedProject.creator.vouch_count})
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                        New Builder
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-4 text-pretty text-xs leading-relaxed text-[var(--text-secondary)] line-clamp-4">
+                    {selectedProject.description}
+                  </p>
+
+                  {/* Meta Strip */}
+                  <div className="mt-4 flex flex-wrap items-center gap-4 border-y border-[var(--border-subtle)] py-3 text-xs text-[var(--text-muted)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      {selectedProject.time_commitment ?? 'Flexible'}
                     </span>
-                    <ChevronRight className="h-4 w-4 text-[var(--text-quiet)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--sf-action)]" />
-                  </span>
-                </button>
-              );
-            })}
-          </HairlineCard>
-        ) : (
-          <div className="mt-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => setMode('list')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-sf-border bg-sf-surface px-3.5 text-[11px] font-semibold text-sf-muted transition-colors hover:text-sf-foreground"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to List View
-              </button>
-              <span className="text-xs font-medium tabular-nums text-[var(--text-muted)]">
-                {String(activeIndex + 1).padStart(2, '0')} / {String(filtered.length).padStart(2, '0')}
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsPlaying((playing) => !playing)}
-                disabled={reduced || filtered.length <= 1}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[11px] font-semibold text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40"
-              >
-                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />}
-                {isPlaying ? 'Pause' : 'Play'}
-              </button>
-            </div>
+                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                      {selectedProject.team_size ? `${selectedProject.team_size} students` : 'Small squad'}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                      {selectedProject.application_deadline
+                        ? new Date(selectedProject.application_deadline).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                          })
+                        : 'Rolling'}
+                    </span>
+                  </div>
 
-            <div
-              className="relative overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-6 sm:px-6"
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={() => {
-                dragRef.current = null;
-              }}
-              style={{ touchAction: 'pan-y' }}
-            >
-              <div className="relative h-[360px] sm:h-[330px]">
-                {filtered.map((project, index) => {
-                  const offset = index - activeIndex;
-                  const isActive = offset === 0;
-                  const visible = Math.abs(offset) <= 2;
-                  const university = campusFor(project);
-                  const roles = openRoles(project);
-                  const match = projectMatch(project, matchSkills);
-                  const pro = isProjectPro(project);
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      tabIndex={isActive ? 0 : -1}
-                      aria-label={`${isActive ? 'Open' : 'Focus'} ${project.title}`}
-                      onClick={() => handleCardClick(index)}
-                      className={`absolute left-1/2 top-0 flex w-[min(84vw,420px)] flex-col rounded-2xl border p-5 text-left transition-[transform,opacity,border-color,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isActive
-                          ? pro
-                            ? 'sf-pro-card sf-pro-glow border-amber-400/60'
-                            : 'border-sf-border-strong bg-sf-surface shadow-[0_24px_60px_-32px_rgba(0,0,0,0.65)]'
-                          : pro
-                            ? 'sf-pro-card border-amber-400/45'
-                            : 'border-sf-border bg-sf-inset'
-                      }`}
-                      style={{
-                        transform: `translateX(calc(-50% + ${offset * 78}%)) scale(${
-                          isActive ? (isZooming ? 1.12 : 1) : 0.92
-                        })`,
-                        opacity: isZooming && !isActive ? 0 : visible ? (isActive ? 1 : 0.5) : 0,
-                        zIndex: 20 - Math.abs(offset),
-                        pointerEvents: visible && !isZooming ? 'auto' : 'none',
-                      }}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <CategoryPill category={project.category} />
-                          {pro && <ProProjectPill compact />}
-                        </div>
-                        <span className="rounded-md border border-sf-border bg-sf-inset px-2 py-0.5 text-[10px] font-bold text-sf-muted">
-                          {university?.short_name ?? 'Campus'}
-                        </span>
-                      </div>
-
-                      <h3 className="mt-3 line-clamp-2 text-lg font-bold tracking-tight text-sf-foreground">
-                        {project.title}
-                      </h3>
-                      <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-sf-muted">
-                        {project.description}
+                  {/* Open Roles inside Selected Project with 1-Click Quick Apply */}
+                  <div className="mt-4 space-y-2.5">
+                    <p className="text-xs font-medium text-[var(--text-muted)]">
+                      Open roles ({openRoles(selectedProject).length})
+                    </p>
+                    {openRoles(selectedProject).length === 0 ? (
+                      <p className="text-xs text-[var(--text-muted)]">
+                        All roles in this project are currently filled.
                       </p>
-
-                      <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-sf-muted">
-                        <span className="rounded-md border border-sf-border bg-sf-inset px-2 py-0.5 font-medium">
-                          {roles.length} open {roles.length === 1 ? 'role' : 'roles'}
-                        </span>
-                        {roles.slice(0, 2).map((role) => (
-                          <span key={role.id} className="rounded-md border border-sf-border px-2 py-0.5">
-                            {role.role_title}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-                        <span
-                          className={`text-sm font-bold tabular-nums ${
-                            match >= 60 ? 'text-sf-emerald-soft' : 'text-sf-muted'
-                          }`}
-                        >
-                          {match > 0 ? `${match}% match` : 'Open role'}
-                        </span>
-                        <span
-                          className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold ${
-                            isActive ? 'sf-button-primary' : 'border border-sf-border text-sf-muted'
-                          }`}
-                        >
-                          {isActive ? 'Enter Project Studio' : 'Focus'}
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
+                    ) : (
+                      openRoles(selectedProject).map((role) => {
+                        const fit = calculateSkillMatch(matchSkills, role.required_skills);
+                        return (
+                          <div
+                            key={role.id}
+                            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                                  {role.role_title}
+                                </p>
+                                {matchSkills.length > 0 && (
+                                  <p className="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                                    {fit.scorePercentage}% skill match ({fit.matchedCount}/{fit.totalCount})
+                                  </p>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setApplyTarget({ project: selectedProject, role })
+                                }
+                                className="sf-btn-primary h-8 shrink-0 rounded-lg px-3 text-xs"
+                              >
+                                Quick Apply
+                              </button>
+                            </div>
+                            {role.required_skills.length > 0 && (
+                              <div className="mt-2.5 flex flex-wrap gap-1">
+                                {role.required_skills.slice(0, 5).map((skill) => (
+                                  <span
+                                    key={skill}
+                                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                                  >
+                                    {skill}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </SpotlightCard>
               </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setActiveIndex((index) => (index === 0 ? filtered.length - 1 : index - 1));
-                }}
-                aria-label="Previous project"
-                className="absolute left-2 top-1/2 z-30 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface/90 text-sf-muted backdrop-blur-sm transition-colors hover:text-sf-foreground sm:left-4"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setActiveIndex((index) => (index === filtered.length - 1 ? 0 : index + 1));
-                }}
-                aria-label="Next project"
-                className="absolute right-2 top-1/2 z-30 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface/90 text-sf-muted backdrop-blur-sm transition-colors hover:text-sf-foreground sm:right-4"
-              >
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-4 flex items-center justify-center gap-1.5">
-              {filtered.map((project, index) => (
-                <button
-                  key={project.id}
-                  type="button"
-                  onClick={() => {
-                    setIsPlaying(false);
-                    setActiveIndex(index);
-                  }}
-                  aria-label={`Go to ${project.title}`}
-                  className={`h-1.5 rounded-full transition-all ${
-                    index === activeIndex ? 'w-5 bg-sf-action' : 'w-1.5 bg-sf-border-strong'
-                  }`}
-                />
-              ))}
-            </div>
-
-            {activeProject && (
-              <p className="mt-3 text-center text-[11px] text-sf-quiet">
-                Drag, use the arrows, or pick a side card. Open the active card to zoom in.
-              </p>
             )}
           </div>
         )}
       </div>
+
+      {applyTarget && (
+        <RoleApplyModal
+          isOpen
+          role={applyTarget.role}
+          project={applyTarget.project}
+          onClose={() => setApplyTarget(null)}
+          onSuccess={() => {
+            setApplyTarget(null);
+            onRefresh?.();
+          }}
+        />
+      )}
     </section>
   );
 }

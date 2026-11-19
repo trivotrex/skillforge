@@ -2,26 +2,42 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { RotatingText } from '@/components/react-bits/RotatingText';
 import { Marquee, NumberTicker } from '@/components/ui/magic-primitives';
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { isProjectPro } from '@/lib/subscription';
 import type { OpenBoardCounts } from '@/lib/boardCounts';
 import type { ProjectWithRoles, University } from '@/types/database';
 
-const TEAM_TYPES = ['Hackathon', 'Startup', 'UKM / Club', 'Research'];
-const SUGGESTED_SKILLS = [
+const ROTATING_TRACKS = [
+  'hackathons',
+  'capstones',
+  'student startups',
+  'UKM teams',
+];
+
+const QUICK_SKILLS = [
   'React',
   'TypeScript',
   'Figma',
   'UI/UX Design',
   'Python',
-  'Data Analysis (SQL, Pandas)',
+  'Next.js',
 ];
-const MATCHER_STORAGE_KEY = 'skillforge_hero_matcher';
+
 const LOCAL_CAMPUS_IDS = new Set([
   'univ-ui',
   'univ-itb',
@@ -62,13 +78,6 @@ interface RevolvingHeroProps {
   onApplied?: () => void;
 }
 
-function matchesTeamType(category: string, teamType: string): boolean {
-  if (teamType === 'Hackathon') return category === 'Hackathon Team' || category === 'Campus Event';
-  if (teamType === 'Startup') return category === 'Campus Startup' || category === 'Student Project';
-  if (teamType === 'UKM / Club') return category === 'Club/UKM';
-  return category === 'Student Project' || category === 'Campus Event';
-}
-
 export function RevolvingHero({
   projects,
   counts,
@@ -77,13 +86,16 @@ export function RevolvingHero({
   onSkillsChange,
   onApplied,
 }: RevolvingHeroProps) {
-  const [campusId, setCampusId] = useState('univ-ui');
-  const [teamType, setTeamType] = useState(TEAM_TYPES[0]);
   const [skills, setSkills] = useState<string[]>(quizSkills ?? []);
+  const [deckIndex, setDeckIndex] = useState(0);
   const [quickApply, setQuickApply] = useState<{
     project: ProjectWithRoles;
     role: ProjectWithRoles['roles'][number];
   } | null>(null);
+
+  useEffect(() => {
+    if (quizSkills) setSkills(quizSkills);
+  }, [quizSkills]);
 
   const campuses = useMemo(() => {
     const catalog = new Map<string, University>();
@@ -98,14 +110,6 @@ export function RevolvingHero({
 
       if (university) {
         catalog.set(university.id, university);
-      } else if (project.university_id) {
-        catalog.set(project.university_id, {
-          id: project.university_id,
-          name: project.university_id,
-          short_name: project.university_id.slice(0, 12),
-          domains: [],
-          city: 'Campus',
-        });
       }
     });
 
@@ -114,48 +118,6 @@ export function RevolvingHero({
     );
   }, [projects]);
 
-  useEffect(() => {
-    if (!campuses.some((campusItem) => campusItem.id === campusId)) {
-      setCampusId(campuses[0]?.id ?? 'univ-ui');
-    }
-  }, [campuses, campusId]);
-
-  useEffect(() => {
-    if (quizSkills) setSkills(quizSkills);
-  }, [quizSkills]);
-
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(MATCHER_STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw) as { campusId?: string; teamType?: string; skills?: string[] };
-      if (saved.campusId && campuses.some((campusItem) => campusItem.id === saved.campusId)) {
-        setCampusId(saved.campusId);
-      }
-      if (saved.teamType && TEAM_TYPES.includes(saved.teamType)) setTeamType(saved.teamType);
-      if (Array.isArray(saved.skills) && saved.skills.length > 0 && !quizSkills?.length) {
-        setSkills(saved.skills);
-        onSkillsChange?.(saved.skills);
-      }
-    } catch {
-      // Storage is optional.
-    }
-    // Read once on mount; later changes persist below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        MATCHER_STORAGE_KEY,
-        JSON.stringify({ campusId, teamType, skills })
-      );
-    } catch {
-      // Storage is optional.
-    }
-  }, [campusId, teamType, skills]);
-
-  const campus = campuses.find((item) => item.id === campusId) ?? campuses[0];
   const campusRoleCounts = useMemo(() => {
     const countsByCampus = new Map<string, number>();
     (projects ?? []).forEach((project) => {
@@ -169,28 +131,40 @@ export function RevolvingHero({
     return countsByCampus;
   }, [projects]);
 
-  const openRoles = useMemo(() => {
-    const campusRoles = (projects ?? [])
-      .filter((project) => project.status === 'Open' && project.university_id === campusId)
+  const liveDeck = useMemo(() => {
+    return (projects ?? [])
+      .filter((project) => project.status === 'Open')
       .flatMap((project) =>
         project.roles
           .filter((role) => role.status === 'Open')
-          .map((role) => ({ project, role }))
-      );
-    const scoped = campusRoles.filter(({ project }) =>
-      matchesTeamType(project.category, teamType)
-    );
-    const list = scoped.length > 0 ? scoped : campusRoles;
-    return list
-      .map(({ project, role }) => ({
-        project,
-        role,
-        match: calculateSkillMatch(skills, role.required_skills).scorePercentage,
-      }))
-      .sort((a, b) => b.match - a.match);
-  }, [campusId, projects, skills, teamType]);
+          .map((role) => ({
+            project,
+            role,
+            match: calculateSkillMatch(skills, role.required_skills),
+          }))
+      )
+      .sort((a, b) => {
+        if (skills.length > 0 && b.match.scorePercentage !== a.match.scorePercentage) {
+          return b.match.scorePercentage - a.match.scorePercentage;
+        }
+        const proDiff = Number(isProjectPro(b.project)) - Number(isProjectPro(a.project));
+        if (proDiff !== 0) return proDiff;
+        return new Date(b.project.created_at).getTime() - new Date(a.project.created_at).getTime();
+      })
+      .slice(0, 6);
+  }, [projects, skills]);
 
-  const topMatch = openRoles[0];
+  useEffect(() => {
+    if (deckIndex >= liveDeck.length && liveDeck.length > 0) {
+      setDeckIndex(0);
+    }
+  }, [deckIndex, liveDeck.length]);
+
+  const currentItem = liveDeck[deckIndex] ?? null;
+  const currentCampus = currentItem
+    ? currentItem.project.university ||
+      PRESEEDED_UNIVERSITIES.find((u) => u.id === currentItem.project.university_id)
+    : null;
   const isLoading = projects === null;
 
   const stripCampuses = useMemo(() => {
@@ -207,6 +181,10 @@ export function RevolvingHero({
     return [...active, ...upcoming];
   }, [campuses, campusRoleCounts]);
 
+  const activeCampusCount = stripCampuses.filter(
+    (item) => (campusRoleCounts.get(item.id) ?? 0) > 0
+  ).length;
+
   const toggleSkill = useCallback(
     (skill: string) => {
       setSkills((current) => {
@@ -220,21 +198,17 @@ export function RevolvingHero({
     [onSkillsChange]
   );
 
-  const handleSeeMatches = useCallback(() => {
-    onSkillsChange?.(skills);
-    onSelectCampus(openRoles.length > 0 ? campusId : 'all');
-  }, [campusId, onSelectCampus, onSkillsChange, openRoles.length, skills]);
-
-  const activeCampusCount = stripCampuses.filter(
-    (item) => (campusRoleCounts.get(item.id) ?? 0) > 0
-  ).length;
+  const deckSkillsToShow = useMemo(() => {
+    const req = currentItem?.role.required_skills ?? [];
+    return Array.from(new Set([...req, ...QUICK_SKILLS])).slice(0, 6);
+  }, [currentItem]);
 
   return (
     <section
       id="hero"
       className="relative isolate flex min-h-[calc(100svh-56px)] flex-col justify-between overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
     >
-      {/* Bespoke full-bleed Warm Campus Studio scene — subject right, calm space left & bottom */}
+      {/* Ambient sunlit campus-studio backdrop */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -243,21 +217,20 @@ export function RevolvingHero({
           width={1920}
           height={1080}
           fetchPriority="high"
-          className="sf-hero-scene-img h-full w-full object-cover object-[72%_center] sm:object-right"
+          className="sf-hero-scene-img h-full w-full object-cover object-right"
         />
-        {/* Seamless blend into the page canvas on the left and bottom edge */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 82%, transparent) 38%, color-mix(in srgb, var(--bg-canvas) 18%, transparent) 66%, transparent 100%)',
+              'linear-gradient(90deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 90%, transparent) 46%, color-mix(in srgb, var(--bg-canvas) 62%, transparent) 100%)',
           }}
         />
         <div
-          className="absolute inset-x-0 bottom-0 h-56"
+          className="absolute inset-x-0 bottom-0 h-44"
           style={{
             background:
-              'linear-gradient(0deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 88%, transparent) 42%, transparent 100%)',
+              'linear-gradient(0deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 82%, transparent) 45%, transparent 100%)',
           }}
         />
       </div>
@@ -267,223 +240,271 @@ export function RevolvingHero({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4 text-xs text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-2 font-medium text-[var(--text-secondary)]">
             <LivePulseDot tone="emerald" />
-            Campus board open
+            Verified .ac.id &amp; .edu campus board
           </span>
           <div className="flex flex-wrap items-center gap-4 tabular-nums">
             <span>
-              <NumberTicker value={counts?.projects ?? 0} className="font-medium text-[var(--text-primary)]" />{' '}
+              <NumberTicker value={counts?.projects ?? 0} className="font-semibold text-[var(--text-primary)]" />{' '}
               projects
             </span>
             <span aria-hidden="true" className="text-[var(--border-strong)]">/</span>
             <span>
-              <NumberTicker value={counts?.roles ?? 0} className="font-medium text-[var(--text-primary)]" />{' '}
+              <NumberTicker value={counts?.roles ?? 0} className="font-semibold text-[var(--text-primary)]" />{' '}
               open roles
             </span>
             <span aria-hidden="true" className="text-[var(--border-strong)]">/</span>
             <span>
-              <NumberTicker value={activeCampusCount} className="font-medium text-[var(--text-primary)]" />{' '}
+              <NumberTicker value={activeCampusCount} className="font-semibold text-[var(--text-primary)]" />{' '}
               campuses
             </span>
           </div>
         </div>
 
-        {/* Left-anchored Newsreader headline on calm studio wall; right half breathes */}
-        <div className="my-auto max-w-2xl py-12 sm:py-16 lg:py-20">
-          <h1 className="max-w-[15ch] text-balance text-[clamp(2.85rem,6vw,4.75rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
-            Find verified campus teammates for hackathons, capstones, and startups
-          </h1>
+        {/* Balanced 12-column editorial split: dynamic headline left + interactive live squad deck right */}
+        <div className="my-auto grid gap-10 py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-12">
+          <div className="lg:col-span-6">
+            <h1 className="max-w-[14ch] text-balance text-[clamp(2.65rem,5.4vw,4.5rem)] font-medium leading-[1.03] tracking-[-0.03em] text-[var(--text-primary)]">
+              Build with verified campus teammates for{' '}
+              <RotatingText
+                texts={ROTATING_TRACKS}
+                intervalMs={2800}
+                className="text-[var(--sf-action)]"
+              />
+            </h1>
 
-          <p className="mt-5 max-w-lg text-pretty text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-            Pitch a role in 30 seconds, match by real skills, and unlock squad chat once shortlisted.
-          </p>
+            <p className="mt-5 max-w-lg text-pretty text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              Pick your skills to see live fit scores, pitch any open role in 30 seconds, and unlock
+              private squad chat once shortlisted.
+            </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href="#opportunities-board" className="sf-btn-primary h-11 pl-5 pr-4 text-sm">
-              Find a Project
-              <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
-            </a>
-            <Link
-              href="/projects/create"
-              className="sf-btn-secondary h-11 bg-[var(--bg-surface)]/80 px-5 text-sm backdrop-blur-sm"
-            >
-              Post a Project
-            </Link>
-          </div>
-        </div>
-
-        {/* Product preview rising cleanly from the bottom edge of the scene */}
-        <div className="space-y-4">
-          <div className="sf-surface rounded-2xl p-4 sm:p-5">
-            <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
-              {/* Live Top Match Dispatch */}
-              <div className="lg:col-span-5 lg:border-r lg:border-[var(--border-subtle)] lg:pr-5">
-                {isLoading ? (
-                  <div className="space-y-2.5">
-                    <div className="h-5 w-32 animate-pulse rounded-md bg-[var(--bg-elevated)]" />
-                    <div className="h-5 w-3/4 animate-pulse rounded bg-[var(--bg-elevated)]" />
-                    <div className="h-4 w-1/2 animate-pulse rounded bg-[var(--bg-elevated)]" />
-                  </div>
-                ) : topMatch ? (
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <CampusStamp code={campus?.short_name} />
-                        <span className="text-xs text-[var(--text-secondary)]">
-                          {topMatch.project.category}
-                        </span>
-                      </div>
-                      {topMatch.project.creator?.trust_score != null &&
-                      (topMatch.project.creator?.vouch_count ?? 0) > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
-                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                          {topMatch.project.creator.trust_score}% Trust ({topMatch.project.creator.vouch_count})
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                          New Builder
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="truncate text-base font-semibold text-[var(--text-primary)]">
-                          {topMatch.role.role_title}
-                        </h3>
-                        <p className="truncate text-xs text-[var(--text-secondary)]">
-                          {topMatch.project.title}
-                          {topMatch.project.creator?.full_name ? ` · ${topMatch.project.creator.full_name}` : ''}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setQuickApply({ project: topMatch.project, role: topMatch.role })
-                        }
-                        className="sf-btn-primary h-9 shrink-0 rounded-lg px-3.5 text-xs"
-                      >
-                        Quick Apply
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
-                      <div className="flex flex-wrap gap-1.5">
-                        {topMatch.role.required_skills.slice(0, 3).map((skill) => (
-                          <span
-                            key={skill}
-                            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                      <span className="font-medium tabular-nums text-[var(--sf-emerald-soft)]">
-                        {skills.length > 0 ? `${topMatch.match}% match` : `${openRoles.length} open`}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                    No open roles in this track yet. Switch campus or track on the right to scan the live board.
-                  </p>
-                )}
-              </div>
-
-              {/* Interactive Matchmaker Controls */}
-              <div className="lg:col-span-7 space-y-3">
-                <div className="grid gap-2.5 sm:grid-cols-[1fr_1fr_auto]">
-                  <select
-                    value={campusId}
-                    aria-label="Select campus"
-                    onChange={(event) => setCampusId(event.target.value)}
-                    className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
-                  >
-                    {campuses.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.short_name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={teamType}
-                    aria-label="Select project track"
-                    onChange={(event) => setTeamType(event.target.value)}
-                    className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
-                  >
-                    {TEAM_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    onClick={handleSeeMatches}
-                    className="sf-btn-secondary h-10 whitespace-nowrap rounded-lg pl-4 pr-3 text-xs"
-                  >
-                    Filter board
-                    <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {SUGGESTED_SKILLS.map((skill) => {
-                    const selected = skills.includes(skill);
-                    return (
-                      <button
-                        key={skill}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => toggleSkill(skill)}
-                        className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors active:scale-[0.98] ${
-                          selected
-                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {skill}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <a href="#opportunities-board" className="sf-btn-primary h-11 pl-5 pr-4 text-sm">
+                Explore live board
+                <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
+              </a>
+              <Link
+                href="/projects/create"
+                className="sf-btn-secondary h-11 bg-[var(--bg-surface)]/80 px-5 text-sm backdrop-blur-sm"
+              >
+                Post a Project
+              </Link>
             </div>
-          </div>
 
-          <Marquee speed={28}>
-            {stripCampuses.map((campusItem) => {
-              const roleCount = campusRoleCounts.get(campusItem.id) ?? 0;
-              return (
+            {/* Quick campus jump stamps */}
+            <div className="mt-8 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-[var(--text-muted)]">Jump to campus:</span>
+              {stripCampuses.slice(0, 6).map((campusItem) => (
                 <button
                   key={campusItem.id}
                   type="button"
-                  onClick={() => {
-                    setCampusId(campusItem.id);
-                    onSelectCampus(campusItem.id);
-                  }}
-                  aria-pressed={campusId === campusItem.id}
-                  className={`flex min-w-[165px] shrink-0 select-none flex-col gap-1 whitespace-nowrap rounded-xl border px-3 py-2 text-left transition-colors ${
-                    campusId === campusItem.id
-                      ? 'border-[var(--border-hover)] bg-[var(--bg-elevated)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-hover)]'
-                  }`}
+                  onClick={() => onSelectCampus(campusItem.id)}
+                  className="transition-transform active:scale-[0.97]"
                 >
-                  <span className="flex items-center gap-2 whitespace-nowrap">
-                    <LivePulseDot tone={roleCount > 0 ? 'emerald' : 'amber'} />
-                    <CampusStamp code={campusItem.short_name} />
-                  </span>
-                  <span className="whitespace-nowrap text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
-                    {roleCount > 0
-                      ? `${roleCount} open ${roleCount === 1 ? 'role' : 'roles'}`
-                      : 'Coming Soon'}
-                  </span>
+                  <CampusStamp
+                    code={campusItem.short_name}
+                    className="cursor-pointer transition-colors hover:border-[var(--sf-action)]"
+                  />
                 </button>
-              );
-            })}
-          </Marquee>
+              ))}
+            </div>
+          </div>
+
+          {/* Right column: Interactive Live Role Deck (ReactBits SpotlightCard + live skill-match simulator) */}
+          <div className="lg:col-span-6">
+            <SpotlightCard className="sf-surface rounded-2xl p-5 sm:p-6">
+              {/* Deck Header + Prev/Next Controls */}
+              <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
+                <div className="flex items-center gap-2">
+                  <LivePulseDot tone="emerald" />
+                  <span className="font-mono text-xs font-medium text-[var(--text-secondary)]">
+                    Live role simulator
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="mr-1 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                    {liveDeck.length > 0
+                      ? `${String(deckIndex + 1).padStart(2, '0')} / ${String(liveDeck.length).padStart(2, '0')}`
+                      : '00 / 00'}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Previous open role"
+                    disabled={liveDeck.length <= 1}
+                    onClick={() =>
+                      setDeckIndex((i) => (i === 0 ? liveDeck.length - 1 : i - 1))
+                    }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next open role"
+                    disabled={liveDeck.length <= 1}
+                    onClick={() =>
+                      setDeckIndex((i) => (i + 1) % liveDeck.length)
+                    }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                  >
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              {isLoading ? (
+                <div className="mt-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="h-5 w-28 animate-pulse rounded-md bg-[var(--bg-elevated)]" />
+                    <div className="h-5 w-24 animate-pulse rounded-full bg-[var(--bg-elevated)]" />
+                  </div>
+                  <div className="h-7 w-3/4 animate-pulse rounded bg-[var(--bg-elevated)]" />
+                  <div className="h-4 w-1/2 animate-pulse rounded bg-[var(--bg-elevated)]" />
+                  <div className="h-20 w-full animate-pulse rounded-xl bg-[var(--bg-elevated)]" />
+                  <div className="h-10 w-full animate-pulse rounded-lg bg-[var(--bg-elevated)]" />
+                </div>
+              ) : currentItem ? (
+                <div key={currentItem.role.id} className="sf-tab-enter mt-5 space-y-4">
+                  {/* Campus Stamp + Category + Real Computed Trust Score */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CampusStamp code={currentCampus?.short_name} />
+                      <span className="text-xs font-medium text-[var(--text-secondary)]">
+                        {currentItem.project.category}
+                      </span>
+                      {currentItem.project.time_commitment && (
+                        <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          {currentItem.project.time_commitment}
+                        </span>
+                      )}
+                    </div>
+                    {currentItem.project.creator?.trust_score != null &&
+                    (currentItem.project.creator?.vouch_count ?? 0) > 0 ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        {currentItem.project.creator.trust_score}% Trust ({currentItem.project.creator.vouch_count})
+                      </span>
+                    ) : (
+                      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+                        New Builder
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Role & Project Info */}
+                  <div>
+                    <h2 className="text-balance text-2xl font-medium leading-tight tracking-tight text-[var(--text-primary)]">
+                      {currentItem.role.role_title}
+                    </h2>
+                    <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">
+                      {currentItem.project.title}
+                      {currentItem.project.creator?.full_name
+                        ? ` · ${currentItem.project.creator.full_name}`
+                        : ''}
+                    </p>
+                  </div>
+
+                  {/* Interactive Skill-Match Box */}
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                        <Sparkles className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                        Tap skills you have to test fit
+                      </span>
+                      <span className="font-mono text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                        {skills.length > 0 ? `${currentItem.match.scorePercentage}% match` : 'Select skills'}
+                      </span>
+                    </div>
+
+                    {/* Live animated match bar */}
+                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--sf-emerald)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{
+                          width: `${skills.length > 0 ? Math.max(8, currentItem.match.scorePercentage) : 0}%`,
+                        }}
+                      />
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {deckSkillsToShow.map((skill) => {
+                        const selected = skills.includes(skill);
+                        const isRequired = currentItem.role.required_skills.includes(skill);
+                        return (
+                          <button
+                            key={skill}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => toggleSkill(skill)}
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors active:scale-[0.97] ${
+                              selected
+                                ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                                : isRequired
+                                  ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--sf-action)]/40'
+                                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {selected && <Check className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />}
+                            {skill}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQuickApply({ project: currentItem.project, role: currentItem.role })
+                      }
+                      className="sf-btn-primary h-10 flex-1 rounded-lg text-xs"
+                    >
+                      Quick Apply
+                      <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
+                    </button>
+                    <Link
+                      href={`/projects/${currentItem.project.id}`}
+                      className="sf-btn-secondary h-10 rounded-lg px-4 text-xs"
+                    >
+                      View details
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-[var(--text-secondary)]">
+                  No open roles available right now. Check back soon or post the first project for your campus.
+                </p>
+              )}
+            </SpotlightCard>
+          </div>
         </div>
+
+        {/* Compact Campus Ticker along the bottom edge */}
+        <Marquee speed={28} className="pt-2">
+          {stripCampuses.map((campusItem) => {
+            const roleCount = campusRoleCounts.get(campusItem.id) ?? 0;
+            return (
+              <button
+                key={campusItem.id}
+                type="button"
+                onClick={() => onSelectCampus(campusItem.id)}
+                className="flex min-w-[160px] shrink-0 select-none flex-col gap-1 whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-left transition-colors hover:border-[var(--border-hover)]"
+              >
+                <span className="flex items-center gap-2 whitespace-nowrap">
+                  <LivePulseDot tone={roleCount > 0 ? 'emerald' : 'amber'} />
+                  <CampusStamp code={campusItem.short_name} />
+                </span>
+                <span className="whitespace-nowrap text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+                  {roleCount > 0
+                    ? `${roleCount} open ${roleCount === 1 ? 'role' : 'roles'}`
+                    : 'Coming Soon'}
+                </span>
+              </button>
+            );
+          })}
+        </Marquee>
       </div>
 
       {quickApply && (

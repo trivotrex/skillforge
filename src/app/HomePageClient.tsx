@@ -175,6 +175,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
         campusOptions={campusOptions}
         onSelectCampus={handleSelectCampus}
         onClearCampus={() => setCampusFilter('all')}
+        onRefresh={loadProjects}
       />
 
       <HowItWorksScrollytelling />
