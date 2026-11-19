@@ -9,14 +9,14 @@
 body {
   background-color: var(--sf-canvas);
   color: var(--sf-foreground);
-  font-family: var(--font-jakarta), "Segoe UI", system-ui, sans-serif !important;
+  font-family: var(--font-instrument-sans), "Segoe UI", system-ui, sans-serif !important;
 }
 
 button,
 input,
 textarea,
 select {
-  font-family: var(--font-jakarta), "Segoe UI", system-ui, sans-serif !important;
+  font-family: var(--font-instrument-sans), "Segoe UI", system-ui, sans-serif !important;
 }
 
 .font-mono,

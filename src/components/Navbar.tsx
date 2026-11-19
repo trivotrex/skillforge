@@ -189,14 +189,12 @@ export function Navbar() {
       {/* Main Navbar */}
       <header
         onFocusCapture={() => setIsHeaderHidden(false)}
-        className={`sticky top-0 z-40 w-full border-b ${
+        className={`sticky top-0 z-40 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-md ${
           reduced
             ? ''
-            : 'transition-[background-color,box-shadow,border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+            : 'transition-[background-color,box-shadow,border-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
         } ${isHeaderHidden && !reduced ? '-translate-y-full' : 'translate-y-0'} ${
-          isScrolled
-            ? 'border-sf-border bg-sf-rail/95 shadow-[0_10px_30px_-24px_rgba(31,42,36,0.4)]'
-            : 'border-sf-border bg-sf-rail/95'
+          isScrolled ? 'shadow-[0_1px_2px_rgba(31,27,22,0.06)]' : ''
         }`}
       >
         <div
@@ -418,15 +416,15 @@ export function Navbar() {
               <div className="flex items-center gap-2">
                 <Link
                   href={loginHref}
-                  className="relative z-20 pointer-events-auto text-xs sm:text-sm font-semibold text-slate-300 hover:text-white px-3 py-1.5 transition-colors"
+                  className="relative z-20 pointer-events-auto text-xs sm:text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-3 py-1.5 transition-colors"
                 >
-                  Log In
+                  Log in
                 </Link>
                 <Link
                   href="/login?mode=signup"
                   className="relative z-20 pointer-events-auto sf-btn-primary h-9 text-xs"
                 >
-                  Sign Up
+                  Sign up
                 </Link>
               </div>
             )}

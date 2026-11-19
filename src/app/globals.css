@@ -4,73 +4,27 @@
    Warm Campus Studio — the default palette.
    Warm obsidian canvas, charcoal-plum surfaces, ivory ink, coral-amber action.
    --------------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------------
+   Warm Campus Press — Light-first warm paper & deep ink, with Warm Charcoal dark mode.
+   --------------------------------------------------------------------------- */
 :root,
-html.dark {
-  --sf-canvas: #0b0c14;
-  --sf-rail: #0f111c;
-  --sf-surface: #131624;
-  --sf-surface-glass: rgba(19, 22, 36, 0.88);
-  --sf-inset: #10121e;
-  --sf-raised: #1c2033;
-  --sf-border: rgba(156, 163, 194, 0.14);
-  --sf-border-strong: rgba(180, 188, 214, 0.26);
-  --sf-border-hover: rgba(255, 94, 58, 0.45);
-  --sf-field-border: rgba(156, 163, 194, 0.16);
-  --sf-field-bg: #10121e;
-  --sf-foreground: #f4f4f8;
-  --sf-text-muted: #b4bcd6;
-  --sf-text-subtle: #a4acc8;
-  --sf-text-quiet: #8b94b5;
-  --sf-action: #ff5e3a;
-  --sf-action-hover: #e04826;
-  --sf-action-subtle: #2a1a17;
-  --sf-accent: #ff5e3a;
-  --sf-accent-soft: #ff8c72;
-  --sf-indigo: #ff5e3a;
-  --sf-gold: #f59e0b;
-  --sf-maroon: #fb7185;
-  --sf-emerald: #10b981;
-  --sf-emerald-soft: #34d399;
-  --sf-lavender: #ff8c72;
-  --sf-cyan: #ff8c72;
-  --sf-coral: #ff5e3a;
-  --sf-amber: #f59e0b;
-  --sf-glow: rgba(255, 94, 58, 0.18);
-  --background: var(--sf-canvas);
-  --foreground: var(--sf-foreground);
-  --bg-canvas: #0b0c14;
-  --bg-surface: #131624;
-  --bg-elevated: #1c2033;
-  --bg-inset: #10121e;
-  --bg-glass: rgba(19, 22, 36, 0.88);
-  --text-primary: #f4f4f8;
-  --text-secondary: #b4bcd6;
-  --text-muted: #8b94b5;
-  --text-quiet: #8b94b5;
-  --border-subtle: rgba(156, 163, 194, 0.14);
-  --border-strong: rgba(180, 188, 214, 0.26);
-  --border-hover: rgba(255, 94, 58, 0.45);
-  --navbar-offset: 56px;
-  color-scheme: dark;
-}
-
 html[data-theme='light'],
 html.light {
-  --sf-canvas: #eae6df;
-  --sf-rail: #e4dfd6;
-  --sf-surface: #f3f0ea;
-  --sf-surface-glass: rgba(243, 240, 234, 0.9);
-  --sf-inset: #ede8e0;
-  --sf-raised: #e2ddd4;
-  --sf-border: rgba(24, 24, 32, 0.12);
-  --sf-border-strong: rgba(24, 24, 32, 0.22);
+  --sf-canvas: #f7f4ee;
+  --sf-rail: #f2eee6;
+  --sf-surface: #fdfbf7;
+  --sf-surface-glass: rgba(247, 244, 238, 0.9);
+  --sf-inset: #f3efe7;
+  --sf-raised: #efe9df;
+  --sf-border: rgba(31, 27, 22, 0.09);
+  --sf-border-strong: rgba(31, 27, 22, 0.18);
   --sf-border-hover: rgba(217, 72, 38, 0.45);
-  --sf-field-border: rgba(24, 24, 32, 0.14);
-  --sf-field-bg: #f7f4ef;
-  --sf-foreground: #181820;
-  --sf-text-muted: #3c3f52;
-  --sf-text-subtle: #4a4d61;
-  --sf-text-quiet: #565a6e;
+  --sf-field-border: rgba(31, 27, 22, 0.14);
+  --sf-field-bg: #fdfbf7;
+  --sf-foreground: #1f1b16;
+  --sf-text-muted: #5e554a;
+  --sf-text-subtle: #665d52;
+  --sf-text-quiet: #7b7266;
   --sf-action: #d94826;
   --sf-action-hover: #b93a1d;
   --sf-action-subtle: #fbe7df;
@@ -78,29 +32,79 @@ html.light {
   --sf-accent-soft: #b93a1d;
   --sf-indigo: #d94826;
   --sf-gold: #b45309;
-  --sf-maroon: #b91c1c;
-  --sf-emerald: #059669;
-  --sf-emerald-soft: #047857;
+  --sf-maroon: #dc2626;
+  --sf-emerald: #16a34a;
+  --sf-emerald-soft: #15803d;
   --sf-lavender: #d94826;
   --sf-cyan: #d94826;
   --sf-coral: #d94826;
   --sf-amber: #b45309;
   --sf-glow: rgba(217, 72, 38, 0.14);
-  --background: #eae6df;
-  --foreground: #181820;
-  --bg-canvas: #eae6df;
-  --bg-surface: #f3f0ea;
-  --bg-elevated: #e2ddd4;
-  --bg-inset: #ede8e0;
-  --bg-glass: rgba(243, 240, 234, 0.9);
-  --text-primary: #181820;
-  --text-secondary: #3c3f52;
-  --text-muted: #565a6e;
-  --text-quiet: #565a6e;
-  --border-subtle: rgba(24, 24, 32, 0.12);
-  --border-strong: rgba(24, 24, 32, 0.22);
+  --background: #f7f4ee;
+  --foreground: #1f1b16;
+  --bg-canvas: #f7f4ee;
+  --bg-surface: #fdfbf7;
+  --bg-elevated: #efe9df;
+  --bg-inset: #f3efe7;
+  --bg-glass: rgba(247, 244, 238, 0.9);
+  --text-primary: #1f1b16;
+  --text-secondary: #5e554a;
+  --text-muted: #7b7266;
+  --text-quiet: #7b7266;
+  --border-subtle: rgba(31, 27, 22, 0.09);
+  --border-strong: rgba(31, 27, 22, 0.18);
   --border-hover: rgba(217, 72, 38, 0.45);
+  --navbar-offset: 56px;
   color-scheme: light;
+}
+
+html[data-theme='dark'],
+html.dark {
+  --sf-canvas: #161513;
+  --sf-rail: #12110f;
+  --sf-surface: #1c1a18;
+  --sf-surface-glass: rgba(22, 21, 19, 0.88);
+  --sf-inset: #141311;
+  --sf-raised: #262421;
+  --sf-border: rgba(239, 233, 222, 0.09);
+  --sf-border-strong: rgba(239, 233, 222, 0.18);
+  --sf-border-hover: rgba(255, 94, 58, 0.45);
+  --sf-field-border: rgba(239, 233, 222, 0.14);
+  --sf-field-bg: #141311;
+  --sf-foreground: #efe9de;
+  --sf-text-muted: #aaa398;
+  --sf-text-subtle: #9c958a;
+  --sf-text-quiet: #8a847a;
+  --sf-action: #ff5e3a;
+  --sf-action-hover: #e04826;
+  --sf-action-subtle: #2a1a17;
+  --sf-accent: #ff5e3a;
+  --sf-accent-soft: #ff8c72;
+  --sf-indigo: #ff5e3a;
+  --sf-gold: #f59e0b;
+  --sf-maroon: #e5484d;
+  --sf-emerald: #4cc38a;
+  --sf-emerald-soft: #4cc38a;
+  --sf-lavender: #ff8c72;
+  --sf-cyan: #ff8c72;
+  --sf-coral: #ff5e3a;
+  --sf-amber: #f59e0b;
+  --sf-glow: rgba(255, 94, 58, 0.16);
+  --background: #161513;
+  --foreground: #efe9de;
+  --bg-canvas: #161513;
+  --bg-surface: #1c1a18;
+  --bg-elevated: #262421;
+  --bg-inset: #141311;
+  --bg-glass: rgba(22, 21, 19, 0.88);
+  --text-primary: #efe9de;
+  --text-secondary: #aaa398;
+  --text-muted: #8a847a;
+  --text-quiet: #8a847a;
+  --border-subtle: rgba(239, 233, 222, 0.09);
+  --border-strong: rgba(239, 233, 222, 0.18);
+  --border-hover: rgba(255, 94, 58, 0.45);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -130,18 +134,27 @@ html.light {
   --color-sf-lavender: var(--sf-lavender);
   --color-sf-cyan: var(--sf-cyan);
   --color-sf-coral: var(--sf-coral);
-  --font-sans: var(--font-jakarta), "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-instrument-sans), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains), "SFMono-Regular", Consolas, monospace;
 }
 
-/* Shared semantic patterns. */
+/* Shared semantic patterns — Editorial Press typography (weights 400–500 display, upright). */
 h1,
-h2,
+h2 {
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
 h3,
 h4 {
-  font-family: var(--font-jakarta), "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-instrument-sans), "Segoe UI", system-ui, sans-serif;
   font-style: normal;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -159,15 +172,24 @@ svg.lucide {
   stroke-width: 1.75;
 }
 
+.sf-hero-scene-img {
+  opacity: 0.96;
+}
+
+html[data-theme='dark'] .sf-hero-scene-img,
+html.dark .sf-hero-scene-img {
+  opacity: 0.26;
+}
+
 .sf-surface {
   background-color: var(--sf-surface);
   border: 1px solid var(--sf-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 2px rgba(31, 27, 22, 0.05);
 }
 
-html[data-theme='light'] .sf-surface,
-html.light .sf-surface {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+html[data-theme='dark'] .sf-surface,
+html.dark .sf-surface {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .sf-surface-inset {

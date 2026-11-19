@@ -79,11 +79,11 @@ export function LaunchCurtain() {
       </div>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
-        <p className="max-w-[18ch] text-balance text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">
-          Verified campus teams, built to ship.
-        </p>
+        <h2 className="max-w-[16ch] text-balance text-3xl font-medium tracking-tight text-[var(--text-primary)] sm:text-5xl">
+          Verified campus teams, built to ship
+        </h2>
         <div className="flex items-baseline gap-2">
-          <span className="font-mono text-5xl font-semibold leading-none tracking-tighter tabular-nums text-[var(--text-primary)] sm:text-7xl">
+          <span className="font-mono text-5xl font-medium leading-none tracking-tighter tabular-nums text-[var(--text-primary)] sm:text-7xl">
             {String(progress).padStart(3, '0')}
           </span>
           <span className="font-mono text-xs text-[var(--sf-action)]">%</span>

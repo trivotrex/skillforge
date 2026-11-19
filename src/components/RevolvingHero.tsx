@@ -3,9 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { Marquee, NumberTicker } from '@/components/ui/magic-primitives';
-import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
@@ -236,7 +234,35 @@ export function RevolvingHero({
       id="hero"
       className="relative isolate flex min-h-[calc(100svh-56px)] flex-col justify-between overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
     >
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 pb-8 pt-6 sm:pb-10 sm:pt-8">
+      {/* Bespoke full-bleed Warm Campus Studio scene — subject right, calm space left & bottom */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/hero-campus-studio.jpg"
+          alt=""
+          width={1920}
+          height={1080}
+          fetchPriority="high"
+          className="sf-hero-scene-img h-full w-full object-cover object-[72%_center] sm:object-right"
+        />
+        {/* Seamless blend into the page canvas on the left and bottom edge */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 82%, transparent) 38%, color-mix(in srgb, var(--bg-canvas) 18%, transparent) 66%, transparent 100%)',
+          }}
+        />
+        <div
+          className="absolute inset-x-0 bottom-0 h-56"
+          style={{
+            background:
+              'linear-gradient(0deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 88%, transparent) 42%, transparent 100%)',
+          }}
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-8">
         {/* Top architectural hairline strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4 text-xs text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-2 font-medium text-[var(--text-secondary)]">
@@ -245,218 +271,186 @@ export function RevolvingHero({
           </span>
           <div className="flex flex-wrap items-center gap-4 tabular-nums">
             <span>
-              <NumberTicker value={counts?.projects ?? 0} className="font-semibold text-[var(--text-primary)]" />{' '}
+              <NumberTicker value={counts?.projects ?? 0} className="font-medium text-[var(--text-primary)]" />{' '}
               projects
             </span>
             <span aria-hidden="true" className="text-[var(--border-strong)]">/</span>
             <span>
-              <NumberTicker value={counts?.roles ?? 0} className="font-semibold text-[var(--text-primary)]" />{' '}
+              <NumberTicker value={counts?.roles ?? 0} className="font-medium text-[var(--text-primary)]" />{' '}
               open roles
             </span>
             <span aria-hidden="true" className="text-[var(--border-strong)]">/</span>
             <span>
-              <NumberTicker value={activeCampusCount} className="font-semibold text-[var(--text-primary)]" />{' '}
+              <NumberTicker value={activeCampusCount} className="font-medium text-[var(--text-primary)]" />{' '}
               campuses
             </span>
           </div>
         </div>
 
-        {/* Centerpiece editorial split */}
-        <div className="my-auto grid gap-10 py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-12">
-          <div className="lg:col-span-7">
-            <h1 className="max-w-[16ch] text-balance text-[clamp(2.75rem,5.8vw,5.1rem)] font-semibold leading-[0.96] tracking-[-0.045em] text-[var(--text-primary)]">
-              Find verified campus teammates for hackathons, capstones, and startups
-            </h1>
+        {/* Left-anchored Newsreader headline on calm studio wall; right half breathes */}
+        <div className="my-auto max-w-2xl py-12 sm:py-16 lg:py-20">
+          <h1 className="max-w-[15ch] text-balance text-[clamp(2.85rem,6vw,4.75rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
+            Find verified campus teammates for hackathons, capstones, and startups
+          </h1>
 
-            <p className="mt-6 max-w-lg text-pretty text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              Pitch a role in 30 seconds, match by real skills, and unlock squad chat once shortlisted.
-            </p>
+          <p className="mt-5 max-w-lg text-pretty text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+            Pitch a role in 30 seconds, match by real skills, and unlock squad chat once shortlisted.
+          </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <a href="#opportunities-board" className="sf-btn-primary h-11 pl-5 pr-4 text-sm">
-                Find a Project
-                <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
-              </a>
-              <Link
-                href="/projects/create"
-                className="sf-btn-secondary h-11 px-5 text-sm"
-              >
-                Post a Project
-              </Link>
-            </div>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <a href="#opportunities-board" className="sf-btn-primary h-11 pl-5 pr-4 text-sm">
+              Find a Project
+              <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
+            </a>
+            <Link
+              href="/projects/create"
+              className="sf-btn-secondary h-11 bg-[var(--bg-surface)]/80 px-5 text-sm backdrop-blur-sm"
+            >
+              Post a Project
+            </Link>
           </div>
+        </div>
 
-          <div className="lg:col-span-5">
-            <SpotlightCard className="sf-surface rounded-2xl p-4 sm:p-5">
-              <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
-                  01 / Live role dispatch
-                </span>
-                <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                  {openRoles.length} open
-                </span>
-              </div>
-
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 sm:p-5">
+        {/* Product preview rising cleanly from the bottom edge of the scene */}
+        <div className="space-y-4">
+          <div className="sf-surface rounded-2xl p-4 sm:p-5">
+            <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
+              {/* Live Top Match Dispatch */}
+              <div className="lg:col-span-5 lg:border-r lg:border-[var(--border-subtle)] lg:pr-5">
                 {isLoading ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="h-5 w-24 animate-pulse rounded-md bg-[var(--bg-elevated)]" />
-                      <div className="h-5 w-20 animate-pulse rounded-full bg-[var(--bg-elevated)]" />
-                    </div>
-                    <div className="h-6 w-3/4 animate-pulse rounded bg-[var(--bg-elevated)]" />
+                  <div className="space-y-2.5">
+                    <div className="h-5 w-32 animate-pulse rounded-md bg-[var(--bg-elevated)]" />
+                    <div className="h-5 w-3/4 animate-pulse rounded bg-[var(--bg-elevated)]" />
                     <div className="h-4 w-1/2 animate-pulse rounded bg-[var(--bg-elevated)]" />
-                    <div className="flex gap-1.5 pt-1">
-                      <div className="h-6 w-16 animate-pulse rounded-md bg-[var(--bg-elevated)]" />
-                      <div className="h-6 w-20 animate-pulse rounded-md bg-[var(--bg-elevated)]" />
-                    </div>
-                    <div className="h-10 w-full animate-pulse rounded-lg bg-[var(--bg-elevated)]" />
                   </div>
                 ) : topMatch ? (
-                  <>
+                  <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <CampusStamp code={campus?.short_name} />
-                        <span className="text-xs font-medium text-[var(--text-secondary)]">
+                        <span className="text-xs text-[var(--text-secondary)]">
                           {topMatch.project.category}
                         </span>
                       </div>
                       {topMatch.project.creator?.trust_score != null &&
                       (topMatch.project.creator?.vouch_count ?? 0) > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                           {topMatch.project.creator.trust_score}% Trust ({topMatch.project.creator.vouch_count})
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+                        <span className="text-[11px] font-medium text-[var(--text-muted)]">
                           New Builder
                         </span>
                       )}
                     </div>
 
-                    <h2 className="mt-4 text-balance text-xl font-semibold leading-snug tracking-tight text-[var(--text-primary)]">
-                      {topMatch.role.role_title}
-                    </h2>
-                    <p className="mt-1 truncate text-xs font-medium text-[var(--text-secondary)]">
-                      {topMatch.project.title}
-                      {topMatch.project.creator?.full_name ? ` · ${topMatch.project.creator.full_name}` : ''}
-                    </p>
-
-                    {topMatch.role.required_skills.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-1.5">
-                        {topMatch.role.required_skills.slice(0, 4).map((skill) => (
-                          <span
-                            key={skill}
-                            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
-                          >
-                            {skill}
-                          </span>
-                        ))}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="truncate text-base font-semibold text-[var(--text-primary)]">
+                          {topMatch.role.role_title}
+                        </h3>
+                        <p className="truncate text-xs text-[var(--text-secondary)]">
+                          {topMatch.project.title}
+                          {topMatch.project.creator?.full_name ? ` · ${topMatch.project.creator.full_name}` : ''}
+                        </p>
                       </div>
-                    )}
-
-                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
-                      <span className="text-xs tabular-nums text-[var(--text-muted)]">
-                        {openRoles.length} open role{openRoles.length === 1 ? '' : 's'} at{' '}
-                        {campus?.short_name ?? 'campus'}
-                      </span>
-                      <span className="text-sm font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
-                        {skills.length > 0 ? `${topMatch.match}% match` : 'Open'}
-                      </span>
-                    </div>
-
-                    <div className="mt-4 flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() =>
                           setQuickApply({ project: topMatch.project, role: topMatch.role })
                         }
-                        className="sf-btn-primary h-10 flex-1 rounded-lg text-xs"
+                        className="sf-btn-primary h-9 shrink-0 rounded-lg px-3.5 text-xs"
                       >
                         Quick Apply
-                        <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSeeMatches}
-                        className="sf-btn-secondary h-10 rounded-lg px-3.5 text-xs"
-                      >
-                        All roles
                       </button>
                     </div>
-                  </>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+                      <div className="flex flex-wrap gap-1.5">
+                        {topMatch.role.required_skills.slice(0, 3).map((skill) => (
+                          <span
+                            key={skill}
+                            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                      <span className="font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                        {skills.length > 0 ? `${topMatch.match}% match` : `${openRoles.length} open`}
+                      </span>
+                    </div>
+                  </div>
                 ) : (
-                  <p className="text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
-                    No open roles in this track yet. Switch campus or team type below to scan another
-                    corner of the board.
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                    No open roles in this track yet. Switch campus or track on the right to scan the live board.
                   </p>
                 )}
               </div>
-            </SpotlightCard>
-          </div>
-        </div>
 
-        {/* Bottom-anchored Matchmaker Dock + Campus Strip */}
-        <div className="space-y-4">
-          <HairlineCard innerClassName="overflow-hidden p-3 sm:p-4">
-            <div className="grid gap-3 lg:grid-cols-[0.85fr_0.85fr_1.7fr_auto] lg:items-center">
-              <select
-                value={campusId}
-                aria-label="Select campus"
-                onChange={(event) => setCampusId(event.target.value)}
-                className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
-              >
-                {campuses.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.short_name}
-                  </option>
-                ))}
-              </select>
+              {/* Interactive Matchmaker Controls */}
+              <div className="lg:col-span-7 space-y-3">
+                <div className="grid gap-2.5 sm:grid-cols-[1fr_1fr_auto]">
+                  <select
+                    value={campusId}
+                    aria-label="Select campus"
+                    onChange={(event) => setCampusId(event.target.value)}
+                    className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
+                  >
+                    {campuses.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.short_name}
+                      </option>
+                    ))}
+                  </select>
 
-              <select
-                value={teamType}
-                aria-label="Select project track"
-                onChange={(event) => setTeamType(event.target.value)}
-                className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
-              >
-                {TEAM_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
+                  <select
+                    value={teamType}
+                    aria-label="Select project track"
+                    onChange={(event) => setTeamType(event.target.value)}
+                    className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
+                  >
+                    {TEAM_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                {SUGGESTED_SKILLS.map((skill) => {
-                  const selected = skills.includes(skill);
-                  return (
-                    <button
-                      key={skill}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleSkill(skill)}
-                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] ${
-                        selected
-                          ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/15 text-[var(--text-primary)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {skill}
-                    </button>
-                  );
-                })}
+                  <button
+                    type="button"
+                    onClick={handleSeeMatches}
+                    className="sf-btn-secondary h-10 whitespace-nowrap rounded-lg pl-4 pr-3 text-xs"
+                  >
+                    Filter board
+                    <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {SUGGESTED_SKILLS.map((skill) => {
+                    const selected = skills.includes(skill);
+                    return (
+                      <button
+                        key={skill}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleSkill(skill)}
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors active:scale-[0.98] ${
+                          selected
+                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {skill}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-
-              <button
-                type="button"
-                onClick={handleSeeMatches}
-                className="sf-btn-secondary h-10 whitespace-nowrap rounded-lg pl-4 pr-3 text-xs"
-              >
-                Filter board
-                <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
-              </button>
             </div>
-          </HairlineCard>
+          </div>
 
           <Marquee speed={28}>
             {stripCampuses.map((campusItem) => {

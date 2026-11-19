@@ -23,13 +23,13 @@ export function useTheme() {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('dark');
+  const [theme, setThemeState] = useState<Theme>('light');
 
   useEffect(() => {
     const fromDom = document.documentElement.dataset.theme;
     const stored = window.localStorage.getItem(STORAGE_KEY);
     const next: Theme =
-      fromDom === 'light' || stored === 'light' ? 'light' : 'dark';
+      fromDom === 'dark' || stored === 'dark' ? 'dark' : 'light';
     setThemeState(next);
     document.documentElement.dataset.theme = next;
   }, []);
