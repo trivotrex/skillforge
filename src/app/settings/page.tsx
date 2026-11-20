@@ -206,16 +206,24 @@ export default function SettingsPage() {
     if (!user) return;
     try {
       setIsCancelling(true);
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('Please sign in again to cancel your membership.');
-      const response = await fetch('/api/subscription/cancel', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(payload?.error || 'Could not cancel membership.');
+      if (!isSupabaseConfigured()) {
+        await dataService.upsertProfile({
+          id: user.id,
+          subscription_tier: 'free',
+          subscription_expires_at: null,
+        });
+      } else {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) throw new Error('Please sign in again to cancel your membership.');
+        const response = await fetch('/api/subscription/cancel', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(payload?.error || 'Could not cancel membership.');
+      }
       await refreshProfile();
       setTransactions(await dataService.getPaymentTransactions(user.id));
       setCancelConfirm(false);
