@@ -86,7 +86,7 @@ export default function ContactPage() {
                     na.bonafena@gmail.com
                   </a>
                 </li>
-                <li>Metode pembayaran: QRIS melalui BAYAR GG</li>
+                <li>Payment method: QRIS</li>
                 <li>Jam operasional: Senin – Jumat, 09.00 – 18.00 WIB</li>
                 <li>Response SLA: Maksimal 1x24 jam Hari Kerja</li>
                 <li>

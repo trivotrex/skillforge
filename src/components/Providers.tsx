@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AuthProvider } from '@/context/AuthContext';
+import { LanguageProvider } from '@/context/LanguageContext';
 import { MotionProvider } from '@/components/motion/MotionProvider';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { ToastProvider } from '@/components/ui/ToastProvider';
@@ -13,20 +14,22 @@ import { ScrollNavigationHUD } from '@/components/ScrollNavigationHUD';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <AuthProvider>
-      <MotionProvider>
-        <ThemeProvider>
-          <ToastProvider>
-            <SubscriptionProvider>
-              <ScrollNavigationHUD />
-              <SandboxBanner />
-              <Navbar />
-              <main className="flex flex-1 flex-col">{children}</main>
-              <Footer />
-            </SubscriptionProvider>
-          </ToastProvider>
-        </ThemeProvider>
-      </MotionProvider>
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <MotionProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <SubscriptionProvider>
+                <ScrollNavigationHUD />
+                <SandboxBanner />
+                <Navbar />
+                <main className="flex flex-1 flex-col">{children}</main>
+                <Footer />
+              </SubscriptionProvider>
+            </ToastProvider>
+          </ThemeProvider>
+        </MotionProvider>
+      </AuthProvider>
+    </LanguageProvider>
   );
 }

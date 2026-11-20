@@ -236,7 +236,7 @@ export async function sendReceiptEmail(
 
   const plan = PAID_PLANS[transaction.plan_tier];
   const amountLabel = formatIdr(amount);
-  const methodLabel = paymentMethod === 'qris' ? 'QRIS via BAYAR GG' : paymentMethod || 'QRIS via BAYAR GG';
+  const methodLabel = paymentMethod === 'qris' ? 'QRIS' : paymentMethod || 'QRIS';
   const date = new Date().toLocaleString('id-ID', {
     dateStyle: 'long',
     timeStyle: 'short',
@@ -249,7 +249,7 @@ export async function sendReceiptEmail(
   <div style="max-width:560px;margin:0 auto;background:#131624;border:1px solid rgba(156,163,194,.18);border-radius:20px;overflow:hidden">
     <div style="padding:20px 24px;border-bottom:1px solid rgba(156,163,194,.18);background:#10121e">
       <h1 style="margin:0;font-size:18px;color:#ff5e3a">SkillForge</h1>
-      <p style="margin:6px 0 0;font-size:12px;color:#9ca3c2">Bukti pembayaran digital · BAYAR GG QRIS</p>
+      <p style="margin:6px 0 0;font-size:12px;color:#9ca3c2">Digital payment receipt · QRIS</p>
     </div>
     <div style="padding:24px">
       <p style="margin:0 0 16px;font-size:14px;color:#f4f4f8">Halo ${profile?.full_name || 'Student'},</p>
@@ -258,7 +258,7 @@ export async function sendReceiptEmail(
       </p>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <tr><td style="padding:7px 0;color:#9ca3c2">Order ID</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${transaction.order_id}</td></tr>
-        <tr><td style="padding:7px 0;color:#9ca3c2">Invoice BAYAR GG</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${transaction.gateway_invoice_id || '-'}</td></tr>
+        <tr><td style="padding:7px 0;color:#9ca3c2">Invoice</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${transaction.gateway_invoice_id || '-'}</td></tr>
         <tr><td style="padding:7px 0;color:#9ca3c2">Tanggal</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${date}</td></tr>
         <tr><td style="padding:7px 0;color:#9ca3c2">Paket</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${plan.planName}</td></tr>
         <tr><td style="padding:7px 0;color:#9ca3c2">Metode</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${methodLabel}</td></tr>
@@ -270,7 +270,7 @@ export async function sendReceiptEmail(
       </p>
     </div>
     <div style="padding:14px 24px;border-top:1px solid rgba(156,163,194,.18);background:#10121e;font-size:10px;color:#68708e;text-align:center">
-      SkillForge (skillforge.my.id) · Digital SaaS Membership · QRIS diproses oleh BAYAR GG
+      SkillForge (skillforge.my.id) · Digital SaaS Membership · QRIS
     </div>
   </div>
 </body>

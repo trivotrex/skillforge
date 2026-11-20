@@ -381,7 +381,7 @@ export default function SettingsPage() {
                   <p className="text-xs text-[var(--text-secondary)]">You are on the highest tier.</p>
                 )}
                 <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  QRIS payments are processed via BAYAR GG. Prices include VAT with zero checkout surcharges.
+                  QRIS payments are processed securely. Prices include VAT with zero checkout surcharges.
                 </p>
               </div>
             </div>

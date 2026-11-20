@@ -5,8 +5,18 @@ import { createPortal } from 'react-dom';
 import { FileText, ShieldCheck, X } from 'lucide-react';
 import type { PaymentTransaction } from '@/types/database';
 import { HairlineBadge, HairlineCard } from '@/components/ui/hairline-primitives';
+import { useLanguage } from '@/context/LanguageContext';
 
-const STATUS_LABELS: Record<string, string> = {
+const STATUS_LABELS_EN: Record<string, string> = {
+  pending: 'Pending Payment',
+  paid: 'Paid',
+  settled: 'Paid',
+  expired: 'Expired',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+};
+
+const STATUS_LABELS_ID: Record<string, string> = {
   pending: 'Menunggu Pembayaran',
   paid: 'Lunas',
   settled: 'Lunas',
@@ -16,9 +26,9 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const PAYMENT_LABELS: Record<string, string> = {
-  qris: 'QRIS via BAYAR GG',
-  qris_bayar_gg: 'QRIS via BAYAR GG',
-  other_qris: 'QRIS via BAYAR GG',
+  qris: 'QRIS',
+  qris_bayar_gg: 'QRIS',
+  other_qris: 'QRIS',
 };
 
 function formatIdr(amount: number): string {
@@ -29,14 +39,22 @@ function formatIdr(amount: number): string {
   }).format(amount);
 }
 
-function planName(plan: PaymentTransaction['plan_tier']): string {
+function planName(plan: PaymentTransaction['plan_tier'], isId: boolean): string {
+  if (isId) {
+    return plan === 'plus'
+      ? 'SkillForge Plus Membership - 30 Hari'
+      : 'SkillForge Pro Membership - 30 Hari';
+  }
   return plan === 'plus'
-    ? 'SkillForge Plus Membership - 30 Hari'
-    : 'SkillForge Pro Membership - 30 Hari';
+    ? 'SkillForge Plus Membership - 30 Days'
+    : 'SkillForge Pro Membership - 30 Days';
 }
 
 export function BillingReceipts({ transactions }: { transactions: PaymentTransaction[] }) {
   const [selected, setSelected] = useState<PaymentTransaction | null>(null);
+  const { language } = useLanguage();
+  const isId = language === 'id';
+  const statusLabels = isId ? STATUS_LABELS_ID : STATUS_LABELS_EN;
 
   useEffect(() => {
     if (!selected) return;
@@ -74,7 +92,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                   </div>
                   <div className="text-right">
                     <p className="text-[11px] font-medium text-sf-quiet">
-                      Bukti Transaksi
+                      {isId ? 'Bukti Transaksi' : 'Transaction Receipt'}
                     </p>
                     <p className="font-mono text-[10px] text-sf-muted">
                       {selected.order_id}
@@ -96,27 +114,27 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-sf-muted">Tanggal</dt>
+                    <dt className="text-sf-muted">{isId ? 'Tanggal' : 'Date'}</dt>
                     <dd className="text-sf-foreground">
-                      {new Date(selected.created_at).toLocaleString('id-ID')}
+                      {new Date(selected.created_at).toLocaleString(isId ? 'id-ID' : 'en-US')}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-sf-muted">Item</dt>
-                    <dd className="text-right text-sf-foreground">{planName(selected.plan_tier)}</dd>
+                    <dd className="text-right text-sf-foreground">{planName(selected.plan_tier, isId)}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-sf-muted">Metode</dt>
+                    <dt className="text-sf-muted">{isId ? 'Metode' : 'Method'}</dt>
                     <dd className="text-sf-foreground">
                       {selected.payment_method
                         ? PAYMENT_LABELS[selected.payment_method] || selected.payment_method
-                        : 'QRIS via BAYAR GG'}
+                        : 'QRIS'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-sf-muted">Status</dt>
                     <dd className="font-semibold text-sf-foreground">
-                      {STATUS_LABELS[selected.status] || selected.status}
+                      {statusLabels[selected.status] || selected.status}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3 border-t border-sf-border pt-2 text-sm">
@@ -128,8 +146,9 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                 </dl>
 
                 <p className="border-t border-sf-border pt-3 text-[9px] leading-relaxed text-sf-quiet">
-                  Membership software digital 30 hari. Tidak ada biaya tambahan. Bantuan transaksi:
-                  na.bonafena@gmail.com (Senin–Jumat, 09.00–18.00 WIB).
+                  {isId
+                    ? 'Membership software digital 30 hari. Tidak ada biaya tambahan. Bantuan transaksi: na.bonafena@gmail.com (Senin–Jumat, 09.00–18.00 WIB).'
+                    : '30-day digital software membership. No hidden fees. Transaction support: na.bonafena@gmail.com (Mon–Fri, 09:00–18:00 WIB).'}
                 </p>
               </div>
 
@@ -140,7 +159,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                   className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-semibold text-sf-muted"
                 >
                   <X className="h-3.5 w-3.5" />
-                  Tutup
+                  {isId ? 'Tutup' : 'Close'}
                 </button>
                 <button
                   type="button"
@@ -148,7 +167,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                   className="sf-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
                 >
                   <FileText className="h-3.5 w-3.5" />
-                  Cetak / Simpan PDF
+                  {isId ? 'Cetak / Simpan PDF' : 'Print / Save PDF'}
                 </button>
               </div>
             </div>
@@ -166,18 +185,22 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
             Billing &amp; Membership
           </h2>
           <p className="mt-1 text-xs text-sf-muted">
-            Riwayat transaksi disimpan minimal 24 bulan untuk audit BAYAR GG.
+            {isId
+              ? 'Riwayat transaksi disimpan minimal 24 bulan untuk arsip audit.'
+              : 'Transaction history is retained for at least 24 months.'}
           </p>
         </div>
         <HairlineBadge>
           <ShieldCheck className="h-3 w-3" />
-          BAYAR GG secured
+          {isId ? 'QRIS Terverifikasi' : 'QRIS Secured'}
         </HairlineBadge>
       </div>
 
       {transactions.length === 0 ? (
         <p className="rounded-xl border border-dashed border-sf-border p-4 text-center text-xs text-sf-muted">
-          Belum ada transaksi. Bukti pembayaran akan muncul di sini setelah checkout QRIS BAYAR GG.
+          {isId
+            ? 'Belum ada transaksi. Bukti pembayaran akan muncul di sini setelah checkout QRIS.'
+            : 'No transactions yet. Payment receipts will appear here after QRIS checkout.'}
         </p>
       ) : (
         <HairlineCard innerClassName="divide-y divide-[var(--border-subtle)]">
@@ -188,15 +211,15 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
             >
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-sf-foreground">
-                  {planName(transaction.plan_tier)}
+                  {planName(transaction.plan_tier, isId)}
                 </p>
                 <p className="mt-0.5 truncate font-mono text-[10px] text-sf-quiet">
                   {transaction.order_id}
                 </p>
                 <p className="mt-0.5 text-[11px] text-sf-muted">
-                  {new Date(transaction.created_at).toLocaleString('id-ID')} ·{' '}
+                  {new Date(transaction.created_at).toLocaleString(isId ? 'id-ID' : 'en-US')} ·{' '}
                   {formatIdr(transaction.final_amount_idr ?? transaction.amount_idr)} ·{' '}
-                  {STATUS_LABELS[transaction.status] || transaction.status}
+                  {statusLabels[transaction.status] || transaction.status}
                 </p>
               </div>
               <button
@@ -205,7 +228,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-[11px] font-semibold text-sf-foreground transition-colors hover:border-sf-border-strong"
               >
                 <FileText className="h-3.5 w-3.5" />
-                Lihat Bukti Transaksi / Printable Receipt
+                {isId ? 'Lihat Bukti Transaksi' : 'View Transaction Receipt'}
               </button>
             </div>
           ))}

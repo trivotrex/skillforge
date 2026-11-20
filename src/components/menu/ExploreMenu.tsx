@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowRight,
   Compass,
+  Globe,
   Search,
   X,
 } from 'lucide-react';
@@ -13,6 +14,7 @@ import BranchedMenu, { type BranchedMenuItem } from '@/components/ui/BranchedMen
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { dataService } from '@/lib/supabaseClient';
 import { isProjectPro } from '@/lib/subscription';
@@ -38,6 +40,7 @@ function universityFor(universityId?: string | null, embedded?: ProjectWithRoles
 
 export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' | 'mobile' }) {
   const { user } = useAuth();
+  const { language, setLanguage } = useLanguage();
   const { reduced } = useMotionPreference();
   const router = useRouter();
   const pathname = usePathname();
@@ -880,6 +883,35 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}
+                <div
+                  role="group"
+                  aria-label="Language"
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[11px] font-semibold"
+                >
+                  <Globe className="ml-1 h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('en')}
+                    className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                      language === 'en'
+                        ? 'bg-[var(--sf-action)] text-white'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('id')}
+                    className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                      language === 'id'
+                        ? 'bg-[var(--sf-action)] text-white'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    ID
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}

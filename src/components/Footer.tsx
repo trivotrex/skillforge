@@ -2,9 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUp, Heart, Mail } from 'lucide-react';
+import { ArrowUp, Globe, Heart, Mail } from 'lucide-react';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { DonateModal } from '@/components/DonateModal';
+import { useLanguage } from '@/context/LanguageContext';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { glideToTop } from '@/lib/motion';
 
@@ -23,6 +24,7 @@ const focusRing =
 
 export function Footer() {
   const { reduced } = useMotionPreference();
+  const { language, setLanguage } = useLanguage();
   const [donateOpen, setDonateOpen] = useState(false);
 
   return (
@@ -63,7 +65,36 @@ export function Footer() {
               na.bonafena@gmail.com
             </a>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[11px] font-semibold"
+            >
+              <Globe className="ml-1.5 h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`rounded-md px-2 py-0.5 transition-colors ${
+                  language === 'en'
+                    ? 'bg-[var(--sf-action)] text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('id')}
+                className={`rounded-md px-2 py-0.5 transition-colors ${
+                  language === 'id'
+                    ? 'bg-[var(--sf-action)] text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                ID
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setDonateOpen(true)}

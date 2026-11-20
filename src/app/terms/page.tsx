@@ -119,7 +119,7 @@ export default function TermsPage() {
                   <strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/mo</strong>. Both are 30-day digital software (SaaS) memberships — not physical goods, digital wallet balances, or credit top-ups.
                 </p>
                 <p>
-                  Students choose a plan, review the Indonesian Rupiah (IDR) summary, accept these transaction terms, and complete QRIS payment processed by BAYAR GG. Memberships activate automatically once verified.
+                  Students choose a plan, review the Indonesian Rupiah (IDR) summary, accept these transaction terms, and complete QRIS payment. Memberships activate automatically once verified.
                 </p>
                 <p>
                   Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or surcharges above the listed price. Digital receipts are available in Settings and email, archived for at least 24 months.
@@ -144,7 +144,7 @@ export default function TermsPage() {
                   Approved refunds are processed within 5–14 business days according to your issuing bank or e-wallet provider. You can cancel your membership anytime from Settings; memberships do not auto-renew.
                 </p>
                 <p>
-                  Disputes or chargebacks are reviewed together with BAYAR GG using archived transaction receipts.
+                  Disputes or chargebacks are reviewed using archived transaction receipts.
                 </p>
               </div>
             </section>
@@ -155,7 +155,7 @@ export default function TermsPage() {
               </h2>
               <div className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                 <p>
-                  Paket Plus (<strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/bulan</strong>) dan Pro (<strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/bulan</strong>) adalah keanggotaan software digital 30 hari yang dibayar via QRIS BAYAR GG, sudah termasuk PPN tanpa biaya tambahan, tidak diperpanjang otomatis, dan bukti transaksi disimpan minimal 24 bulan.
+                  Plus (<strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/mo</strong>) and Pro (<strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/mo</strong>) are 30-day digital software memberships paid via QRIS, including VAT with no extra fees, no auto-renewal, and receipts archived for at least 24 months.
                 </p>
                 <p>
                   Untuk pengajuan refund akibat pembayaran ganda atau kendala aktivasi dalam 1x24 jam, hubungi{' '}
