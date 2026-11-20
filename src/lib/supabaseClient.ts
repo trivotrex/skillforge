@@ -40,13 +40,9 @@ const supabaseAnonKey =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjYWhnc3F0aGltanBxd2l5amFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5MDAwMzAsImV4cCI6MjEwNzQ3NjAzMH0.vdbj8N7_8NXNVZhf90mLV8FK5v1I0Mzsu2N5Ba-N2cc';
 
-export const isSandboxCookieActive = (): boolean => {
-  if (typeof document === 'undefined') return false;
-  return document.cookie.split(';').some((c) => c.trim() === 'sf_sandbox=1');
-};
+export const isSandboxCookieActive = (): boolean => false;
 
 export const isSupabaseConfigured = (): boolean => {
-  if (isSandboxCookieActive()) return false;
   return (
     Boolean(supabaseUrl) &&
     Boolean(supabaseAnonKey) &&
