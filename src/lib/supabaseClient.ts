@@ -241,6 +241,29 @@ export const dataService = {
       // retry so a profile save never fails just because a migration is pending.
       const optionalColumns = ['avatar_url', 'banner_url', 'subscription_tier'];
       for (let attempt = 0; attempt <= optionalColumns.length; attempt += 1) {
+        const updatePayload = { ...dbPayload };
+        delete updatePayload.id;
+        const { data: updatedRows, error: updateError } = await supabase
+          .from('profiles')
+          .update(updatePayload)
+          .eq('id', profile.id)
+          .select('*, university:universities(*)');
+
+        if (!updateError && Array.isArray(updatedRows) && updatedRows.length > 0) {
+          return updatedRows[0];
+        }
+
+        const primaryError = updateError;
+        if (primaryError) {
+          const missing = optionalColumns.find(
+            (column) => column in dbPayload && isMissingColumnError(primaryError, column)
+          );
+          if (missing) {
+            delete dbPayload[missing];
+            continue;
+          }
+        }
+
         const { data, error } = await supabase
           .from('profiles')
           .upsert(dbPayload)

@@ -13,6 +13,7 @@ import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ExploreMenuButton } from '@/components/menu/ExploreMenu';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { TierBadge } from '@/components/subscription/TierBadge';
+import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useSubscription } from '@/hooks/useSubscription';
 import {
   Compass,
@@ -340,17 +341,18 @@ export function Navbar() {
                     href="/profile"
                     className="flex h-9 shrink-0 items-center gap-2 rounded-xl border border-sf-border bg-sf-inset px-2 py-1 text-xs transition-[background-color,border-color] hover:border-sf-border-strong hover:bg-sf-raised sm:px-2.5"
                   >
-                    <div
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-sf-border bg-sf-raised text-[11px] font-semibold uppercase text-sf-action ${
+                    <ProfileAvatar
+                      url={profile?.avatar_url}
+                      name={profile?.full_name}
+                      size={24}
+                      className={`shrink-0 rounded-md ${
                         tier === 'pro'
                           ? 'ring-2 ring-amber-400'
                           : tier === 'plus'
                             ? 'ring-1 ring-[#FF5E3A]/60'
                             : ''
                       }`}
-                    >
-                      {profile?.full_name?.charAt(0) || 'U'}
-                    </div>
+                    />
                     <div className="hidden min-w-0 flex-col justify-center gap-0.5 text-left lg:flex">
                       <span className="max-w-[132px] truncate whitespace-nowrap text-xs font-semibold leading-none text-sf-foreground">
                         {profile.full_name}

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { CampusStamp } from '@/components/ui/CampusStamp';
@@ -23,7 +24,47 @@ interface PageHeroHeaderProps {
   className?: string;
 }
 
-const LEDGER_CAMPUSES = ['UI', 'ITB', 'UGM', 'BINUS', 'UB', 'ITS'];
+const LEDGER_CAMPUSES = [
+  { id: 'univ-ui', code: 'UI' },
+  { id: 'univ-itb', code: 'ITB' },
+  { id: 'univ-ugm', code: 'UGM' },
+  { id: 'univ-binus', code: 'BINUS' },
+  { id: 'univ-ub', code: 'UB' },
+  { id: 'univ-its', code: 'ITS' },
+];
+
+const ACCENT_ATMOSPHERES = [
+  {
+    color: 'var(--sf-action)',
+    wash: 'radial-gradient(ellipse 68% 85% at 88% 12%, color-mix(in srgb, var(--sf-action) 13%, transparent), transparent 68%)',
+    cardWash: 'radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--sf-action) 16%, transparent), transparent 62%)',
+  },
+  {
+    color: 'var(--sf-emerald)',
+    wash: 'radial-gradient(ellipse 68% 85% at 88% 12%, color-mix(in srgb, var(--sf-emerald) 12%, transparent), transparent 68%)',
+    cardWash: 'radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--sf-emerald) 15%, transparent), transparent 62%)',
+  },
+  {
+    color: 'var(--sf-gold)',
+    wash: 'radial-gradient(ellipse 68% 85% at 88% 12%, color-mix(in srgb, var(--sf-gold) 13%, transparent), transparent 68%)',
+    cardWash: 'radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--sf-gold) 16%, transparent), transparent 62%)',
+  },
+  {
+    color: 'var(--sf-action)',
+    wash: 'radial-gradient(ellipse 72% 85% at 84% 18%, color-mix(in srgb, var(--sf-action) 11%, transparent), transparent 68%)',
+    cardWash: 'radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--sf-action) 14%, transparent), transparent 62%)',
+  },
+  {
+    color: 'var(--sf-gold)',
+    wash: 'radial-gradient(ellipse 70% 85% at 86% 16%, color-mix(in srgb, var(--sf-gold) 12%, transparent), transparent 68%)',
+    cardWash: 'radial-gradient(circle at 90% 16%, color-mix(in srgb, var(--sf-gold) 15%, transparent), transparent 62%)',
+  },
+  {
+    color: 'var(--sf-emerald)',
+    wash: 'radial-gradient(ellipse 68% 85% at 85% 14%, color-mix(in srgb, var(--sf-emerald) 11%, transparent), transparent 68%)',
+    cardWash: 'radial-gradient(circle at 90% 14%, color-mix(in srgb, var(--sf-emerald) 14%, transparent), transparent 62%)',
+  },
+];
 
 export function PageHeroHeader({
   badge,
@@ -33,18 +74,40 @@ export function PageHeroHeader({
   stats,
   accent,
   actions,
-  accentVariant,
+  accentVariant = 0,
   className = '',
 }: PageHeroHeaderProps) {
-  void accentVariant;
+  const atmosphere = ACCENT_ATMOSPHERES[accentVariant % ACCENT_ATMOSPHERES.length];
 
   return (
     <section
       className={`relative isolate overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] ${className}`}
     >
-      <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-14">
+      {/* Subtle sunlit paper wash + architectural drafting grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{
+          backgroundImage: `${atmosphere.wash}, radial-gradient(color-mix(in srgb, var(--text-primary) 9%, transparent) 1px, transparent 1px)`,
+          backgroundSize: '100% 100%, 24px 24px',
+        }}
+      />
+
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-14">
         <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
           <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: atmosphere.color }}
+                aria-hidden="true"
+              />
+              {BadgeIcon && (
+                <BadgeIcon className="h-3.5 w-3.5" style={{ color: atmosphere.color }} aria-hidden="true" />
+              )}
+              <span>{badge}</span>
+            </div>
+
             <h1 className="max-w-[22ch] text-balance text-[clamp(2.5rem,5vw,4.25rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
               {title}
             </h1>
@@ -56,8 +119,16 @@ export function PageHeroHeader({
 
           <div className="min-w-0">
             {accent ?? (
-              <HairlineCard innerClassName="overflow-hidden p-0">
-                <div className="relative border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-5">
+              <HairlineCard innerClassName="relative overflow-hidden p-0">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 z-10 w-[3px]"
+                  style={{ backgroundColor: atmosphere.color }}
+                />
+                <div
+                  className="relative border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-5"
+                  style={{ backgroundImage: atmosphere.cardWash }}
+                >
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 opacity-50"
@@ -68,18 +139,30 @@ export function PageHeroHeader({
                   />
                   <div className="relative flex items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
-                      {BadgeIcon && (
-                        <BadgeIcon className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-                      )}
-                      <span>{badge}</span>
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: atmosphere.color }}
+                        aria-hidden="true"
+                      />
+                      <span>Verified campus ledger</span>
                     </span>
                     <span className="font-mono text-[11px] text-[var(--text-muted)]">
                       Campus index
                     </span>
                   </div>
                   <div className="relative mt-4 flex flex-wrap items-center gap-1.5">
-                    {LEDGER_CAMPUSES.map((code) => (
-                      <CampusStamp key={code} code={code} />
+                    {LEDGER_CAMPUSES.map((campus) => (
+                      <Link
+                        key={campus.id}
+                        href={`/opportunities?campus=${encodeURIComponent(campus.id)}`}
+                        className="transition-transform active:scale-[0.97]"
+                        title={`Browse open roles at ${campus.code}`}
+                      >
+                        <CampusStamp
+                          code={campus.code}
+                          className="cursor-pointer transition-colors hover:border-[var(--sf-action)] hover:text-[var(--text-primary)]"
+                        />
+                      </Link>
                     ))}
                   </div>
                 </div>

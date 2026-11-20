@@ -82,7 +82,7 @@ export function ImageCropper({
       const dx = (targetW - drawW) / 2 + (offset.x / 100) * drawW;
       const dy = (targetH - drawH) / 2 + (offset.y / 100) * drawH;
       context.drawImage(image, dx, dy, drawW, drawH);
-      onSave(canvas.toDataURL('image/jpeg', 0.88));
+      onSave(canvas.toDataURL('image/jpeg', 0.82));
     } finally {
       setIsSaving(false);
     }

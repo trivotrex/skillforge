@@ -224,6 +224,15 @@ html.dark .sf-surface {
   opacity: 0.5;
 }
 
+.sf-hero-scene-img {
+  opacity: 0.96;
+}
+
+html[data-theme='dark'] .sf-hero-scene-img,
+html.dark .sf-hero-scene-img {
+  opacity: 0.26;
+}
+
 /* Three-tier marketing action system. */
 .sf-btn-primary {
   display: inline-flex;

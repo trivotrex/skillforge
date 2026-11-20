@@ -47,7 +47,7 @@ export function ProjectCover({
       style={{
         backgroundColor: 'var(--bg-inset)',
         backgroundImage:
-          'linear-gradient(180deg, var(--bg-inset) 0%, var(--bg-elevated) 100%), repeating-linear-gradient(to bottom, transparent, transparent 23px, var(--border-subtle) 23px, var(--border-subtle) 24px)',
+          'radial-gradient(ellipse 65% 110% at 88% 12%, color-mix(in srgb, var(--sf-action) 16%, transparent), transparent 66%), linear-gradient(180deg, var(--bg-inset) 0%, var(--bg-elevated) 100%)',
       }}
     >
       <div

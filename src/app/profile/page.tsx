@@ -302,6 +302,8 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        <ProfileMediaEditor />
+
         {error && (
           <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
@@ -745,8 +747,6 @@ export default function ProfilePage() {
           </div>
         </form>
       </div>
-
-      <ProfileMediaEditor />
     </div>
   );
 }

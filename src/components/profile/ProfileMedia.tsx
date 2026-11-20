@@ -86,10 +86,10 @@ function CampusPaperBanner({
 
   const backgroundImage =
     swatch.pattern === 'grid'
-      ? `linear-gradient(to right, ${rule} 1px, transparent 1px), linear-gradient(to bottom, ${rule} 1px, transparent 1px)`
-      : `repeating-linear-gradient(to bottom, transparent, transparent 19px, ${rule} 19px, ${rule} 20px)`;
+      ? `radial-gradient(circle at 82% 24%, color-mix(in srgb, ${swatch.accent} ${isDark ? '24%' : '18%'}, transparent), transparent 62%), linear-gradient(to right, ${rule} 1px, transparent 1px), linear-gradient(to bottom, ${rule} 1px, transparent 1px)`
+      : `radial-gradient(circle at 84% 22%, color-mix(in srgb, ${swatch.accent} ${isDark ? '26%' : '20%'}, transparent), transparent 60%), repeating-linear-gradient(to bottom, transparent, transparent 19px, ${rule} 19px, ${rule} 20px)`;
 
-  const backgroundSize = swatch.pattern === 'grid' ? '24px 24px' : undefined;
+  const backgroundSize = swatch.pattern === 'grid' ? '100% 100%, 24px 24px, 24px 24px' : undefined;
 
   return (
     <div
@@ -105,10 +105,15 @@ function CampusPaperBanner({
       {swatch.pattern === 'ledger' && (
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 left-7 w-px opacity-35"
+          className="absolute inset-y-0 left-7 w-px opacity-45"
           style={{ backgroundColor: swatch.accent }}
         />
       )}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-4 top-3 h-2 w-2 rounded-full opacity-55"
+        style={{ backgroundColor: swatch.accent }}
+      />
     </div>
   );
 }
@@ -242,6 +247,7 @@ export function ProfileMediaEditor() {
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || '');
   const [bannerUrl, setBannerUrl] = useState(profile?.banner_url || '');
   const [scanning, setScanning] = useState<'avatar' | 'banner' | null>(null);
+  const [isSavingMedia, setIsSavingMedia] = useState(false);
   const [cropper, setCropper] = useState<{ kind: 'avatar' | 'banner'; src: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
@@ -254,6 +260,8 @@ export function ProfileMediaEditor() {
 
   const persist = async (nextAvatar: string, nextBanner: string) => {
     if (!user) return;
+    setError(null);
+    setIsSavingMedia(true);
     try {
       const avatar = nextAvatar.startsWith('data:')
         ? await dataService.uploadProfileImage(user.id, nextAvatar, 'avatar')
@@ -269,8 +277,12 @@ export function ProfileMediaEditor() {
       setAvatarUrl(avatar);
       setBannerUrl(banner);
       notify({ title: 'Profile media updated', tone: 'success' });
-    } catch {
-      notify({ title: 'Could not save profile media', tone: 'error' });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Please try again.';
+      setError(message);
+      notify({ title: 'Could not save profile media', description: message, tone: 'error' });
+    } finally {
+      setIsSavingMedia(false);
     }
   };
 
@@ -448,8 +460,10 @@ export function ProfileMediaEditor() {
           ))}
         </div>
 
-        {scanning && (
-          <p className="text-xs font-medium text-sf-muted">Verifying campus safety standards...</p>
+        {(scanning || isSavingMedia) && (
+          <p className="text-xs font-medium text-sf-muted">
+            {scanning ? 'Verifying campus safety standards...' : 'Saving profile media...'}
+          </p>
         )}
         {error && (
           <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
@@ -463,7 +477,7 @@ export function ProfileMediaEditor() {
           src={cropper.src}
           aspect={cropper.kind === 'avatar' ? 1 : 16 / 5}
           title={cropper.kind === 'avatar' ? 'Crop your avatar' : 'Crop your banner'}
-          outputWidth={cropper.kind === 'avatar' ? 640 : 1280}
+          outputWidth={cropper.kind === 'avatar' ? 400 : 960}
           onCancel={() => setCropper(null)}
           onSave={handleCropped}
         />

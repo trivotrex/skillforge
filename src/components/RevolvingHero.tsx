@@ -208,6 +208,26 @@ export function RevolvingHero({
       id="hero"
       className="relative isolate flex min-h-[calc(100svh-56px)] flex-col justify-between overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
     >
+      {/* Ambient sunlit campus-studio backdrop */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/hero-campus-studio.jpg"
+          alt=""
+          width={1920}
+          height={1080}
+          fetchPriority="high"
+          className="sf-hero-scene-img h-full w-full object-cover object-right"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 90%, transparent) 46%, color-mix(in srgb, var(--bg-canvas) 62%, transparent) 100%)',
+          }}
+        />
+      </div>
+
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-8">
         {/* Top architectural hairline strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4 text-xs text-[var(--text-muted)]">
@@ -257,7 +277,7 @@ export function RevolvingHero({
               </a>
               <Link
                 href="/projects/create"
-                className="sf-btn-secondary h-11 bg-[var(--bg-surface)] px-5 text-sm"
+                className="sf-btn-secondary h-11 bg-[var(--bg-surface)]/85 px-5 text-sm backdrop-blur-sm"
               >
                 Post a project
               </Link>

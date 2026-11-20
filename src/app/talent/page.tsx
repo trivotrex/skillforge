@@ -219,15 +219,29 @@ function TalentDirectoryContent() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <div className="container mx-auto max-w-7xl px-4 pb-5 pt-8 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <h1 className="max-w-[20ch] text-balance text-[clamp(2.2rem,4.6vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
-              Students ready to join a project
-            </h1>
-            <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
-              Verified students across campuses, filterable by the skills your project actually
-              needs.
+      <section className="relative isolate overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse 68% 90% at 88% 10%, color-mix(in srgb, var(--sf-emerald) 11%, transparent), transparent 68%), radial-gradient(color-mix(in srgb, var(--text-primary) 9%, transparent) 1px, transparent 1px)',
+            backgroundSize: '100% 100%, 24px 24px',
+          }}
+        />
+        <div className="relative z-10 container mx-auto max-w-7xl px-4 pb-7 pt-8 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
+                <span>Verified student network</span>
+              </div>
+              <h1 className="max-w-[20ch] text-balance text-[clamp(2.2rem,4.6vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
+                Students ready to join a project
+              </h1>
+              <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
+                Verified students across campuses, filterable by the skills your project actually
+                needs.
             </p>
           </div>
 
@@ -265,6 +279,7 @@ function TalentDirectoryContent() {
           </div>
         </div>
       </div>
+      </section>
 
       <div className="sticky top-14 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl">
         <div className="container mx-auto max-w-7xl px-4 sm:px-6">
