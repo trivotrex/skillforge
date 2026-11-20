@@ -25,7 +25,18 @@ const focusRing =
 export function Footer() {
   const { reduced } = useMotionPreference();
   const { language, setLanguage } = useLanguage();
+  const isId = language === 'id';
   const [donateOpen, setDonateOpen] = useState(false);
+
+  const footerLinks = [
+    { label: isId ? 'Peluang' : 'Opportunities', href: '/opportunities' },
+    { label: isId ? 'Talenta' : 'Talent', href: '/talent' },
+    { label: isId ? 'Buat proyek' : 'Post project', href: '/projects/create' },
+    { label: isId ? 'Cara kerja' : 'How it works', href: '/#how-it-works' },
+    { label: isId ? 'Bantuan' : 'Help', href: '/help' },
+    { label: isId ? 'Tentang' : 'About', href: '/about' },
+    { label: isId ? 'Kontak' : 'Contact', href: '/contact' },
+  ];
 
   return (
     <footer id="site-footer" className="border-t border-[var(--border-subtle)] bg-[var(--sf-rail)]">
@@ -34,7 +45,9 @@ export function Footer() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
             <SkillForgeLogo size={24} withWordmark wordmarkClassName="text-base" />
             <p className="text-xs text-[var(--text-secondary)]">
-              Verified campus teammates for hackathons, capstones, and startups.
+              {isId
+                ? 'Rekan tim kampus terverifikasi untuk hackathon, tugas akhir, dan startup.'
+                : 'Verified campus teammates for hackathons, capstones, and startups.'}
             </p>
           </div>
 
@@ -42,7 +55,7 @@ export function Footer() {
             aria-label="Footer"
             className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-[var(--text-secondary)] md:justify-end"
           >
-            {FOOTER_LINKS.map((link) => (
+            {footerLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -101,13 +114,13 @@ export function Footer() {
               className={`inline-flex items-center gap-1.5 font-semibold text-[var(--sf-action)] transition-opacity hover:opacity-85 ${focusRing}`}
             >
               <Heart className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Donate</span>
+              <span>{isId ? 'Donasi' : 'Donate'}</span>
             </button>
             <Link href="/privacy" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
-              Privacy
+              {isId ? 'Privasi' : 'Privacy'}
             </Link>
             <Link href="/terms" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
-              Terms
+              {isId ? 'Ketentuan' : 'Terms'}
             </Link>
             <button
               type="button"
@@ -115,7 +128,7 @@ export function Footer() {
               className={`inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)] ${focusRing}`}
             >
               <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Back to top</span>
+              <span>{isId ? 'Kembali ke atas' : 'Back to top'}</span>
             </button>
           </div>
         </div>

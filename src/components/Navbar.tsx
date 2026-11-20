@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { dataService } from '@/lib/supabaseClient';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { INITIAL_PROFILES } from '@/lib/initialData';
@@ -30,6 +31,8 @@ import {
 export function Navbar() {
   const pathname = usePathname();
   const { user, profile, isLoading, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
+  const { language } = useLanguage();
+  const isId = language === 'id';
   const { tier } = useSubscription();
   const { reduced } = useMotionPreference();
   const [personaOpen, setPersonaOpen] = useState(false);
@@ -188,7 +191,7 @@ export function Navbar() {
                 }`}
               >
                 <Compass className="h-4 w-4" aria-hidden="true" />
-                Opportunities
+                {isId ? 'Peluang' : 'Opportunities'}
               </Link>
 
               <Link
@@ -200,7 +203,7 @@ export function Navbar() {
                 }`}
               >
                 <Users className="h-4 w-4" aria-hidden="true" />
-                Find Workmates
+                {isId ? 'Cari Rekan' : 'Find Workmates'}
               </Link>
 
               <Link
@@ -212,7 +215,7 @@ export function Navbar() {
                 }`}
               >
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                <span>Dashboard</span>
+                <span>{isId ? 'Dasbor' : 'Dashboard'}</span>
                 {unreadDashboard > 0 && (
                   <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-semibold tabular-nums text-white">
                     {unreadDashboard > 9 ? '9+' : unreadDashboard}
@@ -230,7 +233,7 @@ export function Navbar() {
                   }`}
                 >
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                  <span>Messages</span>
+                  <span>{isId ? 'Pesan' : 'Messages'}</span>
                   {unreadMessages > 0 && (
                     <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-semibold tabular-nums text-white">
                       {unreadMessages > 9 ? '9+' : unreadMessages}
@@ -248,7 +251,7 @@ export function Navbar() {
                 }`}
               >
                 <CreditCard className="h-4 w-4" aria-hidden="true" />
-                Pricing
+                {isId ? 'Harga' : 'Pricing'}
               </Link>
             </nav>
           </div>
