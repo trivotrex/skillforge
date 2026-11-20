@@ -24,20 +24,20 @@ export function BlurFade({
   delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: '-60px' });
+  const inView = useInView(ref, { once: true, margin: '-40px' });
   const reduced = useReducedMotion();
 
   return (
     <MotionDiv
       ref={ref}
       className={className}
-      initial={reduced ? false : { opacity: 0, y: 18, filter: 'blur(4px)' }}
+      initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={
         reduced || inView
-          ? { opacity: 1, y: 0, filter: 'blur(0px)' }
-          : { opacity: 0, y: 18, filter: 'blur(4px)' }
+          ? { opacity: 1, y: 0 }
+          : { opacity: 0, y: 8 }
       }
-      transition={{ duration: 0.5, delay: reduced ? 0 : delay, ease: EASE }}
+      transition={{ duration: 0.32, delay: reduced ? 0 : delay, ease: EASE }}
     >
       {children}
     </MotionDiv>
@@ -47,7 +47,7 @@ export function BlurFade({
 export function NumberTicker({
   value,
   className = '',
-  duration = 900,
+  duration = 420,
   suffix = '',
 }: {
   value: number;
@@ -56,22 +56,21 @@ export function NumberTicker({
   suffix?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: '-40px' });
+  const inView = useInView(ref, { once: true, margin: '-20px' });
   const reduced = useReducedMotion();
-  const [display, setDisplay] = useState(0);
+  const [display, setDisplay] = useState(value);
 
   useEffect(() => {
-    if (reduced) {
+    if (reduced || value === 0 || !inView) {
       setDisplay(value);
       return;
     }
-    if (!inView) return;
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
+      const progress = Math.min(1, Math.max(0, (now - start) / duration));
       const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(value * eased));
+      setDisplay(Math.max(0, Math.round(value * eased)));
       if (progress < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -109,6 +108,7 @@ export function Marquee({
   const pausedRef = useRef(false);
   const hoverRef = useRef(false);
   const focusRef = useRef(false);
+  const visibleRef = useRef(true);
   const dragRef = useRef<{ x: number; start: number } | null>(null);
   const draggedRef = useRef(false);
   const reduced = useReducedMotion();
@@ -136,7 +136,7 @@ export function Marquee({
       const firstSet = track.firstElementChild;
       if (firstSet) observer.observe(firstSet);
     }
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', measure, { passive: true });
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
@@ -145,10 +145,15 @@ export function Marquee({
 
   useEffect(() => {
     if (reduced) return;
+    const container = containerRef.current;
+    if (!container) return;
+
     let frame = 0;
     let last = performance.now();
 
     const tick = (now: number) => {
+      frame = 0;
+      if (!visibleRef.current || document.hidden) return;
       const deltaSec = Math.min(64, now - last) / 1000;
       last = now;
       const loopWidth = loopWidthRef.current;
@@ -167,8 +172,42 @@ export function Marquee({
       frame = requestAnimationFrame(tick);
     };
 
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    const wake = () => {
+      if (!frame && visibleRef.current && !document.hidden) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(([entry]) => {
+            visibleRef.current = entry.isIntersecting;
+            if (visibleRef.current) wake();
+            else if (frame) {
+              cancelAnimationFrame(frame);
+              frame = 0;
+            }
+          })
+        : null;
+    io?.observe(container);
+
+    const onVisibility = () => {
+      if (document.hidden && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else {
+        wake();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    wake();
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [reduced]);
 
   const pause = (hover: boolean, focus: boolean) => {
@@ -181,7 +220,11 @@ export function Marquee({
   return (
     <div
       ref={containerRef}
-      className={`relative ${reduced ? 'sf-marquee-scroll overflow-x-auto overflow-y-hidden' : 'overflow-hidden'} ${className}`}
+      className={`relative ${
+        reduced
+          ? 'sf-marquee-scroll overflow-x-auto overflow-y-hidden'
+          : 'overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]'
+      } ${className}`}
       onMouseEnter={() => pause(true, focusRef.current)}
       onMouseLeave={() => pause(false, focusRef.current)}
       onFocusCapture={() => pause(hoverRef.current, true)}

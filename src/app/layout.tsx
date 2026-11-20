@@ -2,8 +2,6 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { Instrument_Sans, Newsreader, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
-import 'lenis/dist/lenis.css';
-import '@/components/CircularCarousel.css';
 import '@/components/ui/SwipeToast.css';
 import '@/components/ui/BranchedMenu.css';
 import './light-theme.css';
@@ -67,7 +65,7 @@ export default function RootLayout({
         <style
           dangerouslySetInnerHTML={{
             __html:
-              '::selection{background:rgba(255,107,74,0.32);color:#faf7f2;}',
+              '::selection{background:rgba(217,72,38,0.22);color:inherit;}',
           }}
         />
       </body>

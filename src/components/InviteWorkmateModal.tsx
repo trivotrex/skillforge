@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import {
   X,
   Send,
-  Sparkles,
+  Users,
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
@@ -48,7 +48,7 @@ export function InviteWorkmateModal({
         }
       });
       setMessage(
-        `Hi ${candidate?.full_name?.split(' ')[0] || 'there'}! I came across your profile on SkillForge and love your skills. Would you be interested in teaming up with us?`
+        `Hi ${candidate?.full_name?.split(' ')[0] || 'there'}, I came across your profile on SkillForge and think your skills fit what we're building. Interested in teaming up?`
       );
       setSuccess(false);
       setError(null);
@@ -110,13 +110,13 @@ export function InviteWorkmateModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-[var(--sf-action)]/15 text-[var(--sf-action)] border border-[var(--sf-action)]/30 flex items-center justify-center font-semibold">
+              <Users className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-extrabold text-white text-base">Invite to Team / Workmate</h3>
-              <p className="text-xs text-slate-400">
-                Candidate: <span className="font-bold text-blue-300">{candidate.full_name}</span>
+              <h3 className="font-medium text-[var(--text-primary)] text-base">Invite to team</h3>
+              <p className="text-xs text-[var(--text-muted)]">
+                Candidate: <span className="font-semibold text-[var(--text-primary)]">{candidate.full_name}</span>
                 {candidate.university && ` (${candidate.university.short_name})`}
               </p>
             </div>
@@ -135,7 +135,7 @@ export function InviteWorkmateModal({
             <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <h4 className="font-extrabold text-white text-lg">Invitation Sent!</h4>
+            <h4 className="font-medium text-[var(--text-primary)] text-lg">Invitation sent</h4>
             <p className="text-xs text-slate-400">
               {candidate.full_name} will see your invite and message in their Dashboard.
             </p>
@@ -159,7 +159,7 @@ export function InviteWorkmateModal({
             ) : (
               <>
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
                     Select Your Project
                   </label>
                   <select
@@ -176,7 +176,7 @@ export function InviteWorkmateModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
                     Select Open Role to Offer
                   </label>
                   {availableRoles.length === 0 ? (
@@ -199,7 +199,7 @@ export function InviteWorkmateModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
                     Personalized Pitch / Invite Note
                   </label>
                   <textarea
@@ -207,7 +207,7 @@ export function InviteWorkmateModal({
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tell the candidate why their specific skills fit your project..."
-                    className="w-full text-xs sm:text-sm p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-2xs resize-none transition-all"
+                    className="w-full text-xs sm:text-sm p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/30 focus:border-[var(--sf-action)] resize-none transition-colors"
                   />
                 </div>
 
@@ -215,14 +215,14 @@ export function InviteWorkmateModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-slate-300 hover:text-white text-xs font-bold transition-all"
+                    className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting || availableRoles.length === 0}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-900/40 transition-all disabled:opacity-50"
+                    className="sf-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
                     {isSubmitting ? 'Sending...' : 'Send Collaboration Invite'}

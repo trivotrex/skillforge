@@ -2,15 +2,16 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Mail } from 'lucide-react';
+import { ArrowUp, Mail } from 'lucide-react';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
-import { ScrollReveal } from '@/components/ui/ScrollReveal';
+import { useMotionPreference } from '@/components/motion/MotionProvider';
+import { glideToTop } from '@/lib/motion';
 
 const FOOTER_LINKS = [
   { label: 'Opportunities', href: '/opportunities' },
   { label: 'Talent', href: '/talent' },
-  { label: 'Post Project', href: '/projects/create' },
-  { label: 'How It Works', href: '/#how-it-works' },
+  { label: 'Post project', href: '/projects/create' },
+  { label: 'How it works', href: '/#how-it-works' },
   { label: 'Help', href: '/help' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -20,12 +21,14 @@ const focusRing =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent';
 
 export function Footer() {
+  const { reduced } = useMotionPreference();
+
   return (
     <footer id="site-footer" className="border-t border-[var(--border-subtle)] bg-[var(--sf-rail)]">
-      <ScrollReveal className="container mx-auto max-w-7xl px-4 py-8">
+      <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
-            <SkillForgeLogo size={26} withWordmark wordmarkClassName="text-base" />
+            <SkillForgeLogo size={24} withWordmark wordmarkClassName="text-base" />
             <p className="text-xs text-[var(--text-secondary)]">
               Verified campus teammates for hackathons, capstones, and startups.
             </p>
@@ -47,7 +50,7 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-6 flex flex-col gap-3 pt-4 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-4">
             <p>&copy; {new Date().getFullYear()} SkillForge</p>
             <a
@@ -65,9 +68,17 @@ export function Footer() {
             <Link href="/terms" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
               Terms
             </Link>
+            <button
+              type="button"
+              onClick={() => glideToTop({ reduced })}
+              className={`inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)] ${focusRing}`}
+            >
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to top</span>
+            </button>
           </div>
         </div>
-      </ScrollReveal>
+      </div>
     </footer>
   );
 }

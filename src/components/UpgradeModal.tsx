@@ -299,7 +299,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.order_id || !data?.invoice) {
-        throw new Error(data?.error || 'Could not create QRIS checkout via BAYAR GG.');
+        throw new Error(data?.error || 'Could not create QRIS checkout.');
       }
 
       setCheckout({
@@ -448,7 +448,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
               <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-bold text-[var(--text-primary)]">
-                    {selectedMeta.name} · 30 days · QRIS (BAYAR GG)
+                    {selectedMeta.name} · 30 days · QRIS
                   </p>
                   <p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">{selectedMeta.priceLabel}</p>
                 </div>
@@ -473,7 +473,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                     <Link href="/terms#refund" className="font-semibold text-[var(--sf-action)] hover:underline">
                       Refund Policy
                     </Link>
-                    , and payment processing via BAYAR GG QRIS.
+                    , and QRIS payment processing.
                   </span>
                 </label>
 
@@ -495,12 +495,12 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                       Generating QRIS…
                     </>
                   ) : (
-                    `Pay via QRIS (BAYAR GG) · ${selectedMeta.priceLabel}`
+                    `Pay via QRIS · ${selectedMeta.priceLabel}`
                   )}
                 </button>
                 <p className="mt-2.5 flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                  Secured by BAYAR GG (QRIS · automatic verification · PCI-DSS compliant)
+                  Instant QRIS checkout · automatic verification
                 </p>
               </div>
             </>
@@ -521,7 +521,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={qrSrc}
-                      alt="QRIS BAYAR GG payment code"
+                      alt="QRIS payment code"
                       width={240}
                       height={240}
                       className="h-[220px] w-[220px] rounded-lg object-contain"
@@ -530,12 +530,12 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                     <div className="flex h-[220px] w-[220px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
                       <QrCode className="h-8 w-8 text-slate-500" aria-hidden="true" />
                       <p className="text-xs font-semibold text-slate-600">
-                        Open the BAYAR GG page below to view your QRIS code
+                        Open the payment page below to view your QRIS code
                       </p>
                     </div>
                   )}
-                  <p className="mt-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    QRIS · BAYAR GG
+                  <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
+                    QRIS checkout
                   </p>
                 </div>
 
@@ -554,7 +554,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
                     <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                      <LivePulseDot tone={isExpired ? 'amber' : 'emerald'} />
+                      <LivePulseDot tone={isExpired ? 'amber' : 'emerald'} pulse={!isExpired} />
                       {isExpired ? 'QRIS expired' : 'Waiting for QRIS payment...'}
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
@@ -580,7 +580,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                         rel="noopener noreferrer"
                         className="sf-btn-secondary h-10 w-full rounded-lg text-xs"
                       >
-                        Open BAYAR GG Payment Page
+                        Open payment page
                         <ExternalLink className="h-4 w-4" aria-hidden="true" />
                       </a>
                     )}
@@ -624,7 +624,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
               <p className="flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                Payments are processed by BAYAR GG. SkillForge never stores card details or banking credentials.
+                SkillForge never stores card details or banking credentials.
               </p>
             </div>
           )}
@@ -638,7 +638,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 QRIS payment verified
               </h3>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
-                {selectedTier === 'pro' ? 'PRO' : 'PLUS'} is now active on your account for 30 days.
+                {selectedTier === 'pro' ? 'Pro' : 'Plus'} is now active on your account for 30 days.
                 Your badge is live on your profile, projects, and applications.
               </p>
               <div className="mt-4 grid w-full max-w-sm gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-left text-xs">
@@ -654,7 +654,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 </div>
                 <div className="flex justify-between gap-3">
                   <span className="text-[var(--text-muted)]">Method</span>
-                  <span className="font-semibold text-[var(--text-primary)]">QRIS via BAYAR GG</span>
+                  <span className="font-semibold text-[var(--text-primary)]">QRIS</span>
                 </div>
               </div>
               <button

@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 
 interface SkillForgeLogoProps {
   /** Size of the mark in pixels. */
@@ -10,8 +10,7 @@ interface SkillForgeLogoProps {
 }
 
 /**
- * SkillForge identity mark: an interlocking anvil with a rising spark, rendered
- * in a warm electric indigo → amber-gold gradient.
+ * SkillForge identity mark: interlocking corner brackets around a terracotta keystone.
  */
 export function SkillForgeLogo({
   size = 32,
@@ -19,40 +18,25 @@ export function SkillForgeLogo({
   className = '',
   wordmarkClassName = '',
 }: SkillForgeLogoProps) {
-  const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-
   const mark = (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 48 48"
+      viewBox="0 0 32 32"
       fill="none"
       role="img"
       aria-label="SkillForge"
       className="shrink-0"
     >
-      <defs>
-        <linearGradient id={gradientId} x1="6" y1="42" x2="42" y2="6" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#FF5E3A" />
-          <stop offset="0.55" stopColor="#FF7A5C" />
-          <stop offset="1" stopColor="#F59E0B" />
-        </linearGradient>
-      </defs>
-
-      {/* Unified anvil silhouette with a cut-in throat notch and flared base. */}
       <path
-        d="M4.8 15.2C7.6 13.4 10.6 13.2 13.8 13.2H35.8C38.1 13.2 39.9 15 39.9 17.3V18.9C39.9 21.2 38.1 23 35.8 23H31.9L30.7 28.3L33.4 30.9H37.4C39.2 30.9 40.6 32.3 40.6 34.1V35.6C40.6 37.4 39.2 38.8 37.4 38.8H10.6C8.8 38.8 7.4 37.4 7.4 35.6V34.1C7.4 32.3 8.8 30.9 10.6 30.9H14.6L17.3 28.3L16.1 23H13.8C11.5 23 9.7 21.2 9.7 18.9V17.3C9.7 16.2 10.2 15.5 11.1 14.8Z"
-        fill={`url(#${gradientId})`}
-        stroke="rgba(255,255,255,0.12)"
-        strokeWidth="0.5"
-        strokeLinejoin="round"
+        d="M6 4H18A1 1 0 0 1 19 5V9A1 1 0 0 1 18 10H11.5A1.5 1.5 0 0 0 10 11.5V18A1 1 0 0 1 9 19H5A1 1 0 0 1 4 18V6A2 2 0 0 1 6 4Z"
+        fill="var(--text-primary)"
       />
-
-      {/* Rising forge spark */}
       <path
-        d="M34.4 4.6l1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6-4.6-1.9 4.6-1.9 1.9-4.6Z"
-        fill="#FCD34D"
+        d="M26 28H14A1 1 0 0 1 13 27V23A1 1 0 0 1 14 22H20.5A1.5 1.5 0 0 0 22 20.5V14A1 1 0 0 1 23 13H27A1 1 0 0 1 28 14V26A2 2 0 0 1 26 28Z"
+        fill="var(--text-primary)"
       />
+      <rect x="13" y="13" width="6" height="6" rx="1.5" fill="var(--sf-action)" />
     </svg>
   );
 
@@ -64,9 +48,9 @@ export function SkillForgeLogo({
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       {mark}
       <span
-        className={`font-extrabold tracking-[-0.02em] text-white leading-none ${wordmarkClassName}`}
+        className={`font-semibold tracking-[-0.02em] text-[var(--text-primary)] leading-none ${wordmarkClassName}`}
       >
-        Skill<span className="text-amber-400">Forge</span>
+        Skill<span className="text-[var(--sf-action)]">Forge</span>
       </span>
     </span>
   );

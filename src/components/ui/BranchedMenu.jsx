@@ -37,14 +37,16 @@ const PAD = 6;
 const MARK = 16;
 
 const renderIcon = (Icon) =>
-  isValidElement(Icon) ? Icon : <Icon className="h-4 w-4" strokeWidth={1.75} />;
+  isValidElement(Icon) ? Icon : <Icon className="h-4 w-4" strokeWidth={1.5} />;
 const toSet = (open) => new Set(Array.isArray(open) ? open : open >= 0 ? [open] : []);
 
 export default function BranchedMenu({
   items = DEFAULT_ITEMS,
   defaultOpen = 0,
   defaultActive = '',
+  activeValue,
   onSelect,
+  onHover,
   onToggle,
   color = '#f5f5f5',
   accentColor = '#f5f5f5',
@@ -56,24 +58,27 @@ export default function BranchedMenu({
   radius = 10,
   lineWidth = 1.5,
   fontSize = 14,
-  drawDuration = 400,
-  foldDuration = 300,
+  drawDuration = 320,
+  foldDuration = 260,
   className = '',
 }) {
   const [open, setOpen] = useState(() => toSet(defaultOpen));
-  const [active, setActive] = useState(() => {
+  const [internalActive, setInternalActive] = useState(() => {
     if (defaultActive) return defaultActive;
     const first = items.find((it, i) => it.children && toSet(defaultOpen).has(i));
     return first?.children?.[0]?.value ?? '';
   });
+  const active = activeValue !== undefined ? activeValue : internalActive;
+
   const navRef = useRef(null);
   const heads = useRef([]);
   const markerRef = useRef(null);
   const latest = useRef({});
-  latest.current = { onSelect, onToggle };
+  latest.current = { onSelect, onHover, onToggle };
 
   const activeSection = items.findIndex((it) => it.children?.some((kid) => kid.value === active));
   const markerShown = activeSection >= 0 && open.has(activeSection);
+
   useLayoutEffect(() => {
     const place = (glide) => {
       const m = markerRef.current;
@@ -102,9 +107,15 @@ export default function BranchedMenu({
   }, [activeSection, markerShown, items, fontSize, rowHeight]);
 
   const select = (value, item) => {
-    setActive(value);
+    setInternalActive(value);
     latest.current.onSelect?.(value, item);
   };
+
+  const hover = (value, item) => {
+    setInternalActive(value);
+    latest.current.onHover?.(value, item);
+  };
+
   const toggle = (i) => {
     setOpen((prev) => {
       const next = new Set(prev);
@@ -128,6 +139,7 @@ export default function BranchedMenu({
   return (
     <nav
       ref={navRef}
+      aria-label="Campus destinations"
       className={`branched-menu${className ? ` ${className}` : ''}`}
       style={{
         '--bm-w': `${width}px`,
@@ -193,6 +205,8 @@ export default function BranchedMenu({
                         aria-current={kid.value === active ? 'true' : undefined}
                         data-active={kid.value === active ? '' : undefined}
                         tabIndex={isOpen ? 0 : -1}
+                        onMouseEnter={() => hover(kid.value, kid)}
+                        onFocus={() => hover(kid.value, kid)}
                         onClick={() => select(kid.value, kid)}
                       >
                         {kid.icon ? (

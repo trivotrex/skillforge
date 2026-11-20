@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
@@ -9,6 +10,7 @@ import type { ProjectWithRoles } from '@/types/database';
 import { ProjectCard } from '@/components/ProjectCard';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { ProjectCardSkeleton } from '@/components/ui/skeletons';
+import { SelectField } from '@/components/ui/SelectField';
 import { computeOpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard, type BoardSort } from '@/lib/boardSort';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -16,17 +18,33 @@ import { isProjectPro } from '@/lib/subscription';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
-export default function OpportunitiesPage() {
+function OpportunitiesContent() {
   const { profile } = useAuth();
+  const searchParams = useSearchParams();
+  const campusParam = searchParams.get('campus');
+  const roleParam = searchParams.get('role');
+
   const [projects, setProjects] = useState<ProjectWithRoles[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [campusFilter, setCampusFilter] = useState('all');
-  const [roleFilter, setRoleFilter] = useState('All');
+  const [campusFilter, setCampusFilter] = useState(() => campusParam || 'all');
+  const [roleFilter, setRoleFilter] = useState(() =>
+    roleParam && ROLE_FILTERS.some((f) => f.label === roleParam) ? roleParam : 'All'
+  );
   const [bestMatch, setBestMatch] = useState(false);
   const [openOnly, setOpenOnly] = useState(true);
   const [sortBy, setSortBy] = useState<BoardSort>('recommended');
+
+  useEffect(() => {
+    if (campusParam) setCampusFilter(campusParam);
+  }, [campusParam]);
+
+  useEffect(() => {
+    if (roleParam && ROLE_FILTERS.some((f) => f.label === roleParam)) {
+      setRoleFilter(roleParam);
+    }
+  }, [roleParam]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchQuery(searchInput), 150);
@@ -137,10 +155,10 @@ export default function OpportunitiesPage() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <div className="container mx-auto max-w-7xl px-4 pb-5 pt-8">
+      <div className="container mx-auto max-w-7xl px-4 pb-5 pt-8 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h1 className="max-w-[22ch] text-balance text-[clamp(2.2rem,4.6vw,3.6rem)] font-bold leading-[1.0] tracking-[-0.04em] text-[var(--text-primary)]">
+            <h1 className="max-w-[22ch] text-balance text-[clamp(2.2rem,4.6vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
               Open roles hiring across campuses
             </h1>
             <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
@@ -151,28 +169,40 @@ export default function OpportunitiesPage() {
 
           <div className="flex flex-wrap items-end gap-5 sm:gap-7">
             <div>
-              <NumberTicker
-                value={counts?.projects ?? 0}
-                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
-              />
+              {isLoading ? (
+                <span className="block text-3xl font-medium leading-none tabular-nums text-[var(--text-muted)]">—</span>
+              ) : (
+                <NumberTicker
+                  value={counts?.projects ?? 0}
+                  className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
+                />
+              )}
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Projects
               </p>
             </div>
             <div>
-              <NumberTicker
-                value={counts?.roles ?? 0}
-                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
-              />
+              {isLoading ? (
+                <span className="block text-3xl font-medium leading-none tabular-nums text-[var(--text-muted)]">—</span>
+              ) : (
+                <NumberTicker
+                  value={counts?.roles ?? 0}
+                  className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
+                />
+              )}
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Open roles
               </p>
             </div>
             <div>
-              <NumberTicker
-                value={campusOptions.length}
-                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
-              />
+              {isLoading ? (
+                <span className="block text-3xl font-medium leading-none tabular-nums text-[var(--text-muted)]">—</span>
+              ) : (
+                <NumberTicker
+                  value={campusOptions.length}
+                  className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
+                />
+              )}
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Campuses
               </p>
@@ -184,11 +214,8 @@ export default function OpportunitiesPage() {
         </div>
       </div>
 
-      <div
-        className="sticky z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl transition-[top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{ top: 'var(--navbar-offset, 56px)' }}
-      >
-        <div className="container mx-auto max-w-7xl px-4">
+      <div className="sticky top-14 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl">
+        <div className="container mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[210px] flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sf-quiet" aria-hidden="true" />
@@ -202,11 +229,11 @@ export default function OpportunitiesPage() {
               />
             </div>
 
-            <select
+            <SelectField
+              size="md"
               value={campusFilter}
               onChange={(event) => setCampusFilter(event.target.value)}
               aria-label="Filter by campus"
-              className="h-10 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-foreground"
             >
               <option value="all">All campuses</option>
               {userUniversityId && <option value="my-campus">My campus</option>}
@@ -215,7 +242,7 @@ export default function OpportunitiesPage() {
                   {university.short_name} ({count})
                 </option>
               ))}
-            </select>
+            </SelectField>
 
             <button
               type="button"
@@ -229,7 +256,7 @@ export default function OpportunitiesPage() {
                   : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
               }`}
             >
-               Best match
+              Best match
             </button>
 
             <button
@@ -249,17 +276,17 @@ export default function OpportunitiesPage() {
               Open roles
             </button>
 
-            <select
+            <SelectField
+              size="md"
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as BoardSort)}
               aria-label="Sort opportunities"
-              className="h-10 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-foreground"
             >
               <option value="recommended">Recommended</option>
               <option value="match">Highest match</option>
               <option value="newest">Newest</option>
               <option value="closing">Closing soon</option>
-            </select>
+            </SelectField>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -293,7 +320,7 @@ export default function OpportunitiesPage() {
         </div>
       </div>
 
-      <main className="container mx-auto max-w-7xl px-4 py-6">
+      <div className="container mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2">
             {[1, 2, 3, 4].map((item) => (
@@ -302,7 +329,7 @@ export default function OpportunitiesPage() {
           </div>
         ) : filteredProjects.length === 0 ? (
           <div className="rounded-2xl border border-sf-border bg-sf-surface p-10 text-center">
-            <h2 className="text-base font-bold text-sf-foreground">No opportunities match these filters</h2>
+            <h2 className="text-base font-semibold text-sf-foreground">No opportunities match these filters</h2>
             <p className="mt-1 text-sm text-sf-muted">Reset the filters or search a different role.</p>
             <button type="button" onClick={resetFilters} className="sf-btn-secondary mt-5 h-9 text-xs">
               Reset filters
@@ -313,8 +340,8 @@ export default function OpportunitiesPage() {
             {proProjects.length > 0 && (
               <section className="mb-8">
                 <div className="mb-3 flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
-                  <h2 className="text-sm font-semibold text-amber-300">Featured Pro Projects</h2>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
+                  <h2 className="text-sm font-semibold text-[var(--sf-gold)]">Featured Pro projects</h2>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   {proProjects.map((project) => (
@@ -329,7 +356,7 @@ export default function OpportunitiesPage() {
                 {proProjects.length > 0 && (
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold text-sf-muted">All opportunities</h2>
-                    <span className="text-xs text-sf-quiet">{standardProjects.length}</span>
+                    <span className="font-mono text-xs tabular-nums text-sf-quiet">{standardProjects.length}</span>
                   </div>
                 )}
                 <div className="grid gap-4 md:grid-cols-2">
@@ -341,7 +368,25 @@ export default function OpportunitiesPage() {
             )}
           </>
         )}
-      </main>
+      </div>
     </div>
+  );
+}
+
+export default function OpportunitiesPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            {[1, 2, 3, 4].map((item) => (
+              <ProjectCardSkeleton key={item} />
+            ))}
+          </div>
+        </div>
+      }
+    >
+      <OpportunitiesContent />
+    </Suspense>
   );
 }

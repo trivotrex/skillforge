@@ -11,7 +11,6 @@ import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedR
 import { ExploreSection, type ExploreCampusOption } from '@/components/ExploreSection';
 import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
-import { LaunchCurtain } from '@/components/ui/LaunchCurtain';
 import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
 import { isProjectPro } from '@/lib/subscription';
@@ -19,10 +18,16 @@ import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
 const QUIZ_STORAGE_KEY = 'skillforge_quiz_skills';
 
-export default function BountyBoardPage({ initialCounts }: { initialCounts: OpenBoardCounts | null }) {
+export default function BountyBoardPage({
+  initialCounts,
+  initialProjects = null,
+}: {
+  initialCounts: OpenBoardCounts | null;
+  initialProjects?: ProjectWithRoles[] | null;
+}) {
   const { profile } = useAuth();
-  const [projects, setProjects] = useState<ProjectWithRoles[] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [projects, setProjects] = useState<ProjectWithRoles[] | null>(initialProjects);
+  const [isLoading, setIsLoading] = useState(!initialProjects);
   const [campusFilter, setCampusFilter] = useState('all');
   const [quizSkills, setQuizSkills] = useState<string[] | null>(null);
 
@@ -46,7 +51,6 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
 
   const loadProjects = useCallback(async () => {
     try {
-      setIsLoading(true);
       setProjects(await dataService.getProjects());
     } catch (error) {
       console.error('Failed to load projects', error);
@@ -96,6 +100,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
     const filtered = projects.filter(
       (project) =>
         project.status === 'Open' &&
+        project.roles.some((role) => role.status === 'Open') &&
         (campusFilter === 'all' || project.university_id === campusFilter)
     );
     return sortProjectsForBoard(filtered, 'recommended', matchSkills);
@@ -148,7 +153,6 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <LaunchCurtain />
       <RevolvingHero
         projects={projects}
         counts={heroCounts}
@@ -185,7 +189,7 @@ export default function BountyBoardPage({ initialCounts }: { initialCounts: Open
           <HairlineCard innerClassName="sf-surface relative overflow-hidden p-8 sm:p-12">
             <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <div>
-                <h2 className="max-w-[16ch] text-balance text-[clamp(2.2rem,4.8vw,4rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-[var(--text-primary)]">
+                <h2 className="max-w-[16ch] text-balance text-[clamp(2.2rem,4.8vw,3.75rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
                   Start your next campus build
                 </h2>
                 <p className="mt-4 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">

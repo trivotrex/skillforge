@@ -110,25 +110,28 @@ export default function HelpPage() {
       <PageHeroHeader
         badge="Help Center & FAQs"
         badgeIcon={HelpCircle}
-        title="Frequently asked questions."
+        title="Frequently asked questions"
         subtitle="Everything about campus domain verification, skill matchmaking, and team recruitment workflows — searchable in one place."
         accentVariant={4}
         actions={
           <div className="relative w-full max-w-md">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden="true"
+            />
             <input
-              type="search"
+              type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search the FAQ instantly…"
               aria-label="Search frequently asked questions"
-              className="w-full rounded-xl border border-white/[0.12] bg-slate-950/[0.55] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 backdrop-blur-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]"
             />
           </div>
         }
       />
 
-      <main className="container mx-auto max-w-5xl px-4 py-14 space-y-10">
+      <div className="container mx-auto max-w-5xl px-4 py-14 space-y-10">
         {/* Popular topics */}
         <ScrollReveal>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -158,10 +161,10 @@ export default function HelpPage() {
               key={cat}
               type="button"
               onClick={() => setActiveCategory(cat)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.97] ${
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors duration-150 ${
                 activeCategory === cat
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-slate-400 hover:text-white'
+                  ? 'bg-[var(--sf-action)] text-white'
+                  : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {cat}
@@ -225,7 +228,7 @@ export default function HelpPage() {
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

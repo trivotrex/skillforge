@@ -93,7 +93,7 @@ export default function MessagesPage() {
 
   return (
     <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
-      <main className="container mx-auto px-4 max-w-4xl py-10 space-y-6">
+      <div className="container mx-auto px-4 max-w-4xl py-10 space-y-6">
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sf-action)] transition-colors"
@@ -194,7 +194,7 @@ export default function MessagesPage() {
             })}
           </div>
         )}
-      </main>
+      </div>
 
       <ApplicationMessageDrawer
         isOpen={isDrawerOpen}

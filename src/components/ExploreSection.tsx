@@ -19,6 +19,7 @@ import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { CommandSearchBar } from '@/components/ui/designeer-controls';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
+import { SelectField } from '@/components/ui/SelectField';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
@@ -132,6 +133,10 @@ export function ExploreSection({
     });
 
     return [...list].sort((a, b) => {
+      const aOpen = openRoles(a).length > 0;
+      const bOpen = openRoles(b).length > 0;
+      if (aOpen !== bOpen) return bOpen ? 1 : -1;
+
       if (sort === 'newest') {
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       }
@@ -164,6 +169,7 @@ export function ExploreSection({
     }, 0);
     const campusTotal = new Set(
       projects
+        .filter((project) => project.status === 'Open' && openRoles(project).length > 0)
         .map((project) => project.university_id)
         .filter((id): id is string => Boolean(id))
     ).size;
@@ -229,8 +235,7 @@ export function ExploreSection({
 
         {/* Sticky Command & Filter Bar */}
         <div
-          className="sticky z-30 -mx-4 mt-6 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-3 backdrop-blur-xl transition-[top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] sm:-mx-6 sm:px-6"
-          style={{ top: 'var(--navbar-offset, 56px)' }}
+          className="sticky top-14 z-30 -mx-4 mt-6 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6"
         >
           <CommandSearchBar
             className="mx-auto max-w-7xl"
@@ -240,7 +245,8 @@ export function ExploreSection({
             placeholder="Search projects, roles, or skills (press /)"
             activeFilterCount={activeFilterCount}
           >
-            <select
+            <SelectField
+              size="sm"
               value={campusId === 'all' ? '' : campusId}
               onChange={(event) => {
                 const next = event.target.value;
@@ -248,7 +254,6 @@ export function ExploreSection({
                 else onSelectCampus?.(next);
               }}
               aria-label="Filter by campus"
-              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
             >
               <option value="">All campuses</option>
               {campusOptions.map((campus) => (
@@ -256,18 +261,18 @@ export function ExploreSection({
                   {campus.shortName} ({campus.count})
                 </option>
               ))}
-            </select>
+            </SelectField>
 
-            <select
+            <SelectField
+              size="sm"
               value={sort}
               onChange={(event) => setSort(event.target.value as typeof sort)}
               aria-label="Sort projects"
-              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--sf-action)] focus:outline-none"
             >
               <option value="recommended">Pro &amp; Recommended</option>
               <option value="match">Highest Match</option>
               <option value="newest">Newest</option>
-            </select>
+            </SelectField>
 
             {activeFilterCount > 0 && (
               <button
@@ -369,10 +374,8 @@ export function ExploreSection({
                           <MotionSpan
                             layoutId="explore-active-bar"
                             transition={{
-                              type: 'spring',
-                              stiffness: 420,
-                              damping: 36,
-                              duration: reduced ? 0 : undefined,
+                              duration: reduced ? 0 : 0.18,
+                              ease: [0.22, 1, 0.36, 1],
                             }}
                             className="absolute inset-y-0 left-0 w-[3px] bg-[var(--sf-action)]"
                           />
@@ -479,7 +482,7 @@ export function ExploreSection({
                       </span>
                     ) : (
                       <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                        New Builder
+                        New builder
                       </span>
                     )}
                   </div>

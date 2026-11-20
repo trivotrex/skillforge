@@ -54,7 +54,7 @@ export default function ContactPage() {
       <PageHeroHeader
         badge="Get in Touch"
         badgeIcon={Mail}
-        title="Campus support & inquiries."
+        title="Campus support & inquiries"
         subtitle="Questions about academic email whitelisting, applications, or campus partnerships? Send a message or reach us directly."
         accentVariant={2}
         actions={
@@ -65,7 +65,7 @@ export default function ContactPage() {
         }
       />
 
-      <main className="container mx-auto max-w-6xl px-4 py-14">
+      <div className="container mx-auto max-w-6xl px-4 py-14">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           {/* Left: response info */}
           <div className="space-y-4">
@@ -160,7 +160,7 @@ export default function ContactPage() {
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-800 bg-emerald-950 text-emerald-400">
                   <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
                 </div>
-                <h2 className="mt-4 text-xl font-black text-white">Message dispatched</h2>
+                <h2 className="mt-4 text-xl font-medium text-[var(--text-primary)]">Message dispatched</h2>
                 <p className="mx-auto mt-2 max-w-md text-xs text-slate-300">
                   Thanks, <span className="font-bold text-white">{name}</span>. We will follow up at{' '}
                   <span className="font-bold text-sky-300">{email}</span> within 24 hours.
@@ -236,7 +236,7 @@ export default function ContactPage() {
                         type="button"
                         aria-pressed={category === option}
                         onClick={() => setCategory(option)}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] ${
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
                           category === option
                             ? 'border-sky-500/40 bg-sky-500/15 text-sky-100'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-400 hover:text-white'
@@ -292,7 +292,7 @@ export default function ContactPage() {
             )}
           </ScrollReveal>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

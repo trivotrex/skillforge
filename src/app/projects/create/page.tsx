@@ -15,7 +15,7 @@ import {
   PlusCircle,
   Trash2,
   ChevronLeft,
-  Sparkles,
+  SlidersHorizontal,
   AlertCircle,
   Briefcase,
   CheckCircle2,
@@ -302,7 +302,7 @@ export default function CreateProjectPage() {
         signInHref="/login?mode=signin"
         benefits={[
           { icon: PlusCircle, title: 'Publish a project in 2 minutes', body: 'Title, description, roles, and required skills — then go live immediately.' },
-          { icon: Sparkles, title: 'Auto-match verified builders', body: 'Applicants see a real skill-overlap score before they pitch.' },
+          { icon: SlidersHorizontal, title: 'Auto-match verified builders', body: 'Applicants see a real skill-overlap score before they pitch.' },
           { icon: CheckCircle2, title: 'Filter by skill overlap', body: 'Shortlist candidates whose skills actually match the role.' },
         ]}
       />
@@ -322,11 +322,11 @@ export default function CreateProjectPage() {
 
       <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6 sm:p-8 shadow-xl space-y-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-950/70 text-sky-300 text-xs font-semibold mb-2 border border-blue-800/60 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-inset)] text-[var(--text-secondary)] text-xs font-medium mb-2 border border-[var(--border-subtle)]">
+            <Briefcase className="w-3.5 h-3.5 text-[var(--sf-action)]" />
             <span>Open Recruitment Publisher</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
+          <h1 className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)]">
             Post a project
           </h1>
         </div>
@@ -336,11 +336,11 @@ export default function CreateProjectPage() {
           <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-5 h-5 shrink-0 text-amber-400" />
-              <span>Complete your profile first so applicants can see your major and background!</span>
+              <span>Complete your profile first so applicants can see your major and background.</span>
             </div>
             <Link
               href="/onboarding"
-              className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-extrabold rounded-xl text-center text-xs shrink-0"
+              className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-semibold rounded-xl text-center text-xs shrink-0"
             >
               Complete Profile &rarr;
             </Link>
@@ -357,7 +357,7 @@ export default function CreateProjectPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Project Title */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
               Project / Recruitment Title <span className="text-rose-400">*</span>
             </label>
             <input
@@ -366,13 +366,13 @@ export default function CreateProjectPage() {
               placeholder="e.g., Campus Autonomous Drone System or National FinTech Hackathon"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
             />
           </div>
 
           {/* Category Selection */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
               Category <span className="text-rose-400">*</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -386,7 +386,7 @@ export default function CreateProjectPage() {
                       setIsCrossCampus(true);
                     }
                   }}
-                  className={`p-3 rounded-xl text-xs font-bold border transition-all text-left flex items-center justify-between cursor-pointer ${
+                  className={`p-3 rounded-xl text-xs font-semibold border transition-colors text-left flex items-center justify-between cursor-pointer ${
                     category === cat
                       ? 'border-sky-500 bg-[var(--bg-elevated)] text-sky-300 ring-1 ring-sky-500'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-300 hover:bg-[var(--bg-elevated)]'
@@ -401,7 +401,7 @@ export default function CreateProjectPage() {
 
           {/* Project Banner */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
               Project Banner <span className="text-slate-500">(optional)</span>
             </label>
             <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 sm:flex-row sm:items-center">
@@ -453,7 +453,7 @@ export default function CreateProjectPage() {
           {/* Cross-Campus Toggle */}
           <div className="p-4 rounded-2xl bg-blue-950/40 border border-blue-900/50 flex items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <span className="font-extrabold text-sm text-white flex items-center gap-1.5">
+              <span className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-1.5">
                 <Globe2 className="w-4 h-4 text-sky-400" />
                 Inter-University / Cross-Campus Scope
               </span>
@@ -468,7 +468,7 @@ export default function CreateProjectPage() {
                 onChange={(e) => setIsCrossCampus(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+              <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-[var(--sf-action)]"></div>
             </label>
           </div>
 
@@ -529,7 +529,7 @@ export default function CreateProjectPage() {
 
           {/* Description */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
               Project Description & Goals <span className="text-rose-400">*</span>
             </label>
             <textarea
@@ -538,7 +538,7 @@ export default function CreateProjectPage() {
               placeholder="Describe your project, objectives, expected timeline, and meeting cadence..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
+              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
             />
           </div>
 
@@ -546,7 +546,7 @@ export default function CreateProjectPage() {
           <div className="space-y-4 pt-4 border-t border-[var(--border-subtle)]">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                <h3 className="text-sm font-medium text-[var(--text-primary)] flex items-center gap-2">
                   <Briefcase className="w-4 h-4 text-sky-400" />
                   Positions / Roles Needed ({roles.length})
                 </h3>
@@ -597,7 +597,7 @@ export default function CreateProjectPage() {
                       placeholder="e.g., Lead Frontend Developer, UI/UX Product Designer, Head of Sponsorship"
                       value={role.role_title}
                       onChange={(e) => updateRoleTitle(idx, e.target.value)}
-                      className="w-full text-sm p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                      className="w-full text-sm p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
                     />
                   </div>
 
@@ -642,7 +642,7 @@ export default function CreateProjectPage() {
                             type="button"
                             disabled={isAdded}
                             onClick={() => addSkillToRole(idx, s)}
-                            className={`text-[11px] px-2 py-0.5 rounded-lg border transition-all cursor-pointer ${
+                            className={`text-[11px] px-2 py-0.5 rounded-lg border transition-colors cursor-pointer ${
                               isAdded
                                 ? 'bg-[var(--bg-surface)] text-slate-600 border-[var(--border-subtle)] cursor-not-allowed opacity-50'
                                 : 'bg-[var(--bg-elevated)] text-slate-300 border-[var(--border-strong)] hover:border-sky-400 hover:text-white'
@@ -671,7 +671,7 @@ export default function CreateProjectPage() {
                             addSkillToRole(idx, role.skillInput);
                           }
                         }}
-                        className="flex-1 text-xs px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                        className="flex-1 text-xs px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
                       />
                       <button
                         type="button"
@@ -698,7 +698,7 @@ export default function CreateProjectPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg transition-all disabled:opacity-50 hover:scale-[1.02] cursor-pointer"
+              className="sf-btn-primary inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm disabled:opacity-50 cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               {isSubmitting ? 'Publishing Post...' : 'Publish Recruitment Post'}

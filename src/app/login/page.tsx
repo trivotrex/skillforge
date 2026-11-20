@@ -8,7 +8,7 @@ import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from '@/lib/universities';
 import {
-  Sparkles,
+  SlidersHorizontal,
   Lock,
   Mail,
   User,
@@ -97,7 +97,7 @@ function LoginContent() {
         return;
       }
       setIsOtpSent(true);
-      setSuccessMsg(`A verification code has been dispatched to ${email}. Check your inbox!`);
+      setSuccessMsg(`A verification code has been dispatched to ${email}. Check your inbox.`);
     } catch (err: any) {
       setError(err?.message || 'Error sending OTP');
     } finally {
@@ -178,7 +178,7 @@ function LoginContent() {
           setIsOtpSent(true);
           setSuccessMsg(
             res.message ||
-              `Account registered! We've sent a 6-digit verification code to ${submittedEmail}. Check your inbox or spam folder!`
+              `Account registered. We've sent a 6-digit verification code to ${submittedEmail}. Check your inbox or spam folder.`
           );
           setIsLoading(false);
           return;
@@ -222,8 +222,8 @@ function LoginContent() {
       <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1.05fr_460px] lg:items-center lg:py-16">
         <div className="relative hidden min-h-[620px] flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 lg:flex">
           <div className="relative">
-            <h2 className="max-w-[18ch] text-balance text-[clamp(2.6rem,4.2vw,4.2rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
-              Build with verified students from your campus.
+            <h2 className="max-w-[18ch] text-balance text-[clamp(2.6rem,4.2vw,4.2rem)] font-medium leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
+              Build with verified students from your campus
             </h2>
             <p className="mt-5 max-w-md text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
               Sign in to pitch a role, scan the live board, and match with verified students across
@@ -239,7 +239,7 @@ function LoginContent() {
                 body: 'A real .ac.id or .edu email keeps the network student-only.',
               },
               {
-                icon: Sparkles,
+                icon: SlidersHorizontal,
                 title: 'Skill-first matching',
                 body: 'See fit scores, missing skills, and the roles that actually match you.',
               },
@@ -282,7 +282,7 @@ function LoginContent() {
         {/* Brand Header */}
         <div className="text-center space-y-2">
           <SkillForgeLogo size={48} className="mx-auto" />
-          <h1 className="text-2xl font-black text-[var(--text-primary)] tracking-tight">
+          <h1 className="text-2xl font-medium text-[var(--text-primary)] tracking-tight">
             {mode === 'signin' ? 'Sign in to SkillForge' : 'Create Student Account'}
           </h1>
           <p className="text-xs text-[var(--text-secondary)] font-medium">
@@ -294,7 +294,7 @@ function LoginContent() {
         {!isConfigured && (
           <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs space-y-2">
             <div className="flex items-center gap-1.5 font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <KeyRound className="w-3.5 h-3.5 text-[var(--sf-action)]" />
               <span>Multi-Campus Prototype Mode</span>
             </div>
             <p className="text-[11px] text-amber-300/80 leading-normal">
@@ -309,7 +309,7 @@ function LoginContent() {
                   className="px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-amber-800/60 hover:border-[var(--sf-action)] hover:bg-[var(--bg-surface)] text-[11px] font-bold text-[var(--text-primary)] text-left truncate transition-colors flex items-center justify-between cursor-pointer"
                 >
                   <span className="truncate text-[var(--text-primary)]">{p.full_name.split(' ')[0]}</span>
-                  <span className="text-[9px] px-1 rounded bg-amber-900/80 text-amber-300 ml-1 shrink-0 font-extrabold border border-amber-700/50">
+                  <span className="text-[10px] px-1 rounded bg-amber-900/80 text-amber-300 ml-1 shrink-0 font-semibold border border-amber-700/50">
                     {p.university?.short_name || 'UI'}
                   </span>
                 </button>
@@ -373,7 +373,7 @@ function LoginContent() {
         {isOtpSent ? (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 Enter Verification Code
               </label>
               <div className="relative">
@@ -389,7 +389,7 @@ function LoginContent() {
                 />
               </div>
               <span className="text-[11px] text-[var(--text-secondary)] block text-center">
-                Code sent to <strong className="text-[var(--text-primary)]">{email}</strong>. Check inbox & spam folder!
+                Code sent to <strong className="text-[var(--text-primary)]">{email}</strong>. Check your inbox or spam folder.
               </span>
             </div>
 
@@ -425,7 +425,7 @@ function LoginContent() {
              ========================================================================= */
           <form onSubmit={handleSendOtp} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 College Issued Email Address
               </label>
               <div className="relative">
@@ -446,7 +446,7 @@ function LoginContent() {
                 <div className="mt-2 p-2.5 rounded-xl bg-blue-950/60 border border-blue-800/60 flex items-center gap-2 text-xs text-blue-200">
                   <ShieldCheck className="w-4 h-4 text-[var(--sf-accent-soft)] shrink-0" />
                   <span className="font-semibold">
-                    Verified Campus: <strong className="font-extrabold text-[var(--text-primary)]">{detectedUniv.name} ({detectedUniv.short_name})</strong>
+                    Verified Campus: <strong className="font-semibold text-[var(--text-primary)]">{detectedUniv.name} ({detectedUniv.short_name})</strong>
                   </span>
                 </div>
               )}
@@ -477,7 +477,7 @@ function LoginContent() {
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
             {mode === 'signup' && (
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                <label className="block text-xs font-medium text-[var(--text-secondary)]">
                   Full Name <span className="text-rose-400">*</span>
                 </label>
                 <div className="relative">
@@ -497,7 +497,7 @@ function LoginContent() {
             )}
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 Campus Email Address <span className="text-rose-400">*</span>
               </label>
               <div className="relative">
@@ -525,7 +525,7 @@ function LoginContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 Password <span className="text-rose-400">*</span>
               </label>
               <div className="relative">
@@ -553,7 +553,7 @@ function LoginContent() {
 
             {mode === 'signup' && (
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                <label className="block text-xs font-medium text-[var(--text-secondary)]">
                   Confirm Password <span className="text-rose-400">*</span>
                 </label>
                 <div className="relative">

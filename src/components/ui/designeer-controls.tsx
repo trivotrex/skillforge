@@ -51,7 +51,7 @@ export function SegmentedSwitcher<T extends string>({
               <MotionSpan
                 layoutId={layoutId}
                 className="absolute inset-0 rounded-lg bg-[var(--bg-elevated)]"
-                transition={{ type: 'spring', stiffness: 420, damping: 34, duration: reduced ? 0 : undefined }}
+                transition={{ duration: reduced ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
               />
             )}
             <span className="relative z-10">{option.label}</span>

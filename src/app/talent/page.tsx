@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
@@ -13,6 +13,7 @@ import { TalentCard } from '@/components/TalentCard';
 import { CommandSearchBar } from '@/components/ui/designeer-controls';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { TalentCardSkeleton } from '@/components/ui/skeletons';
+import { SelectField } from '@/components/ui/SelectField';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
@@ -23,20 +24,36 @@ function overlapCount(profile: Profile, viewerSkills: string[]): number {
   return (profile.skill_tags ?? []).filter((skill) => viewerSkills.includes(skill)).length;
 }
 
-export default function TalentDirectoryPage() {
+function TalentDirectoryContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const campusParam = searchParams.get('campus');
+  const roleParam = searchParams.get('role');
+
   const { user, profile } = useAuth();
   const { isPlusOrHigher, openUpgradeModal } = useSubscription();
   const [talents, setTalents] = useState<Profile[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [campusFilter, setCampusFilter] = useState('all');
-  const [roleFilter, setRoleFilter] = useState('All');
+  const [campusFilter, setCampusFilter] = useState(() => campusParam || 'all');
+  const [roleFilter, setRoleFilter] = useState(() =>
+    roleParam && ROLE_FILTERS.some((f) => f.label === roleParam) ? roleParam : 'All'
+  );
   const [availableOnly, setAvailableOnly] = useState(true);
   const [sortBy, setSortBy] = useState<TalentSort>('recommended');
   const [selectedCandidate, setSelectedCandidate] = useState<Profile | null>(null);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (campusParam) setCampusFilter(campusParam);
+  }, [campusParam]);
+
+  useEffect(() => {
+    if (roleParam && ROLE_FILTERS.some((f) => f.label === roleParam)) {
+      setRoleFilter(roleParam);
+    }
+  }, [roleParam]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchQuery(searchInput), 150);
@@ -160,7 +177,7 @@ export default function TalentDirectoryPage() {
         feature: 'Direct Invite to Squad',
         title: 'Invite workmates with Plus',
         description:
-          'Plus (Rp 15.000/bulan) unlocks direct Invite to role on every talent card. Pick one of your open roles and send the invite.',
+          'Plus (Rp 15.000/mo) unlocks direct Invite to role on every talent card. Pick one of your open roles and send the invite.',
         recommendedTier: 'plus',
       });
       return;
@@ -175,7 +192,7 @@ export default function TalentDirectoryPage() {
         feature: 'Portfolio & CV badges',
         title: 'See full portfolio links with Plus',
         description:
-          'Plus (Rp 15.000/bulan) unlocks portfolio, GitHub, and CV links on student profiles.',
+          'Plus (Rp 15.000/mo) unlocks portfolio, GitHub, and CV links on student profiles.',
         recommendedTier: 'plus',
       });
       return;
@@ -202,10 +219,10 @@ export default function TalentDirectoryPage() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <div className="container mx-auto max-w-7xl px-4 pb-5 pt-8">
+      <div className="container mx-auto max-w-7xl px-4 pb-5 pt-8 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h1 className="max-w-[20ch] text-balance text-[clamp(2.2rem,4.6vw,3.6rem)] font-bold leading-[1.0] tracking-[-0.04em] text-[var(--text-primary)]">
+            <h1 className="max-w-[20ch] text-balance text-[clamp(2.2rem,4.6vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
               Students ready to join a project
             </h1>
             <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
@@ -218,7 +235,7 @@ export default function TalentDirectoryPage() {
             <div>
               <NumberTicker
                 value={allTalents.length}
-                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Students
@@ -227,7 +244,7 @@ export default function TalentDirectoryPage() {
             <div>
               <NumberTicker
                 value={campusOptions.length}
-                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Campuses
@@ -236,7 +253,7 @@ export default function TalentDirectoryPage() {
             <div>
               <NumberTicker
                 value={availableCount}
-                className="block text-3xl font-bold leading-none text-[var(--text-primary)]"
+                className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 Available now
@@ -249,11 +266,8 @@ export default function TalentDirectoryPage() {
         </div>
       </div>
 
-      <div
-        className="sticky z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl transition-[top] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{ top: 'var(--navbar-offset, 56px)' }}
-      >
-        <div className="container mx-auto max-w-7xl px-4">
+      <div className="sticky top-14 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl">
+        <div className="container mx-auto max-w-7xl px-4 sm:px-6">
           <CommandSearchBar
             className="w-full"
             value={searchInput}
@@ -262,11 +276,11 @@ export default function TalentDirectoryPage() {
             placeholder="Search students, majors, or skills"
             activeFilterCount={activeFilterCount}
           >
-            <select
+            <SelectField
+              size="sm"
               value={campusFilter}
               onChange={(event) => setCampusFilter(event.target.value)}
               aria-label="Filter by campus"
-              className="h-9 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-foreground"
             >
               <option value="all">All campuses</option>
               {userUniversityId && <option value="my-campus">My campus</option>}
@@ -275,22 +289,22 @@ export default function TalentDirectoryPage() {
                   {university.short_name} ({count})
                 </option>
               ))}
-            </select>
+            </SelectField>
 
             <TactileCheckPill selected={availableOnly} onClick={() => setAvailableOnly((value) => !value)}>
               Available only
             </TactileCheckPill>
 
-            <select
+            <SelectField
+              size="sm"
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as TalentSort)}
               aria-label="Sort students"
-              className="h-9 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-foreground"
             >
               <option value="recommended">Recommended</option>
               <option value="overlap">Best skill overlap</option>
               <option value="newest">Newest</option>
-            </select>
+            </SelectField>
           </CommandSearchBar>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -318,7 +332,7 @@ export default function TalentDirectoryPage() {
         </div>
       </div>
 
-      <main className="container mx-auto max-w-7xl px-4 py-6">
+      <div className="container mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((item) => (
@@ -327,7 +341,7 @@ export default function TalentDirectoryPage() {
           </div>
         ) : filteredTalents.length === 0 ? (
           <div className="rounded-2xl border border-sf-border bg-sf-surface p-10 text-center">
-            <h2 className="text-base font-bold text-sf-foreground">No students match these filters</h2>
+            <h2 className="text-base font-semibold text-sf-foreground">No students match these filters</h2>
             <p className="mt-1 text-sm text-sf-muted">Reset the filters or search a different skill.</p>
             <button type="button" onClick={resetFilters} className="sf-btn-secondary mt-5 h-9 text-xs">
               Reset filters
@@ -338,8 +352,8 @@ export default function TalentDirectoryPage() {
             {proTalents.length > 0 && (
               <section className="mb-8">
                 <div className="mb-3 flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
-                  <h2 className="text-sm font-semibold text-amber-300">Featured Pro Builders</h2>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
+                  <h2 className="text-sm font-semibold text-[var(--sf-gold)]">Featured Pro builders</h2>
                 </div>
                 {renderGrid(proTalents)}
               </section>
@@ -350,7 +364,7 @@ export default function TalentDirectoryPage() {
                 {proTalents.length > 0 && (
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold text-sf-muted">All students</h2>
-                    <span className="text-xs text-sf-quiet">{standardTalents.length}</span>
+                    <span className="font-mono text-xs tabular-nums text-sf-quiet">{standardTalents.length}</span>
                   </div>
                 )}
                 {renderGrid(standardTalents)}
@@ -358,7 +372,7 @@ export default function TalentDirectoryPage() {
             )}
           </>
         )}
-      </main>
+      </div>
 
       <InviteWorkmateModal
         candidate={selectedCandidate}
@@ -366,5 +380,23 @@ export default function TalentDirectoryPage() {
         onClose={() => setIsInviteModalOpen(false)}
       />
     </div>
+  );
+}
+
+export default function TalentDirectoryPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((item) => (
+              <TalentCardSkeleton key={item} />
+            ))}
+          </div>
+        </div>
+      }
+    >
+      <TalentDirectoryContent />
+    </Suspense>
   );
 }

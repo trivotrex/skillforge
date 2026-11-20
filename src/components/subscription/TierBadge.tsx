@@ -32,7 +32,7 @@ export function TierBadge({
     return (
       <span
         title="Pro member — priority visibility across SkillForge"
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 font-medium tracking-tight text-amber-300 ${size} ${className}`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 font-medium tracking-tight text-[var(--sf-gold)] ${size} ${className}`}
       >
         {tierBadgeLabel('pro', proAsBuilder)}
       </span>

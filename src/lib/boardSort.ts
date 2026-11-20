@@ -4,6 +4,11 @@ import { isProjectPro } from './subscription';
 
 export type BoardSort = 'recommended' | 'match' | 'newest' | 'roles' | 'closing';
 
+function openRoleCount(project: ProjectWithRoles): number {
+  if (project.status !== 'Open') return 0;
+  return project.roles.filter((role) => role.status === 'Open').length;
+}
+
 function bestMatch(project: ProjectWithRoles, skills: string[]): number {
   return Math.max(
     0,
@@ -15,7 +20,8 @@ function bestMatch(project: ProjectWithRoles, skills: string[]): number {
 
 /**
  * One ordering rule for the home board and /opportunities:
- * Pro highlighted → best skill match → newest.
+ * active hiring projects (open roles > 0) first, then Pro highlighted →
+ * best skill match → newest.
  */
 export function sortProjectsForBoard(
   projects: ProjectWithRoles[],
@@ -23,6 +29,10 @@ export function sortProjectsForBoard(
   userSkills: string[]
 ): ProjectWithRoles[] {
   return [...projects].sort((a, b) => {
+    const aHasOpen = openRoleCount(a) > 0;
+    const bHasOpen = openRoleCount(b) > 0;
+    if (aHasOpen !== bHasOpen) return bHasOpen ? 1 : -1;
+
     if (sortBy === 'recommended') {
       const proDiff = Number(isProjectPro(b)) - Number(isProjectPro(a));
       if (proDiff !== 0) return proDiff;
@@ -36,9 +46,7 @@ export function sortProjectsForBoard(
     }
 
     if (sortBy === 'roles') {
-      const aOpen = a.status === 'Open' ? a.roles.filter((role) => role.status === 'Open').length : 0;
-      const bOpen = b.status === 'Open' ? b.roles.filter((role) => role.status === 'Open').length : 0;
-      return bOpen - aOpen;
+      return openRoleCount(b) - openRoleCount(a);
     }
 
     if (sortBy === 'closing') {

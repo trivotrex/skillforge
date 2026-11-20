@@ -4,19 +4,114 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useTheme } from '@/components/theme/ThemeProvider';
 import { dataService } from '@/lib/supabaseClient';
 import { validateAndModerateImage } from '@/lib/imageModeration';
-import { CampusScene, type CampusVariant } from '@/components/campus/CampusScene';
 import { ImageCropper } from './ImageCropper';
 
 export const BANNER_PRESETS = [
-  { id: 'preset:banner:0', label: 'Dawn Quad' },
-  { id: 'preset:banner:1', label: 'Studio Dusk' },
-  { id: 'preset:banner:2', label: 'Lecture Glow' },
-  { id: 'preset:banner:3', label: 'Blue Hour' },
-  { id: 'preset:banner:4', label: 'Foundry Sun' },
-  { id: 'preset:banner:5', label: 'Garden Hall' },
+  { id: 'preset:banner:0', label: 'Warm Linen' },
+  { id: 'preset:banner:1', label: 'Terracotta Ledger' },
+  { id: 'preset:banner:2', label: 'Sage Study' },
+  { id: 'preset:banner:3', label: 'Charcoal Ink' },
+  { id: 'preset:banner:4', label: 'Ochre Sketch' },
+  { id: 'preset:banner:5', label: 'Stone Grid' },
 ];
+
+const PAPER_SWATCHES = [
+  {
+    lightBg: '#efe9df',
+    darkBg: '#231f1b',
+    lightRule: 'rgba(31, 27, 22, 0.06)',
+    darkRule: 'rgba(239, 233, 222, 0.06)',
+    accent: '#d94826',
+    pattern: 'ruled' as const,
+  },
+  {
+    lightBg: '#f4e4dc',
+    darkBg: '#291c18',
+    lightRule: 'rgba(217, 72, 38, 0.09)',
+    darkRule: 'rgba(255, 94, 58, 0.11)',
+    accent: '#d94826',
+    pattern: 'ledger' as const,
+  },
+  {
+    lightBg: '#e4ede6',
+    darkBg: '#19231d',
+    lightRule: 'rgba(22, 163, 74, 0.08)',
+    darkRule: 'rgba(76, 195, 138, 0.09)',
+    accent: '#16a34a',
+    pattern: 'grid' as const,
+  },
+  {
+    lightBg: '#e6e4df',
+    darkBg: '#1a1918',
+    lightRule: 'rgba(31, 27, 22, 0.07)',
+    darkRule: 'rgba(239, 233, 222, 0.07)',
+    accent: '#5e554a',
+    pattern: 'ruled' as const,
+  },
+  {
+    lightBg: '#f2ead9',
+    darkBg: '#262016',
+    lightRule: 'rgba(180, 83, 9, 0.09)',
+    darkRule: 'rgba(245, 158, 11, 0.10)',
+    accent: '#b45309',
+    pattern: 'ledger' as const,
+  },
+  {
+    lightBg: '#ece9e2',
+    darkBg: '#1e1d1b',
+    lightRule: 'rgba(31, 27, 22, 0.07)',
+    darkRule: 'rgba(239, 233, 222, 0.07)',
+    accent: '#7b7266',
+    pattern: 'grid' as const,
+  },
+];
+
+function CampusPaperBanner({
+  variant,
+  className = '',
+  label,
+}: {
+  variant: number;
+  className?: string;
+  label?: string;
+}) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const swatch = PAPER_SWATCHES[Math.abs(variant) % PAPER_SWATCHES.length];
+  const rule = isDark ? swatch.darkRule : swatch.lightRule;
+  const backgroundColor = isDark ? swatch.darkBg : swatch.lightBg;
+
+  const backgroundImage =
+    swatch.pattern === 'grid'
+      ? `linear-gradient(to right, ${rule} 1px, transparent 1px), linear-gradient(to bottom, ${rule} 1px, transparent 1px)`
+      : `repeating-linear-gradient(to bottom, transparent, transparent 19px, ${rule} 19px, ${rule} 20px)`;
+
+  const backgroundSize = swatch.pattern === 'grid' ? '24px 24px' : undefined;
+
+  return (
+    <div
+      role="img"
+      aria-label={label ?? 'Campus studio paper banner'}
+      className={`relative overflow-hidden ${className}`}
+      style={{
+        backgroundColor,
+        backgroundImage,
+        backgroundSize,
+      }}
+    >
+      {swatch.pattern === 'ledger' && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-7 w-px opacity-35"
+          style={{ backgroundColor: swatch.accent }}
+        />
+      )}
+    </div>
+  );
+}
 
 export const AVATAR_PRESETS = [
   { id: 'preset:avatar:0', label: 'Ember', color: '#E04826' },
@@ -57,10 +152,9 @@ export function ProfileBanner({
   if (url.startsWith('preset:banner:')) {
     const index = Number(url.split(':')[2]) || 0;
     return (
-      <CampusScene
-        variant={(index % 6) as CampusVariant}
+      <CampusPaperBanner
+        variant={index}
         className={className}
-        scrim={false}
         label="Campus banner preset"
       />
     );
@@ -68,10 +162,9 @@ export function ProfileBanner({
 
   if (failed) {
     return (
-      <CampusScene
+      <CampusPaperBanner
         variant={0}
         className={className}
-        scrim={false}
         label="Campus banner fallback"
       />
     );
@@ -113,7 +206,7 @@ export function ProfileAvatar({
     return (
       <span
         style={{ ...style, backgroundColor: preset.color }}
-        className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl font-black text-white ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl font-semibold text-white ${className}`}
       >
         {initials}
       </span>
@@ -136,7 +229,7 @@ export function ProfileAvatar({
   return (
     <span
       style={style}
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl border border-sf-border bg-sf-raised font-black text-sf-foreground ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-xl border border-sf-border bg-sf-raised font-semibold text-sf-foreground ${className}`}
     >
       {initials}
     </span>
@@ -225,13 +318,13 @@ export function ProfileMediaEditor() {
     <section className="rounded-2xl border border-sf-border bg-sf-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-sf-foreground">Profile photos</h2>
-          <p className="mt-0.5 text-[11px] text-sf-muted">
-            Avatar + 16:5 banner. Every upload passes a campus safety check.
+          <h2 className="text-sm font-semibold text-sf-foreground">Profile photos</h2>
+          <p className="mt-0.5 text-xs text-sf-muted">
+            Avatar and 16:5 banner. Every upload passes a campus safety check.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2.5 py-1 text-[10px] font-bold text-sf-emerald-soft">
-          <ShieldCheck className="h-3 w-3" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2.5 py-1 text-[11px] font-medium text-sf-emerald-soft">
+          <ShieldCheck className="h-3.5 w-3.5" />
           Safety filter on
         </span>
       </div>
@@ -242,8 +335,8 @@ export function ProfileMediaEditor() {
             <ProfileBanner url={bannerUrl} className="h-full w-full" />
           </div>
           {scanning === 'banner' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-sf-canvas/80 text-xs font-semibold text-sf-foreground backdrop-blur-sm">
-               Verifying campus safety standards...
+            <div className="absolute inset-0 flex items-center justify-center bg-sf-canvas/80 text-xs font-medium text-sf-foreground backdrop-blur-sm">
+              Verifying campus safety standards...
             </div>
           )}
         </div>
@@ -262,7 +355,7 @@ export function ProfileMediaEditor() {
           <button
             type="button"
             onClick={() => bannerInput.current?.click()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-semibold text-sf-foreground transition-colors hover:border-sf-border-strong"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-foreground transition-colors hover:border-sf-border-strong"
           >
             <ImagePlus className="h-3.5 w-3.5" />
             Upload banner
@@ -271,7 +364,7 @@ export function ProfileMediaEditor() {
             <button
               type="button"
               onClick={() => clear('banner')}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-semibold text-sf-muted transition-colors hover:text-rose-400"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted transition-colors hover:text-rose-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Remove
@@ -291,7 +384,7 @@ export function ProfileMediaEditor() {
                 bannerUrl === preset.id ? 'border-sf-action ring-1 ring-sf-action' : 'border-sf-border'
               }`}
             >
-              <CampusScene variant={(index % 6) as CampusVariant} className="h-full w-full" scrim={false} />
+              <CampusPaperBanner variant={index} className="h-full w-full" />
             </button>
           ))}
         </div>
@@ -300,7 +393,7 @@ export function ProfileMediaEditor() {
           <div className="relative">
             <ProfileAvatar url={avatarUrl} name={profile?.full_name} size={64} />
             {scanning === 'avatar' && (
-              <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-sf-canvas/80 text-[8px] font-bold text-sf-foreground backdrop-blur-sm">
+              <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-sf-canvas/80 text-[10px] font-medium text-sf-foreground backdrop-blur-sm">
                 Checking...
               </div>
             )}
@@ -319,7 +412,7 @@ export function ProfileMediaEditor() {
             <button
               type="button"
               onClick={() => avatarInput.current?.click()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-semibold text-sf-foreground transition-colors hover:border-sf-border-strong"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-foreground transition-colors hover:border-sf-border-strong"
             >
               <ImagePlus className="h-3.5 w-3.5" />
               Upload avatar
@@ -328,7 +421,7 @@ export function ProfileMediaEditor() {
               <button
                 type="button"
                 onClick={() => clear('avatar')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-semibold text-sf-muted transition-colors hover:text-rose-400"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted transition-colors hover:text-rose-400"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove
@@ -346,7 +439,7 @@ export function ProfileMediaEditor() {
               title={preset.label}
               aria-label={`Use ${preset.label} avatar style`}
               style={{ backgroundColor: preset.color }}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl text-[11px] font-black text-white transition-transform active:scale-[0.95] ${
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl text-[11px] font-semibold text-white transition-transform active:scale-[0.95] ${
                 avatarUrl === preset.id ? 'ring-2 ring-sf-action ring-offset-2 ring-offset-sf-surface' : ''
               }`}
             >
@@ -356,10 +449,10 @@ export function ProfileMediaEditor() {
         </div>
 
         {scanning && (
-          <p className="text-[11px] font-medium text-sf-muted"> Verifying campus safety standards...</p>
+          <p className="text-xs font-medium text-sf-muted">Verifying campus safety standards...</p>
         )}
         {error && (
-          <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+          <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
             {error}
           </p>
         )}

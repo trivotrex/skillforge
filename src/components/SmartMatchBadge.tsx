@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { calculateSkillMatch } from '@/lib/matchmaking';
-import { CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface SmartMatchBadgeProps {
   userSkills?: string[];
@@ -33,7 +33,7 @@ export function SmartMatchBadge({
 
   if (hasNoRequirements) {
     badgeColor = 'bg-sf-raised text-sf-muted border-sf-border';
-    badgeIcon = <Sparkles className="w-3.5 h-3.5 text-sf-accent-soft" aria-hidden="true" />;
+    badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-sf-accent-soft" aria-hidden="true" />;
   } else if (match.matchLevel === 'perfect' || match.matchLevel === 'strong') {
     badgeColor = 'bg-sf-emerald/10 text-sf-emerald-soft border-sf-emerald/35';
     badgeIcon = <CheckCircle2 className="w-3.5 h-3.5 text-sf-emerald-soft" />;
@@ -47,7 +47,7 @@ export function SmartMatchBadge({
   return (
     <div className="inline-flex flex-col gap-1.5">
       <div
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums border ${badgeColor} transition-all`}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums border ${badgeColor} transition-colors`}
         title={hasNoRequirements
           ? 'This role has no required skills, so a skill overlap score is not available.'
           : 'Skill overlap is a guide based on the listed requirements, not a prediction of application success.'}

@@ -34,7 +34,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
     <section id="featured-roles" className="container mx-auto max-w-7xl scroll-mt-24 px-4 py-12">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="max-w-[22ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+          <h2 className="max-w-[22ch] text-balance text-3xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
             Open roles hiring this week
           </h2>
           <p className="mt-2 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">

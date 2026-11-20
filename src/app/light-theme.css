@@ -43,7 +43,7 @@ h3,
 
 .sf-serif-italic,
 .font-serif {
-  font-family: var(--font-jakarta), "Segoe UI", system-ui, sans-serif !important;
+  font-family: var(--font-instrument-sans), "Segoe UI", system-ui, sans-serif !important;
   font-style: normal !important;
 }
 

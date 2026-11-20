@@ -104,11 +104,11 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
             <div id="sf-receipt-print" className="space-y-4 p-5 text-sf-foreground">
               <div className="flex items-start justify-between border-b border-sf-border pb-3">
                 <div>
-                  <p className="text-sm font-black text-sf-foreground">SkillForge</p>
+                  <p className="text-sm font-semibold text-sf-foreground">SkillForge</p>
                   <p className="text-[10px] text-sf-muted">skillforge.my.id</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-sf-quiet">
+                  <p className="text-[11px] font-medium text-sf-quiet">
                     Bukti Transaksi
                   </p>
                   <p className="font-mono text-[10px] text-sf-muted">
@@ -156,7 +156,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
                 </div>
                 <div className="flex justify-between gap-3 border-t border-sf-border pt-2 text-sm">
                   <dt className="font-bold text-sf-foreground">Total</dt>
-                  <dd className="font-black text-sf-foreground">
+                  <dd className="font-semibold text-sf-foreground">
                     {formatIdr(selected.final_amount_idr ?? selected.amount_idr)}
                   </dd>
                 </div>

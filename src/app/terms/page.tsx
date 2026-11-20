@@ -39,12 +39,12 @@ export default function TermsPage() {
       <PageHeroHeader
         badge="Terms of Service · Last updated November 2026"
         badgeIcon={FileText}
-        title="Terms & community standards."
+        title="Terms & community standards"
         subtitle="The short version: be a real student, post real projects, and treat collaborators with respect."
         accentVariant={3}
       />
 
-      <main className="container mx-auto max-w-6xl px-4 py-14">
+      <div className="container mx-auto max-w-6xl px-4 py-14">
         <div className="grid gap-4 sm:grid-cols-3">
           {TLDR.map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-2xl border border-white/[0.1] bg-sf-surface p-5">
@@ -168,7 +168,7 @@ export default function TermsPage() {
             </section>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

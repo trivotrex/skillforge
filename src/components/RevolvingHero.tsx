@@ -8,13 +8,12 @@ import {
   Check,
   Clock,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { RotatingText } from '@/components/react-bits/RotatingText';
 import { Marquee, NumberTicker } from '@/components/ui/magic-primitives';
 import { CampusStamp } from '@/components/ui/CampusStamp';
-import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -184,6 +183,7 @@ export function RevolvingHero({
   const activeCampusCount = stripCampuses.filter(
     (item) => (campusRoleCounts.get(item.id) ?? 0) > 0
   ).length;
+  const displayedCampusCount = activeCampusCount > 0 ? activeCampusCount : counts?.campuses ?? 0;
 
   const toggleSkill = useCallback(
     (skill: string) => {
@@ -208,38 +208,11 @@ export function RevolvingHero({
       id="hero"
       className="relative isolate flex min-h-[calc(100svh-56px)] flex-col justify-between overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
     >
-      {/* Ambient sunlit campus-studio backdrop */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/hero-campus-studio.jpg"
-          alt=""
-          width={1920}
-          height={1080}
-          fetchPriority="high"
-          className="sf-hero-scene-img h-full w-full object-cover object-right"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(90deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 90%, transparent) 46%, color-mix(in srgb, var(--bg-canvas) 62%, transparent) 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-x-0 bottom-0 h-44"
-          style={{
-            background:
-              'linear-gradient(0deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 82%, transparent) 45%, transparent 100%)',
-          }}
-        />
-      </div>
-
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-8">
         {/* Top architectural hairline strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4 text-xs text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-2 font-medium text-[var(--text-secondary)]">
-            <LivePulseDot tone="emerald" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
             Verified .ac.id &amp; .edu campus board
           </span>
           <div className="flex flex-wrap items-center gap-4 tabular-nums">
@@ -254,7 +227,7 @@ export function RevolvingHero({
             </span>
             <span aria-hidden="true" className="text-[var(--border-strong)]">/</span>
             <span>
-              <NumberTicker value={activeCampusCount} className="font-semibold text-[var(--text-primary)]" />{' '}
+              <NumberTicker value={displayedCampusCount} className="font-semibold text-[var(--text-primary)]" />{' '}
               campuses
             </span>
           </div>
@@ -284,9 +257,9 @@ export function RevolvingHero({
               </a>
               <Link
                 href="/projects/create"
-                className="sf-btn-secondary h-11 bg-[var(--bg-surface)]/80 px-5 text-sm backdrop-blur-sm"
+                className="sf-btn-secondary h-11 bg-[var(--bg-surface)] px-5 text-sm"
               >
-                Post a Project
+                Post a project
               </Link>
             </div>
 
@@ -315,7 +288,7 @@ export function RevolvingHero({
               {/* Deck Header + Prev/Next Controls */}
               <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
                 <div className="flex items-center gap-2">
-                  <LivePulseDot tone="emerald" />
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
                   <span className="font-mono text-xs font-medium text-[var(--text-secondary)]">
                     Live role simulator
                   </span>
@@ -386,7 +359,7 @@ export function RevolvingHero({
                       </span>
                     ) : (
                       <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
-                        New Builder
+                        New builder
                       </span>
                     )}
                   </div>
@@ -408,7 +381,7 @@ export function RevolvingHero({
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
-                        <Sparkles className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                        <SlidersHorizontal className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                         Tap skills you have to test fit
                       </span>
                       <span className="font-mono text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
@@ -493,13 +466,18 @@ export function RevolvingHero({
                 className="flex min-w-[160px] shrink-0 select-none flex-col gap-1 whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-left transition-colors hover:border-[var(--border-hover)]"
               >
                 <span className="flex items-center gap-2 whitespace-nowrap">
-                  <LivePulseDot tone={roleCount > 0 ? 'emerald' : 'amber'} />
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                      roleCount > 0 ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--border-strong)]'
+                    }`}
+                    aria-hidden="true"
+                  />
                   <CampusStamp code={campusItem.short_name} />
                 </span>
                 <span className="whitespace-nowrap text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
                   {roleCount > 0
                     ? `${roleCount} open ${roleCount === 1 ? 'role' : 'roles'}`
-                    : 'Coming Soon'}
+                    : 'Coming soon'}
                 </span>
               </button>
             );

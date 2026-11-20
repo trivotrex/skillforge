@@ -34,7 +34,7 @@ export function StickyToc({ sections }: { sections: TocSection[] }) {
 
   return (
     <nav aria-label="On this page" className="sticky top-24 hidden self-start lg:block">
-      <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">On this page</p>
+      <p className="text-xs font-medium text-[var(--text-muted)]">On this page</p>
       <ul className="mt-3 space-y-1">
         {sections.map((section) => (
           <li key={section.id}>
@@ -43,8 +43,8 @@ export function StickyToc({ sections }: { sections: TocSection[] }) {
               aria-current={active === section.id ? 'true' : undefined}
               className={`block rounded-lg px-3 py-2 text-xs transition-colors ${
                 active === section.id
-                  ? 'bg-white/[0.06] font-semibold text-sky-200'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[var(--bg-surface)] font-semibold text-[var(--sf-action)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {section.title}

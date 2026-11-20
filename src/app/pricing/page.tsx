@@ -8,7 +8,7 @@ import {
   Lock,
   Rocket,
   ShieldCheck,
-  Sparkles,
+  CreditCard,
   Users,
   Zap,
 } from 'lucide-react';
@@ -94,7 +94,7 @@ const FAQ = [
   },
   {
     q: 'How do payments and receipts work?',
-    a: 'Accept the Transaction Terms, scan the QRIS code via BAYAR GG, and your membership activates automatically once verified. Digital receipts are available in Settings and archived for at least 24 months.',
+    a: 'Accept the Transaction Terms, scan the QRIS code at checkout, and your membership activates automatically once verified. Digital receipts are available in Settings and archived for at least 24 months.',
   },
   {
     q: 'Can I cancel my membership anytime?',
@@ -148,9 +148,9 @@ export default function PricingPage() {
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <PageHeroHeader
-        badge="Student-friendly plans · Rp 15.000 & Rp 25.000 per bulan"
-        badgeIcon={Sparkles}
-        title="Simple student pricing in Rupiah"
+        badge="Student plans · Rp 15.000 & Rp 25.000 / mo"
+        badgeIcon={CreditCard}
+        title="Simple student pricing"
         subtitle="Free to browse. Rp 15.000 for unlimited applications. Rp 25.000 for priority reach."
         accentVariant={0}
         stats={[
@@ -170,13 +170,13 @@ export default function PricingPage() {
         }
       />
 
-      <main className="container mx-auto max-w-7xl px-4 py-12">
+      <div className="container mx-auto max-w-7xl px-4 py-12">
         {/* Instant demo switch — hidden in production */}
         {demoEnabled && (
           <ScrollReveal>
             <div className="mb-8 flex flex-col gap-3 rounded-[24px] border border-sf-border bg-sf-surface p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
+                <p className="text-xs font-medium text-sf-quiet">
                   Instant demo switch · QA shortcut
                 </p>
                 <p className="mt-1 text-xs text-sf-muted">
@@ -214,7 +214,7 @@ export default function PricingPage() {
 
         {/* Plan cards */}
         <div className="mb-6">
-          <h2 className="max-w-[22ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+          <h2 className="max-w-[22ch] text-balance text-3xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
             Choose a plan
           </h2>
           <p className="mt-2 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
@@ -242,10 +242,10 @@ export default function PricingPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-sf-quiet">
+                    <p className="text-xs font-medium text-sf-quiet">
                       {plan === 'free' ? 'Campus Explorer' : plan === 'plus' ? 'Full Builder Access' : 'Maximum Reach'}
                     </p>
-                    <h2 className="mt-1 text-lg font-black tracking-[-0.02em] text-sf-foreground sm:text-xl">
+                    <h2 className="mt-1 text-lg font-medium tracking-[-0.02em] text-sf-foreground sm:text-xl">
                       {plan === 'pro' ? 'Pro' : plan === 'plus' ? 'Plus' : 'Free'}
                     </h2>
                   </div>
@@ -353,11 +353,11 @@ export default function PricingPage() {
         <ScrollReveal className="mt-10">
           <div className="grid gap-4 rounded-[28px] border border-sf-gold/40 bg-sf-gold/[0.04] p-4 sm:p-6 lg:grid-cols-2">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-sf-gold">
+              <p className="text-xs font-medium text-sf-gold">
                 Live preview · how Pro looks
               </p>
-              <h2 className="mt-2 text-xl font-black tracking-[-0.03em] text-sf-foreground">
-                Your project glows above the board.
+              <h2 className="mt-2 text-xl font-medium tracking-[-0.03em] text-sf-foreground">
+                Your project sits at the top of the board
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-sf-muted">
                 Pro projects are pinned above standard projects with a gold border and priority placement.
@@ -392,13 +392,13 @@ export default function PricingPage() {
         <ScrollReveal className="mt-10">
           <div className="overflow-hidden rounded-[24px] border border-sf-border bg-sf-surface">
             <div className="border-b border-sf-border p-4 sm:p-5">
-              <h2 className="text-lg font-bold text-sf-foreground">Compare every tier</h2>
+              <h2 className="text-lg font-medium text-sf-foreground">Compare every tier</h2>
               <p className="mt-1 text-xs text-sf-muted">A plain-English matrix. No asterisks, no hidden caps.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left">
                 <thead>
-                  <tr className="border-b border-sf-border text-[10px] uppercase tracking-[0.14em] text-sf-quiet">
+                  <tr className="border-b border-sf-border text-xs font-medium text-sf-quiet">
                     <th scope="col" className="px-4 py-3 font-bold">Feature</th>
                     <th scope="col" className="px-4 py-3 font-bold">Free</th>
                     <th scope="col" className="px-4 py-3 font-bold text-sf-action"> Plus</th>
@@ -422,20 +422,20 @@ export default function PricingPage() {
           </div>
         </ScrollReveal>
 
-        {/* BAYAR GG transaction & refund policy */}
+        {/* Transaction & refund policy */}
         <ScrollReveal className="mt-10">
           <div className="grid gap-4 lg:grid-cols-2">
             <section
               id="transaction-terms"
               className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
             >
-              <h2 className="text-lg font-bold text-[var(--text-primary)]">
+              <h2 className="text-lg font-medium text-[var(--text-primary)]">
                 Transaction Terms
               </h2>
               <ol className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                 <li>1. Choose Plus <strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/mo</strong> or Pro <strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/mo</strong>.</li>
-                <li>2. Review the Indonesian Rupiah (IDR) summary and accept the transaction terms.</li>
-                <li>3. Complete QRIS payment via BAYAR GG using any QRIS-compatible Indonesian banking app or e-wallet.</li>
+                <li>2. Review the order summary and accept the transaction terms.</li>
+                <li>3. Complete QRIS payment using any QRIS-compatible banking app or e-wallet.</li>
                 <li>4. Your 30-day digital software membership activates automatically once verified. No physical shipping, wallet balance, or credit top-ups.</li>
                 <li>5. Digital receipts remain available in Settings and email, archived for at least 24 months.</li>
               </ol>
@@ -448,7 +448,7 @@ export default function PricingPage() {
               id="refund"
               className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
             >
-              <h2 className="text-lg font-bold text-[var(--text-primary)]">
+              <h2 className="text-lg font-medium text-[var(--text-primary)]">
                 Cancellation, Refund &amp; Dispute Policy
               </h2>
               <div className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -462,7 +462,7 @@ export default function PricingPage() {
                   Approved refunds are processed within 5–14 business days depending on your issuing bank or e-wallet provider. You can also cancel your membership anytime from <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">/settings</Link>.
                 </p>
                 <p className="rounded-xl border border-[var(--sf-gold)]/25 bg-[var(--sf-gold)]/[0.06] p-3 text-xs text-[var(--text-secondary)]">
-                  Disputes and chargebacks are reviewed alongside BAYAR GG using stored transaction receipts. Memberships do not auto-renew.
+                  Disputes and chargebacks are reviewed using stored transaction receipts. Memberships do not auto-renew.
                 </p>
               </div>
             </section>
@@ -474,7 +474,7 @@ export default function PricingPage() {
           <div className="rounded-[24px] border border-sf-border bg-sf-surface p-5 sm:p-7">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-sf-emerald-soft" aria-hidden="true" />
-              <h2 className="text-lg font-bold text-sf-foreground">Student FAQ</h2>
+              <h2 className="text-lg font-medium text-sf-foreground">Student FAQ</h2>
             </div>
             <div className="mt-4 divide-y divide-sf-border">
               {FAQ.map((item) => (
@@ -498,7 +498,7 @@ export default function PricingPage() {
                 {tier === 'pro' ? <Zap className="h-5 w-5" /> : tier === 'plus' ? <Rocket className="h-5 w-5" /> : <Users className="h-5 w-5" />}
               </span>
               <div>
-                <h2 className="text-lg font-bold text-sf-foreground">Ready to build with your campus?</h2>
+                <h2 className="text-lg font-medium text-sf-foreground">Ready to build with your campus?</h2>
                 <p className="mt-1 text-xs text-sf-muted">
                   Free to browse. Rp 15.000 to unlock everything. Rp 25.000 to be seen first.
                 </p>
@@ -524,7 +524,7 @@ export default function PricingPage() {
             </div>
           </div>
         </ScrollReveal>
-      </main>
+      </div>
     </div>
   );
 }

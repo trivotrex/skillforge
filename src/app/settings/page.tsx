@@ -24,7 +24,7 @@ import {
   ShieldCheck,
   ChevronLeft,
   Mail,
-  Sparkles,
+  CreditCard,
   ArrowRight,
   Loader2,
 } from 'lucide-react';
@@ -99,10 +99,10 @@ export default function SettingsPage() {
   if (isAuthLoading) {
     return (
       <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
-        <main className="container mx-auto px-4 max-w-3xl py-12 space-y-6">
+        <div className="container mx-auto px-4 max-w-3xl py-12 space-y-6">
           <ProfileHeaderSkeleton />
           <DashboardListSkeleton rows={3} />
-        </main>
+        </div>
       </div>
     );
   }
@@ -141,7 +141,7 @@ export default function SettingsPage() {
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) throw error;
       }
-      setPasswordStatus({ success: 'Password successfully updated!' });
+      setPasswordStatus({ success: 'Password updated' });
       notify({ title: 'Password updated', tone: 'success' });
       setNewPassword('');
       setConfirmPassword('');
@@ -242,7 +242,7 @@ export default function SettingsPage() {
 
   return (
     <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
-      <main className="container mx-auto px-4 max-w-3xl py-10 space-y-6">
+      <div className="container mx-auto px-4 max-w-3xl py-10 space-y-6">
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sf-action)] transition-colors"
@@ -290,7 +290,7 @@ export default function SettingsPage() {
         <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Sparkles className="w-5 h-5 text-[var(--sf-action)]" />
+              <CreditCard className="w-5 h-5 text-[var(--sf-action)]" />
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
                   Billing &amp; Membership
@@ -379,7 +379,7 @@ export default function SettingsPage() {
 
           {demoEnabled && (
             <div className="rounded-2xl border border-sf-border bg-sf-inset p-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sf-quiet">
+              <p className="text-xs font-medium text-sf-quiet">
                 Instant demo switch · QA only
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -658,7 +658,7 @@ export default function SettingsPage() {
             Delete Account Permanently
           </button>
         </div>
-      </main>
+      </div>
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (

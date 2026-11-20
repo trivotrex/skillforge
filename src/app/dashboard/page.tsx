@@ -20,7 +20,6 @@ import { ApplicationMessageDrawer } from '@/components/ApplicationMessageDrawer'
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProjectEditorModal } from '@/components/ProjectEditorModal';
 import { VouchModal } from '@/components/VouchModal';
-import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
@@ -275,7 +274,7 @@ export default function DashboardPage() {
             </span>
             {isProjectPro(proj) && <ProProjectPill compact />}
             {proj.status === 'Closed' && (
-              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
                 Closed
               </span>
             )}
@@ -386,7 +385,6 @@ export default function DashboardPage() {
   return (
     <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
       {/* Dashboard Top Header */}
-      <ScrollReveal>
       {profile?.banner_url && (
         <div className="mb-4 h-24 overflow-hidden rounded-2xl border border-sf-border">
           <ProfileBanner url={profile.banner_url} className="h-full w-full" />
@@ -394,7 +392,7 @@ export default function DashboardPage() {
       )}
       <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+          <h1 className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)] flex items-center gap-2.5">
             <ProfileAvatar
               url={profile?.avatar_url}
               name={profile?.full_name}
@@ -425,7 +423,7 @@ export default function DashboardPage() {
           </Link>
           <Link
             href="/projects/create"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all"
+            className="sf-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
           >
             <PlusCircle className="w-4 h-4" />
             New Post
@@ -439,17 +437,15 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
-      </ScrollReveal>
 
       {/* Metrics Cards */}
-      <ScrollReveal delay={70} scrollLinked>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
               Projects I am Leading
             </span>
-            <span className="text-2xl font-black text-white mt-1 block">
+            <span className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums mt-1 block">
               {activeProjects.length}
             </span>
           </div>
@@ -464,7 +460,7 @@ export default function DashboardPage() {
               Applications for My Roles
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-black text-white">
+              <span className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
                 {incomingApplications.length}
               </span>
               {pendingIncoming > 0 && (
@@ -485,7 +481,7 @@ export default function DashboardPage() {
               My Applications & Invites
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-black text-white">
+              <span className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
                 {activeSubmittedApplications.length}
               </span>
               {pendingInvites > 0 && (
@@ -500,10 +496,8 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
-      </ScrollReveal>
 
       {/* Navigation Tabs */}
-      <ScrollReveal delay={110}>
       <div
         role="tablist"
         aria-label="Dashboard sections"
@@ -519,7 +513,7 @@ export default function DashboardPage() {
           type="button"
           onClick={() => setActiveTab('running')}
           onKeyDown={(event) => handleDashboardTabKeyDown(event, 'running')}
-          className={`flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
             activeTab === 'running'
               ? 'border-sky-400 text-sky-400'
               : 'border-transparent text-slate-400 hover:text-white'
@@ -527,7 +521,7 @@ export default function DashboardPage() {
         >
           <Briefcase className="w-4 h-4" />
           Projects I&apos;m Running
-          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-slate-200 font-extrabold border border-[var(--border-strong)]">
+          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold border border-[var(--border-strong)]">
             {activeProjects.length}
           </span>
         </button>
@@ -541,7 +535,7 @@ export default function DashboardPage() {
           type="button"
           onClick={() => setActiveTab('applied')}
           onKeyDown={(event) => handleDashboardTabKeyDown(event, 'applied')}
-          className={`flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
             activeTab === 'applied'
               ? 'border-sky-400 text-sky-400'
               : 'border-transparent text-slate-400 hover:text-white'
@@ -549,7 +543,7 @@ export default function DashboardPage() {
         >
           <Send className="w-4 h-4" />
           Applications Submitted
-          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-slate-200 font-extrabold border border-[var(--border-strong)]">
+          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold border border-[var(--border-strong)]">
             {activeSubmittedApplications.length}
           </span>
         </button>
@@ -563,7 +557,7 @@ export default function DashboardPage() {
           type="button"
           onClick={() => setActiveTab('invitations')}
           onKeyDown={(event) => handleDashboardTabKeyDown(event, 'invitations')}
-          className={`flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
             activeTab === 'invitations'
               ? 'border-sky-400 text-sky-400'
               : 'border-transparent text-slate-400 hover:text-white'
@@ -572,17 +566,16 @@ export default function DashboardPage() {
           <Users className="w-4 h-4" />
           Workmate Invites Received
           {pendingInvites > 0 ? (
-            <span className="px-2 py-0.5 rounded-full text-[11px] bg-amber-500 text-black font-extrabold">
+            <span className="px-2 py-0.5 rounded-full text-[11px] bg-amber-500 text-black font-semibold">
               {pendingInvites}
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-slate-200 font-extrabold border border-[var(--border-strong)]">
+            <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold border border-[var(--border-strong)]">
               {myInvitations.length}
             </span>
           )}
         </button>
       </div>
-      </ScrollReveal>
 
       {/* Tab 1: Projects I'm Running & Incoming Applicants */}
       {activeTab === 'running' && (
@@ -622,8 +615,8 @@ export default function DashboardPage() {
                         </span>
                         <TierBadge tier={applicationTier(app)} />
                         {proApplicant && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium tracking-tight text-amber-300">
-                             PRIORITY PRO APPLICANT
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                            Priority Pro applicant
                           </span>
                         )}
                         {app.applicant?.university && (
@@ -680,12 +673,12 @@ export default function DashboardPage() {
                           href={getWhatsAppChatUrl(
                             app.applicant.whatsapp_number,
                             app.status === 'Accepted'
-                              ? `Hi ${app.applicant.full_name}! We accepted your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge!`
+                              ? `Hi ${app.applicant.full_name}, we accepted your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge.`
                               : `Hi ${app.applicant.full_name}! Your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge has been shortlisted.`
                           )}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/30 transition-all"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
                         >
                           <Phone className="w-3.5 h-3.5" />
                           <span>WhatsApp</span>
@@ -700,7 +693,7 @@ export default function DashboardPage() {
                             setActiveMessageApp(app);
                             setIsMessageDrawerOpen(true);
                           }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white border border-sky-500/30 text-xs font-bold transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--sf-action)]/10 hover:bg-[var(--sf-action)] text-[var(--sf-action)] hover:text-white border border-[var(--sf-action)]/30 text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
                           <span>Thread</span>
@@ -713,7 +706,7 @@ export default function DashboardPage() {
                           setSelectedApplication(app);
                           setIsReviewModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
+                        className="sf-btn-primary inline-flex items-center gap-1 px-3.5 py-2 text-xs cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         Review Pitch
@@ -846,7 +839,7 @@ export default function DashboardPage() {
                       </div>
 
                       <Link href={`/projects/${proj.id}`}>
-                        <h3 className="font-extrabold text-white text-base hover:text-sky-400 transition-colors">
+                        <h3 className="font-semibold text-[var(--text-primary)] text-base hover:text-[var(--sf-action)] transition-colors">
                           {proj.title}
                         </h3>
                       </Link>
@@ -939,8 +932,8 @@ export default function DashboardPage() {
                   ? getWhatsAppChatUrl(
                       creator.whatsapp_number,
                       isAccepted
-                        ? `Hi ${creator.full_name}! My application for ${app.role?.role_title} was accepted on SkillForge. Excited to coordinate!`
-                        : `Hi ${creator.full_name}! My application for ${app.role?.role_title} was shortlisted on SkillForge. Happy to discuss next steps!`
+                        ? `Hi ${creator.full_name}, my application for ${app.role?.role_title} was accepted on SkillForge. Excited to coordinate.`
+                        : `Hi ${creator.full_name}, my application for ${app.role?.role_title} was shortlisted on SkillForge. Happy to discuss next steps.`
                     )
                   : '';
 
@@ -953,7 +946,7 @@ export default function DashboardPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/projects/${app.project?.id}`}
-                          className="font-extrabold text-white text-sm hover:text-sky-400 transition-colors"
+                          className="font-semibold text-[var(--text-primary)] text-sm hover:text-[var(--sf-action)] transition-colors"
                         >
                           {app.project?.title || 'Campus Project'}
                         </Link>
@@ -986,7 +979,7 @@ export default function DashboardPage() {
                                 href={creatorWhatsApp}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/30 transition-all"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors"
                               >
                                 <Phone className="w-3.5 h-3.5" />
                                 WhatsApp
@@ -1141,7 +1134,7 @@ export default function DashboardPage() {
                 >
                   <div className="space-y-2 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-extrabold text-white text-sm">
+                      <span className="font-semibold text-[var(--text-primary)] text-sm">
                         {inv.inviter?.full_name || 'Project Lead'}
                       </span>
                       {inv.inviter?.university && (
@@ -1172,14 +1165,14 @@ export default function DashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleUpdateInvitation(inv.id, 'Declined')}
-                          className="px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-slate-300 text-xs font-bold transition-all cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-xs font-semibold transition-colors cursor-pointer"
                         >
                           Decline
                         </button>
                         <button
                           type="button"
                           onClick={() => handleUpdateInvitation(inv.id, 'Accepted')}
-                          className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/30 transition-all flex items-center gap-1 cursor-pointer"
+                          className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           Accept Invite
@@ -1282,7 +1275,7 @@ export default function DashboardPage() {
                 type="button"
                 disabled={isActionLoading}
                 onClick={() => handleRemoveApplication(applicationToRemove.id)}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/50 transition-all cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isActionLoading ? 'Removing...' : 'Remove Applicant'}
               </button>
@@ -1317,7 +1310,7 @@ export default function DashboardPage() {
                 type="button"
                 disabled={isActionLoading}
                 onClick={() => handleDeleteProject(projectToDelete.id)}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/50 transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 {isActionLoading ? 'Deleting...' : 'Confirm Delete'}
               </button>
@@ -1352,7 +1345,7 @@ export default function DashboardPage() {
                 type="button"
                 disabled={isActionLoading}
                 onClick={() => handleWithdrawApplication(applicationToWithdraw.id)}
-                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-black text-xs font-extrabold shadow-lg shadow-amber-950/50 transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-black text-xs font-semibold transition-colors cursor-pointer"
               >
                 {isActionLoading ? 'Withdrawing...' : 'Confirm Withdrawal'}
               </button>

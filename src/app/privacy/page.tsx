@@ -37,12 +37,12 @@ export default function PrivacyPage() {
       <PageHeroHeader
         badge="Privacy Policy · Last updated October 2026"
         badgeIcon={ShieldCheck}
-        title="Student data & contact privacy."
+        title="Student data & contact privacy"
         subtitle="A short, plain-English summary followed by the full policy. Nothing here is buried in legalese."
         accentVariant={5}
       />
 
-      <main className="container mx-auto max-w-6xl px-4 py-14">
+      <div className="container mx-auto max-w-6xl px-4 py-14">
         {/* TL;DR strip */}
         <div className="grid gap-4 sm:grid-cols-3">
           {TLDR.map(({ icon: Icon, title, body }) => (
@@ -115,7 +115,7 @@ export default function PrivacyPage() {
             </section>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

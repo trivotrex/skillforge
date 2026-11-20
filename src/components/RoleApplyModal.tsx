@@ -14,7 +14,7 @@ import {
   Send,
   AlertCircle,
   CheckCircle2,
-  Sparkles,
+  SlidersHorizontal,
   User,
   GraduationCap,
   Loader2,
@@ -200,7 +200,7 @@ export function RoleApplyModal({
               <div className="sf-check-pop w-12 h-12 rounded-2xl bg-[var(--sf-emerald)]/15 text-[var(--sf-emerald-soft)] border border-[var(--sf-emerald)]/35 flex items-center justify-center">
                 <CheckCircle2 className="w-7 h-7" />
               </div>
-              <h4 ref={successHeadingRef} tabIndex={-1} className="text-lg font-bold text-[var(--text-primary)] focus:outline-none" role="status" aria-live="polite">Application Submitted!</h4>
+              <h4 ref={successHeadingRef} tabIndex={-1} className="text-lg font-medium text-[var(--text-primary)] focus:outline-none" role="status" aria-live="polite">Application submitted</h4>
               <p className="text-sm text-[var(--text-secondary)] max-w-sm">
                 Your pitch note and skill profile have been sent to the project committee. You can track progress in your Dashboard.
               </p>
@@ -240,12 +240,12 @@ export function RoleApplyModal({
                 <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
-                    <span>Your profile is missing major/skills. Complete it to unlock applying!</span>
+                    <span>Your profile is missing major or skills. Complete it before applying.</span>
                   </div>
                   <Link
                     href="/onboarding"
                     onClick={closeDialog}
-                    className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-extrabold rounded-xl text-center text-xs shrink-0"
+                    className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-black font-semibold rounded-xl text-center text-xs shrink-0"
                   >
                     Complete Profile &rarr;
                   </Link>
@@ -255,8 +255,8 @@ export function RoleApplyModal({
               {/* Skill Match Breakdown Box */}
               <div className="p-4 rounded-2xl bg-sf-inset border border-sf-border space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-sf-accent" />
+                  <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-sf-accent" />
                     Skill Compatibility Check
                   </span>
                   <SmartMatchBadge
@@ -291,9 +291,9 @@ export function RoleApplyModal({
                           recommendedTier: 'plus',
                         })
                       }
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-sf-action/35 bg-sf-action/10 px-2.5 py-1.5 text-[11px] font-bold text-sf-foreground transition-transform active:scale-[0.97]"
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-sf-action/35 bg-sf-action/10 px-2.5 py-1.5 text-[11px] font-semibold text-sf-foreground transition-colors"
                     >
-                      <Sparkles className="h-3 w-3 text-sf-action" aria-hidden="true" />
+                      <SlidersHorizontal className="h-3 w-3 text-sf-action" aria-hidden="true" />
                       See full breakdown · Plus Rp 15.000
                     </button>
                   </div>
@@ -378,7 +378,7 @@ export function RoleApplyModal({
                   onChange={(e) => setMessage(e.target.value)}
                   autoFocus
                   placeholder="Introduce yourself, your relevant coursework or projects, and why you are excited to contribute to this team..."
-                  className="w-full text-sm p-3 rounded-xl border border-sf-border bg-sf-inset text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
+                  className="w-full text-sm p-3 rounded-xl border border-sf-border bg-sf-inset text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
                   required
                 />
                 <div className="flex justify-between text-[11px] text-slate-500">

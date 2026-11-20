@@ -87,7 +87,7 @@ export function TalentCard({
               </span>
             ) : (
               <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                New Builder
+                New builder
               </span>
             )}
             {profile.is_available_for_workmates !== false && (
@@ -146,7 +146,7 @@ export function TalentCard({
           <button
             type="button"
             onClick={() => onInvite(profile)}
-            className={`h-9 text-xs ${isPlusOrHigher ? 'sf-btn-primary' : 'sf-btn-secondary'}`}
+            className={`h-9 whitespace-nowrap px-3.5 text-xs ${isPlusOrHigher ? 'sf-btn-primary' : 'sf-btn-secondary'}`}
           >
             {isPlusOrHigher ? 'Invite to role' : 'Invite · Plus'}
           </button>

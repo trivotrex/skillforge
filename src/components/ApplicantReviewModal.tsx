@@ -16,7 +16,7 @@ import {
   ExternalLink,
   GraduationCap,
   Calendar,
-  Sparkles,
+  SlidersHorizontal,
   MessageSquare,
   User,
   Bookmark,
@@ -140,8 +140,8 @@ export function ApplicantReviewModal({
     ? getWhatsAppChatUrl(
         applicant.whatsapp_number,
         isAccepted
-          ? `Hi ${applicant.full_name}! We accepted your application for "${role?.role_title}" in "${project?.title}" on SkillForge. Welcome aboard!`
-          : `Hi ${applicant.full_name}! Your application for "${role?.role_title}" in "${project?.title}" on SkillForge has been shortlisted. Let's talk!`
+          ? `Hi ${applicant.full_name}, we accepted your application for "${role?.role_title}" in "${project?.title}" on SkillForge.`
+          : `Hi ${applicant.full_name}, your application for "${role?.role_title}" in "${project?.title}" on SkillForge has been shortlisted. Let's talk.`
       )
     : '';
 
@@ -161,7 +161,7 @@ export function ApplicantReviewModal({
             <div className="flex items-center gap-2">
               <StatusBadge status={currentStatus} size="sm" />
             </div>
-            <h3 className="text-lg font-extrabold text-white mt-1.5">
+            <h3 className="text-lg font-medium text-[var(--text-primary)] mt-1.5">
               {role?.role_title || 'Role Candidate'}
             </h3>
             <p className="text-xs text-slate-400 truncate">{project?.title}</p>
@@ -181,7 +181,7 @@ export function ApplicantReviewModal({
           {/* Candidate Profile Header */}
           <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] flex items-start gap-3.5">
             <div
-              className={`w-12 h-12 rounded-2xl bg-sf-raised text-sf-foreground font-black flex items-center justify-center text-lg shrink-0 ${
+              className={`w-12 h-12 rounded-2xl bg-sf-raised text-sf-foreground font-semibold flex items-center justify-center text-lg shrink-0 ${
                 candidateTier === 'pro'
                   ? 'ring-2 ring-amber-400'
                   : candidateTier === 'plus'
@@ -193,7 +193,7 @@ export function ApplicantReviewModal({
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="font-extrabold text-white text-base truncate">
+                <h4 className="font-semibold text-[var(--text-primary)] text-base truncate">
                   {applicant?.full_name || 'Anonymous Student'}
                 </h4>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -246,7 +246,7 @@ export function ApplicantReviewModal({
                     href={whatsappUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
                   >
                     <Phone className="w-3.5 h-3.5" />
                     Chat on WhatsApp ({applicant?.whatsapp_number})
@@ -288,7 +288,7 @@ export function ApplicantReviewModal({
                 </span>
               </div>
               <div>
-                <p className="text-xs font-medium tracking-tight text-amber-300"> PRIORITY PRO APPLICANT</p>
+                <p className="text-xs font-medium text-[var(--sf-gold)]">Priority Pro applicant</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-sf-muted">
                   Pinned to the top. <strong className="text-amber-300">Top Priority Match</strong> — review this
                   candidate first.
@@ -300,8 +300,8 @@ export function ApplicantReviewModal({
           {/* Skill Compatibility Indicator */}
           <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+              <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--sf-action)]" />
                 Compatibility Match Score
               </span>
               <SmartMatchBadge
@@ -371,7 +371,7 @@ export function ApplicantReviewModal({
                   <button
                     type="button"
                     onClick={() => setShowChangeDecision(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 text-xs font-bold transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/10 text-[var(--sf-gold)] border border-amber-500/30 hover:bg-amber-500/20 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Change Decision
@@ -425,7 +425,7 @@ export function ApplicantReviewModal({
                     type="button"
                     disabled={isUpdating || isShortlisted}
                     onClick={() => requestStatusChange('Shortlisted')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--sf-action)]/10 text-[var(--sf-action)] border border-[var(--sf-action)]/30 hover:bg-[var(--sf-action)]/20 text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--sf-action)]/10 text-[var(--sf-action)] border border-[var(--sf-action)]/30 hover:bg-[var(--sf-action)]/20 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {updatingStatus === 'Shortlisted' ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -444,7 +444,7 @@ export function ApplicantReviewModal({
                     type="button"
                     disabled={isUpdating || currentStatus === 'Declined'}
                     onClick={() => requestStatusChange('Declined')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-rose-500/20 hover:text-rose-300 text-[var(--text-secondary)] text-xs font-bold border border-[var(--border-subtle)] hover:border-rose-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-rose-500/20 hover:text-rose-400 text-[var(--text-secondary)] text-xs font-semibold border border-[var(--border-subtle)] hover:border-rose-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {updatingStatus === 'Declined' ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -461,7 +461,7 @@ export function ApplicantReviewModal({
                     type="button"
                     disabled={isUpdating || isAccepted}
                     onClick={() => requestStatusChange('Accepted')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {updatingStatus === 'Accepted' ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />

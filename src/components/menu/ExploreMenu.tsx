@@ -1,100 +1,821 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useRouter } from 'next/navigation';
-import { Sparkles, X } from 'lucide-react';
-import CircularCarousel from '@/components/CircularCarousel';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  ArrowRight,
+  Compass,
+  Search,
+  X,
+} from 'lucide-react';
 import BranchedMenu, { type BranchedMenuItem } from '@/components/ui/BranchedMenu';
+import { CampusStamp } from '@/components/ui/CampusStamp';
+import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
-import { useTheme } from '@/components/theme/ThemeProvider';
-import { EXPLORE_MENU } from './menuItems';
+import { dataService } from '@/lib/supabaseClient';
+import { isProjectPro } from '@/lib/subscription';
+import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import { glideToId } from '@/lib/motion';
+import type { Profile, ProjectWithRoles } from '@/types/database';
+import { EXPLORE_GROUPS, EXPLORE_MENU, type ExploreMenuItem } from './menuItems';
 
-const GROUPS = [
-  {
-    label: 'Discover',
-    hrefs: ['/opportunities', '/talent', '/#featured-roles', '/#how-it-works'],
-  },
-  {
-    label: 'Build',
-    hrefs: ['/projects/create', '/dashboard', '/messages', '/settings'],
-  },
-  {
-    label: 'Support',
-    hrefs: ['/help'],
-  },
-];
+const TALENT_TRACKS = ['Frontend', 'Backend', 'UI/UX', 'AI/Data', 'Product/Biz', 'Mobile'];
+
+let compassCache: {
+  projects: ProjectWithRoles[];
+  talent: Profile[];
+} | null = null;
+
+function openRolesOf(project: ProjectWithRoles) {
+  return project.roles.filter((role) => role.status === 'Open');
+}
+
+function universityFor(universityId?: string | null, embedded?: ProjectWithRoles['university']) {
+  return embedded || PRESEEDED_UNIVERSITIES.find((item) => item.id === universityId) || null;
+}
 
 export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' | 'mobile' }) {
   const { user } = useAuth();
   const { reduced } = useMotionPreference();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const [activeMenuIndex, setActiveMenuIndex] = useState(0);
-  const [focusTarget, setFocusTarget] = useState({ index: 0, nonce: 0 });
+  const [query, setQuery] = useState('');
+  const [activeHref, setActiveHref] = useState('/opportunities');
+  const [searchIndex, setSearchIndex] = useState(0);
+  const [projects, setProjects] = useState<ProjectWithRoles[]>(compassCache?.projects ?? []);
+  const [talent, setTalent] = useState<Profile[]>(compassCache?.talent ?? []);
+  const [loadingData, setLoadingData] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const items = useMemo(
-    () =>
-      EXPLORE_MENU.filter((item) => !item.signedInOnly || user).map((item) => ({
-        ...item,
-        src: isDark && item.srcDark ? item.srcDark : item.src,
-      })),
-    [isDark, user]
+    () => EXPLORE_MENU.filter((item) => !item.signedInOnly || user),
+    [user]
   );
 
-  const focusItem = (index: number) => {
-    if (index < 0) return;
-    setActiveMenuIndex(index);
-    setFocusTarget((current) => ({ index, nonce: current.nonce + 1 }));
-  };
-
-  const menuSections = useMemo<BranchedMenuItem[]>(() => {
-    const flat = GROUPS.flatMap((group) =>
-      group.hrefs.flatMap((href) => {
-        const item = items.find((candidate) => candidate.href === href);
-        return item ? [{ group: group.label, item }] : [];
-      })
-    );
-
-    return GROUPS.map((group) => ({
-      label: group.label,
-      children: flat
-        .map((entry, index) => ({ entry, index }))
-        .filter(({ entry }) => entry.group === group.label)
-        .map(({ entry, index }) => ({
-          value: entry.item.href,
-          label: `${index + 1}. ${entry.item.label}`,
-          icon: (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={entry.item.src} alt="" className="h-4 w-4 rounded-[4px]" />
-          ),
-        })),
-    })).filter((section) => (section.children?.length ?? 0) > 0);
-  }, [items]);
-
   useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
+    if (!items.some((item) => item.href === activeHref)) {
+      setActiveHref(items[0]?.href ?? '/opportunities');
+    }
+  }, [activeHref, items]);
+
+  // Global Cmd+K / Ctrl+K shortcut registered once on the desktop trigger.
+  useEffect(() => {
+    if (variant !== 'navbar') return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setOpen((current) => !current);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [variant]);
+
+  // Load live campus data on first open and cache for instant reopening.
+  useEffect(() => {
+    if (!open) return;
+    if (compassCache) {
+      setProjects(compassCache.projects);
+      setTalent(compassCache.talent);
+      return;
+    }
+    let active = true;
+    setLoadingData(true);
+    Promise.all([
+      dataService.getProjects().catch(() => [] as ProjectWithRoles[]),
+      dataService.getTalentProfiles().catch(() => [] as Profile[]),
+    ])
+      .then(([loadedProjects, loadedTalent]) => {
+        if (!active) return;
+        compassCache = { projects: loadedProjects, talent: loadedTalent };
+        setProjects(loadedProjects);
+        setTalent(loadedTalent);
+      })
+      .finally(() => {
+        if (active) setLoadingData(false);
+      });
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      active = false;
     };
   }, [open]);
 
-  const navigate = (href: string) => {
-    setOpen(false);
-    router.push(href);
+  const navigate = useCallback(
+    (href: string) => {
+      setOpen(false);
+      setQuery('');
+      if (href.startsWith('/#') && pathname === '/') {
+        const id = href.slice(2);
+        window.requestAnimationFrame(() => glideToId(id, { reduced, offset: 72 }));
+        return;
+      }
+      router.push(href);
+    },
+    [pathname, reduced, router]
+  );
+
+  const openProjects = useMemo(() => {
+    return projects
+      .filter((project) => project.status === 'Open' && openRolesOf(project).length > 0)
+      .sort((a, b) => {
+        const proDiff = Number(isProjectPro(b)) - Number(isProjectPro(a));
+        if (proDiff !== 0) return proDiff;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+  }, [projects]);
+
+  const openRoleTotal = useMemo(
+    () => openProjects.reduce((sum, project) => sum + openRolesOf(project).length, 0),
+    [openProjects]
+  );
+
+  const crossCampusCount = useMemo(
+    () => openProjects.filter((project) => project.is_cross_campus).length,
+    [openProjects]
+  );
+
+  const campusCounts = useMemo(() => {
+    const map = new Map<string, { id: string; shortName: string; name: string; count: number }>();
+    for (const university of PRESEEDED_UNIVERSITIES) {
+      map.set(university.id, {
+        id: university.id,
+        shortName: university.short_name,
+        name: university.name,
+        count: 0,
+      });
+    }
+    for (const project of openProjects) {
+      const university = universityFor(project.university_id, project.university);
+      if (!university) continue;
+      const entry = map.get(university.id) ?? {
+        id: university.id,
+        shortName: university.short_name,
+        name: university.name,
+        count: 0,
+      };
+      entry.count += openRolesOf(project).length;
+      map.set(university.id, entry);
+    }
+    return Array.from(map.values()).sort(
+      (a, b) => b.count - a.count || a.shortName.localeCompare(b.shortName)
+    );
+  }, [openProjects]);
+
+  const activeCampuses = useMemo(
+    () => campusCounts.filter((campus) => campus.count > 0),
+    [campusCounts]
+  );
+
+  const featuredRoles = useMemo(() => {
+    return openProjects
+      .flatMap((project) =>
+        openRolesOf(project).map((role) => ({
+          project,
+          role,
+          campus: universityFor(project.university_id, project.university),
+        }))
+      )
+      .slice(0, 3);
+  }, [openProjects]);
+
+  const availableTalent = useMemo(
+    () => talent.filter((item) => item.is_available_for_workmates !== false),
+    [talent]
+  );
+
+  const menuSections = useMemo<BranchedMenuItem[]>(() => {
+    return EXPLORE_GROUPS.map((group) => {
+      const groupItems = items.filter((item) => item.group === group);
+      return {
+        label: group,
+        children: groupItems.map((item) => ({
+          value: item.href,
+          label: item.label,
+          icon: item.icon,
+        })),
+      };
+    }).filter((section) => (section.children?.length ?? 0) > 0);
+  }, [items]);
+
+  const trimmedQuery = query.trim().toLowerCase();
+
+  const searchResults = useMemo(() => {
+    if (!trimmedQuery) {
+      return {
+        destinations: [] as ExploreMenuItem[],
+        campuses: [] as typeof campusCounts,
+        projects: [] as ProjectWithRoles[],
+        flatHrefs: [] as string[],
+      };
+    }
+
+    const destinations = items.filter(
+      (item) =>
+        item.label.toLowerCase().includes(trimmedQuery) ||
+        item.description.toLowerCase().includes(trimmedQuery)
+    );
+    const campuses = campusCounts
+      .filter(
+        (campus) =>
+          campus.shortName.toLowerCase().includes(trimmedQuery) ||
+          campus.name.toLowerCase().includes(trimmedQuery)
+      )
+      .slice(0, 5);
+    const matchedProjects = openProjects
+      .filter(
+        (project) =>
+          project.title.toLowerCase().includes(trimmedQuery) ||
+          project.category.toLowerCase().includes(trimmedQuery) ||
+          openRolesOf(project).some(
+            (role) =>
+              role.role_title.toLowerCase().includes(trimmedQuery) ||
+              role.required_skills.some((skill) => skill.toLowerCase().includes(trimmedQuery))
+          )
+      )
+      .slice(0, 5);
+
+    const flatHrefs = [
+      ...destinations.map((item) => item.href),
+      ...campuses.map((campus) => `/opportunities?campus=${encodeURIComponent(campus.id)}`),
+      ...matchedProjects.map((project) => `/projects/${project.id}`),
+    ];
+
+    return { destinations, campuses, projects: matchedProjects, flatHrefs };
+  }, [campusCounts, items, openProjects, trimmedQuery]);
+
+  useEffect(() => {
+    setSearchIndex(0);
+  }, [trimmedQuery]);
+
+  useEffect(() => {
+    if (!open) return;
+    const focusTimer = window.setTimeout(() => {
+      searchInputRef.current?.focus({ preventScroll: true });
+    }, 10);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+
+      if (trimmedQuery) {
+        const total = searchResults.flatHrefs.length;
+        if (total === 0) return;
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          setSearchIndex((current) => (current + 1) % total);
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          setSearchIndex((current) => (current - 1 + total) % total);
+        } else if (event.key === 'Enter' && document.activeElement === searchInputRef.current) {
+          const target = searchResults.flatHrefs[searchIndex];
+          if (target) {
+            event.preventDefault();
+            navigate(target);
+          }
+        }
+        return;
+      }
+
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const currentIdx = items.findIndex((item) => item.href === activeHref);
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        const nextIdx =
+          currentIdx < 0 ? 0 : (currentIdx + delta + items.length) % items.length;
+        const nextItem = items[nextIdx];
+        if (nextItem) setActiveHref(nextItem.href);
+      } else if (event.key === 'Enter' && document.activeElement === searchInputRef.current) {
+        if (activeHref) {
+          event.preventDefault();
+          navigate(activeHref);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [activeHref, items, navigate, open, searchIndex, searchResults.flatHrefs, trimmedQuery]);
+
+  const activeDestination = items.find((item) => item.href === activeHref) ?? items[0];
+
+  const renderPreviewDesk = () => {
+    if (!activeDestination) return null;
+
+    if (activeDestination.href === '/opportunities') {
+      return (
+        <div className="flex h-full flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  Opportunities board
+                </h3>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  {openProjects.length} active projects · {openRoleTotal} open roles across{' '}
+                  {activeCampuses.length} campuses
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/opportunities')}
+                className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
+              >
+                Open board
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {activeCampuses.length > 0 && (
+              <div>
+                <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                  Jump directly to a campus
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {activeCampuses.slice(0, 8).map((campus) => (
+                    <button
+                      key={campus.id}
+                      type="button"
+                      onClick={() =>
+                        navigate(`/opportunities?campus=${encodeURIComponent(campus.id)}`)
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                    >
+                      <CampusStamp code={campus.shortName} />
+                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                        {campus.count}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                Hiring right now
+              </p>
+              {loadingData && openProjects.length === 0 ? (
+                <div className="space-y-2">
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="h-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)]"
+                    />
+                  ))}
+                </div>
+              ) : openProjects.length === 0 ? (
+                <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 text-xs text-[var(--text-muted)]">
+                  No open roles loaded yet. Open the full board to refresh.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {openProjects.slice(0, 3).map((project) => {
+                    const campus = universityFor(project.university_id, project.university);
+                    const rolesCount = openRolesOf(project).length;
+                    return (
+                      <button
+                        key={project.id}
+                        type="button"
+                        onClick={() => navigate(`/projects/${project.id}`)}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                            {project.title}
+                          </p>
+                          <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                            <CampusStamp code={campus?.short_name} />
+                            <span>{project.category}</span>
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                          {rolesCount} {rolesCount === 1 ? 'role' : 'roles'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (activeDestination.href === '/talent') {
+      return (
+        <div className="flex h-full flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  Talent directory
+                </h3>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  {availableTalent.length} verified students available for campus teams
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/talent')}
+                className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
+              >
+                Open directory
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                Browse by track
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {TALENT_TRACKS.map((track) => (
+                  <button
+                    key={track}
+                    type="button"
+                    onClick={() => navigate(`/talent?role=${encodeURIComponent(track)}`)}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                  >
+                    {track}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                Available builders
+              </p>
+              <div className="space-y-2">
+                {availableTalent.slice(0, 3).map((person) => {
+                  const campus = universityFor(person.university_id, person.university);
+                  return (
+                    <button
+                      key={person.id}
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          person.university_id
+                            ? `/talent?campus=${encodeURIComponent(person.university_id)}`
+                            : '/talent'
+                        )
+                      }
+                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <ProfileAvatar
+                          url={person.avatar_url}
+                          name={person.full_name}
+                          size={32}
+                          className="rounded-lg"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                            {person.full_name}
+                          </p>
+                          <p className="truncate text-[11px] text-[var(--text-muted)]">
+                            {person.major || 'Undergraduate'}
+                          </p>
+                        </div>
+                      </div>
+                      <CampusStamp code={campus?.short_name} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (activeDestination.href === '/#featured-roles') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                Featured roles this week
+              </h3>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Open positions sorted by Pro priority and freshness
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/#featured-roles')}
+              className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
+            >
+              Jump to section
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            {featuredRoles.map(({ project, role, campus }) => (
+              <button
+                key={role.id}
+                type="button"
+                onClick={() => navigate(`/projects/${project.id}`)}
+                className="block w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                    {role.role_title}
+                  </span>
+                  <CampusStamp code={campus?.short_name} />
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
+                  {project.title}
+                </p>
+                {role.required_skills.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {role.required_skills.slice(0, 3).map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (activeDestination.href === '/#how-it-works') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                How campus matching works
+              </h3>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                From campus verification to private shortlist chat
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/#how-it-works')}
+              className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
+            >
+              Jump to section
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <ol className="space-y-2.5">
+            {[
+              {
+                num: '01',
+                title: 'Verify your campus email',
+                body: 'Sign in with a recognised .ac.id or .edu address so every member maps to a real student.',
+              },
+              {
+                num: '02',
+                title: 'Build your skill profile',
+                body: 'Add your major, cohort, and skills to see honest overlap scores on every open role.',
+              },
+              {
+                num: '03',
+                title: 'Pitch and unlock squad chat',
+                body: 'Send a short pitch. WhatsApp and in-app threads unlock only when shortlisted or accepted.',
+              },
+            ].map((step) => (
+              <li
+                key={step.num}
+                className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
+              >
+                <span className="font-mono text-xs font-medium tabular-nums text-[var(--sf-action)]">
+                  {step.num}
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">{step.title}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                    {step.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+    }
+
+    if (activeDestination.href === '/projects/create') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                Post a project
+              </h3>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Open a verified recruitment listing for your campus or across universities
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/projects/create')}
+              className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
+            >
+              Start posting
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="space-y-2.5">
+            {[
+              { num: '01', label: 'Project summary & campus scope', detail: 'Choose Hackathon, UKM, Startup, Event, or Student Project.' },
+              { num: '02', label: 'Open roles & required skills', detail: 'List roles so students see skill compatibility before pitching.' },
+              { num: '03', label: 'Shortlist in Dashboard', detail: 'Review incoming pitches and unlock direct squad chat.' },
+            ].map((row) => (
+              <div
+                key={row.num}
+                className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
+              >
+                <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">{row.num}</span>
+                <div>
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">{row.label}</p>
+                  <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{row.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (activeDestination.href === '/pricing') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                Simple student pricing
+              </h3>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                30-day memberships with VAT included and zero hidden fees
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/pricing')}
+              className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
+            >
+              Compare plans
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)]">
+            {[
+              { name: 'Free', price: 'Rp 0', note: 'Browse all campuses, 2 active applications, 1 project' },
+              { name: 'Plus', price: 'Rp 15.000/mo', note: 'Unlimited applications, skill-gap breakdown, direct invites' },
+              { name: 'Pro', price: 'Rp 25.000/mo', note: 'Unlimited projects, priority placement, Pro Builder boost' },
+            ].map((plan) => (
+              <div key={plan.name} className="flex items-center justify-between gap-4 px-4 py-3">
+                <div>
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">{plan.name}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">{plan.note}</p>
+                </div>
+                <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-[var(--text-primary)]">
+                  {plan.price}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (activeDestination.href === '/about') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                About SkillForge
+              </h3>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Verified recruitment and skill-matching built for Indonesian university teams
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/about')}
+              className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
+            >
+              Read story
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            {[
+              { label: 'Campuses', value: PRESEEDED_UNIVERSITIES.length },
+              { label: 'Open roles', value: openRoleTotal },
+              { label: 'Cross-campus', value: crossCampusCount },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
+              >
+                <p className="text-xl font-medium tabular-nums text-[var(--text-primary)]">
+                  {stat.value}
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (activeDestination.href === '/help') {
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                Help &amp; FAQ
+              </h3>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Answers on campus verification, skill matching, and privacy
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/help')}
+              className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
+            >
+              Open FAQ
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="space-y-2">
+            {[
+              'Why is a .ac.id or .edu email required to join?',
+              'How is the skill compatibility score calculated?',
+              'Who can see my WhatsApp number or personal contact?',
+            ].map((question) => (
+              <button
+                key={question}
+                type="button"
+                onClick={() => navigate('/help')}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-left text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+              >
+                <span className="truncate">{question}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-base font-semibold text-[var(--text-primary)]">
+              {activeDestination.label}
+            </h3>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              {activeDestination.description}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(activeDestination.href)}
+            className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
+          >
+            Open page
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+          Press Enter or click Open page to jump straight to {activeDestination.label}.
+        </div>
+      </div>
+    );
   };
+
+  const campusResultOffset = searchResults.destinations.length;
+  const projectResultOffset = campusResultOffset + searchResults.campuses.length;
 
   return (
     <>
@@ -103,21 +824,23 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        title="Open the SkillForge explore menu"
+        title={variant === 'navbar' ? 'Explore SkillForge (Ctrl+K)' : 'Explore SkillForge'}
         className={
           variant === 'mobile'
-            ? 'flex flex-col items-center gap-1 text-xs font-bold text-sf-action transition-colors hover:text-sf-action-hover'
-            : 'inline-flex items-center gap-1.5 rounded-xl bg-sf-action px-3.5 py-2 text-xs font-bold shadow-[0_10px_24px_-16px_rgba(31,42,36,0.45)] ring-1 ring-black/5 transition-[transform,filter,box-shadow] duration-200 hover:bg-sf-action-hover active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent'
+            ? 'flex flex-col items-center gap-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]'
+            : 'inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)]'
         }
       >
-        {variant === 'mobile' ? (
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sf-action text-white shadow-sm">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-          </span>
-        ) : (
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
-        )}
+        <Compass
+          className={variant === 'mobile' ? 'h-4 w-4' : 'h-4 w-4 text-[var(--text-muted)]'}
+          aria-hidden="true"
+        />
         <span>Explore</span>
+        {variant === 'navbar' && (
+          <kbd className="hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[var(--text-muted)] lg:inline-block">
+            ⌘K
+          </kbd>
+        )}
       </button>
 
       {open &&
@@ -126,108 +849,254 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Explore SkillForge menu"
-            className={`sf-explore-backdrop fixed inset-0 z-[80] overflow-y-auto bg-sf-canvas/95 backdrop-blur-md ${
+            aria-label="Explore SkillForge"
+            className={`fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[var(--bg-canvas)]/80 px-4 pb-10 pt-14 backdrop-blur-sm sm:items-center sm:py-10 ${
               reduced ? '' : 'animate-fadeIn'
             }`}
-            data-lenis-prevent
             onClick={(event) => {
               if (!(event.target as HTMLElement).closest('[data-explore-panel]')) {
                 setOpen(false);
               }
             }}
           >
-            <div className="pointer-events-none absolute left-5 top-5 z-10 sm:left-8 sm:top-7">
-              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-sf-action">
-                Explore SkillForge
-              </p>
-              <p className="mt-1 max-w-xs text-xs text-sf-quiet">
-                Pick a numbered item to focus the ring, then click the centered card to open it.
-              </p>
-            </div>
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                setOpen(false);
-              }}
-              aria-label="Close explore menu"
-              className="absolute right-5 top-5 z-10 rounded-full border border-sf-border bg-sf-surface p-2.5 text-sf-foreground shadow-sm transition-colors hover:border-sf-border-strong hover:bg-sf-inset sm:right-8 sm:top-7"
+            <div
+              data-explore-panel
+              className={`w-full max-w-4xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_16px_48px_rgba(0,0,0,0.14)] ${
+                reduced ? '' : 'animate-scaleUp'
+              }`}
+              onClick={(event) => event.stopPropagation()}
             >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-
-            <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col items-center justify-center gap-8 px-4 pb-14 pt-24 sm:px-8 lg:flex-row lg:items-center lg:gap-12 lg:pt-20">
-              <div
-                data-explore-panel
-                className="order-2 w-full max-w-sm lg:order-1 lg:w-[310px] lg:shrink-0"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <BranchedMenu
-                  items={menuSections}
-                  defaultOpen={[0, 1, 2]}
-                  defaultActive={items[0]?.href ?? ''}
-                  width={310}
-                  rowHeight={36}
-                  indent={44}
-                  fontSize={13}
-                  color={isDark ? '#e8eaf4' : '#1f2a24'}
-                  accentColor={isDark ? '#818cf8' : '#4f46e5'}
-                  lineColor={isDark ? 'rgba(156,163,194,0.22)' : '#d6d0c4'}
-                  onSelect={(value, item) => {
-                    const href = item.value ?? value;
-                    const index = items.findIndex((candidate) => candidate.href === href);
-                    focusItem(index);
-                  }}
+              {/* Search header */}
+              <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3 sm:px-5">
+                <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search pages, campuses, or open roles"
+                  aria-label="Search pages, campuses, or open roles"
+                  className="sf-input-plain h-8 flex-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
                 />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      searchInputRef.current?.focus();
+                    }}
+                    aria-label="Clear search"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close explore menu"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
 
-              <div
-                data-explore-panel
-                className="relative order-1 h-[min(50vh,400px)] w-full max-w-4xl text-sf-foreground lg:order-2 lg:h-[min(58vh,500px)]"
-                onClick={(event) => event.stopPropagation()}
-              >
-                {items.length > 0 && (
-                  <CircularCarousel
-                    items={items.map((item) => ({
-                      src: item.src,
-                      alt: item.alt,
-                      title: item.label,
-                      subtitle: item.description,
-                    }))}
-                    preset="cylinder"
-                    intro={reduced ? 'none' : 'rise'}
-                    autoplay="off"
-                    speed={7}
-                    cardWidth={210}
-                    aspectRatio={1}
-                    gap={54}
-                    tilt={-10}
-                    momentum={0.4}
-                    stretch={reduced ? 0 : 0.5}
-                    parallax={reduced ? 0 : 0.25}
-                    innerShade={1}
-                    cornerRadius={20}
-                    depthFade={0.35}
-                    fadeColor={isDark ? '#0B0C14' : '#EAE6DF'}
-                    captions
-                    pauseOnHover
-                    ariaLabel="Explore SkillForge menu"
-                    focusTarget={focusTarget.index}
-                    focusNonce={focusTarget.nonce}
-                    onChange={(index: number) => setActiveMenuIndex(index)}
-                    onItemClick={(_item: unknown, index: number) => {
-                      const target = items[index];
-                      if (!target) return;
-                      if (index === activeMenuIndex) {
-                        navigate(target.href);
-                      } else {
-                        focusItem(index);
-                      }
-                    }}
-                  />
-                )}
+              {/* Body */}
+              {trimmedQuery ? (
+                <div className="max-h-[420px] overflow-y-auto p-4 sm:p-5 space-y-5">
+                  {searchResults.flatHrefs.length === 0 ? (
+                    <div className="py-10 text-center">
+                      <p className="text-sm font-medium text-[var(--text-primary)]">
+                        No matching pages, campuses, or roles
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setQuery('')}
+                        className="sf-btn-secondary mt-4 h-8 text-xs"
+                      >
+                        Clear search
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      {searchResults.destinations.length > 0 && (
+                        <div>
+                          <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                            Pages
+                          </p>
+                          <div className="space-y-1">
+                            {searchResults.destinations.map((item, idx) => {
+                              const Icon = item.icon;
+                              const isHighlighted = idx === searchIndex;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onMouseEnter={() => setSearchIndex(idx)}
+                                  onClick={() => navigate(item.href)}
+                                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                                    isHighlighted
+                                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-inset)]'
+                                  }`}
+                                >
+                                  <span className="flex min-w-0 items-center gap-3">
+                                    <Icon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                                    <span className="min-w-0">
+                                      <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
+                                        {item.label}
+                                      </span>
+                                      <span className="block truncate text-[11px] text-[var(--text-muted)]">
+                                        {item.description}
+                                      </span>
+                                    </span>
+                                  </span>
+                                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {searchResults.campuses.length > 0 && (
+                        <div>
+                          <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                            Campuses
+                          </p>
+                          <div className="space-y-1">
+                            {searchResults.campuses.map((campus, campusIdx) => {
+                              const idx = campusResultOffset + campusIdx;
+                              const isHighlighted = idx === searchIndex;
+                              return (
+                                <button
+                                  key={campus.id}
+                                  type="button"
+                                  onMouseEnter={() => setSearchIndex(idx)}
+                                  onClick={() =>
+                                    navigate(`/opportunities?campus=${encodeURIComponent(campus.id)}`)
+                                  }
+                                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                                    isHighlighted
+                                      ? 'bg-[var(--bg-elevated)]'
+                                      : 'hover:bg-[var(--bg-inset)]'
+                                  }`}
+                                >
+                                  <span className="flex min-w-0 items-center gap-3">
+                                    <CampusStamp code={campus.shortName} />
+                                    <span className="truncate text-xs font-medium text-[var(--text-primary)]">
+                                      {campus.name}
+                                    </span>
+                                  </span>
+                                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                                    {campus.count} {campus.count === 1 ? 'role' : 'roles'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {searchResults.projects.length > 0 && (
+                        <div>
+                          <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                            Open projects
+                          </p>
+                          <div className="space-y-1">
+                            {searchResults.projects.map((project, projectIdx) => {
+                              const idx = projectResultOffset + projectIdx;
+                              const isHighlighted = idx === searchIndex;
+                              const campus = universityFor(project.university_id, project.university);
+                              const count = openRolesOf(project).length;
+                              return (
+                                <button
+                                  key={project.id}
+                                  type="button"
+                                  onMouseEnter={() => setSearchIndex(idx)}
+                                  onClick={() => navigate(`/projects/${project.id}`)}
+                                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                                    isHighlighted
+                                      ? 'bg-[var(--bg-elevated)]'
+                                      : 'hover:bg-[var(--bg-inset)]'
+                                  }`}
+                                >
+                                  <span className="flex min-w-0 items-center gap-3">
+                                    <CampusStamp code={campus?.short_name} />
+                                    <span className="min-w-0">
+                                      <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
+                                        {project.title}
+                                      </span>
+                                      <span className="block truncate text-[11px] text-[var(--text-muted)]">
+                                        {openRolesOf(project).map((r) => r.role_title).join(' · ')}
+                                      </span>
+                                    </span>
+                                  </span>
+                                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                                    {count} open
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-col md:flex-row">
+                  <div className="w-full shrink-0 border-b border-[var(--border-subtle)] p-4 md:w-[272px] md:border-b-0 md:border-r">
+                    <BranchedMenu
+                      items={menuSections}
+                      defaultOpen={[0, 1, 2]}
+                      activeValue={activeHref}
+                      width={240}
+                      rowHeight={36}
+                      indent={38}
+                      fontSize={13}
+                      color="var(--text-primary)"
+                      accentColor="var(--sf-action)"
+                      lineColor="var(--border-strong)"
+                      onHover={(value, item) => setActiveHref(item.value ?? value)}
+                      onSelect={(value, item) => navigate(item.value ?? value)}
+                    />
+                  </div>
+
+                  <div className="min-h-[360px] flex-1 p-5 sm:p-6">
+                    <div key={activeDestination?.href} className="sf-tab-enter h-full">
+                      {renderPreviewDesk()}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Keyboard hint bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-2.5 text-xs text-[var(--text-muted)]">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-1">
+                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                      ↑
+                    </kbd>
+                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                      ↓
+                    </kbd>
+                    <span>navigate</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                      ↵
+                    </kbd>
+                    <span>open</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                      Esc
+                    </kbd>
+                    <span>close</span>
+                  </span>
+                </div>
+                <span className="font-mono text-[11px]">Campus Compass</span>
               </div>
             </div>
           </div>,

@@ -146,12 +146,15 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
           <>
             <div
               ref={roleRowRef}
-              data-lenis-prevent
               onPointerDown={handleRolePointerDown}
               onPointerMove={handleRolePointerMove}
               onPointerUp={handleRolePointerUp}
               onPointerCancel={handleRolePointerUp}
-              className="flex cursor-grab touch-pan-x select-none gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden active:cursor-grabbing"
+              className={`flex cursor-grab touch-pan-x select-none gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden active:cursor-grabbing ${
+                openRoles.length > 2
+                  ? 'pr-8 [mask-image:linear-gradient(to_right,black_0%,black_calc(100%-32px),transparent_100%)]'
+                  : ''
+              }`}
             >
               {openRoles.slice(0, 3).map((role) => (
                 <button
@@ -174,7 +177,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                       {role.required_skills.slice(0, 3).map((skill) => (
                         <span
                           key={skill}
-                          className="rounded-md bg-sf-raised px-1.5 py-0.5 text-[10px] text-sf-muted"
+                          className="max-w-[160px] truncate rounded-md bg-sf-raised px-1.5 py-0.5 text-[10px] text-sf-muted"
                         >
                           {skill}
                         </span>
@@ -197,17 +200,14 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               ))}
             </div>
             {openRoles.length > 2 && (
-              <>
-                <div className="pointer-events-none absolute right-8 top-0 h-full w-8 bg-gradient-to-l from-sf-surface to-transparent" />
-                <button
-                  type="button"
-                  onClick={scrollRoles}
-                  aria-label="Scroll roles"
-                  className="absolute right-0 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface/90 text-sf-muted backdrop-blur-sm transition-colors hover:text-sf-foreground"
-                >
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={scrollRoles}
+                aria-label="Scroll roles"
+                className="absolute right-0 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface text-sf-muted shadow-xs transition-colors hover:text-sf-foreground"
+              >
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
             )}
           </>
         )}

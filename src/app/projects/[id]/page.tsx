@@ -26,7 +26,6 @@ import {
   Calendar,
   Clock,
   Users,
-  Sparkles,
   ChevronLeft,
   Briefcase,
   AlertCircle,
@@ -204,19 +203,21 @@ function ProjectDetailContent() {
           <ProjectCover
             seed={project.cover_seed || project.id}
             alt={project.title}
-            className="h-40"
+            campusCode={univ?.short_name}
+            category={project.category}
+            className="h-36"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {univ && (
-              <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-strong)] flex items-center gap-1">
+              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-strong)] flex items-center gap-1">
                 <Building2 className="w-3.5 h-3.5 text-sky-400" />
                 {univ.name} ({univ.short_name})
               </span>
             )}
             {project.is_cross_campus && (
-              <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-sky-950 text-sky-300 border border-sky-800/60 flex items-center gap-1">
+              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--sf-action)]/10 text-[var(--sf-action)] border border-[var(--sf-action)]/30 flex items-center gap-1">
                 <Globe2 className="w-3.5 h-3.5 text-sky-400" />
                 Inter-University Scope
               </span>
@@ -232,7 +233,7 @@ function ProjectDetailContent() {
         </div>
 
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
+          <h1 className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)] leading-tight">
             {project.title}
           </h1>
 
@@ -309,8 +310,8 @@ function ProjectDetailContent() {
         {/* Creator Management Notice */}
         {isCreator && (
           <div className="p-4 rounded-2xl bg-blue-950/40 border border-blue-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2 text-sky-300">
-              <Sparkles className="w-4 h-4 text-sky-400 shrink-0" />
+            <div className="flex items-center gap-2 text-[var(--text-primary)]">
+              <Briefcase className="w-4 h-4 text-[var(--sf-action)] shrink-0" />
               <span>
                 <strong>You are the project leader.</strong> Manage incoming candidate applications in your dashboard.
               </span>
@@ -365,7 +366,7 @@ function ProjectDetailContent() {
             const isRoleOpen = isProjectOpen && role.status === 'Open';
 
             return (
-              <ScrollReveal key={role.id} delay={(index % 4) * 55} scrollLinked>
+              <ScrollReveal key={role.id} delay={(index % 4) * 55}>
               <div className="sf-interactive-card flex flex-col justify-between gap-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-md sm:p-6 md:flex-row md:items-center">
                 <div className="space-y-3 flex-1">
                   <div className="flex items-center gap-2.5">
@@ -486,7 +487,7 @@ function ProjectDetailContent() {
                         setSelectedRole(role);
                         setIsApplyModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md transition-all hover:scale-105 cursor-pointer"
+                      className="sf-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       Apply for this Role
@@ -526,7 +527,7 @@ function ProjectDetailContent() {
                 type="button"
                 disabled={isDeleting}
                 onClick={handleDeleteProject}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/50 transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 {isDeleting ? 'Deleting...' : 'Confirm Delete'}
               </button>

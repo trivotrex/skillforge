@@ -1,9 +1,9 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ComponentType, ReactElement, ReactNode } from 'react';
 
 export interface BranchedMenuItem {
   label: string;
   value?: string;
-  icon?: ReactNode;
+  icon?: ReactNode | ComponentType<{ className?: string; strokeWidth?: number }>;
   children?: BranchedMenuItem[];
 }
 
@@ -11,7 +11,9 @@ export interface BranchedMenuProps {
   items?: BranchedMenuItem[];
   defaultOpen?: number | number[];
   defaultActive?: string;
+  activeValue?: string;
   onSelect?: (value: string, item: BranchedMenuItem) => void;
+  onHover?: (value: string, item: BranchedMenuItem) => void;
   onToggle?: (index: number, open: boolean) => void;
   color?: string;
   accentColor?: string;

@@ -10,7 +10,6 @@ import {
   Mail,
   Send,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { CampusStamp } from '@/components/ui/CampusStamp';
@@ -50,7 +49,7 @@ export function HowItWorksScrollytelling() {
       <div className="container mx-auto max-w-7xl scroll-mt-24 px-4 py-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <h2 className="max-w-[22ch] text-balance text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+            <h2 className="max-w-[22ch] text-balance text-3xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
               How campus matching works
             </h2>
             <p className="mt-2 text-pretty text-sm text-[var(--text-secondary)]">
@@ -209,7 +208,7 @@ export function HowItWorksScrollytelling() {
                     Quick Apply preview
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     88% match
                   </span>
                 </div>

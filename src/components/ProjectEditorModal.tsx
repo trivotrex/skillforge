@@ -256,7 +256,7 @@ export function ProjectEditorModal({
           )}
 
           <section className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-sf-muted">Project details</h3>
+            <h3 className="text-xs font-medium text-sf-muted">Project details</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 sm:col-span-2">
                 <span className="text-[11px] font-semibold text-sf-muted">Title</span>
@@ -344,7 +344,7 @@ export function ProjectEditorModal({
 
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-sf-muted">
+              <h3 className="text-xs font-medium text-sf-muted">
                 Roles &amp; slots ({roles.length})
               </h3>
               <button type="button" onClick={addRole} className="sf-btn-secondary h-9 text-xs">
@@ -379,7 +379,7 @@ export function ProjectEditorModal({
                       }
                       className="h-9 w-full rounded-xl border border-sf-border bg-sf-surface px-2 text-xs text-sf-foreground focus:border-sf-action focus:outline-none"
                     />
-                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold uppercase text-sf-quiet">
+                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-sf-quiet">
                       slots
                     </span>
                   </label>
@@ -424,7 +424,7 @@ export function ProjectEditorModal({
             <div className="flex items-start gap-2">
               <Users className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                <h3 className="text-xs font-medium text-[var(--sf-gold)]">
                   Transfer ownership
                 </h3>
                 <p className="mt-1 text-[11px] leading-relaxed text-sf-muted">

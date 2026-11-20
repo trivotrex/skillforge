@@ -43,8 +43,8 @@ export const TIER_META: Record<SubscriptionTier, TierMeta> = {
     price: 0,
     priceIdr: 0,
     priceLabel: 'Rp 0',
-    priceUsdLabel: 'Selamanya gratis',
-    tagline: 'Jelajahi semua kampus, proyek, dan talenta mahasiswa tanpa biaya.',
+    priceUsdLabel: 'Free forever',
+    tagline: 'Browse every campus, project, and student profile at no cost.',
     shortLabel: 'Free',
     badge: 'Free',
   },
@@ -54,8 +54,8 @@ export const TIER_META: Record<SubscriptionTier, TierMeta> = {
     price: 15000,
     priceIdr: 15000,
     priceLabel: 'Rp 15.000',
-    priceUsdLabel: 'Termasuk PPN',
-    tagline: 'Keanggotaan software digital 30 hari: lamaran tanpa batas dan skill-gap lengkap.',
+    priceUsdLabel: 'VAT included',
+    tagline: '30-day membership with unlimited applications and skill-gap breakdowns.',
     shortLabel: 'Plus',
     badge: 'Plus Member',
   },
@@ -65,8 +65,8 @@ export const TIER_META: Record<SubscriptionTier, TierMeta> = {
     price: 25000,
     priceIdr: 25000,
     priceLabel: 'Rp 25.000',
-    priceUsdLabel: 'Termasuk PPN',
-    tagline: 'Keanggotaan software digital 30 hari dengan prioritas tampil dan Pro Builder boost.',
+    priceUsdLabel: 'VAT included',
+    tagline: '30-day membership with priority placement and Pro Builder boost.',
     shortLabel: 'Pro',
     badge: 'Pro',
   },
@@ -120,9 +120,9 @@ export function tierLabel(tier: SubscriptionTier): string {
 }
 
 export function tierBadgeLabel(tier: SubscriptionTier, proAsBuilder = false): string {
-  if (tier === 'pro') return proAsBuilder ? 'PRO BUILDER' : 'PRO';
-  if (tier === 'plus') return 'PLUS';
-  return 'FREE';
+  if (tier === 'pro') return proAsBuilder ? 'Pro builder' : 'Pro';
+  if (tier === 'plus') return 'Plus';
+  return 'Free';
 }
 
 /** A project is Pro-surfaced if it was boosted or belongs to a Pro owner. */

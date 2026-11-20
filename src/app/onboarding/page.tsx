@@ -13,7 +13,7 @@ import {
 } from '@/lib/universities';
 import { University } from '@/types/database';
 import {
-  Sparkles,
+  SlidersHorizontal,
   GraduationCap,
   Calendar,
   X,
@@ -230,7 +230,7 @@ export default function OnboardingPage() {
         {/* Onboarding Header */}
         <div className="text-center space-y-2">
           <SkillForgeLogo size={48} className="mx-auto" />
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)] tracking-tight">
             Complete Your Student Profile
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
@@ -248,7 +248,7 @@ export default function OnboardingPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Full Name */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
               Full Name <span className="text-rose-400">*</span>
             </label>
             <input
@@ -257,14 +257,14 @@ export default function OnboardingPage() {
               placeholder="e.g. Adrian Pratama"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
             />
           </div>
 
           {/* University & WhatsApp Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
                 <Building2 className="w-3.5 h-3.5 text-sky-400" />
                 Affiliated University
               </label>
@@ -304,7 +304,7 @@ export default function OnboardingPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5 text-sky-400" />
                 WhatsApp (For Accepted Teammates)
               </label>
@@ -313,7 +313,7 @@ export default function OnboardingPage() {
                 placeholder="081234567890"
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
               />
             </div>
           </div>
@@ -359,7 +359,7 @@ export default function OnboardingPage() {
                       type="button"
                       onClick={handleVerifyCustomUniv}
                       disabled={isVerifyingUniv || (!customUnivDomain.trim() && !customUnivName.trim())}
-                      className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-[11px] font-bold text-white shrink-0 cursor-pointer disabled:opacity-40 transition-all flex items-center gap-1"
+                      className="px-3 py-2 rounded-xl bg-[var(--sf-action)] hover:opacity-90 text-[11px] font-semibold text-white shrink-0 cursor-pointer disabled:opacity-40 transition-colors flex items-center gap-1"
                     >
                       {isVerifyingUniv ? (
                         'Checking...'
@@ -377,7 +377,7 @@ export default function OnboardingPage() {
               {/* Live Verification Result Box */}
               {univVerification && (
                 <div
-                  className={`p-3 rounded-xl text-xs flex items-start gap-2.5 transition-all ${
+                  className={`p-3 rounded-xl text-xs flex items-start gap-2.5 transition-colors ${
                     univVerification.isReal
                       ? 'bg-emerald-950/60 border border-emerald-800/80 text-emerald-200'
                       : 'bg-amber-950/60 border border-amber-800/80 text-amber-200'
@@ -389,7 +389,7 @@ export default function OnboardingPage() {
                     <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   )}
                   <div className="space-y-0.5">
-                    <div className="font-extrabold text-white flex items-center gap-2">
+                    <div className="font-semibold text-[var(--text-primary)] flex items-center gap-2">
                       <span>{univVerification.institutionName}</span>
                       {univVerification.isReal && (
                         <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-900/80 border border-emerald-600 text-emerald-300 font-bold">
@@ -410,7 +410,7 @@ export default function OnboardingPage() {
           {/* Major & Cohort Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
                 <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
                 University Major <span className="text-rose-400">*</span>
               </label>
@@ -440,7 +440,7 @@ export default function OnboardingPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-sky-400" />
                 Cohort Year <span className="text-rose-400">*</span>
               </label>
@@ -462,8 +462,8 @@ export default function OnboardingPage() {
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--sf-action)]" />
                   Skill Tags <span className="text-rose-400">*</span>
                 </label>
                 <span className="text-xs text-slate-400">
@@ -510,7 +510,7 @@ export default function OnboardingPage() {
                       key={skill}
                       type="button"
                       onClick={() => toggleSkill(skill)}
-                      className={`text-xs px-2.5 py-1 rounded-xl border font-medium transition-all cursor-pointer ${
+                      className={`text-xs px-2.5 py-1 rounded-xl border font-medium transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-blue-600 border-blue-500 text-white font-bold'
                           : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-slate-300 hover:border-slate-500 hover:bg-[var(--bg-elevated)]'
@@ -537,7 +537,7 @@ export default function OnboardingPage() {
                     handleAddCustomSkill(e);
                   }
                 }}
-                className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
               />
               <button
                 type="button"
@@ -552,7 +552,7 @@ export default function OnboardingPage() {
           {/* Bio & Portfolio URL */}
           <div className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5 text-sky-400" />
                 Short Bio
               </label>
@@ -561,12 +561,12 @@ export default function OnboardingPage() {
                 placeholder="A couple of sentences about what you study, your past project experiences, or your interests..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none transition-all"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
                 <LinkIcon className="w-3.5 h-3.5 text-sky-400" />
                 Portfolio URL / GitHub / LinkedIn
               </label>
@@ -575,7 +575,7 @@ export default function OnboardingPage() {
                 placeholder="https://github.com/your-username or https://behance.net/..."
                 value={portfolioUrl}
                 onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
               />
             </div>
           </div>
@@ -585,7 +585,7 @@ export default function OnboardingPage() {
             <button
               type="submit"
               disabled={isSaving}
-              className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 hover:scale-[1.01] cursor-pointer"
+              className="sf-btn-primary w-full py-3.5 text-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {isSaving ? (
                 'Saving Profile...'

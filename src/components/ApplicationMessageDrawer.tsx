@@ -149,12 +149,12 @@ export function ApplicationMessageDrawer({
         {/* Drawer Header */}
         <div className="p-5 bg-[var(--bg-inset)] border-b border-[var(--border-subtle)] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white font-black flex items-center justify-center text-sm shadow-md">
+            <div className="w-10 h-10 rounded-2xl bg-[var(--sf-action)] text-white font-semibold flex items-center justify-center text-sm">
               {otherParty?.full_name?.charAt(0) || <User className="w-5 h-5" />}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-extrabold text-white text-sm">
+                <h3 className="font-semibold text-[var(--text-primary)] text-sm">
                   {otherParty?.full_name || 'Team Member'}
                 </h3>
                 <StatusBadge status={application.status} size="sm" />
@@ -237,7 +237,7 @@ export function ApplicationMessageDrawer({
                   {showDate && (
                     <div className="flex items-center gap-3 py-1" aria-label={`Messages from ${formatMessageDay(msg.created_at)}`}>
                       <span className="h-px flex-1 bg-[var(--border-subtle)]" aria-hidden="true" />
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                      <span className="text-[11px] font-medium text-[var(--text-muted)]">
                         {formatMessageDay(msg.created_at)}
                       </span>
                       <span className="h-px flex-1 bg-[var(--border-subtle)]" aria-hidden="true" />
@@ -286,12 +286,12 @@ export function ApplicationMessageDrawer({
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder={`Message ${otherParty?.full_name?.split(' ')[0] || 'team mate'}...`}
-                className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all"
+                className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
               />
               <button
                 type="submit"
                 disabled={isSending || !inputText.trim()}
-                className="sf-button-primary p-2.5 rounded-xl text-white disabled:opacity-50 transition-all cursor-pointer shadow-md"
+                className="sf-btn-primary p-2.5 rounded-xl text-white disabled:opacity-50 transition-colors cursor-pointer"
                 title="Send message"
               >
                 <Send className="w-4 h-4" />
