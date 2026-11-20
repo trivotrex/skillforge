@@ -164,7 +164,7 @@ export function Navbar() {
       >
         <div className="container mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           {/* Logo & Campus Tag */}
-          <div className="flex min-w-0 items-center gap-3 lg:gap-4">
+          <div className="flex shrink-0 items-center gap-3">
             <Link href="/" className="group flex shrink-0 items-center gap-2">
               <SkillForgeLogo size={26} />
               <div className="flex items-center gap-2">
@@ -178,10 +178,10 @@ export function Navbar() {
             </Link>
 
             {/* Main Nav Links */}
-            <nav aria-label="Primary" className="hidden items-center gap-1 whitespace-nowrap text-sm font-medium text-[var(--text-secondary)] lg:flex">
+            <nav aria-label="Primary" className="hidden items-center gap-0.5 whitespace-nowrap text-[13px] font-medium text-[var(--text-secondary)] lg:flex">
               <Link
                 href="/opportunities"
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                   isActive('/opportunities')
                     ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
                     : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
@@ -193,7 +193,7 @@ export function Navbar() {
 
               <Link
                 href="/talent"
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                   isActive('/talent')
                     ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
                     : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
@@ -205,7 +205,7 @@ export function Navbar() {
 
               <Link
                 href="/dashboard"
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                   isActive('/dashboard')
                     ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
                     : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
@@ -223,7 +223,7 @@ export function Navbar() {
               {user && (
                 <Link
                   href="/messages"
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                     isActive('/messages')
                       ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
                       : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
@@ -241,7 +241,7 @@ export function Navbar() {
 
               <Link
                 href="/pricing"
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                   isActive('/pricing')
                     ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
                     : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
@@ -261,64 +261,6 @@ export function Navbar() {
             <div className="hidden md:block">
               <ThemeToggle />
             </div>
-
-            {/* Demo Sandbox Persona Switcher */}
-            {!isConfigured && profile && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setPersonaOpen(!personaOpen)}
-                  className="flex items-center gap-1.5 rounded-lg border border-amber-700/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-[var(--sf-gold)] transition-colors hover:bg-amber-500/15"
-                  title="Switch between test student accounts across universities"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" />
-                  <span className="hidden xl:inline">Demo:</span>
-                  <span className="font-semibold">
-                    {profile.university?.short_name || 'Campus'} ({profile.full_name.split(' ')[0] || 'Member'})
-                  </span>
-                  <ChevronDown className="ml-0.5 h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-
-                {personaOpen && (
-                  <div
-                    className="absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-sf-border bg-sf-surface py-2 text-xs shadow-xl"
-                    onClick={() => setPersonaOpen(false)}
-                  >
-                    <div className="border-b border-sf-border px-3.5 py-2 font-semibold text-[var(--text-secondary)]">
-                      Switch student persona
-                    </div>
-                    {INITIAL_PROFILES.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => switchDemoUser(p.id)}
-                        className={`flex w-full flex-col px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)] ${
-                          profile?.id === p.id
-                            ? 'border-l-2 border-[var(--sf-action)] bg-[var(--sf-action)]/10 font-semibold text-[var(--text-primary)]'
-                            : 'text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[var(--text-primary)]">{p.full_name}</span>
-                          <CampusStamp code={p.university?.short_name || 'Campus'} />
-                        </div>
-                        <span className="text-[11px] text-[var(--text-muted)]">{p.college_email}</span>
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {p.skill_tags.slice(0, 3).map((st) => (
-                            <span
-                              key={st}
-                              className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]"
-                            >
-                              {st}
-                            </span>
-                          ))}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* User Profile or Auth Button */}
             {user ? (
@@ -362,6 +304,61 @@ export function Navbar() {
                       </span>
                     </div>
                   </Link>
+                )}
+
+                {/* Demo Sandbox Persona Switcher (small pill to the right of profile) */}
+                {!isConfigured && profile && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setPersonaOpen(!personaOpen)}
+                      className="flex items-center gap-1 rounded-lg border border-amber-700/40 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-[var(--sf-gold)] transition-colors hover:bg-amber-500/15"
+                      title="Switch between test student accounts across universities"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" />
+                      <span>Demo</span>
+                      <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                    </button>
+
+                    {personaOpen && (
+                      <div
+                        className="absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-sf-border bg-sf-surface py-2 text-xs shadow-xl"
+                        onClick={() => setPersonaOpen(false)}
+                      >
+                        <div className="border-b border-sf-border px-3.5 py-2 font-semibold text-[var(--text-secondary)]">
+                          Switch student persona
+                        </div>
+                        {INITIAL_PROFILES.map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => switchDemoUser(p.id)}
+                            className={`flex w-full flex-col px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)] ${
+                              profile?.id === p.id
+                                ? 'border-l-2 border-[var(--sf-action)] bg-[var(--sf-action)]/10 font-semibold text-[var(--text-primary)]'
+                                : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[var(--text-primary)]">{p.full_name}</span>
+                              <CampusStamp code={p.university?.short_name || 'Campus'} />
+                            </div>
+                            <span className="text-[11px] text-[var(--text-muted)]">{p.college_email}</span>
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {p.skill_tags.slice(0, 3).map((st) => (
+                                <span
+                                  key={st}
+                                  className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]"
+                                >
+                                  {st}
+                                </span>
+                              ))}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 <button
