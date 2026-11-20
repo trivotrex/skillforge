@@ -18,7 +18,6 @@ import { BlurFade } from '@/components/ui/magic-primitives';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
-import { useToast } from '@/components/ui/ToastProvider';
 import type { SubscriptionTier } from '@/types/database';
 import {
   PLAN_ORDER,
@@ -121,29 +120,7 @@ function FeatureValue({ value }: { value: boolean | string }) {
 }
 
 export default function PricingPage() {
-  const { tier, upgradeTier, openUpgradeModal } = useSubscription();
-  const { notify } = useToast();
-  const demoEnabled = process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH === 'true';
-
-  const switchTier = async (next: SubscriptionTier) => {
-    try {
-      await upgradeTier(next);
-      notify({
-        title:
-          next === 'free'
-            ? 'Switched to Campus Explorer'
-            : `${next === 'pro' ? 'Pro' : 'Plus'} activated`,
-        description: `${TIER_META[next].name} is live across your account.`,
-        tone: 'success',
-      });
-    } catch (err) {
-      notify({
-        title: 'Could not switch plan',
-        description: err instanceof Error ? err.message : 'Please try again.',
-        tone: 'error',
-      });
-    }
-  };
+  const { tier, openUpgradeModal } = useSubscription();
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
@@ -171,47 +148,6 @@ export default function PricingPage() {
       />
 
       <div className="container mx-auto max-w-7xl px-4 py-12">
-        {/* Instant demo switch — hidden in production */}
-        {demoEnabled && (
-          <ScrollReveal>
-            <div className="mb-8 flex flex-col gap-3 rounded-[24px] border border-sf-border bg-sf-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-medium text-sf-quiet">
-                  Instant demo switch · QA shortcut
-                </p>
-                <p className="mt-1 text-xs text-sf-muted">
-                  Test every lock and Pro highlight immediately. Current plan:{' '}
-                  <span className="font-bold text-sf-foreground">{tierLabel(tier)}</span>
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {PLAN_ORDER.map((plan) => {
-                  const isCurrent = tier === plan;
-                  return (
-                    <button
-                      key={plan}
-                      type="button"
-                      onClick={() => void switchTier(plan)}
-                      disabled={isCurrent}
-                      className={`rounded-xl border px-3 py-2 text-xs font-bold transition-transform active:scale-[0.97] disabled:opacity-60 ${
-                        isCurrent
-                          ? 'border-sf-emerald/40 bg-sf-emerald/10 text-sf-emerald-soft'
-                          : 'border-sf-border bg-sf-inset text-sf-muted hover:border-sf-border-strong hover:text-sf-foreground'
-                      }`}
-                    >
-                      {plan === 'free'
-                        ? 'Free Rp 0'
-                        : plan === 'plus'
-                          ? 'Plus Rp 15.000'
-                          : 'Pro Rp 25.000'}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </ScrollReveal>
-        )}
-
         {/* Plan cards */}
         <div className="mb-6">
           <h2 className="max-w-[22ch] text-balance text-3xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">

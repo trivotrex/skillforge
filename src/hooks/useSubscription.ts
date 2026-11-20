@@ -10,11 +10,10 @@ import {
 } from '@/lib/subscription';
 
 /**
- * Single source of truth for tier-gated UI. Reads the optimistic AuthContext
- * tier so demo switches apply everywhere instantly.
+ * Single source of truth for tier-gated UI.
  */
 export function useSubscription() {
-  const { profile, subscriptionTier, upgradeSubscription } = useAuth();
+  const { profile, subscriptionTier } = useAuth();
   const { openUpgradeModal } = useSubscriptionPrompt();
   const tier = normalizeTier(subscriptionTier ?? profile?.subscription_tier);
 
@@ -22,7 +21,6 @@ export function useSubscription() {
     tier,
     isPlusOrHigher: isTierAtLeast(tier, 'plus'),
     isPro: tier === 'pro',
-    upgradeTier: upgradeSubscription,
     usageLimits: TIER_LIMITS[tier],
     tierMeta: TIER_META[tier],
     openUpgradeModal,

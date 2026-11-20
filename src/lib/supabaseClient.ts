@@ -20,7 +20,7 @@ import {
   ProjectVouch,
   TrustSummary,
 } from '@/types/database';
-import { normalizeTier, subscriptionStorageKeyFor } from './subscription';
+import { normalizeTier } from './subscription';
 import { INITIAL_VOUCHES, computeTrustSummary } from './vouch';
 import {
   INITIAL_PROFILES,
@@ -87,18 +87,6 @@ function isMissingColumnError(err: unknown, column: string): boolean {
   );
 }
 
-/** The instant demo switch writes this locally, even before a DB migration. */
-function readLocalTierFor(userId?: string | null): SubscriptionTier | null {
-  if (!userId || typeof window === 'undefined') return null;
-  if (process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH !== 'true') return null;
-  try {
-    const raw = window.localStorage.getItem(subscriptionStorageKeyFor(userId));
-    return raw ? normalizeTier(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Locally cached avatar/banner fallback when optional DB columns lag behind. */
 function readLocalMediaFor(userId?: string | null): { avatar_url?: string; banner_url?: string } | null {
   if (!userId || typeof window === 'undefined') return null;
@@ -127,16 +115,12 @@ function withProfileMedia<T extends { id?: string; avatar_url?: string; banner_u
 function withOwnerTier<T extends { creator_id: string; owner_tier?: SubscriptionTier; is_pro_highlighted?: boolean; creator?: Profile | null }>(
   project: T
 ): T & { owner_tier: SubscriptionTier; is_pro_highlighted: boolean } {
-  const localTier = readLocalTierFor(project.creator_id);
-  const storedTier = normalizeTier(project.owner_tier ?? project.creator?.subscription_tier);
-  const tier = localTier ?? storedTier;
+  const tier = normalizeTier(project.owner_tier ?? project.creator?.subscription_tier);
   return {
     ...project,
     creator: project.creator ? withProfileMedia(project.creator) : project.creator,
     owner_tier: tier,
-    is_pro_highlighted: localTier
-      ? localTier === 'pro'
-      : Boolean(project.is_pro_highlighted || storedTier === 'pro'),
+    is_pro_highlighted: Boolean(project.is_pro_highlighted || tier === 'pro'),
   };
 }
 
@@ -386,75 +370,6 @@ export const dataService = {
     return (data || []) as PaymentTransaction[];
   },
 
-  /**
-   * Persist the student's subscription tier. Safe before the SQL migration:
-   * a missing column is treated as a soft failure and the caller's optimistic
-   * localStorage/auth-metadata state remains authoritative.
-   */
-  async updateSubscriptionTier(userId: string, tier: SubscriptionTier): Promise<void> {
-    const safeTier = normalizeTier(tier);
-
-    if (isSupabaseConfigured()) {
-      try {
-        const { error } = await supabase
-          .from('profiles')
-          .update({ subscription_tier: safeTier })
-          .eq('id', userId);
-        if (error) {
-          if (isMissingColumnError(error, 'subscription_tier')) {
-            console.warn('subscription_tier column is missing; run supabase/migrations/2026_11_04_subscription_tiers.sql');
-          } else {
-            throw error;
-          }
-        }
-      } catch (err) {
-        console.warn('Could not persist subscription tier to profiles:', err);
-      }
-
-      // Keep the creator's project visibility in sync with their current tier.
-      try {
-        const { error: projectError } = await supabase
-          .from('organizations_or_projects')
-          .update({ owner_tier: safeTier, is_pro_highlighted: safeTier === 'pro' })
-          .eq('creator_id', userId);
-        if (projectError && !isMissingColumnError(projectError, 'owner_tier')) {
-          console.warn('Could not sync project tier fields:', projectError);
-        }
-      } catch (err) {
-        console.warn('Could not sync project tier fields:', err);
-      }
-      return;
-    }
-
-    const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
-    const index = profiles.findIndex((profile) => profile.id === userId);
-    if (index >= 0) {
-      profiles[index] = { ...profiles[index], subscription_tier: safeTier };
-      setLocalItem(STORAGE_KEY_PROFILES, profiles);
-    }
-
-    const projects = getLocalItem<Project[]>(STORAGE_KEY_PROJECTS, INITIAL_PROJECTS);
-    let projectsChanged = false;
-    const nextProjects = projects.map((project) => {
-      if (project.creator_id !== userId) return project;
-      projectsChanged = true;
-      return {
-        ...project,
-        owner_tier: safeTier,
-        is_pro_highlighted: safeTier === 'pro',
-      };
-    });
-    if (projectsChanged) setLocalItem(STORAGE_KEY_PROJECTS, nextProjects);
-
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(subscriptionStorageKeyFor(userId), safeTier);
-      } catch {
-        // Storage can be unavailable in private windows.
-      }
-    }
-  },
-
   /** Toggle the Pro highlight on a single owned project. */
   async setProjectProHighlight(projectId: string, highlighted: boolean): Promise<void> {
     if (isSupabaseConfigured()) {
@@ -486,7 +401,7 @@ export const dataService = {
     const withProfileTier = (p: Profile): Profile =>
       withProfileMedia({
         ...p,
-        subscription_tier: p.subscription_tier ?? readLocalTierFor(p.id) ?? 'free',
+        subscription_tier: p.subscription_tier ?? 'free',
       });
 
     if (isSupabaseConfigured()) {
@@ -1096,9 +1011,7 @@ export const dataService = {
     if (idx >= 0) {
       const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
       const nextOwner = profiles.find((profile) => profile.id === newOwnerId);
-      const nextTier: SubscriptionTier = normalizeTier(
-        readLocalTierFor(newOwnerId) ?? nextOwner?.subscription_tier ?? 'free'
-      );
+      const nextTier: SubscriptionTier = normalizeTier(nextOwner?.subscription_tier ?? 'free');
       projects[idx] = {
         ...projects[idx],
         creator_id: newOwnerId,
@@ -1328,8 +1241,7 @@ export const dataService = {
 
       return (data || []).map((app) => ({
         ...app,
-        applicant_tier:
-          app.applicant_tier ?? readLocalTierFor(app.applicant_id) ?? 'free',
+        applicant_tier: app.applicant_tier ?? 'free',
         role: app.role,
         project: app.role?.project,
       }));
@@ -1355,8 +1267,7 @@ export const dataService = {
       }
       return {
         ...a,
-        applicant_tier:
-          a.applicant_tier ?? readLocalTierFor(a.applicant_id) ?? 'free',
+        applicant_tier: a.applicant_tier ?? 'free',
         role,
         project,
       };
@@ -1398,7 +1309,6 @@ export const dataService = {
           applicant_tier:
             a.applicant_tier ??
             (a.applicant as any)?.subscription_tier ??
-            readLocalTierFor(a.applicant_id) ??
             'free',
           role: a.role,
           project: a.role?.project,
@@ -1428,7 +1338,6 @@ export const dataService = {
           applicant_tier:
             a.applicant_tier ??
             applicant?.subscription_tier ??
-            readLocalTierFor(a.applicant_id) ??
             'free',
           role,
           project,

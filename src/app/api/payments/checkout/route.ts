@@ -35,6 +35,14 @@ function pickNumber(source: BayarGgRecord, keys: string[]): number | null {
   return null;
 }
 
+const CHECKOUT_PLAN_AMOUNTS: Record<
+  PaidPlanTier,
+  { displayAmountIdr: number; gatewayAmountIdr: number }
+> = {
+  plus: { displayAmountIdr: 15000, gatewayAmountIdr: 14563 },
+  pro: { displayAmountIdr: 25000, gatewayAmountIdr: 24272 },
+};
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as CheckoutBody;
@@ -67,7 +75,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const plan = PAID_PLANS[planTier];
+    const plan = {
+      ...PAID_PLANS[planTier],
+      ...CHECKOUT_PLAN_AMOUNTS[planTier],
+    };
     const orderId = `SF-${planTier.toUpperCase()}-${Date.now()}-${auth.user.id.slice(0, 6)}`;
     const paymentMethod = process.env.BAYARGG_PAYMENT_METHOD || 'qris';
     const siteUrl = (
@@ -83,7 +94,7 @@ export async function POST(request: Request) {
         Accept: 'application/json',
       },
       body: JSON.stringify({
-        amount: plan.amountIdr,
+        amount: plan.gatewayAmountIdr,
         payment_method: paymentMethod,
         description: `${orderId} - SkillForge ${planTier === 'pro' ? 'Pro' : 'Plus'} (30 Hari)`,
         payment_url: 'https://www.bayar.gg/pay',
@@ -158,7 +169,7 @@ export async function POST(request: Request) {
         'total',
         'amount',
         'nominal',
-      ]) ?? plan.amountIdr;
+      ]) ?? plan.displayAmountIdr;
     const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
 
     const admin = getSupabaseAdmin();
@@ -167,7 +178,7 @@ export async function POST(request: Request) {
       gateway_invoice_id: gatewayInvoiceId,
       user_id: auth.user.id,
       plan_tier: planTier,
-      amount_idr: plan.amountIdr,
+      amount_idr: plan.displayAmountIdr,
       final_amount_idr: finalAmount,
       currency: 'IDR',
       payment_method: paymentMethod,
@@ -192,7 +203,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       order_id: orderId,
       invoice: gatewayInvoiceId,
-      amount_idr: plan.amountIdr,
+      amount_idr: plan.displayAmountIdr,
       final_amount_idr: finalAmount,
       payment_url: paymentUrl,
       qr_string: qrString,

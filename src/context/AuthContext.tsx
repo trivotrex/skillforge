@@ -5,10 +5,7 @@ import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClien
 import { Profile, SubscriptionTier } from '@/types/database';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { resolveUniversityByEmail, validateCampusEmail } from '@/lib/universities';
-import {
-  normalizeTier,
-  subscriptionStorageKeyFor,
-} from '@/lib/subscription';
+import { normalizeTier } from '@/lib/subscription';
 
 interface AuthContextType {
   user: { id: string; email?: string } | null;
@@ -18,7 +15,6 @@ interface AuthContextType {
   isConfigured: boolean;
   needsOnboarding: boolean;
   subscriptionTier: SubscriptionTier;
-  upgradeSubscription: (tier: SubscriptionTier) => Promise<void>;
   refreshProfile: () => Promise<Profile | null>;
   signIn: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (email: string, password?: string, fullName?: string) => Promise<{ success: boolean; error?: string; requiresVerification?: boolean; message?: string }>;
@@ -58,17 +54,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const readLocalTier = (userId: string): SubscriptionTier | null => {
-    if (typeof window === 'undefined') return null;
-    if (process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH !== 'true') return null;
-    try {
-      const raw = window.localStorage.getItem(subscriptionStorageKeyFor(userId));
-      return raw ? normalizeTier(raw) : null;
-    } catch {
-      return null;
-    }
-  };
-
   const loadUserProfile = async (
     userId: string,
     email?: string,
@@ -96,10 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       }
 
-      // Local tier (written by the instant demo switch) wins so tier changes
-      // work before the SQL migration and without a reload.
       const resolvedTier = normalizeTier(
-        readLocalTier(userId) ?? prof?.subscription_tier ?? metadataTier ?? 'free'
+        prof?.subscription_tier ?? metadataTier ?? 'free'
       );
       const localMedia = readLocalMedia(userId);
       if (prof) {
@@ -168,7 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser({ id: fallbackProf.id, email: fallbackProf.college_email || `${fallbackProf.id}@campus.ac.id` });
         const prof = await dataService.getProfile(fallbackProf.id);
         const resolvedTier = normalizeTier(
-          readLocalTier(fallbackProf.id) ?? prof?.subscription_tier ?? fallbackProf.subscription_tier ?? 'free'
+          prof?.subscription_tier ?? fallbackProf.subscription_tier ?? 'free'
         );
         setSubscriptionTier(resolvedTier);
         setProfile(prof ? { ...prof, subscription_tier: resolvedTier } : { ...fallbackProf, subscription_tier: resolvedTier });
@@ -401,50 +384,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   };
 
-  const upgradeSubscription = async (tier: SubscriptionTier): Promise<void> => {
-    const safeTier = normalizeTier(tier);
-    const demoEnabled = process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH === 'true';
-
-    if (configured && !demoEnabled) {
-      throw new Error('Plan changes are processed through the BAYAR GG QRIS checkout.');
-    }
-    if (!user) return;
-
-    if (configured && demoEnabled) {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error('Sesi login tidak ditemukan. Silakan masuk kembali.');
-      }
-      const response = await fetch('/api/subscription/demo', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ tier: safeTier }),
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        throw new Error(payload?.error || 'Demo tier switch failed.');
-      }
-    } else if (!configured) {
-      await dataService.updateSubscriptionTier(user.id, safeTier);
-    }
-
-    setSubscriptionTier(safeTier);
-    setProfile((current) => (current ? { ...current, subscription_tier: safeTier } : current));
-
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(subscriptionStorageKeyFor(user.id), safeTier);
-      } catch {
-        // Storage can be unavailable in private windows.
-      }
-    }
-  };
-
   const refreshProfile = async (): Promise<Profile | null> => {
     if (!user) return null;
     return loadUserProfile(user.id, user.email);
@@ -494,9 +433,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (configured) return;
     const prof = await dataService.getProfile(userId);
     if (prof) {
-      const resolvedTier = normalizeTier(
-        readLocalTier(userId) ?? prof.subscription_tier ?? 'free'
-      );
+      const resolvedTier = normalizeTier(prof.subscription_tier ?? 'free');
       setSubscriptionTier(resolvedTier);
       setUser({ id: userId, email: prof.college_email || `${userId}@campus.ac.id` });
       setProfile({ ...prof, subscription_tier: resolvedTier });
@@ -525,7 +462,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isConfigured: configured,
         needsOnboarding,
         subscriptionTier,
-        upgradeSubscription,
         refreshProfile,
         signIn,
         signUp,

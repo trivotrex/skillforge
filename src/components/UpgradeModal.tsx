@@ -454,7 +454,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                   30-day digital software membership, activated automatically once QRIS payment is verified.
-                  No physical delivery, wallet balance, or credit top-ups. Tax included with zero hidden surcharges.
+                  All fees included — you pay exactly {selectedMeta.priceLabel} via QRIS.
                 </p>
 
                 <label className="mt-3 flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
@@ -548,7 +548,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                       {formatIdr(checkout.final_amount_idr)}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      Match the exact amount down to the last 3 digits so verification completes automatically.
+                      All fees included — you pay exactly {formatIdr(checkout.final_amount_idr)} via QRIS. Verification completes automatically once paid.
                     </p>
                   </div>
 

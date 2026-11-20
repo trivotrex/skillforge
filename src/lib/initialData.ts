@@ -271,8 +271,8 @@ export const INITIAL_CREATOR_PROFILES: Profile[] = [
 export const ALL_LOCAL_PROFILES: Profile[] = [...INITIAL_PROFILES, ...INITIAL_CREATOR_PROFILES];
 
 /**
- * Local sandbox tiers. The instant demo switch overrides these in localStorage,
- * but seeding a mix makes every Pro/Plus treatment visible on first load.
+ * Local sandbox tiers seeded across demo profiles so every Pro/Plus treatment
+ * is visible in offline sandbox mode.
  */
 const DEMO_PROFILE_TIERS: Record<string, SubscriptionTier> = {
   'user-demo-1': 'plus',

@@ -7,9 +7,6 @@ import type {
 
 export const PLAN_ORDER: SubscriptionTier[] = ['free', 'plus', 'pro'];
 
-export const subscriptionStorageKeyFor = (userId: string) =>
-  `skillforge_subscription_tier_${userId}`;
-
 export const TIER_ORDER: Record<SubscriptionTier, number> = {
   free: 0,
   plus: 1,

@@ -11,7 +11,7 @@ import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
-import { PLAN_ORDER, TIER_META } from '@/lib/subscription';
+import { TIER_META } from '@/lib/subscription';
 import { ProfileAvatar, ProfileMediaEditor } from '@/components/profile/ProfileMedia';
 import { BillingReceipts } from '@/components/BillingReceipts';
 import type { PaymentTransaction } from '@/types/database';
@@ -33,8 +33,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const { user, profile, signOut, isLoading: isAuthLoading, refreshProfile } = useAuth();
   const { notify } = useToast();
-  const { tier, upgradeTier, openUpgradeModal } = useSubscription();
-  const demoEnabled = process.env.NEXT_PUBLIC_ENABLE_DEMO_TIER_SWITCH === 'true';
+  const { tier, openUpgradeModal } = useSubscription();
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
@@ -207,22 +206,18 @@ export default function SettingsPage() {
     if (!user) return;
     try {
       setIsCancelling(true);
-      if (!isSupabaseConfigured()) {
-        await upgradeTier('free');
-      } else {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (!session?.access_token) throw new Error('Sesi login tidak ditemukan.');
-        const response = await fetch('/api/subscription/cancel', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-        const payload = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(payload?.error || 'Gagal membatalkan membership.');
-        await refreshProfile();
-        setTransactions(await dataService.getPaymentTransactions(user.id));
-      }
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again to cancel your membership.');
+      const response = await fetch('/api/subscription/cancel', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.error || 'Could not cancel membership.');
+      await refreshProfile();
+      setTransactions(await dataService.getPaymentTransactions(user.id));
       setCancelConfirm(false);
       notify({
         title: 'Membership cancelled',
@@ -376,48 +371,6 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
-
-          {demoEnabled && (
-            <div className="rounded-2xl border border-sf-border bg-sf-inset p-3.5">
-              <p className="text-xs font-medium text-sf-quiet">
-                Instant demo switch · QA only
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {PLAN_ORDER.map((plan) => {
-                  const isCurrent = plan === tier;
-                  return (
-                    <button
-                      key={plan}
-                      type="button"
-                      disabled={isCurrent}
-                      onClick={async () => {
-                        await upgradeTier(plan);
-                        notify({
-                          title:
-                            plan === 'free'
-                              ? 'Switched to Campus Explorer'
-                              : `${plan === 'pro' ? 'Pro' : 'Plus'} activated`,
-                          description: `${TIER_META[plan].name} is now your active plan.`,
-                          tone: 'success',
-                        });
-                      }}
-                      className={`rounded-xl border px-2.5 py-1.5 text-[10px] font-bold ${
-                        isCurrent
-                          ? 'border-sf-emerald/40 bg-sf-emerald/10 text-sf-emerald-soft'
-                          : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                      }`}
-                    >
-                      {plan === 'free'
-                        ? 'Free'
-                        : plan === 'plus'
-                          ? `Plus ${TIER_META.plus.priceLabel}`
-                          : `Pro ${TIER_META.pro.priceLabel}`}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
           {tier !== 'free' && (
             <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3">
