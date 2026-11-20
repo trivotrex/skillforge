@@ -266,7 +266,7 @@ export async function sendReceiptEmail(
       </table>
       <p style="margin:20px 0 0;font-size:11px;line-height:1.6;color:#68708e">
         Membership berlaku 30 hari sejak pembayaran terverifikasi. Tidak ada biaya tambahan di luar harga yang tertera.
-        Simpan email ini sebagai bukti transaksi. Bantuan: support@skillforge.my.id.
+        Simpan email ini sebagai bukti transaksi. Bantuan: na.bonafena@gmail.com.
       </p>
     </div>
     <div style="padding:14px 24px;border-top:1px solid rgba(156,163,194,.18);background:#10121e;font-size:10px;color:#68708e;text-align:center">

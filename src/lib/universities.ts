@@ -462,7 +462,7 @@ export function isCommercialPersonalDomain(domain: string): boolean {
 
 /**
  * Resolves a university by a given email address.
- * Matches exact domain or subdomains (e.g. nbonafena@student.ciputra.ac.id matches ciputra.ac.id).
+ * Matches exact domain or subdomains (e.g. student@student.ciputra.ac.id matches ciputra.ac.id).
  */
 export function resolveUniversityByEmail(email: string): University | null {
   if (!email || !email.includes('@')) return null;

@@ -58,9 +58,9 @@ export default function ContactPage() {
         subtitle="Questions about academic email whitelisting, applications, or campus partnerships? Send a message or reach us directly."
         accentVariant={2}
         actions={
-          <a href="mailto:support@skillforge.my.id" className="sf-btn-secondary text-sm">
+          <a href="mailto:na.bonafena@gmail.com" className="sf-btn-secondary text-sm">
             <Mail className="h-4 w-4" aria-hidden="true" />
-            support@skillforge.my.id
+            na.bonafena@gmail.com
           </a>
         }
       />
@@ -82,8 +82,8 @@ export default function ContactPage() {
               <ul className="mt-2 space-y-1 text-xs leading-relaxed text-slate-400">
                 <li>
                   Email resmi:{' '}
-                  <a href="mailto:support@skillforge.my.id" className="font-semibold text-sky-300 underline">
-                    support@skillforge.my.id
+                  <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-sky-300 underline">
+                    na.bonafena@gmail.com
                   </a>
                 </li>
                 <li>Metode pembayaran: QRIS melalui BAYAR GG</li>
@@ -112,10 +112,10 @@ export default function ContactPage() {
               </span>
               <h2 className="mt-3 text-sm font-bold text-white">Direct email</h2>
               <a
-                href="mailto:support@skillforge.my.id"
+                href="mailto:na.bonafena@gmail.com"
                 className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200"
               >
-                support@skillforge.my.id
+                na.bonafena@gmail.com
               </a>
             </div>
 

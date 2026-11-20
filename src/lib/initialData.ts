@@ -275,7 +275,7 @@ export const ALL_LOCAL_PROFILES: Profile[] = [...INITIAL_PROFILES, ...INITIAL_CR
  * is visible in offline sandbox mode.
  */
 const DEMO_PROFILE_TIERS: Record<string, SubscriptionTier> = {
-  'user-demo-1': 'plus',
+  'user-demo-1': 'free',
   'user-demo-2': 'plus',
   'user-demo-3': 'free',
   'user-demo-4': 'free',

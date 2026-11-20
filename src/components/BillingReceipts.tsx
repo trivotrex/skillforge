@@ -129,7 +129,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
 
                 <p className="border-t border-sf-border pt-3 text-[9px] leading-relaxed text-sf-quiet">
                   Membership software digital 30 hari. Tidak ada biaya tambahan. Bantuan transaksi:
-                  support@skillforge.my.id (Senin–Jumat, 09.00–18.00 WIB).
+                  na.bonafena@gmail.com (Senin–Jumat, 09.00–18.00 WIB).
                 </p>
               </div>
 

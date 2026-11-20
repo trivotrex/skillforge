@@ -162,23 +162,23 @@ export function Navbar() {
             : 'transition-[background-color,box-shadow,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]'
         } ${isScrolled ? 'shadow-[0_1px_2px_rgba(31,27,22,0.06)]' : ''}`}
       >
-        <div className="container mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <div className="container mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           {/* Logo & Campus Tag */}
-          <div className="flex items-center gap-5">
-            <Link href="/" className="group flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-3 lg:gap-4">
+            <Link href="/" className="group flex shrink-0 items-center gap-2">
               <SkillForgeLogo size={26} />
               <div className="flex items-center gap-2">
                 <span className="text-base font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)]">
                   Skill<span className="text-[var(--sf-action)]">Forge</span>
                 </span>
                 {currentUniv && (
-                  <CampusStamp code={currentUniv.short_name} className="hidden sm:inline-flex" />
+                  <CampusStamp code={currentUniv.short_name} className="hidden xl:inline-flex" />
                 )}
               </div>
             </Link>
 
             {/* Main Nav Links */}
-            <nav aria-label="Primary" className="ml-2 hidden items-center gap-1 text-sm font-medium text-[var(--text-secondary)] md:flex">
+            <nav aria-label="Primary" className="hidden items-center gap-1 whitespace-nowrap text-sm font-medium text-[var(--text-secondary)] lg:flex">
               <Link
                 href="/opportunities"
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${
@@ -254,7 +254,7 @@ export function Navbar() {
           </div>
 
           {/* Right Action Tools & Auth */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
             <div className="hidden md:block">
               <ExploreMenuButton />
             </div>
@@ -272,7 +272,7 @@ export function Navbar() {
                   title="Switch between test student accounts across universities"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" />
-                  <span className="hidden sm:inline">Demo campus:</span>
+                  <span className="hidden xl:inline">Demo:</span>
                   <span className="font-semibold">
                     {profile.university?.short_name || 'Campus'} ({profile.full_name.split(' ')[0] || 'Member'})
                   </span>

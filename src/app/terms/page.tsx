@@ -135,8 +135,8 @@ export default function TermsPage() {
               <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                 <p>
                   If a duplicate charge occurs or a technical issue prevents your paid membership from activating within 24 hours, you may request a full manual refund within 7 calendar days by emailing{' '}
-                  <a href="mailto:support@skillforge.my.id" className="font-semibold text-[var(--sf-action)] underline">
-                    support@skillforge.my.id
+                  <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] underline">
+                    na.bonafena@gmail.com
                   </a>{' '}
                   with your Order ID and payment proof.
                 </p>
@@ -159,8 +159,8 @@ export default function TermsPage() {
                 </p>
                 <p>
                   Untuk pengajuan refund akibat pembayaran ganda atau kendala aktivasi dalam 1x24 jam, hubungi{' '}
-                  <a href="mailto:support@skillforge.my.id" className="font-semibold text-[var(--sf-action)] underline">
-                    support@skillforge.my.id
+                  <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] underline">
+                    na.bonafena@gmail.com
                   </a>{' '}
                   dalam 7 hari kalender dengan Order ID dan bukti bayar (proses 5–14 hari kerja).
                 </p>

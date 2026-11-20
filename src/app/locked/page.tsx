@@ -41,10 +41,10 @@ export default function LockedPage() {
         <p className="mt-6 text-[11px] text-[var(--text-muted)]">
           Questions or early access?{' '}
           <a
-            href="mailto:support@skillforge.my.id"
+            href="mailto:na.bonafena@gmail.com"
             className="font-semibold text-[var(--sf-action)] hover:underline"
           >
-            support@skillforge.my.id
+            na.bonafena@gmail.com
           </a>
         </p>
       </div>

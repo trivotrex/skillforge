@@ -56,11 +56,11 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-4">
             <p>&copy; {new Date().getFullYear()} SkillForge</p>
             <a
-              href="mailto:support@skillforge.my.id"
+              href="mailto:na.bonafena@gmail.com"
               className={`inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)] ${focusRing}`}
             >
               <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-              support@skillforge.my.id
+              na.bonafena@gmail.com
             </a>
           </div>
           <div className="flex items-center gap-5">

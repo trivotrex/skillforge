@@ -99,7 +99,7 @@ const FAQ = [
   },
   {
     q: 'Can I cancel my membership anytime?',
-    a: 'Yes. Memberships do not auto-renew, and you can cancel anytime from Settings. For duplicate charges or technical activation failures, email support@skillforge.my.id within 7 calendar days with your Order ID.',
+    a: 'Yes. Memberships do not auto-renew, and you can cancel anytime from Settings. For duplicate charges or technical activation failures, email na.bonafena@gmail.com within 7 calendar days with your Order ID.',
   },
 ];
 
@@ -418,7 +418,7 @@ export default function PricingPage() {
                   If a duplicate charge occurs or a technical failure prevents your paid membership from activating within 24 hours, request a full manual refund within 7 calendar days.
                 </p>
                 <p>
-                  Email <a href="mailto:support@skillforge.my.id" className="font-semibold text-[var(--sf-action)] hover:underline">support@skillforge.my.id</a> with your <strong className="text-[var(--text-primary)]">Order ID</strong> and payment proof.
+                  Email <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] hover:underline">na.bonafena@gmail.com</a> with your <strong className="text-[var(--text-primary)]">Order ID</strong> and payment proof.
                 </p>
                 <p>
                   Approved refunds are processed within 5–14 business days depending on your issuing bank or e-wallet provider. You can also cancel your membership anytime from <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">/settings</Link>.
