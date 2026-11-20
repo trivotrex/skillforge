@@ -9,6 +9,8 @@ import { BlurFade } from '@/components/ui/magic-primitives';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
+import { ProfileAvatar } from '@/components/profile/ProfileMedia';
+import { useAuth } from '@/context/AuthContext';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -26,6 +28,7 @@ interface FeaturedRolesGridProps {
 }
 
 export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRolesGridProps) {
+  const { profile: viewerProfile } = useAuth();
   const [selected, setSelected] = useState<FeaturedRoleCard | null>(null);
 
   if (cards.length === 0) return null;
@@ -82,7 +85,22 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                     {project.creator?.full_name && (
                       <>
                         <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                        <span>{project.creator.full_name}</span>
+                        <Link
+                          href={`/profile/${project.creator_id}`}
+                          className="group inline-flex items-center gap-1.5 transition-colors hover:text-[var(--sf-action)]"
+                        >
+                          <ProfileAvatar
+                            url={
+                              viewerProfile?.id === project.creator_id
+                                ? viewerProfile.avatar_url || project.creator.avatar_url
+                                : project.creator.avatar_url
+                            }
+                            name={project.creator.full_name}
+                            size={20}
+                            className="rounded-full"
+                          />
+                          <span className="group-hover:underline">{project.creator.full_name}</span>
+                        </Link>
                       </>
                     )}
                     {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (

@@ -218,15 +218,24 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-5">
         <div className="flex min-w-0 items-center gap-2">
-          <ProfileAvatar
-            url={project.creator?.avatar_url}
-            name={project.creator?.full_name}
-            size={24}
-            className="rounded-full"
-          />
-          <span className="min-w-0 truncate text-xs text-[var(--text-secondary)]">
-            {project.creator?.full_name || 'Campus Student'}
-          </span>
+          <Link
+            href={`/profile/${project.creator_id}`}
+            className="group flex min-w-0 items-center gap-2"
+          >
+            <ProfileAvatar
+              url={
+                profile?.id === project.creator_id
+                  ? profile.avatar_url || project.creator?.avatar_url
+                  : project.creator?.avatar_url
+              }
+              name={project.creator?.full_name}
+              size={24}
+              className="shrink-0 rounded-full"
+            />
+            <span className="min-w-0 truncate text-xs text-[var(--text-secondary)] transition-colors group-hover:text-[var(--sf-action)] group-hover:underline">
+              {project.creator?.full_name || 'Campus Student'}
+            </span>
+          </Link>
           {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />

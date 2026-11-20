@@ -239,17 +239,30 @@ function ProjectDetailContent() {
 
           {/* Project Creator Card */}
           <div className="mt-4 flex items-center gap-3 p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] max-w-md">
-            <ProfileAvatar
-              url={project.creator?.avatar_url}
-              name={project.creator?.full_name}
-              size={44}
-              className="rounded-xl"
-            />
+            <Link
+              href={`/profile/${project.creator_id}`}
+              aria-label={`View ${project.creator?.full_name || 'creator'}'s profile`}
+              className="shrink-0 transition-opacity hover:opacity-90"
+            >
+              <ProfileAvatar
+                url={
+                  profile?.id === project.creator_id
+                    ? profile.avatar_url || project.creator?.avatar_url
+                    : project.creator?.avatar_url
+                }
+                name={project.creator?.full_name}
+                size={44}
+                className="rounded-xl"
+              />
+            </Link>
             <div className="text-xs">
               <span className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-bold text-[var(--text-primary)]">
+                <Link
+                  href={`/profile/${project.creator_id}`}
+                  className="font-bold text-[var(--text-primary)] transition-colors hover:text-[var(--sf-action)] hover:underline"
+                >
                   {project.creator?.full_name || 'Campus Student'}
-                </span>
+                </Link>
                 <TierBadge tier={creatorTier} />
               </span>
               <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-secondary)] mt-0.5">

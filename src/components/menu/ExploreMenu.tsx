@@ -465,13 +465,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     <button
                       key={person.id}
                       type="button"
-                      onClick={() =>
-                        navigate(
-                          person.university_id
-                            ? `/talent?campus=${encodeURIComponent(person.university_id)}`
-                            : '/talent'
-                        )
-                      }
+                      onClick={() => navigate(`/profile/${encodeURIComponent(person.id)}`)}
                       className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
                     >
                       <div className="flex min-w-0 items-center gap-3">

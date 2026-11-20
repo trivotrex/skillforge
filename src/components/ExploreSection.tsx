@@ -25,6 +25,7 @@ import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
+import { useAuth } from '@/context/AuthContext';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -92,6 +93,7 @@ export function ExploreSection({
   onClearCampus,
   onRefresh,
 }: ExploreSectionProps) {
+  const { profile: viewerProfile } = useAuth();
   const reduced = useReducedMotion();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
@@ -463,17 +465,24 @@ export function ExploreSection({
 
                   {/* Creator + Computed Trust Score */}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <Link
+                      href={`/profile/${selectedProject.creator_id}`}
+                      className="group flex min-w-0 items-center gap-2"
+                    >
                       <ProfileAvatar
-                        url={selectedProject.creator?.avatar_url}
+                        url={
+                          viewerProfile?.id === selectedProject.creator_id
+                            ? viewerProfile.avatar_url || selectedProject.creator?.avatar_url
+                            : selectedProject.creator?.avatar_url
+                        }
                         name={selectedProject.creator?.full_name}
                         size={26}
-                        className="rounded-full"
+                        className="shrink-0 rounded-full"
                       />
-                      <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      <span className="truncate text-xs font-medium text-[var(--text-secondary)] transition-colors group-hover:text-[var(--sf-action)] group-hover:underline">
                         {selectedProject.creator?.full_name || 'Campus Student'}
                       </span>
-                    </div>
+                    </Link>
                     {selectedProject.creator?.trust_score != null &&
                     (selectedProject.creator?.vouch_count ?? 0) > 0 ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">

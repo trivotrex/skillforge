@@ -99,6 +99,30 @@ function readLocalTierFor(userId?: string | null): SubscriptionTier | null {
   }
 }
 
+/** Locally cached avatar/banner fallback when optional DB columns lag behind. */
+function readLocalMediaFor(userId?: string | null): { avatar_url?: string; banner_url?: string } | null {
+  if (!userId || typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(`skillforge_profile_media_${userId}`);
+    return raw ? (JSON.parse(raw) as { avatar_url?: string; banner_url?: string }) : null;
+  } catch {
+    return null;
+  }
+}
+
+function withProfileMedia<T extends { id?: string; avatar_url?: string; banner_url?: string } | null | undefined>(
+  profile: T
+): T {
+  if (!profile?.id) return profile;
+  const local = readLocalMediaFor(profile.id);
+  if (!local) return profile;
+  return {
+    ...profile,
+    avatar_url: profile.avatar_url || local.avatar_url || '',
+    banner_url: profile.banner_url || local.banner_url || '',
+  };
+}
+
 /** Resolve the effective owner tier and Pro highlight for a project row. */
 function withOwnerTier<T extends { creator_id: string; owner_tier?: SubscriptionTier; is_pro_highlighted?: boolean; creator?: Profile | null }>(
   project: T
@@ -108,6 +132,7 @@ function withOwnerTier<T extends { creator_id: string; owner_tier?: Subscription
   const tier = localTier ?? storedTier;
   return {
     ...project,
+    creator: project.creator ? withProfileMedia(project.creator) : project.creator,
     owner_tier: tier,
     is_pro_highlighted: localTier
       ? localTier === 'pro'
@@ -208,11 +233,12 @@ export const dataService = {
       if (error && error.code !== 'PGRST116') {
         console.error('Supabase getProfile error:', error);
       }
-      return data || null;
+      return data ? withProfileMedia(data as Profile) : null;
     }
 
     const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
-    return profiles.find((p) => p.id === userId) || null;
+    const found = profiles.find((p) => p.id === userId) || null;
+    return found ? withProfileMedia(found) : null;
   },
 
   async upsertProfile(profile: Partial<Profile> & { id: string }): Promise<Profile> {
@@ -457,10 +483,11 @@ export const dataService = {
   }): Promise<Profile[]> {
     const isCompletedProfile = (p: Profile) =>
       Boolean((p.full_name && p.full_name.trim().length > 0) && p.university_id && Array.isArray(p.skill_tags) && p.skill_tags.length > 0);
-    const withProfileTier = (p: Profile): Profile => ({
-      ...p,
-      subscription_tier: p.subscription_tier ?? readLocalTierFor(p.id) ?? 'free',
-    });
+    const withProfileTier = (p: Profile): Profile =>
+      withProfileMedia({
+        ...p,
+        subscription_tier: p.subscription_tier ?? readLocalTierFor(p.id) ?? 'free',
+      });
 
     if (isSupabaseConfigured()) {
       let query = supabase.from('profiles').select('*, university:universities(*)');

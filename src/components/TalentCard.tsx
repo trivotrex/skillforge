@@ -53,20 +53,27 @@ export function TalentCard({
       )}
       <div className="flex flex-1 flex-col p-5">
       <div className="flex items-start gap-3">
-        <span className={`shrink-0 rounded-2xl ${avatarRing(tier)}`}>
+        <Link
+          href={`/profile/${profile.id}`}
+          aria-label={`View ${profile.full_name}'s profile`}
+          className={`shrink-0 rounded-2xl transition-opacity hover:opacity-90 ${avatarRing(tier)}`}
+        >
           <ProfileAvatar
             url={profile.avatar_url}
             name={profile.full_name}
             size={48}
             className="rounded-2xl"
           />
-        </span>
+        </Link>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-bold tracking-tight text-sf-foreground">
+            <Link
+              href={`/profile/${profile.id}`}
+              className="min-w-0 truncate text-base font-bold tracking-tight text-sf-foreground transition-colors hover:text-[var(--sf-action)]"
+            >
               {profile.full_name}
-            </h3>
+            </Link>
             <TierBadge tier={tier} proAsBuilder />
             {isViewer && (
               <span className="rounded-full border border-sf-border bg-sf-raised px-1.5 py-0.5 text-[10px] font-medium text-sf-muted">

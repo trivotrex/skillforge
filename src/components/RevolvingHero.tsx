@@ -391,9 +391,17 @@ export function RevolvingHero({
                     </h2>
                     <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">
                       {currentItem.project.title}
-                      {currentItem.project.creator?.full_name
-                        ? ` · ${currentItem.project.creator.full_name}`
-                        : ''}
+                      {currentItem.project.creator?.full_name && (
+                        <>
+                          {' · '}
+                          <Link
+                            href={`/profile/${currentItem.project.creator_id}`}
+                            className="transition-colors hover:text-[var(--sf-action)] hover:underline"
+                          >
+                            {currentItem.project.creator.full_name}
+                          </Link>
+                        </>
+                      )}
                     </p>
                   </div>
 
