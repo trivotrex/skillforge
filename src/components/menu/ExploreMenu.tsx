@@ -836,11 +836,6 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           aria-hidden="true"
         />
         <span>Explore</span>
-        {variant === 'navbar' && (
-          <kbd className="hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[var(--text-muted)] lg:inline-block">
-            ⌘K
-          </kbd>
-        )}
       </button>
 
       {open &&

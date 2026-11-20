@@ -718,17 +718,50 @@ body {
   }
 }
 
-/* Theme switch subtle crossfade. */
+/* Forge Eclipse theme transition. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 180ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation: none;
   mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: sf-forge-eclipse 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sf-forge-eclipse {
+  from {
+    clip-path: circle(0px at var(--eclipse-x, 50%) var(--eclipse-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--eclipse-radius, 120vmax) at var(--eclipse-x, 50%) var(--eclipse-y, 50%));
+  }
+}
+
+.sf-theme-orbit {
+  animation: sf-theme-orbit 4.5s linear infinite;
+}
+
+@keyframes sf-theme-orbit {
+  to { transform: rotate(360deg); }
+}
+
+.sf-theme-star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 9999px;
+  background: #fcd34d;
+  box-shadow: 0 0 4px rgba(245, 158, 11, 0.9);
 }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
+    animation: none !important;
+  }
+
+  .sf-theme-orbit {
     animation: none !important;
   }
 }

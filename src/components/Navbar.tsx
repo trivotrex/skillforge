@@ -338,10 +338,10 @@ export function Navbar() {
                 ) : (
                   <Link
                     href="/profile"
-                    className="flex items-center gap-2 rounded-xl border border-sf-border bg-sf-inset p-1.5 text-xs transition-[background-color,border-color] hover:border-sf-border-strong hover:bg-sf-raised sm:px-2.5 sm:py-1.5"
+                    className="flex h-9 shrink-0 items-center gap-2 rounded-xl border border-sf-border bg-sf-inset px-2 py-1 text-xs transition-[background-color,border-color] hover:border-sf-border-strong hover:bg-sf-raised sm:px-2.5"
                   >
                     <div
-                      className={`flex h-7 w-7 items-center justify-center rounded-lg border border-sf-border bg-sf-raised text-xs font-semibold uppercase text-sf-action ${
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-sf-border bg-sf-raised text-[11px] font-semibold uppercase text-sf-action ${
                         tier === 'pro'
                           ? 'ring-2 ring-amber-400'
                           : tier === 'plus'
@@ -351,11 +351,11 @@ export function Navbar() {
                     >
                       {profile?.full_name?.charAt(0) || 'U'}
                     </div>
-                    <div className="hidden flex-col text-left lg:flex">
-                      <span className="font-semibold leading-tight text-sf-foreground">
+                    <div className="hidden min-w-0 flex-col justify-center gap-0.5 text-left lg:flex">
+                      <span className="max-w-[132px] truncate whitespace-nowrap text-xs font-semibold leading-none text-sf-foreground">
                         {profile.full_name}
                       </span>
-                      <span className="text-[10px] text-[var(--text-muted)]">
+                      <span className="max-w-[132px] truncate whitespace-nowrap text-[10px] leading-none text-[var(--text-muted)]">
                         {currentUniv?.short_name || 'Verified student'}
                       </span>
                     </div>
