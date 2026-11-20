@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FileText, ShieldCheck, X } from 'lucide-react';
 import type { PaymentTransaction } from '@/types/database';
 import { HairlineBadge, HairlineCard } from '@/components/ui/hairline-primitives';
@@ -36,6 +37,125 @@ function planName(plan: PaymentTransaction['plan_tier']): string {
 
 export function BillingReceipts({ transactions }: { transactions: PaymentTransaction[] }) {
   const [selected, setSelected] = useState<PaymentTransaction | null>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelected(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selected]);
+
+  const receiptModal =
+    selected && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Bukti Transaksi"
+            className="fixed inset-0 z-[140] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-md animate-fadeIn"
+            data-lenis-prevent
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setSelected(null);
+            }}
+          >
+            <div className="my-auto w-full max-w-lg overflow-hidden rounded-3xl border border-sf-border bg-sf-surface shadow-2xl animate-scaleUp">
+              <div id="sf-receipt-print" className="space-y-4 p-5 text-sf-foreground">
+                <div className="flex items-start justify-between border-b border-sf-border pb-3">
+                  <div>
+                    <p className="text-sm font-semibold text-sf-foreground">SkillForge</p>
+                    <p className="text-[10px] text-sf-muted">skillforge.my.id</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[11px] font-medium text-sf-quiet">
+                      Bukti Transaksi
+                    </p>
+                    <p className="font-mono text-[10px] text-sf-muted">
+                      {selected.order_id}
+                    </p>
+                  </div>
+                </div>
+
+                <dl className="space-y-2 text-[11px]">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-sf-muted">Merchant</dt>
+                    <dd className="font-semibold text-sf-foreground">
+                      SkillForge (skillforge.my.id)
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-sf-muted">Order ID</dt>
+                    <dd className="font-mono font-semibold text-sf-foreground">
+                      {selected.order_id}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-sf-muted">Tanggal</dt>
+                    <dd className="text-sf-foreground">
+                      {new Date(selected.created_at).toLocaleString('id-ID')}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-sf-muted">Item</dt>
+                    <dd className="text-right text-sf-foreground">{planName(selected.plan_tier)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-sf-muted">Metode</dt>
+                    <dd className="text-sf-foreground">
+                      {selected.payment_method
+                        ? PAYMENT_LABELS[selected.payment_method] || selected.payment_method
+                        : 'QRIS via BAYAR GG'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-sf-muted">Status</dt>
+                    <dd className="font-semibold text-sf-foreground">
+                      {STATUS_LABELS[selected.status] || selected.status}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3 border-t border-sf-border pt-2 text-sm">
+                    <dt className="font-bold text-sf-foreground">Total</dt>
+                    <dd className="font-semibold text-sf-foreground">
+                      {formatIdr(selected.final_amount_idr ?? selected.amount_idr)}
+                    </dd>
+                  </div>
+                </dl>
+
+                <p className="border-t border-sf-border pt-3 text-[9px] leading-relaxed text-sf-quiet">
+                  Membership software digital 30 hari. Tidak ada biaya tambahan. Bantuan transaksi:
+                  support@skillforge.my.id (Senin–Jumat, 09.00–18.00 WIB).
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-sf-border bg-sf-inset px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-semibold text-sf-muted"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="sf-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  Cetak / Simpan PDF
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
     <div className="space-y-4">
@@ -92,103 +212,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
         </HairlineCard>
       )}
 
-      {selected && (
-        <div
-          className="fixed inset-0 z-[140] flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-md sm:items-center"
-          data-lenis-prevent
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setSelected(null);
-          }}
-        >
-          <div className="my-auto w-full max-w-lg overflow-hidden rounded-3xl border border-sf-border bg-sf-surface shadow-2xl">
-            <div id="sf-receipt-print" className="space-y-4 p-5 text-sf-foreground">
-              <div className="flex items-start justify-between border-b border-sf-border pb-3">
-                <div>
-                  <p className="text-sm font-semibold text-sf-foreground">SkillForge</p>
-                  <p className="text-[10px] text-sf-muted">skillforge.my.id</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[11px] font-medium text-sf-quiet">
-                    Bukti Transaksi
-                  </p>
-                  <p className="font-mono text-[10px] text-sf-muted">
-                    {selected.order_id}
-                  </p>
-                </div>
-              </div>
-
-              <dl className="space-y-2 text-[11px]">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-sf-muted">Merchant</dt>
-                  <dd className="font-semibold text-sf-foreground">
-                    SkillForge (skillforge.my.id)
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-sf-muted">Order ID</dt>
-                  <dd className="font-mono font-semibold text-sf-foreground">
-                    {selected.order_id}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-sf-muted">Tanggal</dt>
-                  <dd className="text-sf-foreground">
-                    {new Date(selected.created_at).toLocaleString('id-ID')}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-sf-muted">Item</dt>
-                  <dd className="text-right text-sf-foreground">{planName(selected.plan_tier)}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-sf-muted">Metode</dt>
-                  <dd className="text-sf-foreground">
-                    {selected.payment_method
-                      ? PAYMENT_LABELS[selected.payment_method] || selected.payment_method
-                      : 'QRIS via BAYAR GG'}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-sf-muted">Status</dt>
-                  <dd className="font-semibold text-sf-foreground">
-                    {STATUS_LABELS[selected.status] || selected.status}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3 border-t border-sf-border pt-2 text-sm">
-                  <dt className="font-bold text-sf-foreground">Total</dt>
-                  <dd className="font-semibold text-sf-foreground">
-                    {formatIdr(selected.final_amount_idr ?? selected.amount_idr)}
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="border-t border-sf-border pt-3 text-[9px] leading-relaxed text-sf-quiet">
-                Membership software digital 30 hari. Tidak ada biaya tambahan. Bantuan transaksi:
-                support@skillforge.my.id (Senin–Jumat, 09.00–18.00 WIB).
-              </p>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 border-t border-sf-border bg-sf-inset px-5 py-3">
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-semibold text-sf-muted"
-              >
-                <X className="h-3.5 w-3.5" />
-                Tutup
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="sf-btn-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                Cetak / Simpan PDF
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {receiptModal}
     </div>
   );
 }

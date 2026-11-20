@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
   Check,
+  Heart,
   Lock,
   Rocket,
   ShieldCheck,
@@ -13,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
+import { DonateModal } from '@/components/DonateModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { BlurFade } from '@/components/ui/magic-primitives';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
@@ -121,6 +123,7 @@ function FeatureValue({ value }: { value: boolean | string }) {
 
 export default function PricingPage() {
   const { tier, openUpgradeModal } = useSubscription();
+  const [donateOpen, setDonateOpen] = useState(false);
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
@@ -140,6 +143,14 @@ export default function PricingPage() {
             <span className="text-xs font-medium text-[var(--text-secondary)]">
               No card required to start
             </span>
+            <button
+              type="button"
+              onClick={() => setDonateOpen(true)}
+              className="sf-btn-secondary text-xs"
+            >
+              <Heart className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+              Donate
+            </button>
             <Link href="/settings" className="sf-btn-secondary text-xs">
               Manage in Settings
             </Link>
@@ -165,6 +176,7 @@ export default function PricingPage() {
             const isCurrent = tier === plan;
             const isPlus = plan === 'plus';
             const isPro = plan === 'pro';
+            const isPlusToProUpgrade = isPro && tier === 'plus';
 
             const card = (
               <SpotlightCard
@@ -191,11 +203,19 @@ export default function PricingPage() {
                 <div className="mt-3">
                   <p className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
                     <span className="text-4xl font-bold tracking-tight text-[var(--text-primary)]">
-                      {meta.priceLabel}
+                      {isPlusToProUpgrade ? 'Rp 10.000' : meta.priceLabel}
                     </span>
-                    <span className="text-xs font-semibold text-[var(--text-quiet)]">/ mo</span>
+                    {isPlusToProUpgrade ? (
+                      <span className="text-sm font-semibold text-[var(--text-quiet)] line-through">
+                        {meta.priceLabel}
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold text-[var(--text-quiet)]">/ mo</span>
+                    )}
                   </p>
-                  <p className="mt-1 text-[10px] font-medium text-[var(--text-quiet)]">{meta.priceUsdLabel}</p>
+                  <p className="mt-1 text-[10px] font-medium text-[var(--text-quiet)]">
+                    {isPlusToProUpgrade ? 'Plus member upgrade price · all fees included' : meta.priceUsdLabel}
+                  </p>
                 </div>
                 <p className="mt-1.5 min-h-[2.5rem] text-pretty text-xs leading-relaxed text-[var(--text-secondary)]">{meta.tagline}</p>
 
@@ -249,17 +269,23 @@ export default function PricingPage() {
                           title:
                             plan === 'plus'
                               ? 'Unlock unlimited applications with Plus'
-                              : 'Get maximum campus reach with Pro',
+                              : isPlusToProUpgrade
+                                ? 'Upgrade from Plus to Pro for Rp 10.000'
+                                : 'Get maximum campus reach with Pro',
                           description:
                             plan === 'plus'
                               ? 'Plus Rp 15.000 per 30 days: unlimited applications, five active projects, skill breakdowns, and direct invites. Tax included, zero hidden fees.'
-                              : 'Pro Rp 25.000 per 30 days: highlighted posts, priority applications, and the Pro Builder directory boost. Tax included, zero hidden fees.',
+                              : isPlusToProUpgrade
+                                ? 'Upgrade your Plus membership to Pro for Rp 10.000: highlighted posts, priority applications, and the Pro Builder directory boost. All fees included.'
+                                : 'Pro Rp 25.000 per 30 days: highlighted posts, priority applications, and the Pro Builder directory boost. Tax included, zero hidden fees.',
                           recommendedTier: plan,
                         })
                       }
                       className="sf-btn-primary w-full text-xs"
                     >
-                      {`Choose ${meta.shortLabel} · ${meta.priceLabel}`}
+                      {isPlusToProUpgrade
+                        ? 'Upgrade to Pro · Rp 10.000'
+                        : `Choose ${meta.shortLabel} · ${meta.priceLabel}`}
                       <ArrowRight className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
                     </button>
                   )}
@@ -441,6 +467,14 @@ export default function PricingPage() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setDonateOpen(true)}
+                className="sf-btn-secondary text-xs"
+              >
+                <Heart className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                Donate custom amount
+              </button>
               <Link href="/" className="sf-btn-secondary text-xs">Browse opportunities</Link>
               <button
                 type="button"
@@ -461,6 +495,7 @@ export default function PricingPage() {
           </div>
         </ScrollReveal>
       </div>
+      <DonateModal open={donateOpen} onClose={() => setDonateOpen(false)} />
     </div>
   );
 }

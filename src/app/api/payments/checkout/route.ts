@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getRequestUser } from '@/lib/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import type { SubscriptionTier } from '@/types/database';
 import {
   BAYARGG_CREATE_PAYMENT_URL,
   PAID_PLANS,
@@ -43,6 +44,12 @@ const CHECKOUT_PLAN_AMOUNTS: Record<
   pro: { displayAmountIdr: 25000, gatewayAmountIdr: 24272 },
 };
 
+// Plus -> Pro upgrade: 9709 + 3% QRIS fee (291) = exact Rp 10.000 total
+const PLUS_TO_PRO_UPGRADE_AMOUNTS = {
+  displayAmountIdr: 10000,
+  gatewayAmountIdr: 9709,
+};
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as CheckoutBody;
@@ -75,9 +82,28 @@ export async function POST(request: Request) {
       );
     }
 
+    const admin = getSupabaseAdmin();
+    const { data: currentProfile } = await admin
+      .from('profiles')
+      .select('subscription_tier, subscription_expires_at')
+      .eq('id', auth.user.id)
+      .maybeSingle();
+
+    const currentTier = (currentProfile?.subscription_tier || 'free') as SubscriptionTier;
+    const currentExpiry = currentProfile?.subscription_expires_at
+      ? new Date(currentProfile.subscription_expires_at).getTime()
+      : null;
+    const isPlusActive =
+      currentTier === 'plus' && (currentExpiry === null || currentExpiry > Date.now());
+    const isPlusToProUpgrade = planTier === 'pro' && isPlusActive;
+
+    const checkoutAmounts = isPlusToProUpgrade
+      ? PLUS_TO_PRO_UPGRADE_AMOUNTS
+      : CHECKOUT_PLAN_AMOUNTS[planTier];
+
     const plan = {
       ...PAID_PLANS[planTier],
-      ...CHECKOUT_PLAN_AMOUNTS[planTier],
+      ...checkoutAmounts,
     };
     const orderId = `SF-${planTier.toUpperCase()}-${Date.now()}-${auth.user.id.slice(0, 6)}`;
     const paymentMethod = process.env.BAYARGG_PAYMENT_METHOD || 'qris';
@@ -96,7 +122,9 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         amount: plan.gatewayAmountIdr,
         payment_method: paymentMethod,
-        description: `${orderId} - SkillForge ${planTier === 'pro' ? 'Pro' : 'Plus'} (30 Hari)`,
+        description: isPlusToProUpgrade
+          ? `${orderId} - SkillForge Upgrade Plus to Pro (30 Hari)`
+          : `${orderId} - SkillForge ${planTier === 'pro' ? 'Pro' : 'Plus'} (30 Hari)`,
         payment_url: 'https://www.bayar.gg/pay',
         callback_url: callbackUrl,
       }),
@@ -172,8 +200,7 @@ export async function POST(request: Request) {
       ]) ?? plan.displayAmountIdr;
     const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
 
-    const admin = getSupabaseAdmin();
-    const { error: transactionError } = await admin.from('payment_transactions').insert({
+    const transactionRow = {
       order_id: orderId,
       gateway_invoice_id: gatewayInvoiceId,
       user_id: auth.user.id,
@@ -187,7 +214,24 @@ export async function POST(request: Request) {
       status: 'pending',
       expires_at: expiresAt,
       customer_consent_at: new Date().toISOString(),
-    });
+    };
+
+    let { error: transactionError } = await admin
+      .from('payment_transactions')
+      .insert(transactionRow);
+
+    // Fallback if production DB still has the older CHECK (amount_idr IN (15000, 25000)) constraint
+    if (
+      transactionError &&
+      isPlusToProUpgrade &&
+      transactionError.code === '23514'
+    ) {
+      const retry = await admin.from('payment_transactions').insert({
+        ...transactionRow,
+        amount_idr: CHECKOUT_PLAN_AMOUNTS.pro.displayAmountIdr,
+      });
+      transactionError = retry.error;
+    }
 
     if (transactionError) {
       console.error('Could not create payment transaction:', transactionError);
@@ -205,6 +249,7 @@ export async function POST(request: Request) {
       invoice: gatewayInvoiceId,
       amount_idr: plan.displayAmountIdr,
       final_amount_idr: finalAmount,
+      is_upgrade: isPlusToProUpgrade,
       payment_url: paymentUrl,
       qr_string: qrString,
       expires_at: expiresAt,

@@ -351,15 +351,22 @@ export default function SettingsPage() {
                     onClick={() =>
                       openUpgradeModal({
                         feature: 'Pro membership',
-                        title: 'Get maximum campus reach',
+                        title:
+                          tier === 'plus'
+                            ? 'Upgrade from Plus to Pro for Rp 10.000'
+                            : 'Get maximum campus reach',
                         description:
-                          'Pro Rp 25.000 per 30 days: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.',
+                          tier === 'plus'
+                            ? 'Upgrade your Plus membership to Pro for Rp 10.000 (all fees included): highlighted projects, priority applications, and Pro Builder boost.'
+                            : 'Pro Rp 25.000 per 30 days: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.',
                         recommendedTier: 'pro',
                       })
                     }
                     className="sf-btn-secondary h-9 rounded-lg text-xs tabular-nums"
                   >
-                    Pro · {TIER_META.pro.priceLabel} / mo
+                    {tier === 'plus'
+                      ? 'Upgrade to Pro · Rp 10.000'
+                      : `Pro · ${TIER_META.pro.priceLabel} / mo`}
                   </button>
                 )}
                 {tier === 'pro' && (

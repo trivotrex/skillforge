@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUp, Mail } from 'lucide-react';
+import { ArrowUp, Heart, Mail } from 'lucide-react';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
+import { DonateModal } from '@/components/DonateModal';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { glideToTop } from '@/lib/motion';
 
@@ -22,6 +23,7 @@ const focusRing =
 
 export function Footer() {
   const { reduced } = useMotionPreference();
+  const [donateOpen, setDonateOpen] = useState(false);
 
   return (
     <footer id="site-footer" className="border-t border-[var(--border-subtle)] bg-[var(--sf-rail)]">
@@ -62,6 +64,14 @@ export function Footer() {
             </a>
           </div>
           <div className="flex items-center gap-5">
+            <button
+              type="button"
+              onClick={() => setDonateOpen(true)}
+              className={`inline-flex items-center gap-1.5 font-semibold text-[var(--sf-action)] transition-opacity hover:opacity-85 ${focusRing}`}
+            >
+              <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Donate</span>
+            </button>
             <Link href="/privacy" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
               Privacy
             </Link>
@@ -79,6 +89,7 @@ export function Footer() {
           </div>
         </div>
       </div>
+      <DonateModal open={donateOpen} onClose={() => setDonateOpen(false)} />
     </footer>
   );
 }

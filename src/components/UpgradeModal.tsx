@@ -119,7 +119,8 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
     lastPromptRef.current = prompt;
 
     setSelectedTier(
-      prompt.recommendedTier ?? (subscriptionTier === 'pro' ? 'pro' : 'plus')
+      prompt.recommendedTier ??
+        (subscriptionTier === 'plus' || subscriptionTier === 'pro' ? 'pro' : 'plus')
     );
     setConsentAccepted(false);
     setIsProcessing(false);
@@ -189,6 +190,9 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
   }, [step, checkout?.qr_string]);
 
   const selectedMeta = useMemo(() => TIER_META[selectedTier], [selectedTier]);
+  const isPlusToProUpgrade = subscriptionTier === 'plus' && selectedTier === 'pro';
+  const effectivePriceIdr = isPlusToProUpgrade ? 10000 : selectedMeta.priceIdr;
+  const effectivePriceLabel = isPlusToProUpgrade ? 'Rp 10.000' : selectedMeta.priceLabel;
   const secondsLeft = checkout
     ? Math.max(0, Math.floor((new Date(checkout.expires_at).getTime() - now) / 1000))
     : 0;
@@ -305,8 +309,8 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
       setCheckout({
         order_id: String(data.order_id),
         invoice: String(data.invoice),
-        amount_idr: Number(data.amount_idr) || selectedMeta.priceIdr,
-        final_amount_idr: Number(data.final_amount_idr) || selectedMeta.priceIdr,
+        amount_idr: Number(data.amount_idr) || effectivePriceIdr,
+        final_amount_idr: Number(data.final_amount_idr) || effectivePriceIdr,
         payment_url: data.payment_url ? String(data.payment_url) : null,
         qr_string: data.qr_string ? String(data.qr_string) : null,
         expires_at: String(
@@ -399,6 +403,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                   const meta = TIER_META[tier];
                   const isSelected = selectedTier === tier;
                   const isCurrent = subscriptionTier === tier;
+                  const isUpgradeCard = tier === 'pro' && subscriptionTier === 'plus';
                   return (
                     <button
                       key={tier}
@@ -424,13 +429,26 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                             Active plan
                           </span>
                         )}
+                        {isUpgradeCard && (
+                          <span className="rounded-full bg-[var(--sf-gold)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+                            Upgrade from Plus
+                          </span>
+                        )}
                       </div>
                       <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
                         <span className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
-                          {meta.priceLabel}
+                          {isUpgradeCard ? 'Rp 10.000' : meta.priceLabel}
                         </span>
-                        <span className="text-xs font-medium text-[var(--text-muted)]">/ mo</span>
-                        <span className="text-[11px] text-[var(--text-muted)]">{meta.priceUsdLabel}</span>
+                        {isUpgradeCard ? (
+                          <span className="text-xs font-medium text-[var(--text-muted)] line-through">
+                            {meta.priceLabel}
+                          </span>
+                        ) : (
+                          <>
+                            <span className="text-xs font-medium text-[var(--text-muted)]">/ mo</span>
+                            <span className="text-[11px] text-[var(--text-muted)]">{meta.priceUsdLabel}</span>
+                          </>
+                        )}
                       </div>
                       <ul className="mt-2.5 space-y-1.5">
                         {PLAN_BULLETS[tier].map((bullet) => (
@@ -448,13 +466,15 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
               <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-bold text-[var(--text-primary)]">
-                    {selectedMeta.name} · 30 days · QRIS
+                    {isPlusToProUpgrade
+                      ? `${selectedMeta.name} (Upgrade from Plus) · 30 days · QRIS`
+                      : `${selectedMeta.name} · 30 days · QRIS`}
                   </p>
-                  <p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">{selectedMeta.priceLabel}</p>
+                  <p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">{effectivePriceLabel}</p>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                   30-day digital software membership, activated automatically once QRIS payment is verified.
-                  All fees included — you pay exactly {selectedMeta.priceLabel} via QRIS.
+                  All fees included — you pay exactly {effectivePriceLabel} via QRIS.
                 </p>
 
                 <label className="mt-3 flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
@@ -495,7 +515,9 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                       Generating QRIS…
                     </>
                   ) : (
-                    `Pay via QRIS · ${selectedMeta.priceLabel}`
+                    isPlusToProUpgrade
+                      ? `Upgrade to Pro via QRIS · ${effectivePriceLabel}`
+                      : `Pay via QRIS · ${effectivePriceLabel}`
                   )}
                 </button>
                 <p className="mt-2.5 flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
@@ -649,7 +671,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 <div className="flex justify-between gap-3">
                   <span className="text-[var(--text-muted)]">Total</span>
                   <span className="font-bold tabular-nums text-[var(--text-primary)]">
-                    {formatIdr(checkout?.final_amount_idr ?? selectedMeta.priceIdr)}
+                    {formatIdr(checkout?.final_amount_idr ?? effectivePriceIdr)}
                   </span>
                 </div>
                 <div className="flex justify-between gap-3">
