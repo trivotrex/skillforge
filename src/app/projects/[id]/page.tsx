@@ -15,11 +15,12 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { ProjectCover } from '@/components/ProjectCover';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
+import { BoostProjectModal } from '@/components/BoostProjectModal';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { useSubscription } from '@/hooks/useSubscription';
-import { isProjectPro } from '@/lib/subscription';
+import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { getCachedProject, clearCachedProject } from '@/lib/projectCache';
 import {
@@ -39,6 +40,7 @@ import {
   Undo2,
   Lock,
   Settings,
+  Zap,
 } from 'lucide-react';
 
 function ProjectDetailContent() {
@@ -60,6 +62,7 @@ function ProjectDetailContent() {
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [isProjectEditorOpen, setIsProjectEditorOpen] = useState(false);
+  const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
 
   const loadProject = useCallback(async () => {
     if (!id) return;
@@ -171,7 +174,16 @@ function ProjectDetailContent() {
   };
 
   const univ = project.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === project.university_id);
+  const boostedProject = isProjectBoosted(project);
   const proProject = isProjectPro(project);
+  const boostExpiryLabel =
+    boostedProject && project.boosted_until
+      ? new Date(project.boosted_until).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : null;
   const creatorTier = project.owner_tier ?? project.creator?.subscription_tier ?? 'free';
   const deadlineLabel = project.application_deadline
     ? new Date(project.application_deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -190,18 +202,35 @@ function ProjectDetailContent() {
 
       {/* Project Overview Card */}
       <ScrollReveal>
-      <div className={`sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8 ${proProject ? 'sf-pro-card' : ''}`}>
-        {proProject && (
+      <div
+        className={`sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8 ${
+          boostedProject
+            ? 'border border-amber-500/50 bg-amber-500/[0.04]'
+            : proProject
+              ? 'sf-pro-card'
+              : ''
+        }`}
+      >
+        {(boostedProject || proProject) && (
           <div className="flex flex-wrap items-center gap-2">
-            <ProProjectPill />
+            {boostedProject && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-[var(--sf-gold)]">
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                Boosted
+              </span>
+            )}
+            {proProject && <ProProjectPill />}
             <span className="text-[11px] text-sf-muted">
-              Boosted into Featured Roles and pinned above standard projects.
+              {boostedProject
+                ? `Pinned at the top of Explore & Opportunities${boostExpiryLabel ? ` until ${boostExpiryLabel}` : ''}.`
+                : 'Boosted into Featured Roles and pinned above standard projects.'}
             </span>
           </div>
         )}
         <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
           <ProjectCover
-            seed={project.cover_seed || project.id}
+            seed={project.banner_url || project.cover_seed || project.id}
+            bannerUrl={project.banner_url}
             alt={project.title}
             campusCode={univ?.short_name}
             category={project.category}
@@ -323,13 +352,29 @@ function ProjectDetailContent() {
         {/* Creator Management Notice */}
         {isCreator && (
           <div className="p-4 rounded-2xl bg-blue-950/40 border border-blue-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2 text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-center gap-2 text-[var(--text-primary)]">
               <Briefcase className="w-4 h-4 text-[var(--sf-action)] shrink-0" />
               <span>
                 <strong>You are the project leader.</strong> Manage incoming candidate applications in your dashboard.
               </span>
+              {boostedProject && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
+                  <Zap className="h-3 w-3" aria-hidden="true" />
+                  {boostExpiryLabel ? `Boosted until ${boostExpiryLabel}` : 'Boosted'}
+                </span>
+              )}
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              {project.status === 'Open' && (
+                <button
+                  type="button"
+                  onClick={() => setIsBoostModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/20 text-[var(--sf-gold)] font-bold text-xs transition-colors cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+                  {boostedProject ? 'Extend Boost · Rp 20.000' : 'Boost Project · Rp 20.000'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setIsProjectEditorOpen(true)}
@@ -568,6 +613,13 @@ function ProjectDetailContent() {
         project={project}
         onClose={() => setIsProjectEditorOpen(false)}
         onSaved={loadProject}
+      />
+
+      <BoostProjectModal
+        isOpen={isBoostModalOpen}
+        project={project}
+        onClose={() => setIsBoostModalOpen(false)}
+        onBoosted={() => void loadProject()}
       />
     </div>
   );

@@ -116,6 +116,9 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         order_id: result.transaction.order_id,
+        payment_type:
+          result.transaction.payment_type ??
+          (result.transaction.plan_tier === 'boost' ? 'project_boost' : 'subscription'),
         status: result.transaction.status,
         activated: result.activated,
       });

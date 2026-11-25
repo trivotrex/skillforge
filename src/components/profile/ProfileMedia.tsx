@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ImagePlus, ShieldCheck, Trash2 } from 'lucide-react';
+import { ImagePlus, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import { dataService } from '@/lib/supabaseClient';
 import { validateAndModerateImage } from '@/lib/imageModeration';
+import { MAX_MEDIA_BYTES, uploadProfileMedia, validateMediaBlob } from '@/lib/mediaUpload';
 import { ImageCropper } from './ImageCropper';
 
 export const BANNER_PRESETS = [
@@ -242,11 +242,12 @@ export function ProfileAvatar({
 }
 
 export function ProfileMediaEditor() {
-  const { user, profile, updateProfile } = useAuth();
+  const { user, profile, updateProfile, refreshProfile } = useAuth();
   const { notify } = useToast();
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || '');
   const [bannerUrl, setBannerUrl] = useState(profile?.banner_url || '');
   const [scanning, setScanning] = useState<'avatar' | 'banner' | null>(null);
+  const [uploadingKind, setUploadingKind] = useState<'avatar' | 'banner' | null>(null);
   const [isSavingMedia, setIsSavingMedia] = useState(false);
   const [cropper, setCropper] = useState<{ kind: 'avatar' | 'banner'; src: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -258,24 +259,18 @@ export function ProfileMediaEditor() {
     setBannerUrl(profile?.banner_url || '');
   }, [profile?.avatar_url, profile?.banner_url]);
 
-  const persist = async (nextAvatar: string, nextBanner: string) => {
+  const persistPresetsOrClear = async (nextAvatar: string, nextBanner: string) => {
     if (!user) return;
     setError(null);
     setIsSavingMedia(true);
     try {
-      const avatar = nextAvatar.startsWith('data:')
-        ? await dataService.uploadProfileImage(user.id, nextAvatar, 'avatar')
-        : nextAvatar;
-      const banner = nextBanner.startsWith('data:')
-        ? await dataService.uploadProfileImage(user.id, nextBanner, 'banner')
-        : nextBanner;
       await updateProfile({
         ...(profile ?? { id: user.id }),
-        avatar_url: avatar,
-        banner_url: banner,
+        avatar_url: nextAvatar,
+        banner_url: nextBanner,
       });
-      setAvatarUrl(avatar);
-      setBannerUrl(banner);
+      setAvatarUrl(nextAvatar);
+      setBannerUrl(nextBanner);
       notify({ title: 'Profile media updated', tone: 'success' });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Please try again.';
@@ -286,9 +281,71 @@ export function ProfileMediaEditor() {
     }
   };
 
+  const uploadMediaFileOrCropped = async (
+    kind: 'avatar' | 'banner',
+    fileOrDataUrl: File | string
+  ) => {
+    if (!user) return;
+    setError(null);
+    setUploadingKind(kind);
+    setIsSavingMedia(true);
+    try {
+      const publicUrl = await uploadProfileMedia(user.id, fileOrDataUrl, kind);
+      if (kind === 'avatar') {
+        setAvatarUrl(publicUrl);
+      } else {
+        setBannerUrl(publicUrl);
+      }
+      await refreshProfile();
+      notify({
+        title: kind === 'avatar' ? 'Avatar updated' : 'Banner updated',
+        description: 'Saved to your campus profile.',
+        tone: 'success',
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Please try again.';
+      setError(message);
+      notify({ title: 'Could not upload profile media', description: message, tone: 'error' });
+    } finally {
+      setUploadingKind(null);
+      setIsSavingMedia(false);
+    }
+  };
+
   const handleFile = async (kind: 'avatar' | 'banner', file?: File) => {
     if (!file) return;
     setError(null);
+
+    if (file.size > MAX_MEDIA_BYTES) {
+      const message = 'Image must be 5MB or smaller.';
+      setError(message);
+      notify({ title: 'Upload blocked', description: message, tone: 'error' });
+      return;
+    }
+
+    if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
+      const message = 'SVG uploads are not allowed. Use JPG, PNG, WebP, or GIF.';
+      setError(message);
+      notify({ title: 'Upload blocked', description: message, tone: 'error' });
+      return;
+    }
+
+    // Bypass canvas cropper for GIFs so animated frames remain intact.
+    if (file.type === 'image/gif' || /\.gif$/i.test(file.name)) {
+      try {
+        const detectedMime = await validateMediaBlob(file, file.name);
+        if (detectedMime !== 'image/gif') {
+          throw new Error('Selected file is not a valid GIF image.');
+        }
+        await uploadMediaFileOrCropped(kind, file);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Invalid GIF upload.';
+        setError(message);
+        notify({ title: 'Upload blocked', description: message, tone: 'error' });
+      }
+      return;
+    }
+
     setScanning(kind);
     const result = await validateAndModerateImage(file);
     setScanning(null);
@@ -302,12 +359,9 @@ export function ProfileMediaEditor() {
 
   const handleCropped = (dataUrl: string) => {
     if (!cropper) return;
-    const nextAvatar = cropper.kind === 'avatar' ? dataUrl : avatarUrl;
-    const nextBanner = cropper.kind === 'banner' ? dataUrl : bannerUrl;
-    setAvatarUrl(nextAvatar);
-    setBannerUrl(nextBanner);
+    const { kind } = cropper;
     setCropper(null);
-    void persist(nextAvatar, nextBanner);
+    void uploadMediaFileOrCropped(kind, dataUrl);
   };
 
   const choosePreset = (kind: 'avatar' | 'banner', id: string) => {
@@ -315,7 +369,7 @@ export function ProfileMediaEditor() {
     const nextBanner = kind === 'banner' ? id : bannerUrl;
     setAvatarUrl(nextAvatar);
     setBannerUrl(nextBanner);
-    void persist(nextAvatar, nextBanner);
+    void persistPresetsOrClear(nextAvatar, nextBanner);
   };
 
   const clear = (kind: 'avatar' | 'banner') => {
@@ -323,7 +377,7 @@ export function ProfileMediaEditor() {
     const nextBanner = kind === 'banner' ? '' : bannerUrl;
     setAvatarUrl(nextAvatar);
     setBannerUrl(nextBanner);
-    void persist(nextAvatar, nextBanner);
+    void persistPresetsOrClear(nextAvatar, nextBanner);
   };
 
   return (
@@ -346,9 +400,10 @@ export function ProfileMediaEditor() {
           <div className="aspect-[16/5] w-full">
             <ProfileBanner url={bannerUrl} className="h-full w-full" />
           </div>
-          {scanning === 'banner' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-sf-canvas/80 text-xs font-medium text-sf-foreground backdrop-blur-sm">
-              Verifying campus safety standards...
+          {(scanning === 'banner' || uploadingKind === 'banner') && (
+            <div className="absolute inset-0 flex items-center justify-center gap-2 bg-sf-canvas/80 text-xs font-medium text-sf-foreground backdrop-blur-sm">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              {scanning === 'banner' ? 'Verifying campus safety standards...' : 'Uploading banner...'}
             </div>
           )}
         </div>
@@ -357,7 +412,7 @@ export function ProfileMediaEditor() {
           <input
             ref={bannerInput}
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,image/gif"
             className="sr-only"
             onChange={(event) => {
               void handleFile('banner', event.target.files?.[0]);
@@ -366,11 +421,16 @@ export function ProfileMediaEditor() {
           />
           <button
             type="button"
+            disabled={isSavingMedia || Boolean(scanning)}
             onClick={() => bannerInput.current?.click()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-foreground transition-colors hover:border-sf-border-strong"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-foreground transition-colors hover:border-sf-border-strong disabled:opacity-60"
           >
-            <ImagePlus className="h-3.5 w-3.5" />
-            Upload banner
+            {uploadingKind === 'banner' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <ImagePlus className="h-3.5 w-3.5" />
+            )}
+            {uploadingKind === 'banner' ? 'Uploading...' : 'Upload banner'}
           </button>
           {bannerUrl && (
             <button
@@ -404,9 +464,9 @@ export function ProfileMediaEditor() {
         <div className="flex flex-wrap items-center gap-3 border-t border-sf-border pt-4">
           <div className="relative">
             <ProfileAvatar url={avatarUrl} name={profile?.full_name} size={64} />
-            {scanning === 'avatar' && (
+            {(scanning === 'avatar' || uploadingKind === 'avatar') && (
               <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-sf-canvas/80 text-[10px] font-medium text-sf-foreground backdrop-blur-sm">
-                Checking...
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               </div>
             )}
           </div>
@@ -414,7 +474,7 @@ export function ProfileMediaEditor() {
             <input
               ref={avatarInput}
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/png,image/jpeg,image/webp,image/gif"
               className="sr-only"
               onChange={(event) => {
                 void handleFile('avatar', event.target.files?.[0]);
@@ -423,11 +483,16 @@ export function ProfileMediaEditor() {
             />
             <button
               type="button"
+              disabled={isSavingMedia || Boolean(scanning)}
               onClick={() => avatarInput.current?.click()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-foreground transition-colors hover:border-sf-border-strong"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-foreground transition-colors hover:border-sf-border-strong disabled:opacity-60"
             >
-              <ImagePlus className="h-3.5 w-3.5" />
-              Upload avatar
+              {uploadingKind === 'avatar' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <ImagePlus className="h-3.5 w-3.5" />
+              )}
+              {uploadingKind === 'avatar' ? 'Uploading...' : 'Upload avatar'}
             </button>
             {avatarUrl && (
               <button

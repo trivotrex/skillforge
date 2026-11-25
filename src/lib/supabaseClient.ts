@@ -89,30 +89,6 @@ function isMissingColumnError(err: unknown, column: string): boolean {
   );
 }
 
-/** Locally cached avatar/banner fallback when optional DB columns lag behind. */
-function readLocalMediaFor(userId?: string | null): { avatar_url?: string; banner_url?: string } | null {
-  if (!userId || typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(`skillforge_profile_media_${userId}`);
-    return raw ? (JSON.parse(raw) as { avatar_url?: string; banner_url?: string }) : null;
-  } catch {
-    return null;
-  }
-}
-
-function withProfileMedia<T extends { id?: string; avatar_url?: string; banner_url?: string } | null | undefined>(
-  profile: T
-): T {
-  if (!profile?.id) return profile;
-  const local = readLocalMediaFor(profile.id);
-  if (!local) return profile;
-  return {
-    ...profile,
-    avatar_url: profile.avatar_url || local.avatar_url || '',
-    banner_url: profile.banner_url || local.banner_url || '',
-  };
-}
-
 /** Resolve the effective owner tier and Pro highlight for a project row. */
 function withOwnerTier<T extends { creator_id: string; owner_tier?: SubscriptionTier; is_pro_highlighted?: boolean; creator?: Profile | null }>(
   project: T
@@ -120,7 +96,7 @@ function withOwnerTier<T extends { creator_id: string; owner_tier?: Subscription
   const tier = normalizeTier(project.owner_tier ?? project.creator?.subscription_tier);
   return {
     ...project,
-    creator: project.creator ? withProfileMedia(project.creator) : project.creator,
+    creator: project.creator,
     owner_tier: tier,
     is_pro_highlighted: Boolean(project.is_pro_highlighted || tier === 'pro'),
   };
@@ -219,12 +195,12 @@ export const dataService = {
       if (error && error.code !== 'PGRST116') {
         console.error('Supabase getProfile error:', error);
       }
-      return data ? withProfileMedia(data as Profile) : null;
+      return data ? (data as Profile) : null;
     }
 
     const profiles = getLocalItem<Profile[]>(STORAGE_KEY_PROFILES, INITIAL_PROFILES);
     const found = profiles.find((p) => p.id === userId) || null;
-    return found ? withProfileMedia(found) : null;
+    return found;
   },
 
   async upsertProfile(profile: Partial<Profile> & { id: string }): Promise<Profile> {
@@ -328,34 +304,6 @@ export const dataService = {
     return updated;
   },
 
-  /**
-   * Upload a cropped avatar/banner to Supabase Storage when the bucket exists.
-   * The app always has a base64 fallback, so missing Storage setup never blocks
-   * a student from saving their profile media.
-   */
-  async uploadProfileImage(
-    userId: string,
-    dataUrl: string,
-    kind: 'avatar' | 'banner'
-  ): Promise<string> {
-    if (!dataUrl.startsWith('data:') || !isSupabaseConfigured()) return dataUrl;
-
-    try {
-      const response = await fetch(dataUrl);
-      const blob = await response.blob();
-      const ext = blob.type === 'image/png' ? 'png' : 'jpg';
-      const path = `${userId}/${kind}-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage
-        .from('profiles')
-        .upload(path, blob, { upsert: true, contentType: blob.type });
-      if (error) return dataUrl;
-      const { data } = supabase.storage.from('profiles').getPublicUrl(path);
-      return data.publicUrl || dataUrl;
-    } catch {
-      return dataUrl;
-    }
-  },
-
   async getPaymentTransactions(userId: string): Promise<PaymentTransaction[]> {
     if (!isSupabaseConfigured()) return [];
     const { data, error } = await supabase
@@ -400,11 +348,10 @@ export const dataService = {
   }): Promise<Profile[]> {
     const isCompletedProfile = (p: Profile) =>
       Boolean((p.full_name && p.full_name.trim().length > 0) && p.university_id && Array.isArray(p.skill_tags) && p.skill_tags.length > 0);
-    const withProfileTier = (p: Profile): Profile =>
-      withProfileMedia({
-        ...p,
-        subscription_tier: p.subscription_tier ?? 'free',
-      });
+    const withProfileTier = (p: Profile): Profile => ({
+      ...p,
+      subscription_tier: p.subscription_tier ?? 'free',
+    });
 
     if (isSupabaseConfigured()) {
       let query = supabase.from('profiles').select('*, university:universities(*)');
@@ -594,6 +541,7 @@ export const dataService = {
       };
       let payload: Record<string, unknown> = {
         ...basePayload,
+        ...(projectData.banner_url ? { banner_url: projectData.banner_url } : {}),
         ...(projectData.cover_seed ? { cover_seed: projectData.cover_seed } : {}),
         owner_tier: projectData.owner_tier ?? 'free',
         is_pro_highlighted: projectData.is_pro_highlighted ?? false,
@@ -609,16 +557,16 @@ export const dataService = {
       let categoryFellBack = false;
 
       // Publish survives optional columns the live schema may not have yet
-      // (cover_seed, owner_tier, is_pro_highlighted) and the legacy category
+      // (banner_url, cover_seed, owner_tier, is_pro_highlighted) and the legacy category
       // check constraint.
-      for (let attempt = 0; attempt < 6; attempt += 1) {
+      for (let attempt = 0; attempt < 7; attempt += 1) {
         const { data, error: projError } = await insertProject(payload);
         if (!projError) {
           newProject = data;
           break;
         }
 
-        const missingColumn = ['cover_seed', 'owner_tier', 'is_pro_highlighted'].find(
+        const missingColumn = ['banner_url', 'cover_seed', 'owner_tier', 'is_pro_highlighted'].find(
           (key) => key in payload && isMissingColumnError(projError, key)
         );
         if (missingColumn) {
@@ -842,10 +790,16 @@ export const dataService = {
         | 'team_size'
         | 'is_cross_campus'
       >
-    > & { application_deadline?: string | null }
+    > & {
+      application_deadline?: string | null;
+      banner_url?: string | null;
+      cover_seed?: string | null;
+    }
   ): Promise<void> {
     if (isSupabaseConfigured()) {
       const optionalColumns = [
+        'banner_url',
+        'cover_seed',
         'application_deadline',
         'time_commitment',
         'team_size',

@@ -10,13 +10,26 @@ import type { ProjectWithRoles } from '@/types/database';
 import { ProjectCard } from '@/components/ProjectCard';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { ProjectCardSkeleton } from '@/components/ui/skeletons';
-import { SelectField } from '@/components/ui/SelectField';
+import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
+import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import { computeOpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard, type BoardSort } from '@/lib/boardSort';
 import { calculateSkillMatch } from '@/lib/matchmaking';
-import { isProjectPro } from '@/lib/subscription';
+import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
+import { PROJECT_CATEGORIES, matchesCategoryFilter } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+
+const SORT_OPTIONS: SelectOption[] = [
+  { value: 'recommended', label: 'Recommended' },
+  { value: 'match', label: 'Highest match' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'closing', label: 'Closing soon' },
+];
+
+function normalizeSkillToken(value: string): string {
+  return value.toLowerCase().trim().replace(/[.\s_-]/g, '');
+}
 
 function OpportunitiesContent() {
   const { profile } = useAuth();
@@ -29,6 +42,8 @@ function OpportunitiesContent() {
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [campusFilter, setCampusFilter] = useState(() => campusParam || 'all');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [roleFilter, setRoleFilter] = useState(() =>
     roleParam && ROLE_FILTERS.some((f) => f.label === roleParam) ? roleParam : 'All'
   );
@@ -86,6 +101,34 @@ function OpportunitiesContent() {
       .sort((a, b) => b.count - a.count);
   }, [projects]);
 
+  const campusSelectOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: 'all', label: 'All campuses' },
+      ...(userUniversityId ? [{ value: 'my-campus', label: 'My campus' }] : []),
+      ...campusOptions.map(({ university, count }) => ({
+        value: university.id,
+        label: `${university.short_name} (${count})`,
+      })),
+    ],
+    [campusOptions, userUniversityId]
+  );
+
+  const categoryOptions = useMemo<SelectOption[]>(() => {
+    const base: SelectOption[] = PROJECT_CATEGORIES.map((cat) => ({ value: cat, label: cat }));
+    const extras: SelectOption[] = [];
+    const seen = new Set<string>();
+    for (const project of projects ?? []) {
+      const raw = project.category?.trim();
+      if (!raw) continue;
+      const covered = PROJECT_CATEGORIES.some((cat) => matchesCategoryFilter(raw, cat));
+      if (!covered && !seen.has(raw.toLowerCase())) {
+        seen.add(raw.toLowerCase());
+        extras.push({ value: raw, label: raw });
+      }
+    }
+    return [{ value: 'All', label: 'All categories' }, ...base, ...extras];
+  }, [projects]);
+
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
     const filtered = projects.filter((project) => {
@@ -94,6 +137,10 @@ function OpportunitiesContent() {
       if (campusFilter === 'my-campus') {
         if (!userUniversityId || project.university_id !== userUniversityId) return false;
       } else if (campusFilter !== 'all' && project.university_id !== campusFilter) {
+        return false;
+      }
+
+      if (categoryFilter !== 'All' && !matchesCategoryFilter(project.category, categoryFilter)) {
         return false;
       }
 
@@ -117,6 +164,31 @@ function OpportunitiesContent() {
         if (!hasRole) return false;
       }
 
+      if (selectedSkills.length > 0) {
+        const openProjectRoles = project.roles.filter((role) => role.status === 'Open');
+        const targetRoles = openProjectRoles.length > 0 ? openProjectRoles : project.roles;
+        const hasSkillMatch = targetRoles.some((role) => {
+          const roleTitleLower = role.role_title.toLowerCase();
+          return selectedSkills.some((sel) => {
+            const q = sel.trim().toLowerCase();
+            if (!q) return false;
+            const normQ = normalizeSkillToken(sel);
+            return (
+              roleTitleLower.includes(q) ||
+              role.required_skills.some((req) => {
+                const reqLower = req.toLowerCase();
+                return (
+                  reqLower === q ||
+                  reqLower.includes(q) ||
+                  normalizeSkillToken(req) === normQ
+                );
+              })
+            );
+          });
+        });
+        if (!hasSkillMatch) return false;
+      }
+
       if (bestMatch && canMatch) {
         const hasMatch = project.roles.some(
           (role) =>
@@ -130,15 +202,24 @@ function OpportunitiesContent() {
     });
 
     return sortProjectsForBoard(filtered, sortBy, userSkills);
-  }, [bestMatch, campusFilter, canMatch, openOnly, projects, roleFilter, searchQuery, sortBy, userSkills, userUniversityId]);
+  }, [bestMatch, campusFilter, canMatch, categoryFilter, openOnly, projects, roleFilter, searchQuery, selectedSkills, sortBy, userSkills, userUniversityId]);
 
-  const proProjects = filteredProjects.filter(isProjectPro);
-  const standardProjects = filteredProjects.filter((project) => !isProjectPro(project));
+  const featuredProjects = sortProjectsForBoard(
+    filteredProjects.filter((project) => isProjectBoosted(project) || isProjectPro(project)),
+    sortBy,
+    userSkills
+  );
+  const hasBoostedProjects = featuredProjects.some(isProjectBoosted);
+  const standardProjects = filteredProjects.filter(
+    (project) => !isProjectBoosted(project) && !isProjectPro(project)
+  );
 
   const activeFilterCount =
     Number(Boolean(searchInput.trim())) +
     Number(campusFilter !== 'all') +
+    Number(categoryFilter !== 'All') +
     Number(roleFilter !== 'All') +
+    Number(selectedSkills.length > 0) +
     Number(bestMatch) +
     Number(!openOnly) +
     Number(sortBy !== 'recommended');
@@ -147,7 +228,9 @@ function OpportunitiesContent() {
     setSearchInput('');
     setSearchQuery('');
     setCampusFilter('all');
+    setCategoryFilter('All');
     setRoleFilter('All');
+    setSelectedSkills([]);
     setBestMatch(false);
     setOpenOnly(true);
     setSortBy('recommended');
@@ -244,20 +327,23 @@ function OpportunitiesContent() {
               />
             </div>
 
-            <SelectField
+            <SearchableSelect
               size="md"
               value={campusFilter}
-              onChange={(event) => setCampusFilter(event.target.value)}
-              aria-label="Filter by campus"
-            >
-              <option value="all">All campuses</option>
-              {userUniversityId && <option value="my-campus">My campus</option>}
-              {campusOptions.map(({ university, count }) => (
-                <option key={university.id} value={university.id}>
-                  {university.short_name} ({count})
-                </option>
-              ))}
-            </SelectField>
+              onChange={setCampusFilter}
+              options={campusSelectOptions}
+              searchPlaceholder="Search campuses..."
+              ariaLabel="Filter by campus"
+            />
+
+            <SearchableSelect
+              size="md"
+              value={categoryFilter}
+              onChange={setCategoryFilter}
+              options={categoryOptions}
+              searchPlaceholder="Search categories..."
+              ariaLabel="Filter by category"
+            />
 
             <button
               type="button"
@@ -291,17 +377,14 @@ function OpportunitiesContent() {
               Open roles
             </button>
 
-            <SelectField
+            <CustomSelect
               size="md"
+              searchable={false}
               value={sortBy}
-              onChange={(event) => setSortBy(event.target.value as BoardSort)}
-              aria-label="Sort opportunities"
-            >
-              <option value="recommended">Recommended</option>
-              <option value="match">Highest match</option>
-              <option value="newest">Newest</option>
-              <option value="closing">Closing soon</option>
-            </SelectField>
+              onChange={(val) => setSortBy(val as BoardSort)}
+              options={SORT_OPTIONS}
+              ariaLabel="Sort opportunities"
+            />
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -320,6 +403,16 @@ function OpportunitiesContent() {
                 {filter.label}
               </button>
             ))}
+
+            <SkillCombobox
+              compact
+              maxChipsPreview={2}
+              value={selectedSkills}
+              onChange={setSelectedSkills}
+              placeholder="Filter by skills..."
+              ariaLabel="Filter opportunities by skills"
+              className="w-full sm:w-72"
+            />
 
             {activeFilterCount > 0 && (
               <button
@@ -352,14 +445,16 @@ function OpportunitiesContent() {
           </div>
         ) : (
           <>
-            {proProjects.length > 0 && (
+            {featuredProjects.length > 0 && (
               <section className="mb-8">
                 <div className="mb-3 flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
-                  <h2 className="text-sm font-semibold text-[var(--sf-gold)]">Featured Pro projects</h2>
+                  <h2 className="text-sm font-semibold text-[var(--sf-gold)]">
+                    {hasBoostedProjects ? 'Boosted & Featured Pro projects' : 'Featured Pro projects'}
+                  </h2>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
-                  {proProjects.map((project) => (
+                  {featuredProjects.map((project) => (
                     <ProjectCard key={project.id} project={project} matchSkills={userSkills} />
                   ))}
                 </div>
@@ -368,7 +463,7 @@ function OpportunitiesContent() {
 
             {standardProjects.length > 0 && (
               <section>
-                {proProjects.length > 0 && (
+                {featuredProjects.length > 0 && (
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold text-sf-muted">All opportunities</h2>
                     <span className="font-mono text-xs tabular-nums text-sf-quiet">{standardProjects.length}</span>

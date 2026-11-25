@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface ProjectCoverProps {
   /** Stable seed (usually the project id) or uploaded image URL. */
   seed: string;
+  /** Explicit remote banner URL, prioritized over seed. */
+  bannerUrl?: string | null;
   /** Banner alt text when the seed is an uploaded image URL. */
   alt?: string;
   /** Optional campus acronym for the warm editorial index header. */
@@ -15,26 +17,35 @@ interface ProjectCoverProps {
 }
 
 /**
- * Project header cover. Renders uploaded project photos directly, and falls back
- * to a warm ruled-paper index header when no image is provided.
+ * Project header cover. Renders remote project photos directly (ignoring data:/blob:),
+ * and falls back to a warm ruled-paper index header when no image is provided.
  */
 export function ProjectCover({
   seed,
+  bannerUrl,
   alt = '',
   campusCode,
   category,
   className = 'h-28',
 }: ProjectCoverProps) {
-  const isUploadedImage =
-    seed.startsWith('data:image/') || /^https?:\/\//i.test(seed);
+  const resolvedRemoteUrl = [bannerUrl, seed].find(
+    (candidate) =>
+      typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
+  );
+  const [failed, setFailed] = useState(false);
 
-  if (isUploadedImage) {
+  useEffect(() => {
+    setFailed(false);
+  }, [resolvedRemoteUrl]);
+
+  if (resolvedRemoteUrl && !failed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={seed}
+        src={resolvedRemoteUrl}
         alt={alt}
         loading="lazy"
+        onError={() => setFailed(true)}
         className={`w-full object-cover ${className}`}
       />
     );

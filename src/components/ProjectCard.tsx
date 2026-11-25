@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { RoleApplyModal } from './RoleApplyModal';
@@ -14,7 +14,7 @@ import { TierBadge } from './subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { BlurFade } from '@/components/ui/magic-primitives';
 import { calculateSkillMatch } from '@/lib/matchmaking';
-import { isProjectPro } from '@/lib/subscription';
+import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
 interface ProjectCardProps {
@@ -50,6 +50,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const { profile } = useAuth();
   const userSkills = matchSkills ?? profile?.skill_tags ?? [];
   const hasMatchContext = userSkills.length > 0;
+  const boostedProject = isProjectBoosted(project);
   const proProject = isProjectPro(project);
   const openRoles = project.roles.filter((role) => role.status === 'Open');
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
@@ -109,23 +110,55 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const university =
     project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
   const quickRole = best?.role ?? openRoles[0] ?? null;
+  const bannerSrc = [project.banner_url, project.cover_seed].find(
+    (candidate) => typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
+  );
 
   return (
     <BlurFade className="h-full">
     <SpotlightCard
       className={`flex h-full flex-col justify-between rounded-2xl border p-5 sf-card-hover ${
-        proProject ? 'sf-pro-card sf-pro-glow' : 'border-sf-border bg-sf-surface'
+        boostedProject
+          ? 'border-amber-500/50 bg-amber-500/[0.04]'
+          : proProject
+            ? 'sf-pro-card sf-pro-glow'
+            : 'border-sf-border bg-sf-surface'
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <CampusStamp code={university?.short_name} />
-          <CategoryPill category={project.category} />
-          <span className="text-xs tabular-nums text-[var(--text-muted)]" suppressHydrationWarning>
-            · {postedLabel}
-          </span>
+      <div className="min-w-0">
+        {bannerSrc && (
+          <Link
+            href={`/projects/${project.id}`}
+            className="mb-3 block h-24 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)]"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={bannerSrc}
+              alt={`${project.title} banner`}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+            />
+          </Link>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <CampusStamp code={university?.short_name} />
+            <CategoryPill category={project.category} />
+            <span className="text-xs tabular-nums text-[var(--text-muted)]" suppressHydrationWarning>
+              · {postedLabel}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {boostedProject && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
+                <Zap className="h-3 w-3" aria-hidden="true" />
+                Boosted
+              </span>
+            )}
+            {proProject && <ProProjectPill compact />}
+          </div>
         </div>
-        {proProject && <ProProjectPill compact />}
       </div>
 
       <Link

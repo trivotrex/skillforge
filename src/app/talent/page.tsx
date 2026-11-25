@@ -13,12 +13,23 @@ import { TalentCard } from '@/components/TalentCard';
 import { CommandSearchBar } from '@/components/ui/designeer-controls';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { TalentCardSkeleton } from '@/components/ui/skeletons';
-import { SelectField } from '@/components/ui/SelectField';
+import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
+import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 
 type TalentSort = 'recommended' | 'overlap' | 'newest';
+
+const TALENT_SORT_OPTIONS: SelectOption[] = [
+  { value: 'recommended', label: 'Recommended' },
+  { value: 'overlap', label: 'Best skill overlap' },
+  { value: 'newest', label: 'Newest' },
+];
+
+function normalizeSkillToken(value: string): string {
+  return value.toLowerCase().trim().replace(/[.\s_-]/g, '');
+}
 
 function overlapCount(profile: Profile, viewerSkills: string[]): number {
   return (profile.skill_tags ?? []).filter((skill) => viewerSkills.includes(skill)).length;
@@ -40,6 +51,7 @@ function TalentDirectoryContent() {
   const [roleFilter, setRoleFilter] = useState(() =>
     roleParam && ROLE_FILTERS.some((f) => f.label === roleParam) ? roleParam : 'All'
   );
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [availableOnly, setAvailableOnly] = useState(true);
   const [sortBy, setSortBy] = useState<TalentSort>('recommended');
   const [selectedCandidate, setSelectedCandidate] = useState<Profile | null>(null);
@@ -100,6 +112,18 @@ function TalentDirectoryContent() {
       .sort((a, b) => b.count - a.count);
   }, [allTalents]);
 
+  const campusSelectOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: 'all', label: 'All campuses' },
+      ...(userUniversityId ? [{ value: 'my-campus', label: 'My campus' }] : []),
+      ...campusOptions.map(({ university, count }) => ({
+        value: university.id,
+        label: `${university.short_name} (${count})`,
+      })),
+    ],
+    [campusOptions, userUniversityId]
+  );
+
   const filteredTalents = useMemo(() => {
     const filtered = allTalents.filter((talent) => {
       if (campusFilter === 'my-campus') {
@@ -112,6 +136,20 @@ function TalentDirectoryContent() {
 
       if (roleFilter !== 'All' && !matchesRoleFilter(talent.skill_tags ?? [], roleFilter)) {
         return false;
+      }
+
+      if (selectedSkills.length > 0) {
+        const tags = talent.skill_tags ?? [];
+        const matchesAllSelected = selectedSkills.every((sel) => {
+          const q = sel.trim().toLowerCase();
+          if (!q) return true;
+          const normQ = normalizeSkillToken(sel);
+          return tags.some((t) => {
+            const tl = t.toLowerCase();
+            return tl === q || tl.includes(q) || normalizeSkillToken(t) === normQ;
+          });
+        });
+        if (!matchesAllSelected) return false;
       }
 
       if (searchQuery.trim()) {
@@ -143,7 +181,7 @@ function TalentDirectoryContent() {
       if (proDiff !== 0) return proDiff;
       return new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime();
     });
-  }, [allTalents, availableOnly, campusFilter, roleFilter, searchQuery, sortBy, userUniversityId, viewerSkills]);
+  }, [allTalents, availableOnly, campusFilter, roleFilter, searchQuery, selectedSkills, sortBy, userUniversityId, viewerSkills]);
 
   const proTalents = filteredTalents.filter((talent) => talent.subscription_tier === 'pro');
   const standardTalents = filteredTalents.filter((talent) => talent.subscription_tier !== 'pro');
@@ -155,6 +193,7 @@ function TalentDirectoryContent() {
     Number(Boolean(searchInput.trim())) +
     Number(campusFilter !== 'all') +
     Number(roleFilter !== 'All') +
+    Number(selectedSkills.length > 0) +
     Number(!availableOnly) +
     Number(sortBy !== 'recommended');
 
@@ -163,6 +202,7 @@ function TalentDirectoryContent() {
     setSearchQuery('');
     setCampusFilter('all');
     setRoleFilter('All');
+    setSelectedSkills([]);
     setAvailableOnly(true);
     setSortBy('recommended');
   };
@@ -291,35 +331,27 @@ function TalentDirectoryContent() {
             placeholder="Search students, majors, or skills"
             activeFilterCount={activeFilterCount}
           >
-            <SelectField
+            <SearchableSelect
               size="sm"
               value={campusFilter}
-              onChange={(event) => setCampusFilter(event.target.value)}
-              aria-label="Filter by campus"
-            >
-              <option value="all">All campuses</option>
-              {userUniversityId && <option value="my-campus">My campus</option>}
-              {campusOptions.map(({ university, count }) => (
-                <option key={university.id} value={university.id}>
-                  {university.short_name} ({count})
-                </option>
-              ))}
-            </SelectField>
+              onChange={setCampusFilter}
+              options={campusSelectOptions}
+              searchPlaceholder="Search campuses..."
+              ariaLabel="Filter by campus"
+            />
 
             <TactileCheckPill selected={availableOnly} onClick={() => setAvailableOnly((value) => !value)}>
               Available only
             </TactileCheckPill>
 
-            <SelectField
+            <CustomSelect
               size="sm"
+              searchable={false}
               value={sortBy}
-              onChange={(event) => setSortBy(event.target.value as TalentSort)}
-              aria-label="Sort students"
-            >
-              <option value="recommended">Recommended</option>
-              <option value="overlap">Best skill overlap</option>
-              <option value="newest">Newest</option>
-            </SelectField>
+              onChange={(val) => setSortBy(val as TalentSort)}
+              options={TALENT_SORT_OPTIONS}
+              ariaLabel="Sort students"
+            />
           </CommandSearchBar>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -332,6 +364,16 @@ function TalentDirectoryContent() {
                 {filter.label}
               </TactileCheckPill>
             ))}
+
+            <SkillCombobox
+              compact
+              maxChipsPreview={2}
+              value={selectedSkills}
+              onChange={setSelectedSkills}
+              placeholder="Filter by skills..."
+              ariaLabel="Filter students by skills"
+              className="w-full sm:w-72"
+            />
 
             {activeFilterCount > 0 && (
               <button

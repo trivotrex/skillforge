@@ -4,8 +4,15 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
-import { POPULAR_CAMPUS_SKILLS, POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
+import { POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
+import {
+  CustomSelect,
+  SearchableSelect,
+  type SelectOption,
+  type SelectOptionGroup,
+} from '@/components/ui/CustomSelect';
+import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import {
   PRESEEDED_UNIVERSITIES,
   verifyUniversity,
@@ -16,7 +23,6 @@ import {
   SlidersHorizontal,
   GraduationCap,
   Calendar,
-  X,
   ArrowRight,
   AlertCircle,
   FileText,
@@ -27,6 +33,70 @@ import {
   ShieldCheck,
   Search,
 } from 'lucide-react';
+
+const PUBLIC_UNIV_IDS = new Set([
+  'univ-ui', 'univ-itb', 'univ-ugm', 'univ-unair', 'univ-its',
+  'univ-ub', 'univ-unpad', 'univ-undip', 'univ-uns', 'univ-ipb',
+  'univ-unhas', 'univ-usu', 'univ-unud', 'univ-uny', 'univ-unj',
+]);
+
+const PRIVATE_UNIV_IDS = new Set([
+  'univ-ciputra', 'univ-binus', 'univ-telkom', 'univ-uph', 'univ-trisakti',
+  'univ-untar', 'univ-atmajaya', 'univ-unpar', 'univ-petra', 'univ-umn',
+  'univ-president', 'univ-ubaya', 'univ-uii',
+]);
+
+const INTL_UNIV_IDS = new Set([
+  'univ-nus', 'univ-ntu', 'univ-um', 'univ-unimelb', 'univ-sydney',
+  'univ-monash', 'univ-harvard', 'univ-mit', 'univ-stanford', 'univ-oxford',
+  'univ-cambridge', 'univ-tokyo', 'univ-tsinghua',
+]);
+
+const UNIVERSITY_GROUPS: SelectOptionGroup[] = [
+  {
+    label: 'Indonesian Public Universities (PTN)',
+    options: PRESEEDED_UNIVERSITIES.filter((u) => PUBLIC_UNIV_IDS.has(u.id)).map((u) => ({
+      value: u.id,
+      label: `${u.name} (${u.short_name})`,
+      hint: u.city,
+    })),
+  },
+  {
+    label: 'Indonesian Private Universities (PTS)',
+    options: PRESEEDED_UNIVERSITIES.filter((u) => PRIVATE_UNIV_IDS.has(u.id)).map((u) => ({
+      value: u.id,
+      label: `${u.name} (${u.short_name})`,
+      hint: u.city,
+    })),
+  },
+  {
+    label: 'International Universities',
+    options: PRESEEDED_UNIVERSITIES.filter((u) => INTL_UNIV_IDS.has(u.id)).map((u) => ({
+      value: u.id,
+      label: `${u.name} (${u.short_name})`,
+      hint: u.city,
+    })),
+  },
+  {
+    label: 'Other / Unlisted',
+    options: [
+      {
+        value: '__other__',
+        label: 'Other / Unlisted Campus (Custom Verification)...',
+      },
+    ],
+  },
+];
+
+const MAJOR_OPTIONS: SelectOption[] = [
+  ...POPULAR_CAMPUS_MAJORS.map((m) => ({ value: m, label: m })),
+  { value: 'Other', label: 'Other / Custom Major...' },
+];
+
+const COHORT_OPTIONS: SelectOption[] = [2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => ({
+  value: String(yr),
+  label: `Class of ${yr}`,
+}));
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -47,7 +117,6 @@ export default function OnboardingPage() {
   const [cohortYear, setCohortYear] = useState<number>(2024);
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
-  const [customSkillInput, setCustomSkillInput] = useState('');
   const [bio, setBio] = useState('');
   const [portfolioUrl, setPortfolioUrl] = useState('');
 
@@ -87,23 +156,6 @@ export default function OnboardingPage() {
       if (profile.portfolio_url) setPortfolioUrl(profile.portfolio_url);
     }
   }, [profile]);
-
-  const toggleSkill = (skill: string) => {
-    if (selectedSkills.includes(skill)) {
-      setSelectedSkills(selectedSkills.filter((s) => s !== skill));
-    } else {
-      setSelectedSkills([...selectedSkills, skill]);
-    }
-  };
-
-  const handleAddCustomSkill = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = customSkillInput.trim();
-    if (trimmed && !selectedSkills.includes(trimmed)) {
-      setSelectedSkills([...selectedSkills, trimmed]);
-      setCustomSkillInput('');
-    }
-  };
 
   const handleVerifyCustomUniv = async () => {
     if (!customUnivDomain.trim() && !customUnivName.trim()) return;
@@ -202,22 +254,9 @@ export default function OnboardingPage() {
     }
   };
 
-  // Grouped catalogs
-  const publicUnivs = PRESEEDED_UNIVERSITIES.filter((u) =>
-    ['univ-ui', 'univ-itb', 'univ-ugm', 'univ-unair', 'univ-its', 'univ-ub', 'univ-unpad', 'univ-undip', 'univ-uns', 'univ-ipb', 'univ-unhas', 'univ-usu', 'univ-unud', 'univ-uny', 'univ-unj'].includes(u.id)
-  );
-
-  const privateUnivs = PRESEEDED_UNIVERSITIES.filter((u) =>
-    ['univ-ciputra', 'univ-binus', 'univ-telkom', 'univ-uph', 'univ-trisakti', 'univ-untar', 'univ-atmajaya', 'univ-unpar', 'univ-petra', 'univ-umn', 'univ-president', 'univ-ubaya', 'univ-uii'].includes(u.id)
-  );
-
-  const intlUnivs = PRESEEDED_UNIVERSITIES.filter((u) =>
-    ['univ-nus', 'univ-ntu', 'univ-um', 'univ-unimelb', 'univ-sydney', 'univ-monash', 'univ-harvard', 'univ-mit', 'univ-stanford', 'univ-oxford', 'univ-cambridge', 'univ-tokyo', 'univ-tsinghua'].includes(u.id)
-  );
-
   if (isAuthLoading || !user) {
     return (
-      <div className="container mx-auto px-4 max-w-2xl py-16 space-y-6 animate-pulse bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+      <div className="container mx-auto px-4 max-w-2xl py-16 space-y-6 animate-pulse bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
         <div className="h-10 bg-[var(--bg-elevated)] rounded-2xl w-1/3 mx-auto" />
         <div className="h-64 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl" />
       </div>
@@ -225,7 +264,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 max-w-2xl py-10 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+    <div className="container mx-auto px-4 max-w-2xl py-10 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden p-6 sm:p-10 space-y-6">
         {/* Onboarding Header */}
         <div className="text-center space-y-2">
@@ -268,39 +307,17 @@ export default function OnboardingPage() {
                 <Building2 className="w-3.5 h-3.5 text-sky-400" />
                 Affiliated University
               </label>
-              <select
+              <SearchableSelect
                 value={selectedUnivId}
-                onChange={(e) => setSelectedUnivId(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
-              >
-                <optgroup label="Indonesian Public Universities (PTN)">
-                  {publicUnivs.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} ({u.short_name})
-                    </option>
-                  ))}
-                </optgroup>
-
-                <optgroup label="Indonesian Private Universities (PTS)">
-                  {privateUnivs.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} ({u.short_name})
-                    </option>
-                  ))}
-                </optgroup>
-
-                <optgroup label="International Universities">
-                  {intlUnivs.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} ({u.short_name}) - {u.city}
-                    </option>
-                  ))}
-                </optgroup>
-
-                <optgroup label="Other / Unlisted">
-                  <option value="__other__">Other / Unlisted Campus (Custom Verification)...</option>
-                </optgroup>
-              </select>
+                onChange={setSelectedUnivId}
+                groups={UNIVERSITY_GROUPS}
+                variant="inset"
+                size="md"
+                className="w-full"
+                placeholder="Select your university..."
+                searchPlaceholder="Search universities..."
+                ariaLabel="Affiliated University"
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -414,18 +431,17 @@ export default function OnboardingPage() {
                 <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
                 University Major <span className="text-rose-400">*</span>
               </label>
-              <select
+              <SearchableSelect
                 value={major}
-                onChange={(e) => setMajor(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
-              >
-                {POPULAR_CAMPUS_MAJORS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-                <option value="Other">Other / Custom Major...</option>
-              </select>
+                onChange={setMajor}
+                options={MAJOR_OPTIONS}
+                variant="inset"
+                size="md"
+                className="w-full"
+                placeholder="Select your major..."
+                searchPlaceholder="Search majors..."
+                ariaLabel="University Major"
+              />
 
               {major === 'Other' && (
                 <input
@@ -433,7 +449,7 @@ export default function OnboardingPage() {
                   placeholder="Enter your custom major name..."
                   value={customMajor}
                   onChange={(e) => setCustomMajor(e.target.value)}
-                  className="w-full text-sm p-2.5 mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="w-full text-sm p-2.5 mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40"
                   required
                 />
               )}
@@ -444,109 +460,37 @@ export default function OnboardingPage() {
                 <Calendar className="w-3.5 h-3.5 text-sky-400" />
                 Cohort Year <span className="text-rose-400">*</span>
               </label>
-              <select
-                value={cohortYear}
-                onChange={(e) => setCohortYear(Number(e.target.value))}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
-              >
-                {[2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => (
-                  <option key={yr} value={yr}>
-                    Class of {yr}
-                  </option>
-                ))}
-              </select>
+              <CustomSelect
+                value={String(cohortYear)}
+                onChange={(val) => setCohortYear(Number(val))}
+                options={COHORT_OPTIONS}
+                searchable={false}
+                variant="inset"
+                size="md"
+                className="w-full"
+                ariaLabel="Cohort Year"
+              />
             </div>
           </div>
 
           {/* Skill Tags Selector */}
-          <div className="space-y-3 pt-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--sf-action)]" />
-                  Skill Tags <span className="text-rose-400">*</span>
-                </label>
-                <span className="text-xs text-slate-400">
-                  Select your skills ({selectedSkills.length} selected).
-                </span>
-              </div>
-            </div>
-
-            {/* Selected Skills Badges */}
-            <div className="p-3 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] min-h-[45px] flex flex-wrap gap-1.5">
-              {selectedSkills.map((skill) => (
-                <span
-                  key={skill}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-blue-600 text-white text-xs font-semibold shadow-xs"
-                >
-                  {skill}
-                  <button
-                    type="button"
-                    onClick={() => toggleSkill(skill)}
-                    className="hover:text-sky-200 cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-
-              {selectedSkills.length === 0 && (
-                <span className="text-xs text-slate-500 italic py-1">
-                  Click skills below to select them.
-                </span>
-              )}
-            </div>
-
-            {/* Curated Skill Chips Cloud */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-slate-400">
-                Tap to add from catalog:
+          <div className="space-y-2.5 pt-2">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--sf-action)]" />
+                Skill Tags <span className="text-rose-400">*</span>
+              </label>
+              <span className="text-xs text-[var(--text-muted)]">
+                Select your skills ({selectedSkills.length} selected).
               </span>
-              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-1">
-                {POPULAR_CAMPUS_SKILLS.map((skill) => {
-                  const isSelected = selectedSkills.includes(skill);
-                  return (
-                    <button
-                      key={skill}
-                      type="button"
-                      onClick={() => toggleSkill(skill)}
-                      className={`text-xs px-2.5 py-1 rounded-xl border font-medium transition-colors cursor-pointer ${
-                        isSelected
-                          ? 'bg-blue-600 border-blue-500 text-white font-bold'
-                          : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-slate-300 hover:border-slate-500 hover:bg-[var(--bg-elevated)]'
-                      }`}
-                    >
-                      {isSelected ? '✓ ' : '+ '}
-                      {skill}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
-            {/* Custom Tag Input */}
-            <div className="flex gap-2 pt-1">
-              <input
-                type="text"
-                placeholder="Type other custom skill (e.g. Flutter, Blender, SEO)..."
-                value={customSkillInput}
-                onChange={(e) => setCustomSkillInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddCustomSkill(e);
-                  }
-                }}
-                className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
-              />
-              <button
-                type="button"
-                onClick={handleAddCustomSkill}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-blue-600 text-white hover:bg-blue-500 shadow-md cursor-pointer"
-              >
-                Add Skill
-              </button>
-            </div>
+            <SkillCombobox
+              value={selectedSkills}
+              onChange={setSelectedSkills}
+              placeholder="Search 80+ skills or press Enter to add custom..."
+              ariaLabel="Skill Tags"
+            />
           </div>
 
           {/* Bio & Portfolio URL */}

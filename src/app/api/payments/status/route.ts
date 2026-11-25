@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getRequestUser } from '@/lib/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { PRICING_CATALOG } from '@/lib/pricing';
 import {
   BAYARGG_CHECK_PAYMENT_URL,
   applyBayarGgPaid,
@@ -90,16 +91,38 @@ export async function GET(request: Request) {
       }
     }
 
+    const isProjectBoost =
+      current.payment_type === 'project_boost' || current.plan_tier === 'boost';
+
+    let boostedUntil: string | null = null;
+    if (isProjectBoost && current.project_id) {
+      const { data: boostedProject } = await admin
+        .from('organizations_or_projects')
+        .select('boosted_until')
+        .eq('id', current.project_id)
+        .maybeSingle();
+      boostedUntil = boostedProject?.boosted_until ?? null;
+    }
+
     const { data: profile } = await admin
       .from('profiles')
       .select('subscription_tier, subscription_expires_at')
       .eq('id', auth.user.id)
       .maybeSingle();
 
+    const receiptItem = isProjectBoost
+      ? PRICING_CATALOG.projectBoost.itemName
+      : current.plan_tier === 'plus'
+        ? PRICING_CATALOG.plus.itemName
+        : PRICING_CATALOG.pro.itemName;
+
     return NextResponse.json({
       transaction: current,
       activated,
       status: current.status,
+      payment_type: current.payment_type ?? (isProjectBoost ? 'project_boost' : 'subscription'),
+      project_id: current.project_id ?? null,
+      boosted_until: boostedUntil,
       tier: profile?.subscription_tier || current.plan_tier,
       expires_at: profile?.subscription_expires_at || null,
       receipt: {
@@ -107,10 +130,7 @@ export async function GET(request: Request) {
         order_id: current.order_id,
         invoice: current.gateway_invoice_id,
         date: current.created_at,
-        item:
-          current.plan_tier === 'plus'
-            ? 'SkillForge Plus Membership - 30 Hari'
-            : 'SkillForge Pro Membership - 30 Hari',
+        item: receiptItem,
         amount_idr: current.final_amount_idr ?? current.amount_idr,
         amount_label: formatIdr(current.final_amount_idr ?? current.amount_idr),
         payment_method: current.payment_method || 'qris',

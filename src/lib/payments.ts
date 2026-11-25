@@ -4,7 +4,10 @@ import type {
   Profile,
   SubscriptionTier,
 } from '@/types/database';
+import { PRICING_CATALOG, formatIdr } from '@/lib/pricing';
 import { getSupabaseAdmin } from './supabaseAdmin';
+
+export { formatIdr };
 
 export type PaidPlanTier = Exclude<SubscriptionTier, 'free'>;
 
@@ -13,19 +16,27 @@ export const BAYARGG_CHECK_PAYMENT_URL = 'https://www.bayar.gg/api/check-payment
 
 export const PAID_PLANS: Record<
   PaidPlanTier,
-  { amountIdr: number; itemName: string; planName: string; shortLabel: string }
+  {
+    amountIdr: number;
+    gatewayAmountIdr: number;
+    itemName: string;
+    planName: string;
+    shortLabel: string;
+  }
 > = {
   plus: {
-    amountIdr: 15000,
-    itemName: 'SkillForge Plus Membership - 30 Hari',
-    planName: 'SkillForge Plus Membership',
-    shortLabel: 'Plus',
+    amountIdr: PRICING_CATALOG.plus.priceIdr,
+    gatewayAmountIdr: PRICING_CATALOG.plus.gatewayAmountIdr,
+    itemName: PRICING_CATALOG.plus.itemName,
+    planName: PRICING_CATALOG.plus.name,
+    shortLabel: PRICING_CATALOG.plus.shortLabel,
   },
   pro: {
-    amountIdr: 25000,
-    itemName: 'SkillForge Pro Membership - 30 Hari',
-    planName: 'SkillForge Pro Membership',
-    shortLabel: 'Pro',
+    amountIdr: PRICING_CATALOG.pro.priceIdr,
+    gatewayAmountIdr: PRICING_CATALOG.pro.gatewayAmountIdr,
+    itemName: PRICING_CATALOG.pro.itemName,
+    planName: PRICING_CATALOG.pro.name,
+    shortLabel: PRICING_CATALOG.pro.shortLabel,
   },
 };
 
@@ -62,14 +73,6 @@ const PAID_STATUSES = new Set([
   'capture',
 ]);
 
-export function formatIdr(amount: number): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 export function bayarGgStatus(payload: BayarGgWebhookPayload): PaymentStatus {
   if (payload.paid === true) return 'paid';
 
@@ -101,7 +104,7 @@ export function extractOrderId(payload: BayarGgWebhookPayload): string | null {
 
   const description =
     typeof payload.description === 'string' ? payload.description : '';
-  const match = description.match(/SF-(?:PLUS|PRO)-\d+-[A-Za-z0-9]+/);
+  const match = description.match(/SF-(?:PLUS|PRO|BOOST)-\d+-[A-Za-z0-9]+/);
   return match ? match[0] : null;
 }
 
@@ -159,7 +162,43 @@ export async function applyBayarGgPaid(
 
   const updatedTransaction = updated as PaymentTransaction;
 
+  if (transaction.payment_type === 'project_boost' || transaction.plan_tier === 'boost') {
+    if (wasPaid) {
+      return { transaction: updatedTransaction, activated: false };
+    }
+
+    if (transaction.project_id) {
+      const { data: proj, error: projFetchError } = await admin
+        .from('organizations_or_projects')
+        .select('boosted_until, boost_count')
+        .eq('id', transaction.project_id)
+        .maybeSingle();
+
+      if (projFetchError) throw projFetchError;
+
+      const parsedExpiry = proj?.boosted_until ? new Date(proj.boosted_until).getTime() : 0;
+      const existingBoostExpiry = Number.isFinite(parsedExpiry) ? parsedExpiry : 0;
+      const baseMs = existingBoostExpiry > Date.now() ? existingBoostExpiry : Date.now();
+      const nextBoostedUntil = new Date(baseMs + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+      const { error: boostError } = await admin
+        .from('organizations_or_projects')
+        .update({
+          is_boosted: true,
+          boosted_until: nextBoostedUntil,
+          boost_count: (proj?.boost_count ?? 0) + 1,
+        })
+        .eq('id', transaction.project_id);
+
+      if (boostError) throw boostError;
+    }
+
+    await sendReceiptEmail(updatedTransaction, paymentMethod, finalAmount);
+    return { transaction: updatedTransaction, activated: true };
+  }
+
   const tierRank: Record<SubscriptionTier, number> = { free: 0, plus: 1, pro: 2 };
+  const subscriptionTier: PaidPlanTier = transaction.plan_tier === 'plus' ? 'plus' : 'pro';
   const { data: currentProfile } = await admin
     .from('profiles')
     .select('subscription_tier, subscription_expires_at')
@@ -170,7 +209,7 @@ export async function applyBayarGgPaid(
     ? new Date(currentProfile.subscription_expires_at).getTime()
     : 0;
   const alreadyActive =
-    currentExpiry > Date.now() && tierRank[currentTier] >= tierRank[transaction.plan_tier];
+    currentExpiry > Date.now() && tierRank[currentTier] >= tierRank[subscriptionTier];
 
   if (wasPaid && alreadyActive) {
     return { transaction: updatedTransaction, activated: false };
@@ -182,7 +221,7 @@ export async function applyBayarGgPaid(
   const { error: profileError } = await admin
     .from('profiles')
     .update({
-      subscription_tier: transaction.plan_tier,
+      subscription_tier: subscriptionTier,
       subscription_expires_at: expiresAt,
       subscription_updated_at: now.toISOString(),
     })
@@ -193,8 +232,8 @@ export async function applyBayarGgPaid(
   const { error: projectError } = await admin
     .from('organizations_or_projects')
     .update({
-      owner_tier: transaction.plan_tier,
-      is_pro_highlighted: transaction.plan_tier === 'pro',
+      owner_tier: subscriptionTier,
+      is_pro_highlighted: subscriptionTier === 'pro',
     })
     .eq('creator_id', transaction.user_id);
 
@@ -234,7 +273,11 @@ export async function sendReceiptEmail(
 
   if (!to) return;
 
-  const plan = PAID_PLANS[transaction.plan_tier];
+  const isBoost =
+    transaction.payment_type === 'project_boost' || transaction.plan_tier === 'boost';
+  const planName = isBoost
+    ? PRICING_CATALOG.projectBoost.name
+    : PAID_PLANS[transaction.plan_tier === 'plus' ? 'plus' : 'pro'].planName;
   const amountLabel = formatIdr(amount);
   const methodLabel = paymentMethod === 'qris' ? 'QRIS' : paymentMethod || 'QRIS';
   const date = new Date().toLocaleString('id-ID', {
@@ -254,18 +297,26 @@ export async function sendReceiptEmail(
     <div style="padding:24px">
       <p style="margin:0 0 16px;font-size:14px;color:#f4f4f8">Halo ${profile?.full_name || 'Student'},</p>
       <p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#9ca3c2">
-        Pembayaran QRIS Anda telah terverifikasi dan membership digital sudah aktif.
+        ${
+          isBoost
+            ? 'Pembayaran QRIS Anda telah terverifikasi dan Project Boost 7 hari sudah aktif.'
+            : 'Pembayaran QRIS Anda telah terverifikasi dan membership digital sudah aktif.'
+        }
       </p>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <tr><td style="padding:7px 0;color:#9ca3c2">Order ID</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${transaction.order_id}</td></tr>
         <tr><td style="padding:7px 0;color:#9ca3c2">Invoice</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${transaction.gateway_invoice_id || '-'}</td></tr>
         <tr><td style="padding:7px 0;color:#9ca3c2">Tanggal</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${date}</td></tr>
-        <tr><td style="padding:7px 0;color:#9ca3c2">Paket</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${plan.planName}</td></tr>
+        <tr><td style="padding:7px 0;color:#9ca3c2">Paket</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${planName}</td></tr>
         <tr><td style="padding:7px 0;color:#9ca3c2">Metode</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${methodLabel}</td></tr>
         <tr><td style="padding:12px 0 0;color:#9ca3c2;border-top:1px solid rgba(156,163,194,.18)">Total</td><td style="padding:12px 0 0;text-align:right;font-size:18px;font-weight:bold;color:#fcd34d;border-top:1px solid rgba(156,163,194,.18)">${amountLabel}</td></tr>
       </table>
       <p style="margin:20px 0 0;font-size:11px;line-height:1.6;color:#68708e">
-        Membership berlaku 30 hari sejak pembayaran terverifikasi. Tidak ada biaya tambahan di luar harga yang tertera.
+        ${
+          isBoost
+            ? 'Project Boost berlaku 7 hari sejak pembayaran terverifikasi. Tidak ada biaya tambahan di luar harga yang tertera.'
+            : 'Membership berlaku 30 hari sejak pembayaran terverifikasi. Tidak ada biaya tambahan di luar harga yang tertera.'
+        }
         Simpan email ini sebagai bukti transaksi. Bantuan: na.bonafena@gmail.com.
       </p>
     </div>

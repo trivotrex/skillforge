@@ -28,6 +28,7 @@ import {
   isTierAtLeast,
   tierLabel,
 } from '@/lib/subscription';
+import { PRICING_CATALOG } from '@/lib/pricing';
 
 const PLAN_FEATURES: Record<SubscriptionTier, string[]> = {
   free: [
@@ -82,16 +83,16 @@ const FAQ = [
     a: 'Yes. Campus Explorer is Rp 0 forever: browse every project, campus, and student profile, and keep up to 2 active applications at a time. No card required.',
   },
   {
-    q: 'What do I get with Plus (Rp 15.000/mo)?',
+    q: `What do I get with Plus (${PRICING_CATALOG.plus.priceLabel}/mo)?`,
     a: 'A 30-day digital software membership: unlimited applications across campuses, up to 5 active projects, full skill-gap breakdowns, portfolio badges, and direct talent invites. No physical shipping, wallet balance, or credit top-ups.',
   },
   {
-    q: 'What makes Pro (Rp 25.000/mo) different?',
+    q: `What makes Pro (${PRICING_CATALOG.pro.priceLabel}/mo) different?`,
     a: 'Pro is a 30-day digital membership with everything in Plus, unlimited active projects, highlighted Pro project posts, priority application pinning, and Pro Builder directory placement. Activates automatically once payment is verified.',
   },
   {
     q: 'Are there any gateway fees or hidden surcharges?',
-    a: 'No. Rp 15.000 and Rp 25.000 include VAT (PPN). SkillForge adds zero admin fees or payment surcharges at checkout.',
+    a: `No. ${PRICING_CATALOG.plus.priceLabel} and ${PRICING_CATALOG.pro.priceLabel} include VAT (PPN). SkillForge adds zero admin fees or payment surcharges at checkout.`,
   },
   {
     q: 'How do payments and receipts work?',
@@ -128,15 +129,15 @@ export default function PricingPage() {
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <PageHeroHeader
-        badge="Student plans · Rp 15.000 & Rp 25.000 / mo"
+        badge={`Student plans · ${PRICING_CATALOG.plus.priceLabel} & ${PRICING_CATALOG.pro.priceLabel} / mo`}
         badgeIcon={CreditCard}
         title="Simple student pricing"
-        subtitle="Free to browse. Rp 15.000 for unlimited applications. Rp 25.000 for priority reach."
+        subtitle={`Free to browse. ${PRICING_CATALOG.plus.priceLabel} for unlimited applications. ${PRICING_CATALOG.pro.priceLabel} for priority reach.`}
         accentVariant={0}
         stats={[
           { label: 'Your current plan', value: tierLabel(tier) },
-          { label: 'Plus', value: 'Rp 15.000' },
-          { label: 'Pro', value: 'Rp 25.000' },
+          { label: PRICING_CATALOG.plus.shortLabel, value: PRICING_CATALOG.plus.priceLabel },
+          { label: PRICING_CATALOG.pro.shortLabel, value: PRICING_CATALOG.pro.priceLabel },
         ]}
         actions={
           <>
@@ -177,6 +178,13 @@ export default function PricingPage() {
             const isPlus = plan === 'plus';
             const isPro = plan === 'pro';
             const isPlusToProUpgrade = isPro && tier === 'plus';
+            const catalogEntry = isPlus
+              ? PRICING_CATALOG.plus
+              : isPro
+                ? isPlusToProUpgrade
+                  ? PRICING_CATALOG.plusToProUpgrade
+                  : PRICING_CATALOG.pro
+                : null;
 
             const card = (
               <SpotlightCard
@@ -200,18 +208,35 @@ export default function PricingPage() {
                   <TierBadge tier={plan} showFree variant="pill" />
                 </div>
 
-                <div className="mt-3">
-                  <p className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
-                    <span className="text-4xl font-bold tracking-tight text-[var(--text-primary)]">
-                      {isPlusToProUpgrade ? 'Rp 10.000' : meta.priceLabel}
+                {catalogEntry && (
+                  <div className="mt-3">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                        isPro
+                          ? 'border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 text-[var(--sf-gold)]'
+                          : 'border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 text-[var(--sf-action)]'
+                      }`}
+                    >
+                      <span>{catalogEntry.discountBadge}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{catalogEntry.promoLabel}</span>
                     </span>
-                    {isPlusToProUpgrade ? (
-                      <span className="text-sm font-semibold text-[var(--text-quiet)] line-through">
-                        {meta.priceLabel}
+                  </div>
+                )}
+
+                <div className="mt-3">
+                  <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                    <span className="text-4xl font-bold tracking-tight text-[var(--text-primary)]">
+                      {catalogEntry ? catalogEntry.priceLabel : meta.priceLabel}
+                    </span>
+                    {catalogEntry && (
+                      <span className="line-through text-[var(--text-muted)] tabular-nums text-sm font-medium">
+                        {catalogEntry.originalPriceLabel}
                       </span>
-                    ) : (
-                      <span className="text-xs font-semibold text-[var(--text-quiet)]">/ mo</span>
                     )}
+                    <span className="text-xs font-semibold text-[var(--text-quiet)]">
+                      {catalogEntry ? catalogEntry.periodLabel : '/ mo'}
+                    </span>
                   </p>
                   <p className="mt-1 text-[10px] font-medium text-[var(--text-quiet)]">
                     {isPlusToProUpgrade ? 'Plus member upgrade price · all fees included' : meta.priceUsdLabel}
@@ -270,21 +295,21 @@ export default function PricingPage() {
                             plan === 'plus'
                               ? 'Unlock unlimited applications with Plus'
                               : isPlusToProUpgrade
-                                ? 'Upgrade from Plus to Pro for Rp 10.000'
+                                ? `Upgrade from Plus to Pro for ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
                                 : 'Get maximum campus reach with Pro',
                           description:
                             plan === 'plus'
-                              ? 'Plus Rp 15.000 per 30 days: unlimited applications, five active projects, skill breakdowns, and direct invites. Tax included, zero hidden fees.'
+                              ? `Plus ${PRICING_CATALOG.plus.priceLabel} per 30 days: unlimited applications, five active projects, skill breakdowns, and direct invites. Tax included, zero hidden fees.`
                               : isPlusToProUpgrade
-                                ? 'Upgrade your Plus membership to Pro for Rp 10.000: highlighted posts, priority applications, and the Pro Builder directory boost. All fees included.'
-                                : 'Pro Rp 25.000 per 30 days: highlighted posts, priority applications, and the Pro Builder directory boost. Tax included, zero hidden fees.',
+                                ? `Upgrade your Plus membership to Pro for ${PRICING_CATALOG.plusToProUpgrade.priceLabel}: highlighted posts, priority applications, and the Pro Builder directory boost. All fees included.`
+                                : `Pro ${PRICING_CATALOG.pro.priceLabel} per 30 days: highlighted posts, priority applications, and the Pro Builder directory boost. Tax included, zero hidden fees.`,
                           recommendedTier: plan,
                         })
                       }
                       className="sf-btn-primary w-full text-xs"
                     >
                       {isPlusToProUpgrade
-                        ? 'Upgrade to Pro · Rp 10.000'
+                        ? `Upgrade to Pro · ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
                         : `Choose ${meta.shortLabel} · ${meta.priceLabel}`}
                       <ArrowRight className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
                     </button>
@@ -310,6 +335,44 @@ export default function PricingPage() {
             );
           })}
         </div>
+
+        {/* Project Boost callout */}
+        <ScrollReveal className="mt-8">
+          <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--sf-action)]/35 bg-[var(--bg-surface)] p-5 sm:p-6 lg:flex-row lg:items-center">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-action)]">
+                {`${PRICING_CATALOG.projectBoost.discountBadge} · ${PRICING_CATALOG.projectBoost.promoLabel}`}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Rocket className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
+                <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                  {`${PRICING_CATALOG.projectBoost.shortLabel} · ${PRICING_CATALOG.projectBoost.priceLabel}`}
+                </h3>
+              </div>
+              <p className="max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)]">
+                Pin any open project to the top of Explore &amp; Opportunities for 7 days without a recurring subscription.
+              </p>
+            </div>
+
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:shrink-0">
+              <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                <span className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                  {PRICING_CATALOG.projectBoost.priceLabel}
+                </span>
+                <span className="line-through text-[var(--text-muted)] tabular-nums text-sm font-medium">
+                  {PRICING_CATALOG.projectBoost.originalPriceLabel}
+                </span>
+                <span className="text-xs font-semibold text-[var(--text-quiet)]">
+                  {PRICING_CATALOG.projectBoost.periodLabel}
+                </span>
+              </div>
+              <Link href="/dashboard" className="sf-btn-primary text-xs">
+                Boost a project from Dashboard
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </ScrollReveal>
 
         {/* Pro preview */}
         <ScrollReveal className="mt-10">
@@ -395,14 +458,14 @@ export default function PricingPage() {
                 Transaction Terms
               </h2>
               <ol className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                <li>1. Choose Plus <strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/mo</strong> or Pro <strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/mo</strong>.</li>
+                <li>1. Choose Plus <strong className="tabular-nums text-[var(--text-primary)]">{PRICING_CATALOG.plus.priceLabel}/mo</strong> or Pro <strong className="tabular-nums text-[var(--text-primary)]">{PRICING_CATALOG.pro.priceLabel}/mo</strong>.</li>
                 <li>2. Review the order summary and accept the transaction terms.</li>
                 <li>3. Complete QRIS payment using any QRIS-compatible banking app or e-wallet.</li>
                 <li>4. Your 30-day digital software membership activates automatically once verified. No physical shipping, wallet balance, or credit top-ups.</li>
                 <li>5. Digital receipts remain available in Settings and email, archived for at least 24 months.</li>
               </ol>
               <p className="mt-3 rounded-xl border border-[var(--sf-emerald)]/25 bg-[var(--sf-emerald)]/[0.06] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or checkout surcharges above Rp 15.000 and Rp 25.000.
+                Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or checkout surcharges above {PRICING_CATALOG.plus.priceLabel} and {PRICING_CATALOG.pro.priceLabel}.
               </p>
             </section>
 
@@ -462,7 +525,7 @@ export default function PricingPage() {
               <div>
                 <h2 className="text-lg font-medium text-sf-foreground">Ready to build with your campus?</h2>
                 <p className="mt-1 text-xs text-sf-muted">
-                  Free to browse. Rp 15.000 to unlock everything. Rp 25.000 to be seen first.
+                  Free to browse. {PRICING_CATALOG.plus.priceLabel} to unlock everything. {PRICING_CATALOG.pro.priceLabel} to be seen first.
                 </p>
               </div>
             </div>

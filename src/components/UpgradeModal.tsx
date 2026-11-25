@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { SubscriptionTier } from '@/types/database';
 import { TIER_META, tierLabel } from '@/lib/subscription';
+import { PRICING_CATALOG, formatIdr } from '@/lib/pricing';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
@@ -60,14 +61,6 @@ const PLAN_BULLETS: Record<PaidTier, string[]> = {
     'Recommended applications + Pro Builder directory boost',
   ],
 };
-
-function formatIdr(amount: number): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 function formatCountdown(seconds: number): string {
   const safe = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
@@ -191,8 +184,11 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
   const selectedMeta = useMemo(() => TIER_META[selectedTier], [selectedTier]);
   const isPlusToProUpgrade = subscriptionTier === 'plus' && selectedTier === 'pro';
-  const effectivePriceIdr = isPlusToProUpgrade ? 10000 : selectedMeta.priceIdr;
-  const effectivePriceLabel = isPlusToProUpgrade ? 'Rp 10.000' : selectedMeta.priceLabel;
+  const selectedCatalog = isPlusToProUpgrade
+    ? PRICING_CATALOG.plusToProUpgrade
+    : PRICING_CATALOG[selectedTier];
+  const effectivePriceIdr = selectedCatalog.priceIdr;
+  const effectivePriceLabel = selectedCatalog.priceLabel;
   const secondsLeft = checkout
     ? Math.max(0, Math.floor((new Date(checkout.expires_at).getTime() - now) / 1000))
     : 0;
@@ -404,6 +400,12 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                   const isSelected = selectedTier === tier;
                   const isCurrent = subscriptionTier === tier;
                   const isUpgradeCard = tier === 'pro' && subscriptionTier === 'plus';
+                  const catalogEntry =
+                    tier === 'plus'
+                      ? PRICING_CATALOG.plus
+                      : isUpgradeCard
+                        ? PRICING_CATALOG.plusToProUpgrade
+                        : PRICING_CATALOG.pro;
                   return (
                     <button
                       key={tier}
@@ -420,34 +422,39 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                             : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:border-[var(--border-strong)]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-bold text-[var(--text-primary)]">
-                          {tier === 'pro' ? 'Pro' : 'Plus'}
+                          {meta.shortLabel}
                         </span>
-                        {isCurrent && (
-                          <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[10px] font-semibold text-sf-emerald-soft">
-                            Active plan
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                              tier === 'pro'
+                                ? 'border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 text-[var(--sf-gold)]'
+                                : 'border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 text-[var(--sf-action)]'
+                            }`}
+                          >
+                            {catalogEntry.discountBadge}
                           </span>
-                        )}
-                        {isUpgradeCard && (
-                          <span className="rounded-full bg-[var(--sf-gold)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
-                            Upgrade from Plus
-                          </span>
-                        )}
+                          {isCurrent && (
+                            <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[10px] font-semibold text-sf-emerald-soft">
+                              Active plan
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
                         <span className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
-                          {isUpgradeCard ? 'Rp 10.000' : meta.priceLabel}
+                          {catalogEntry.priceLabel}
                         </span>
-                        {isUpgradeCard ? (
-                          <span className="text-xs font-medium text-[var(--text-muted)] line-through">
-                            {meta.priceLabel}
-                          </span>
-                        ) : (
-                          <>
-                            <span className="text-xs font-medium text-[var(--text-muted)]">/ mo</span>
-                            <span className="text-[11px] text-[var(--text-muted)]">{meta.priceUsdLabel}</span>
-                          </>
+                        <span className="line-through text-[var(--text-muted)] tabular-nums text-sm">
+                          {catalogEntry.originalPriceLabel}
+                        </span>
+                        <span className="text-xs font-medium text-[var(--text-muted)]">
+                          {catalogEntry.periodLabel}
+                        </span>
+                        {!isUpgradeCard && (
+                          <span className="text-[11px] text-[var(--text-muted)]">{meta.priceUsdLabel}</span>
                         )}
                       </div>
                       <ul className="mt-2.5 space-y-1.5">

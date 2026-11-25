@@ -35,25 +35,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [subscriptionTier, setSubscriptionTier] = useState<SubscriptionTier>('free');
   const configured = isSupabaseConfigured();
 
-  const readLocalMedia = (userId: string): { avatar_url?: string; banner_url?: string } | null => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const raw = window.localStorage.getItem(`skillforge_profile_media_${userId}`);
-      return raw ? (JSON.parse(raw) as { avatar_url?: string; banner_url?: string }) : null;
-    } catch {
-      return null;
-    }
-  };
-
-  const writeLocalMedia = (userId: string, media: { avatar_url?: string; banner_url?: string }) => {
-    if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(`skillforge_profile_media_${userId}`, JSON.stringify(media));
-    } catch {
-      // Ignore storage quota errors cleanly.
-    }
-  };
-
   const loadUserProfile = async (
     userId: string,
     email?: string,
@@ -84,12 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const resolvedTier = normalizeTier(
         prof?.subscription_tier ?? metadataTier ?? 'free'
       );
-      const localMedia = readLocalMedia(userId);
       if (prof) {
         prof = {
           ...prof,
-          avatar_url: prof.avatar_url || localMedia?.avatar_url || '',
-          banner_url: prof.banner_url || localMedia?.banner_url || '',
+          avatar_url: prof.avatar_url || '',
+          banner_url: prof.banner_url || '',
           subscription_tier: resolvedTier,
         };
       }
@@ -403,26 +383,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateProfile = async (data: Partial<Profile>): Promise<Profile> => {
     if (!user) throw new Error('No authenticated user');
-    const hasAvatarUpdate = Object.prototype.hasOwnProperty.call(data, 'avatar_url');
-    const hasBannerUpdate = Object.prototype.hasOwnProperty.call(data, 'banner_url');
-    const nextAvatar = hasAvatarUpdate ? (data.avatar_url ?? '') : (profile?.avatar_url ?? '');
-    const nextBanner = hasBannerUpdate ? (data.banner_url ?? '') : (profile?.banner_url ?? '');
-
-    if (hasAvatarUpdate || hasBannerUpdate) {
-      writeLocalMedia(user.id, { avatar_url: nextAvatar, banner_url: nextBanner });
-    }
 
     const updated = await dataService.upsertProfile({
       ...data,
-      ...(hasAvatarUpdate ? { avatar_url: nextAvatar } : {}),
-      ...(hasBannerUpdate ? { banner_url: nextBanner } : {}),
       id: user.id,
     });
-    // A schema without optional columns must not wipe locally saved media or tier state.
     const merged: Profile = {
       ...updated,
-      avatar_url: hasAvatarUpdate ? nextAvatar : (updated.avatar_url || nextAvatar || ''),
-      banner_url: hasBannerUpdate ? nextBanner : (updated.banner_url || nextBanner || ''),
+      avatar_url: updated.avatar_url || '',
+      banner_url: updated.banner_url || '',
       subscription_tier: updated.subscription_tier ?? subscriptionTier,
     };
     setProfile(merged);

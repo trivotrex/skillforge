@@ -1,9 +1,4 @@
-export type ProjectCategory =
-  | 'Student Project'
-  | 'Club/UKM'
-  | 'Campus Event'
-  | 'Hackathon Team'
-  | 'Campus Startup';
+export type ProjectCategory = string;
 
 export type ProjectStatus = 'Open' | 'Closed';
 export type RoleStatus = 'Open' | 'Filled';
@@ -90,7 +85,9 @@ export interface PaymentTransaction {
   order_id: string;
   gateway_invoice_id?: string | null;
   user_id: string;
-  plan_tier: Exclude<SubscriptionTier, 'free'>;
+  plan_tier: Exclude<SubscriptionTier, 'free'> | 'boost';
+  payment_type?: 'subscription' | 'project_boost';
+  project_id?: string | null;
   amount_idr: number;
   final_amount_idr?: number | null;
   currency?: string;
@@ -120,8 +117,12 @@ export interface Project {
   team_size?: number;
   filled_roles_count?: number;
   cover_seed?: string;
+  banner_url?: string | null;
   owner_tier?: SubscriptionTier;
   is_pro_highlighted?: boolean;
+  is_boosted?: boolean;
+  boosted_until?: string | null;
+  boost_count?: number;
   created_at: string;
   creator?: Profile;
 }

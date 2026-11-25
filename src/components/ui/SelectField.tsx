@@ -1,92 +1,152 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { ChevronDown } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  CustomSelect,
+  type SelectOption,
+  type SelectOptionGroup,
+} from '@/components/ui/CustomSelect';
 
 interface SelectFieldProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
   size?: 'sm' | 'md';
   containerClassName?: string;
 }
 
-function resolveSelectedLabel(
-  children: React.ReactNode,
-  value: SelectFieldProps['value']
-): string {
-  const options: Array<{ value: string; label: string }> = [];
+function extractNodeText(node: React.ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(extractNodeText).join('');
+  }
+  if (React.isValidElement(node)) {
+    const props = node.props as { children?: React.ReactNode };
+    return extractNodeText(props.children);
+  }
+  return '';
+}
 
-  const collect = (nodes: React.ReactNode) => {
+function parseSelectChildren(children: React.ReactNode): {
+  options: SelectOption[];
+  groups: SelectOptionGroup[];
+  firstValue: string;
+} {
+  const options: SelectOption[] = [];
+  const groups: SelectOptionGroup[] = [];
+  let firstValue = '';
+  let hasFirst = false;
+
+  const toOption = (element: React.ReactElement): SelectOption => {
+    const props = element.props as {
+      value?: string | number;
+      disabled?: boolean;
+      children?: React.ReactNode;
+    };
+    const label = extractNodeText(props.children);
+    const val = props.value !== undefined ? String(props.value) : label;
+    if (!hasFirst) {
+      firstValue = val;
+      hasFirst = true;
+    }
+    return {
+      value: val,
+      label,
+      disabled: Boolean(props.disabled),
+    };
+  };
+
+  const walk = (nodes: React.ReactNode) => {
     React.Children.forEach(nodes, (child) => {
       if (!React.isValidElement(child)) return;
+
       if (child.type === 'option') {
-        const props = child.props as { value?: string | number; children?: React.ReactNode };
-        const text =
-          typeof props.children === 'string'
-            ? props.children
-            : Array.isArray(props.children)
-              ? props.children
-                  .map((part) => (typeof part === 'string' || typeof part === 'number' ? String(part) : ''))
-                  .join('')
-              : String(props.children ?? '');
-        const optVal = props.value !== undefined ? String(props.value) : text;
-        options.push({ value: optVal, label: text });
-      } else if ((child.props as { children?: React.ReactNode })?.children) {
-        collect((child.props as { children?: React.ReactNode }).children);
+        options.push(toOption(child));
+        return;
+      }
+
+      if (child.type === 'optgroup') {
+        const props = child.props as {
+          label?: string;
+          children?: React.ReactNode;
+        };
+        const groupOptions: SelectOption[] = [];
+        React.Children.forEach(props.children, (groupChild) => {
+          if (React.isValidElement(groupChild) && groupChild.type === 'option') {
+            groupOptions.push(toOption(groupChild));
+          }
+        });
+        if (groupOptions.length > 0) {
+          groups.push({
+            label: props.label ?? '',
+            options: groupOptions,
+          });
+        }
+        return;
+      }
+
+      const props = child.props as { children?: React.ReactNode };
+      if (props?.children) {
+        walk(props.children);
       }
     });
   };
 
-  collect(children);
-  if (options.length === 0) return '';
-  const target = value !== undefined && value !== null ? String(value) : '';
-  return options.find((opt) => opt.value === target)?.label ?? options[0].label;
+  walk(children);
+  return { options, groups, firstValue };
 }
 
 /**
- * Accessible native select layered transparently over a clean trigger display
- * so every browser and webview renders a single crisp chevron.
+ * Compatibility adapter that parses declarative option/optgroup children and
+ * delegates rendering to the custom portal-based CustomSelect control.
  */
 export function SelectField({
   size = 'sm',
   containerClassName = '',
   className = '',
-  style,
   value,
   defaultValue,
+  onChange,
+  disabled,
+  id,
+  'aria-label': ariaLabel,
   children,
-  ...rest
 }: SelectFieldProps) {
-  const heightClass = size === 'md' ? 'h-10' : 'h-9';
-  const selectedLabel = useMemo(
-    () => resolveSelectedLabel(children, value !== undefined ? value : defaultValue),
-    [children, defaultValue, value]
+  const { options, groups, firstValue } = useMemo(
+    () => parseSelectChildren(children),
+    [children]
   );
 
+  const [internalValue, setInternalValue] = useState<string>(() =>
+    defaultValue !== undefined && defaultValue !== null ? String(defaultValue) : firstValue
+  );
+
+  const resolvedValue =
+    value !== undefined && value !== null ? String(value) : internalValue;
+
+  const handleChange = (nextValue: string) => {
+    if (value === undefined) {
+      setInternalValue(nextValue);
+    }
+    if (onChange) {
+      const syntheticEvent = {
+        target: { value: nextValue },
+        currentTarget: { value: nextValue },
+      } as React.ChangeEvent<HTMLSelectElement>;
+      onChange(syntheticEvent);
+    }
+  };
+
   return (
-    <div
-      className={`relative inline-flex shrink-0 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus-within:border-[var(--sf-action)] focus-within:ring-2 focus-within:ring-[var(--sf-action)]/20 ${heightClass} ${containerClassName}`}
-    >
-      <span
-        aria-hidden="true"
-        className={`flex w-full items-center justify-between gap-2 whitespace-nowrap pl-3 pr-2.5 ${className}`}
-      >
-        <span className="truncate">{selectedLabel}</span>
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-      </span>
-      <select
-        value={value}
-        defaultValue={defaultValue}
-        className="sf-select-clean absolute inset-0 h-full w-full cursor-pointer opacity-0"
-        style={{
-          WebkitAppearance: 'none',
-          MozAppearance: 'none',
-          appearance: 'none',
-          backgroundImage: 'none',
-          ...style,
-        }}
-        {...rest}
-      >
-        {children}
-      </select>
-    </div>
+    <CustomSelect
+      id={id}
+      size={size}
+      value={resolvedValue}
+      onChange={handleChange}
+      options={options.length > 0 ? options : undefined}
+      groups={groups.length > 0 ? groups : undefined}
+      disabled={disabled}
+      ariaLabel={ariaLabel}
+      className={`shrink-0 ${containerClassName} ${className}`.trim()}
+    />
   );
 }

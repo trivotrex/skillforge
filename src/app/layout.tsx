@@ -34,8 +34,12 @@ export const metadata: Metadata = {
   description:
     'Find your campus squad for hackathons, student startups, UKM clubs, and capstone research. Pitch roles, match by real skills, and unlock squad chat.',
   icons: {
-    icon: '/skillforge-logo.svg',
-    shortcut: '/skillforge-logo.svg',
+    icon: [
+      { url: '/icon.svg?v=3', type: 'image/svg+xml' },
+      { url: '/favicon.ico?v=3', sizes: 'any' },
+    ],
+    shortcut: '/favicon.ico?v=3',
+    apple: '/apple-icon.png?v=3',
   },
 };
 

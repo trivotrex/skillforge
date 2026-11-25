@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
+import { uploadProfileMedia } from '@/lib/mediaUpload';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
 import { TIER_META } from '@/lib/subscription';
-import { ProfileAvatar, ProfileMediaEditor } from '@/components/profile/ProfileMedia';
+import { PRICING_CATALOG } from '@/lib/pricing';
+import { ProfileAvatar, ProfileBanner, ProfileMediaEditor } from '@/components/profile/ProfileMedia';
 import { BillingReceipts } from '@/components/BillingReceipts';
 import type { PaymentTransaction } from '@/types/database';
 import {
@@ -26,6 +28,7 @@ import {
   Mail,
   CreditCard,
   ArrowRight,
+  ImagePlus,
   Loader2,
 } from 'lucide-react';
 
@@ -37,6 +40,9 @@ export default function SettingsPage() {
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState<'avatar' | 'banner' | null>(null);
+  const quickAvatarInputRef = useRef<HTMLInputElement>(null);
+  const quickBannerInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -243,6 +249,27 @@ export default function SettingsPage() {
     }
   };
 
+  const handleQuickMediaUpload = async (kind: 'avatar' | 'banner', file?: File) => {
+    if (!file || !user) return;
+    try {
+      setUploadingMedia(kind);
+      await uploadProfileMedia(user.id, file, kind);
+      await refreshProfile();
+      notify({
+        title: kind === 'avatar' ? 'Profile avatar updated' : 'Profile banner updated',
+        tone: 'success',
+      });
+    } catch (err) {
+      notify({
+        title: `Could not upload ${kind}`,
+        description: err instanceof Error ? err.message : 'Please try again.',
+        tone: 'error',
+      });
+    } finally {
+      setUploadingMedia(null);
+    }
+  };
+
   return (
     <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       <div className="container mx-auto px-4 max-w-3xl py-10 space-y-6">
@@ -263,30 +290,96 @@ export default function SettingsPage() {
         </ScrollReveal>
 
         {/* 1. Account Summary Card */}
-        <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <ProfileAvatar
-              url={profile?.avatar_url}
-              name={profile?.full_name}
-              size={48}
-              className="rounded-xl"
-            />
-            <div>
-              <h3 className="font-bold text-[var(--text-primary)] text-base">
-                {profile?.full_name || 'My Profile'}
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
-                <Mail className="w-3.5 h-3.5 text-[var(--sf-action)]" />
-                {profile?.college_email || user?.email}
-              </p>
+        <div className="overflow-hidden rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+          <div className="relative h-24 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]">
+            <ProfileBanner url={profile?.banner_url} className="h-full w-full" />
+            {uploadingMedia === 'banner' && (
+              <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[var(--bg-canvas)]/75 text-xs font-medium text-[var(--text-primary)] backdrop-blur-sm">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Uploading banner...
+              </div>
+            )}
+          </div>
+          <div className="p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="relative">
+                <ProfileAvatar
+                  url={profile?.avatar_url}
+                  name={profile?.full_name}
+                  size={48}
+                  className="rounded-xl"
+                />
+                {uploadingMedia === 'avatar' && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-[var(--bg-canvas)]/75 backdrop-blur-sm">
+                    <Loader2 className="h-4 w-4 animate-spin text-[var(--text-primary)]" aria-hidden="true" />
+                  </div>
+                )}
+              </div>
+              <div>
+                <h3 className="font-bold text-[var(--text-primary)] text-base">
+                  {profile?.full_name || 'My Profile'}
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
+                  <Mail className="w-3.5 h-3.5 text-[var(--sf-action)]" />
+                  {profile?.college_email || user?.email}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={quickAvatarInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="sr-only"
+                onChange={(event) => {
+                  void handleQuickMediaUpload('avatar', event.target.files?.[0]);
+                  event.target.value = '';
+                }}
+              />
+              <input
+                ref={quickBannerInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="sr-only"
+                onChange={(event) => {
+                  void handleQuickMediaUpload('banner', event.target.files?.[0]);
+                  event.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                disabled={uploadingMedia !== null}
+                onClick={() => quickAvatarInputRef.current?.click()}
+                className="sf-btn-secondary h-9 rounded-lg text-xs disabled:opacity-60"
+              >
+                {uploadingMedia === 'avatar' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {uploadingMedia === 'avatar' ? 'Uploading...' : 'Avatar'}
+              </button>
+              <button
+                type="button"
+                disabled={uploadingMedia !== null}
+                onClick={() => quickBannerInputRef.current?.click()}
+                className="sf-btn-secondary h-9 rounded-lg text-xs disabled:opacity-60"
+              >
+                {uploadingMedia === 'banner' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {uploadingMedia === 'banner' ? 'Uploading...' : 'Banner'}
+              </button>
+              <Link
+                href="/onboarding"
+                className="sf-btn-secondary h-9 rounded-lg text-xs"
+              >
+                Edit Profile
+              </Link>
             </div>
           </div>
-          <Link
-            href="/onboarding"
-            className="sf-btn-secondary h-9 rounded-lg text-xs"
-          >
-            Edit Profile
-          </Link>
         </div>
 
         {/* 2. Billing & Membership */}
@@ -335,47 +428,89 @@ export default function SettingsPage() {
               <p className="text-xs font-semibold text-[var(--text-muted)]">
                 Upgrade plan
               </p>
-              <div className="mt-2 flex flex-col gap-2">
+              <div className="mt-2 flex flex-col gap-2.5">
                 {tier === 'free' && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openUpgradeModal({
-                        feature: 'Plus membership',
-                        title: 'Unlock unlimited applications',
-                        description:
-                          'Plus Rp 15.000 per 30 days: unlimited applications, 5 projects, skill-gap breakdown, and direct talent invites.',
-                        recommendedTier: 'plus',
-                      })
-                    }
-                    className="sf-btn-primary h-9 rounded-lg text-xs tabular-nums"
-                  >
-                    Plus · {TIER_META.plus.priceLabel} / mo
-                  </button>
+                  <div className="flex flex-col gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+                        <span className="text-xs font-bold text-[var(--text-primary)]">
+                          {PRICING_CATALOG.plus.shortLabel} · {PRICING_CATALOG.plus.priceLabel}
+                        </span>
+                        <span className="line-through text-[var(--text-muted)] tabular-nums text-xs">
+                          {PRICING_CATALOG.plus.originalPriceLabel}
+                        </span>
+                        <span className="text-[11px] text-[var(--text-muted)]">
+                          {PRICING_CATALOG.plus.periodLabel}
+                        </span>
+                      </div>
+                      <span className="rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
+                        {PRICING_CATALOG.plus.discountBadge}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openUpgradeModal({
+                          feature: 'Plus membership',
+                          title: 'Unlock unlimited applications',
+                          description:
+                            `Plus ${PRICING_CATALOG.plus.priceLabel} per 30 days: unlimited applications, 5 projects, skill-gap breakdown, and direct talent invites.`,
+                          recommendedTier: 'plus',
+                        })
+                      }
+                      className="sf-btn-primary h-9 w-full rounded-lg text-xs tabular-nums"
+                    >
+                      {`${PRICING_CATALOG.plus.shortLabel} · ${PRICING_CATALOG.plus.priceLabel} ${PRICING_CATALOG.plus.periodLabel}`}
+                    </button>
+                  </div>
                 )}
                 {tier !== 'pro' && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openUpgradeModal({
-                        feature: 'Pro membership',
-                        title:
-                          tier === 'plus'
-                            ? 'Upgrade from Plus to Pro for Rp 10.000'
-                            : 'Get maximum campus reach',
-                        description:
-                          tier === 'plus'
-                            ? 'Upgrade your Plus membership to Pro for Rp 10.000 (all fees included): highlighted projects, priority applications, and Pro Builder boost.'
-                            : 'Pro Rp 25.000 per 30 days: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.',
-                        recommendedTier: 'pro',
-                      })
-                    }
-                    className="sf-btn-secondary h-9 rounded-lg text-xs tabular-nums"
-                  >
-                    {tier === 'plus'
-                      ? 'Upgrade to Pro · Rp 10.000'
-                      : `Pro · ${TIER_META.pro.priceLabel} / mo`}
-                  </button>
+                  <div className="flex flex-col gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+                        <span className="text-xs font-bold text-[var(--text-primary)]">
+                          {tier === 'plus'
+                            ? `${PRICING_CATALOG.plusToProUpgrade.shortLabel} · ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
+                            : `${PRICING_CATALOG.pro.shortLabel} · ${PRICING_CATALOG.pro.priceLabel}`}
+                        </span>
+                        <span className="line-through text-[var(--text-muted)] tabular-nums text-xs">
+                          {tier === 'plus'
+                            ? PRICING_CATALOG.plusToProUpgrade.originalPriceLabel
+                            : PRICING_CATALOG.pro.originalPriceLabel}
+                        </span>
+                        <span className="text-[11px] text-[var(--text-muted)]">
+                          {PRICING_CATALOG.pro.periodLabel}
+                        </span>
+                      </div>
+                      <span className="rounded-full border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+                        {tier === 'plus'
+                          ? PRICING_CATALOG.plusToProUpgrade.discountBadge
+                          : PRICING_CATALOG.pro.discountBadge}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openUpgradeModal({
+                          feature: 'Pro membership',
+                          title:
+                            tier === 'plus'
+                              ? `Upgrade from Plus to Pro for ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
+                              : 'Get maximum campus reach',
+                          description:
+                            tier === 'plus'
+                              ? `Upgrade your Plus membership to Pro for ${PRICING_CATALOG.plusToProUpgrade.priceLabel} (all fees included): highlighted projects, priority applications, and Pro Builder boost.`
+                              : `Pro ${PRICING_CATALOG.pro.priceLabel} per 30 days: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.`,
+                          recommendedTier: 'pro',
+                        })
+                      }
+                      className="sf-btn-secondary h-9 w-full rounded-lg text-xs tabular-nums"
+                    >
+                      {tier === 'plus'
+                        ? `Upgrade to Pro · ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
+                        : `${PRICING_CATALOG.pro.shortLabel} · ${PRICING_CATALOG.pro.priceLabel} ${PRICING_CATALOG.pro.periodLabel}`}
+                    </button>
+                  </div>
                 )}
                 {tier === 'pro' && (
                   <p className="text-xs text-[var(--text-secondary)]">You are on the highest tier.</p>

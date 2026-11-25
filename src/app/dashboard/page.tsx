@@ -23,9 +23,10 @@ import { VouchModal } from '@/components/VouchModal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
+import { BoostProjectModal } from '@/components/BoostProjectModal';
 import { ProfileAvatar, ProfileBanner } from '@/components/profile/ProfileMedia';
 import { useSubscription } from '@/hooks/useSubscription';
-import { isProjectPro, applicationTier, isApplicationPro } from '@/lib/subscription';
+import { isProjectBoosted, isProjectPro, applicationTier, isApplicationPro } from '@/lib/subscription';
 import {
   Briefcase,
   User,
@@ -74,6 +75,7 @@ export default function DashboardPage() {
   const [reapplyTarget, setReapplyTarget] = useState<ApplicationWithDetails | null>(null);
   const [applicationToRemove, setApplicationToRemove] = useState<ApplicationWithDetails | null>(null);
   const [editingProject, setEditingProject] = useState<ProjectWithRoles | null>(null);
+  const [boostTarget, setBoostTarget] = useState<ProjectWithRoles | null>(null);
   const [vouchTarget, setVouchTarget] = useState<{
     project: ProjectWithRoles['roles'][number] extends never ? never : NonNullable<ApplicationWithDetails['project']>;
     role?: ApplicationWithDetails['role'];
@@ -259,19 +261,40 @@ export default function DashboardPage() {
     document.getElementById(`dashboard-tab-${nextTab}`)?.focus();
   };
 
-  const renderOwnedProject = (proj: ProjectWithRoles) => (
+  const formatBoostExpiry = (iso?: string | null) => {
+    if (!iso) return null;
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+
+  const renderOwnedProject = (proj: ProjectWithRoles) => {
+    const boosted = isProjectBoosted(proj);
+    const boostExpiry = formatBoostExpiry(proj.boosted_until);
+
+    return (
     <div
       key={proj.id}
       className={`rounded-2xl border p-5 space-y-5 flex flex-col justify-between ${
-        isProjectPro(proj) ? 'sf-pro-card sf-pro-glow' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
+        boosted
+          ? 'border-amber-500/50 bg-amber-500/[0.04]'
+          : isProjectPro(proj)
+            ? 'sf-pro-card sf-pro-glow'
+            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
       }`}
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
               {proj.category}
             </span>
+            {boosted && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
+                <Zap className="h-3 w-3" aria-hidden="true" />
+                {boostExpiry ? `Boosted until ${boostExpiry}` : 'Boosted'}
+              </span>
+            )}
             {isProjectPro(proj) && <ProProjectPill compact />}
             {proj.status === 'Closed' && (
               <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
@@ -340,8 +363,25 @@ export default function DashboardPage() {
           </div>
         ))}
       </div>
+
+      {proj.status === 'Open' && (
+        <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+          <span className="text-[11px] text-[var(--text-muted)]">
+            {boosted ? 'Pinned at top of board' : 'Pin at top for 7 days'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setBoostTarget(proj)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-[var(--sf-gold)] transition-transform hover:bg-amber-500/20 active:scale-[0.98] cursor-pointer"
+          >
+            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+            {boosted ? 'Extend Boost · Rp 20.000' : 'Boost Project · Rp 20.000'}
+          </button>
+        </div>
+      )}
     </div>
-  );
+    );
+  };
 
   if (isLoading) {
     return (
@@ -793,18 +833,34 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {activeProjects.map((proj) => (
+                {activeProjects.map((proj) => {
+                  const boosted = isProjectBoosted(proj);
+                  const boostExpiry = formatBoostExpiry(proj.boosted_until);
+                  return (
                   <div
                     key={proj.id}
                     className={`rounded-2xl border p-5 space-y-4 flex flex-col justify-between ${
-                      isProjectPro(proj) ? 'sf-pro-card sf-pro-glow' : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
+                      boosted
+                        ? 'border-amber-500/50 bg-amber-500/[0.04]'
+                        : isProjectPro(proj)
+                          ? 'sf-pro-card sf-pro-glow'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
                     }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-slate-300 border border-[var(--border-strong)]">
-                          {proj.category}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-slate-300 border border-[var(--border-strong)]">
+                            {proj.category}
+                          </span>
+                          {boosted && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
+                              <Zap className="h-3 w-3" aria-hidden="true" />
+                              {boostExpiry ? `Boosted until ${boostExpiry}` : 'Boosted'}
+                            </span>
+                          )}
+                          {isProjectPro(proj) && <ProProjectPill compact />}
+                        </div>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
@@ -873,8 +929,27 @@ export default function DashboardPage() {
                         </div>
                       ))}
                     </div>
+
+                    {proj.status === 'Open' && (
+                      <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-[var(--text-muted)]">
+                          {boosted
+                            ? 'Pinned above Pro & standard posts'
+                            : 'Pin at top of Explore & Opportunities (7 days)'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setBoostTarget(proj)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-[var(--sf-gold)] transition-transform hover:bg-amber-500/20 active:scale-[0.98] cursor-pointer"
+                        >
+                          <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                          {boosted ? 'Extend Boost · Rp 20.000' : 'Boost Project · Rp 20.000'}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1359,6 +1434,12 @@ export default function DashboardPage() {
         project={editingProject}
         onClose={() => setEditingProject(null)}
         onSaved={loadDashboardData}
+      />
+
+      <BoostProjectModal
+        project={boostTarget}
+        onClose={() => setBoostTarget(null)}
+        onBoosted={() => void loadDashboardData()}
       />
 
       <VouchModal

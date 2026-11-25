@@ -5,6 +5,7 @@ import { Profile, ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import {
   X,
   Send,
@@ -162,17 +163,19 @@ export function InviteWorkmateModal({
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
                     Select Your Project
                   </label>
-                  <select
+                  <CustomSelect
                     value={selectedProjectId}
-                    onChange={(e) => handleProjectChange(e.target.value)}
-                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-2xs"
-                  >
-                    {myProjects.map((p) => (
-                      <option key={p.id} value={p.id} className="bg-[var(--bg-inset)] text-white">
-                        {p.title} ({p.category})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={handleProjectChange}
+                    options={myProjects.map((p) => ({
+                      value: p.id,
+                      label: `${p.title} (${p.category})`,
+                    }))}
+                    variant="inset"
+                    size="md"
+                    className="w-full"
+                    placeholder="Select a project..."
+                    ariaLabel="Select Your Project"
+                  />
                 </div>
 
                 <div className="space-y-1.5">
@@ -184,17 +187,19 @@ export function InviteWorkmateModal({
                       This project has no open unfilled roles.
                     </div>
                   ) : (
-                    <select
+                    <CustomSelect
                       value={selectedRoleId}
-                      onChange={(e) => setSelectedRoleId(e.target.value)}
-                      className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-2xs"
-                    >
-                      {availableRoles.map((r) => (
-                        <option key={r.id} value={r.id} className="bg-[var(--bg-inset)] text-white">
-                          {r.role_title} — Needs: {r.required_skills.join(', ')}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setSelectedRoleId}
+                      options={availableRoles.map((r) => ({
+                        value: r.id,
+                        label: `${r.role_title} — Needs: ${r.required_skills.join(', ')}`,
+                      }))}
+                      variant="inset"
+                      size="md"
+                      className="w-full"
+                      placeholder="Select an open role..."
+                      ariaLabel="Select Open Role to Offer"
+                    />
                   )}
                 </div>
 

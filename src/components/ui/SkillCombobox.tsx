@@ -1,0 +1,538 @@
+'use client';
+
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
+import { ALL_SKILLS, SKILL_TRACKS } from '@/lib/taxonomy';
+
+export interface SkillComboboxProps {
+  value: string[];
+  onChange: (skills: string[]) => void;
+  placeholder?: string;
+  compact?: boolean;
+  maxChipsPreview?: number;
+  className?: string;
+  ariaLabel?: string;
+}
+
+interface DropdownCoords {
+  left: number;
+  width: number;
+  top?: number;
+  bottom?: number;
+  placedAbove: boolean;
+}
+
+type SkillNavItem =
+  | { kind: 'skill'; skill: string; track: string }
+  | { kind: 'custom-add'; skill: string };
+
+const TRACK_ENTRIES = Object.entries(SKILL_TRACKS);
+const KNOWN_SKILLS_LOWER = new Set(ALL_SKILLS.map((skill) => skill.toLowerCase()));
+
+/**
+ * Searchable multi-select skill combobox backed by SKILL_TRACKS with
+ * track grouping, case-insensitive deduplication, and custom skill entry.
+ */
+export function SkillCombobox({
+  value,
+  onChange,
+  placeholder = 'Search or add skills...',
+  compact = false,
+  maxChipsPreview,
+  className = '',
+  ariaLabel = 'Select skills',
+}: SkillComboboxProps) {
+  const listboxId = useId();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [coords, setCoords] = useState<DropdownCoords>({
+    left: 0,
+    width: 280,
+    top: 0,
+    placedAbove: false,
+  });
+
+  const selectedLowerMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const skill of value) {
+      const trimmed = skill.trim();
+      if (trimmed && !map.has(trimmed.toLowerCase())) {
+        map.set(trimmed.toLowerCase(), trimmed);
+      }
+    }
+    return map;
+  }, [value]);
+
+  const trimmedQuery = query.trim();
+  const lowerQuery = trimmedQuery.toLowerCase();
+
+  const filteredTracks = useMemo(() => {
+    if (!lowerQuery) {
+      return TRACK_ENTRIES.map(([track, skills]) => ({
+        track,
+        skills: [...skills],
+      }));
+    }
+    return TRACK_ENTRIES.map(([track, skills]) => ({
+      track,
+      skills: skills.filter(
+        (skill) =>
+          skill.toLowerCase().includes(lowerQuery) ||
+          track.toLowerCase().includes(lowerQuery)
+      ),
+    })).filter((group) => group.skills.length > 0);
+  }, [lowerQuery]);
+
+  const showCustomAdd = useMemo(() => {
+    if (!trimmedQuery) return false;
+    return !KNOWN_SKILLS_LOWER.has(lowerQuery) && !selectedLowerMap.has(lowerQuery);
+  }, [lowerQuery, selectedLowerMap, trimmedQuery]);
+
+  const { indexedTracks, customAddIndex, navItems } = useMemo(() => {
+    const items: SkillNavItem[] = [];
+    const tracksWithIndex = filteredTracks.map((group) => ({
+      track: group.track,
+      skills: group.skills.map((skill) => {
+        const index = items.length;
+        items.push({ kind: 'skill', skill, track: group.track });
+        return { skill, index };
+      }),
+    }));
+    let addIdx = -1;
+    if (showCustomAdd) {
+      addIdx = items.length;
+      items.push({ kind: 'custom-add', skill: trimmedQuery });
+    }
+    return {
+      indexedTracks: tracksWithIndex,
+      customAddIndex: addIdx,
+      navItems: items,
+    };
+  }, [filteredTracks, showCustomAdd, trimmedQuery]);
+
+  const visibleChips = useMemo(() => {
+    if (maxChipsPreview !== undefined && maxChipsPreview >= 0 && value.length > maxChipsPreview) {
+      return value.slice(0, maxChipsPreview);
+    }
+    return value;
+  }, [maxChipsPreview, value]);
+
+  const hiddenChipCount = Math.max(0, value.length - visibleChips.length);
+
+  const updatePosition = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const desiredWidth = Math.min(Math.max(rect.width, 280), viewportW - 16);
+    const left = Math.max(8, Math.min(rect.left, viewportW - desiredWidth - 8));
+
+    const spaceBelow = viewportH - rect.bottom - 10;
+    const spaceAbove = rect.top - 10;
+    const measuredHeight = menuRef.current?.offsetHeight ?? 300;
+    const placedAbove = spaceBelow < Math.min(measuredHeight, 250) && spaceAbove > spaceBelow;
+
+    if (placedAbove) {
+      setCoords({
+        left,
+        width: desiredWidth,
+        bottom: viewportH - rect.top + 6,
+        placedAbove: true,
+      });
+    } else {
+      setCoords({
+        left,
+        width: desiredWidth,
+        top: rect.bottom + 6,
+        placedAbove: false,
+      });
+    }
+  }, []);
+
+  const closeMenu = useCallback(() => {
+    setIsOpen(false);
+    setIsVisible(false);
+    setQuery('');
+    setActiveIndex(-1);
+  }, []);
+
+  const openMenu = useCallback(() => {
+    setIsOpen(true);
+    setActiveIndex((prev) => (prev >= 0 ? prev : 0));
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    updatePosition();
+    const raf = requestAnimationFrame(() => {
+      updatePosition();
+      setIsVisible(true);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen, updatePosition]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    updatePosition();
+  }, [isOpen, navItems.length, value.length, updatePosition]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleScrollOrResize = () => updatePosition();
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (containerRef.current?.contains(target) || menuRef.current?.contains(target)) {
+        return;
+      }
+      closeMenu();
+    };
+
+    window.addEventListener('scroll', handleScrollOrResize, true);
+    window.addEventListener('resize', handleScrollOrResize);
+    document.addEventListener('pointerdown', handlePointerDown);
+
+    return () => {
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleScrollOrResize);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [closeMenu, isOpen, updatePosition]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (navItems.length === 0) {
+      setActiveIndex(-1);
+    } else if (activeIndex < 0 || activeIndex >= navItems.length) {
+      setActiveIndex(0);
+    }
+  }, [activeIndex, isOpen, navItems.length]);
+
+  useEffect(() => {
+    if (!isOpen || activeIndex < 0) return;
+    const activeEl = menuRef.current?.querySelector<HTMLElement>(
+      `[data-nav-index="${activeIndex}"]`
+    );
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, isOpen]);
+
+  const toggleSkill = useCallback(
+    (skillName: string) => {
+      const normalized = skillName.trim();
+      if (!normalized) return;
+      const lower = normalized.toLowerCase();
+
+      if (selectedLowerMap.has(lower)) {
+        onChange(value.filter((item) => item.trim().toLowerCase() !== lower));
+      } else {
+        onChange([...value, normalized]);
+      }
+    },
+    [onChange, selectedLowerMap, value]
+  );
+
+  const addCustomSkill = useCallback(
+    (customName: string) => {
+      const normalized = customName.trim();
+      if (!normalized) return;
+      const lower = normalized.toLowerCase();
+
+      if (selectedLowerMap.has(lower)) {
+        setQuery('');
+        return;
+      }
+
+      const canonicalMatch = ALL_SKILLS.find((skill) => skill.toLowerCase() === lower);
+      onChange([...value, canonicalMatch ?? normalized]);
+      setQuery('');
+    },
+    [onChange, selectedLowerMap, value]
+  );
+
+  const removeSkill = useCallback(
+    (skillToRemove: string) => {
+      const lower = skillToRemove.trim().toLowerCase();
+      onChange(value.filter((item) => item.trim().toLowerCase() !== lower));
+    },
+    [onChange, value]
+  );
+
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Backspace' && query === '' && value.length > 0) {
+      onChange(value.slice(0, -1));
+      return;
+    }
+
+    if (!isOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      openMenu();
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (navItems.length > 0) {
+        setActiveIndex((prev) => (prev + 1) % navItems.length);
+      }
+      return;
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (navItems.length > 0) {
+        setActiveIndex((prev) => (prev <= 0 ? navItems.length - 1 : prev - 1));
+      }
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (isOpen && activeIndex >= 0 && navItems[activeIndex]) {
+        const target = navItems[activeIndex];
+        if (target.kind === 'custom-add') {
+          addCustomSkill(target.skill);
+        } else {
+          toggleSkill(target.skill);
+        }
+      } else if (trimmedQuery) {
+        addCustomSkill(trimmedQuery);
+      }
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeMenu();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      closeMenu();
+    }
+  };
+
+  const activeOptionId =
+    isOpen && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined;
+
+  const dropdownPortal =
+    isOpen && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            ref={menuRef}
+            data-lenis-prevent=""
+            style={{
+              position: 'fixed',
+              left: `${coords.left}px`,
+              width: `${coords.width}px`,
+              top: coords.top !== undefined ? `${coords.top}px` : undefined,
+              bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
+            }}
+            className={`z-[240] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 text-[var(--text-primary)] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-150 ease-out ${
+              isVisible
+                ? 'translate-y-0 scale-100 opacity-100'
+                : coords.placedAbove
+                  ? 'translate-y-1 scale-[0.98] opacity-0'
+                  : '-translate-y-1 scale-[0.98] opacity-0'
+            }`}
+          >
+            <div
+              id={listboxId}
+              role="listbox"
+              aria-multiselectable="true"
+              aria-label={ariaLabel}
+              className="max-h-64 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
+            >
+              {navItems.length === 0 ? (
+                <div className="px-2.5 py-4 text-center text-xs text-[var(--text-muted)]">
+                  No skills found
+                </div>
+              ) : (
+                <>
+                  {indexedTracks.map((group, groupIdx) => (
+                    <div
+                      key={group.track}
+                      className={
+                        groupIdx > 0 ? 'mt-1.5 border-t border-[var(--border-subtle)] pt-1.5' : ''
+                      }
+                    >
+                      <div className="px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)]">
+                        {group.track}
+                      </div>
+                      {group.skills.map(({ skill, index: itemIndex }) => {
+                        const isHighlighted = itemIndex === activeIndex;
+                        const isSelected = selectedLowerMap.has(skill.toLowerCase());
+
+                        return (
+                          <button
+                            key={`${group.track}-${skill}`}
+                            id={`${listboxId}-opt-${itemIndex}`}
+                            data-nav-index={itemIndex}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onMouseEnter={() => setActiveIndex(itemIndex)}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => toggleSkill(skill)}
+                            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                              isHighlighted
+                                ? 'bg-[#FF5E3A]/12 text-[var(--text-primary)]'
+                                : 'text-[var(--text-secondary)] hover:bg-[#FF5E3A]/12 hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <span className="truncate text-[var(--text-primary)]">{skill}</span>
+                            {isSelected && (
+                              <Check
+                                className="h-3.5 w-3.5 shrink-0 text-[#FF5E3A]"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+
+                  {showCustomAdd && customAddIndex >= 0 && (
+                    <button
+                      key="__sf_custom_skill_add__"
+                      id={`${listboxId}-opt-${customAddIndex}`}
+                      data-nav-index={customAddIndex}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onMouseEnter={() => setActiveIndex(customAddIndex)}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => addCustomSkill(trimmedQuery)}
+                      className={`mt-1 flex w-full items-center gap-2 rounded-lg border-t border-[var(--border-subtle)] px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                        customAddIndex === activeIndex
+                          ? 'bg-[#FF5E3A]/12 text-[var(--text-primary)]'
+                          : 'text-[var(--text-secondary)] hover:bg-[#FF5E3A]/12 hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Plus className="h-3.5 w-3.5 shrink-0 text-[#FF5E3A]" aria-hidden="true" />
+                      <span className="truncate">
+                        Add &ldquo;{trimmedQuery}&rdquo;
+                      </span>
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
+  return (
+    <>
+      <div
+        ref={containerRef}
+        onClick={() => {
+          inputRef.current?.focus();
+          openMenu();
+        }}
+        className={`flex w-full cursor-text items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus-within:border-[#FF5E3A] focus-within:ring-2 focus-within:ring-[#FF5E3A]/25 ${
+          compact ? 'min-h-9 px-2.5 py-1' : 'min-h-[42px] px-3 py-1.5'
+        } ${className}`}
+      >
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          {visibleChips.map((skill) => (
+            <span
+              key={skill}
+              className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[#FF5E3A]/30 bg-[#FF5E3A]/12 px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]"
+            >
+              <span className="truncate">{skill}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${skill}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeSkill(skill);
+                }}
+                className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+
+          {hiddenChipCount > 0 && (
+            <span className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+              +{hiddenChipCount}
+            </span>
+          )}
+
+          <div className="flex min-w-[110px] flex-1 items-center gap-1.5">
+            {value.length === 0 && (
+              <Search
+                className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
+                aria-hidden="true"
+              />
+            )}
+            <input
+              ref={inputRef}
+              type="text"
+              role="combobox"
+              aria-expanded={isOpen}
+              aria-haspopup="listbox"
+              aria-controls={isOpen ? listboxId : undefined}
+              aria-activedescendant={activeOptionId}
+              aria-label={ariaLabel}
+              value={query}
+              onFocus={() => openMenu()}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (!isOpen) openMenu();
+                setActiveIndex(0);
+              }}
+              onKeyDown={handleInputKeyDown}
+              placeholder={value.length === 0 ? placeholder : 'Add more...'}
+              className="w-full min-w-0 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={isOpen ? 'Close skills menu' : 'Open skills menu'}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (isOpen) {
+              closeMenu();
+            } else {
+              inputRef.current?.focus();
+              openMenu();
+            }
+          }}
+          className="inline-flex shrink-0 items-center justify-center text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+        >
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform duration-150 ${
+              isOpen ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+      {dropdownPortal}
+    </>
+  );
+}

@@ -1,6 +1,6 @@
 import type { ProjectWithRoles } from '@/types/database';
 import { calculateSkillMatch } from './matchmaking';
-import { isProjectPro } from './subscription';
+import { isProjectBoosted, isProjectPro } from './subscription';
 
 export type BoardSort = 'recommended' | 'match' | 'newest' | 'roles' | 'closing';
 
@@ -34,6 +34,8 @@ export function sortProjectsForBoard(
     if (aHasOpen !== bHasOpen) return bHasOpen ? 1 : -1;
 
     if (sortBy === 'recommended') {
+      const boostDiff = Number(isProjectBoosted(b)) - Number(isProjectBoosted(a));
+      if (boostDiff !== 0) return boostDiff;
       const proDiff = Number(isProjectPro(b)) - Number(isProjectPro(a));
       if (proDiff !== 0) return proDiff;
       const scoreDiff = bestMatch(b, userSkills) - bestMatch(a, userSkills);

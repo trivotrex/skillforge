@@ -4,6 +4,7 @@ import type {
   Project,
   SubscriptionTier,
 } from '@/types/database';
+import { PRICING_CATALOG } from '@/lib/pricing';
 
 export const PLAN_ORDER: SubscriptionTier[] = ['free', 'plus', 'pro'];
 
@@ -48,23 +49,23 @@ export const TIER_META: Record<SubscriptionTier, TierMeta> = {
   plus: {
     id: 'plus',
     name: 'Full Builder Access',
-    price: 15000,
-    priceIdr: 15000,
-    priceLabel: 'Rp 15.000',
+    price: PRICING_CATALOG.plus.priceIdr,
+    priceIdr: PRICING_CATALOG.plus.priceIdr,
+    priceLabel: PRICING_CATALOG.plus.priceLabel,
     priceUsdLabel: 'VAT included',
     tagline: '30-day membership with unlimited applications and skill-gap breakdowns.',
-    shortLabel: 'Plus',
+    shortLabel: PRICING_CATALOG.plus.shortLabel,
     badge: 'Plus Member',
   },
   pro: {
     id: 'pro',
     name: 'Maximum Reach & Priority Match',
-    price: 25000,
-    priceIdr: 25000,
-    priceLabel: 'Rp 25.000',
+    price: PRICING_CATALOG.pro.priceIdr,
+    priceIdr: PRICING_CATALOG.pro.priceIdr,
+    priceLabel: PRICING_CATALOG.pro.priceLabel,
     priceUsdLabel: 'VAT included',
     tagline: '30-day membership with priority placement and Pro Builder boost.',
-    shortLabel: 'Pro',
+    shortLabel: PRICING_CATALOG.pro.shortLabel,
     badge: 'Pro',
   },
 };
@@ -125,6 +126,17 @@ export function tierBadgeLabel(tier: SubscriptionTier, proAsBuilder = false): st
 /** A project is Pro-surfaced if it was boosted or belongs to a Pro owner. */
 export function isProjectPro(project: Pick<Project, 'is_pro_highlighted' | 'owner_tier'>): boolean {
   return Boolean(project.is_pro_highlighted || project.owner_tier === 'pro');
+}
+
+/** A project is actively boosted when its 7-day paid boost has not expired. */
+export function isProjectBoosted(
+  project: Pick<Project, 'is_boosted' | 'boosted_until'>
+): boolean {
+  return Boolean(
+    project.is_boosted &&
+      project.boosted_until &&
+      new Date(project.boosted_until).getTime() > Date.now()
+  );
 }
 
 type ApplicationTierSource = Pick<Application, 'applicant_tier'> & {

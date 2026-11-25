@@ -1,0 +1,355 @@
+import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
+
+export const MEDIA_BUCKET = 'skillforge-media';
+export const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export const ALLOWED_MEDIA_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+] as const;
+
+export type AllowedMediaMime = (typeof ALLOWED_MEDIA_MIME_TYPES)[number];
+export type MediaKind = 'avatar' | 'banner' | 'project-banner';
+
+export interface UploadMediaAssetInput {
+  userId: string;
+  fileOrDataUrl: File | Blob | string;
+  kind: MediaKind;
+}
+
+export interface UploadMediaAssetResult {
+  publicUrl: string;
+  path: string;
+}
+
+const MIME_TO_EXT: Record<AllowedMediaMime, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+const KIND_BOUNDS: Record<MediaKind, { maxWidth: number; maxHeight: number }> = {
+  avatar: { maxWidth: 512, maxHeight: 512 },
+  banner: { maxWidth: 1600, maxHeight: 900 },
+  'project-banner': { maxWidth: 1600, maxHeight: 900 },
+};
+
+/** Inspect file header magic bytes to confirm real image format (blocks SVG/HTML). */
+export function detectImageMime(bytes: Uint8Array): AllowedMediaMime | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47
+  ) {
+    return 'image/png';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38
+  ) {
+    return 'image/gif';
+  }
+  return null;
+}
+
+function isAllowedMime(mime: string): mime is AllowedMediaMime {
+  return (ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(mime);
+}
+
+function isMissingColumnError(err: unknown, column: string): boolean {
+  const dbErr = err as { code?: string; message?: string; details?: string } | null;
+  if (!dbErr) return false;
+  const text = `${dbErr.message ?? ''} ${dbErr.details ?? ''}`;
+  return (
+    (dbErr.code === '42703' || dbErr.code === 'PGRST204' || /column/i.test(text)) &&
+    new RegExp(column, 'i').test(text)
+  );
+}
+
+async function resolveBlobFromInput(
+  fileOrDataUrl: File | Blob | string
+): Promise<{ blob: Blob; fileName?: string }> {
+  if (typeof fileOrDataUrl === 'string') {
+    const trimmed = fileOrDataUrl.trim();
+    if (!trimmed.startsWith('data:')) {
+      throw new Error('Invalid image data. Please select an image file to upload.');
+    }
+    if (/^data:image\/svg\+xml/i.test(trimmed)) {
+      throw new Error('SVG uploads are not allowed. Use JPG, PNG, WebP, or GIF.');
+    }
+    const response = await fetch(trimmed);
+    const blob = await response.blob();
+    return { blob };
+  }
+
+  if (fileOrDataUrl instanceof File) {
+    if (/svg/i.test(fileOrDataUrl.type) || /\.svg$/i.test(fileOrDataUrl.name)) {
+      throw new Error('SVG uploads are not allowed. Use JPG, PNG, WebP, or GIF.');
+    }
+    return { blob: fileOrDataUrl, fileName: fileOrDataUrl.name };
+  }
+
+  return { blob: fileOrDataUrl };
+}
+
+/** Validate size, MIME type, and magic bytes on a media file or blob. */
+export async function validateMediaBlob(
+  blob: Blob,
+  fileName?: string
+): Promise<AllowedMediaMime> {
+  if (!blob || blob.size === 0) {
+    throw new Error('Please choose a valid image file.');
+  }
+  if (blob.size > MAX_MEDIA_BYTES) {
+    throw new Error('Image must be 5MB or smaller.');
+  }
+  if (/svg/i.test(blob.type) || (fileName && /\.svg$/i.test(fileName))) {
+    throw new Error('SVG uploads are not allowed. Use JPG, PNG, WebP, or GIF.');
+  }
+  if (blob.type && !isAllowedMime(blob.type)) {
+    throw new Error('Unsupported image format. Please use JPG, PNG, WebP, or GIF.');
+  }
+
+  const headerBytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  const detectedMime = detectImageMime(headerBytes);
+  if (!detectedMime) {
+    throw new Error('File does not match a supported JPG, PNG, WebP, or GIF image.');
+  }
+  return detectedMime;
+}
+
+async function decodeImageSource(blob: Blob): Promise<{
+  width: number;
+  height: number;
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
+  cleanup: () => void;
+}> {
+  if (typeof createImageBitmap === 'function') {
+    const bitmap = await createImageBitmap(blob);
+    return {
+      width: bitmap.width,
+      height: bitmap.height,
+      draw: (ctx, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
+      cleanup: () => bitmap.close(),
+    };
+  }
+
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read image data.'));
+    reader.readAsDataURL(blob);
+  });
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const element = new Image();
+    element.onload = () => resolve(element);
+    element.onerror = () => reject(new Error('Could not decode image.'));
+    element.src = dataUrl;
+  });
+
+  return {
+    width: img.width,
+    height: img.height,
+    draw: (ctx, w, h) => ctx.drawImage(img, 0, 0, w, h),
+    cleanup: () => {},
+  };
+}
+
+/**
+ * Resize/compress large non-GIF images client-side on an offscreen canvas.
+ * Keeps GIFs unmodified so animation frames are preserved.
+ */
+async function compressIfNeeded(
+  blob: Blob,
+  mime: AllowedMediaMime,
+  kind: MediaKind
+): Promise<{ blob: Blob; contentType: AllowedMediaMime }> {
+  if (mime === 'image/gif' || typeof document === 'undefined') {
+    return { blob, contentType: mime };
+  }
+
+  const { maxWidth, maxHeight } = KIND_BOUNDS[kind];
+  let decoded: Awaited<ReturnType<typeof decodeImageSource>> | null = null;
+
+  try {
+    decoded = await decodeImageSource(blob);
+    const exceedsBounds = decoded.width > maxWidth || decoded.height > maxHeight;
+    const isLargeFile = blob.size > 1.5 * 1024 * 1024;
+
+    if (!exceedsBounds && !isLargeFile) {
+      return { blob, contentType: mime };
+    }
+
+    const scale = Math.min(1, maxWidth / decoded.width, maxHeight / decoded.height);
+    const targetW = Math.max(1, Math.round(decoded.width * scale));
+    const targetH = Math.max(1, Math.round(decoded.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      return { blob, contentType: mime };
+    }
+
+    decoded.draw(context, targetW, targetH);
+
+    const outputMime: AllowedMediaMime =
+      mime === 'image/png' ? 'image/png' : mime === 'image/webp' ? 'image/webp' : 'image/jpeg';
+
+    const compressed = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, outputMime, 0.85)
+    );
+
+    if (!compressed || compressed.size === 0) {
+      return { blob, contentType: mime };
+    }
+    // Keep original if compression made a PNG larger while already within bounds
+    if (!exceedsBounds && compressed.size >= blob.size) {
+      return { blob, contentType: mime };
+    }
+
+    return { blob: compressed, contentType: outputMime };
+  } catch {
+    return { blob, contentType: mime };
+  } finally {
+    decoded?.cleanup();
+  }
+}
+
+/**
+ * Upload an avatar, profile banner, or project banner directly to the public
+ * `skillforge-media` Supabase Storage bucket and return its permanent HTTPS URL.
+ */
+export async function uploadMediaAsset({
+  userId,
+  fileOrDataUrl,
+  kind,
+}: UploadMediaAssetInput): Promise<UploadMediaAssetResult> {
+  if (!userId) {
+    throw new Error('You must be signed in to upload media.');
+  }
+  if (!isSupabaseConfigured()) {
+    throw new Error('Supabase Storage is not configured. Media uploads require an active Supabase connection.');
+  }
+
+  const { blob, fileName } = await resolveBlobFromInput(fileOrDataUrl);
+  const detectedMime = await validateMediaBlob(blob, fileName);
+  const { blob: preparedBlob, contentType } = await compressIfNeeded(blob, detectedMime, kind);
+
+  if (preparedBlob.size > MAX_MEDIA_BYTES) {
+    throw new Error('Compressed image still exceeds the 5MB limit. Please choose a smaller image.');
+  }
+
+  const ext = MIME_TO_EXT[contentType];
+  const path = `${userId}/${kind}-${Date.now()}.${ext}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(MEDIA_BUCKET)
+    .upload(path, preparedBlob, {
+      upsert: true,
+      contentType,
+    });
+
+  if (uploadError) {
+    throw new Error(uploadError.message || 'Failed to upload image to Supabase Storage.');
+  }
+
+  const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+  const publicUrl = data?.publicUrl?.trim() || '';
+
+  if (!publicUrl || !/^https?:\/\//i.test(publicUrl)) {
+    throw new Error('Storage upload succeeded but did not return a valid public URL.');
+  }
+
+  return { publicUrl, path };
+}
+
+/**
+ * Upload a profile avatar or banner to `skillforge-media` and persist its URL
+ * directly on `public.profiles`.
+ */
+export async function uploadProfileMedia(
+  userId: string,
+  fileOrDataUrl: File | Blob | string,
+  kind: 'avatar' | 'banner'
+): Promise<string> {
+  const { publicUrl } = await uploadMediaAsset({ userId, fileOrDataUrl, kind });
+  const column = kind === 'avatar' ? 'avatar_url' : 'banner_url';
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({ [column]: publicUrl })
+    .eq('id', userId);
+
+  if (error) {
+    throw new Error(error.message || `Failed to save ${kind} URL to your profile.`);
+  }
+
+  return publicUrl;
+}
+
+/**
+ * Upload a project banner to `skillforge-media`. When `projectId` is supplied,
+ * also persists `banner_url` and `cover_seed` on `public.organizations_or_projects`.
+ */
+export async function uploadProjectBanner(
+  userId: string,
+  fileOrDataUrl: File | Blob | string,
+  projectId?: string
+): Promise<string> {
+  const { publicUrl } = await uploadMediaAsset({
+    userId,
+    fileOrDataUrl,
+    kind: 'project-banner',
+  });
+
+  if (projectId) {
+    const { error } = await supabase
+      .from('organizations_or_projects')
+      .update({ banner_url: publicUrl, cover_seed: publicUrl })
+      .eq('id', projectId);
+
+    if (error) {
+      if (isMissingColumnError(error, 'banner_url')) {
+        const { error: fallbackError } = await supabase
+          .from('organizations_or_projects')
+          .update({ cover_seed: publicUrl })
+          .eq('id', projectId);
+
+        if (fallbackError && !isMissingColumnError(fallbackError, 'cover_seed')) {
+          throw new Error(fallbackError.message || 'Failed to update project banner.');
+        }
+      } else {
+        throw new Error(error.message || 'Failed to update project banner.');
+      }
+    }
+  }
+
+  return publicUrl;
+}

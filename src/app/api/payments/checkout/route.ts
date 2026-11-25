@@ -1,17 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getRequestUser } from '@/lib/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { PRICING_CATALOG } from '@/lib/pricing';
 import type { SubscriptionTier } from '@/types/database';
 import {
   BAYARGG_CREATE_PAYMENT_URL,
-  PAID_PLANS,
   type PaidPlanTier,
 } from '@/lib/payments';
 
 export const runtime = 'nodejs';
 
 interface CheckoutBody {
+  paymentType?: 'subscription' | 'project_boost';
   planTier?: string;
+  projectId?: string;
   consentAccepted?: boolean;
 }
 
@@ -40,23 +42,43 @@ const CHECKOUT_PLAN_AMOUNTS: Record<
   PaidPlanTier,
   { displayAmountIdr: number; gatewayAmountIdr: number }
 > = {
-  plus: { displayAmountIdr: 15000, gatewayAmountIdr: 14563 },
-  pro: { displayAmountIdr: 25000, gatewayAmountIdr: 24272 },
+  plus: {
+    displayAmountIdr: PRICING_CATALOG.plus.priceIdr,
+    gatewayAmountIdr: PRICING_CATALOG.plus.gatewayAmountIdr,
+  },
+  pro: {
+    displayAmountIdr: PRICING_CATALOG.pro.priceIdr,
+    gatewayAmountIdr: PRICING_CATALOG.pro.gatewayAmountIdr,
+  },
 };
 
 // Plus -> Pro upgrade: 9709 + 3% QRIS fee (291) = exact Rp 10.000 total
 const PLUS_TO_PRO_UPGRADE_AMOUNTS = {
-  displayAmountIdr: 10000,
-  gatewayAmountIdr: 9709,
+  displayAmountIdr: PRICING_CATALOG.plusToProUpgrade.priceIdr,
+  gatewayAmountIdr: PRICING_CATALOG.plusToProUpgrade.gatewayAmountIdr,
 };
 
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as CheckoutBody;
-    const planTier = body.planTier as PaidPlanTier;
+    const paymentType = body.paymentType ?? 'subscription';
 
-    if (planTier !== 'plus' && planTier !== 'pro') {
+    if (paymentType !== 'subscription' && paymentType !== 'project_boost') {
+      return NextResponse.json({ error: 'Invalid payment type.' }, { status: 400 });
+    }
+
+    const planTier = body.planTier as PaidPlanTier;
+    const projectId = typeof body.projectId === 'string' ? body.projectId.trim() : '';
+
+    if (paymentType === 'subscription' && planTier !== 'plus' && planTier !== 'pro') {
       return NextResponse.json({ error: 'Invalid plan.' }, { status: 400 });
+    }
+
+    if (paymentType === 'project_boost' && !projectId) {
+      return NextResponse.json(
+        { error: 'Project ID wajib disertakan untuk Project Boost.' },
+        { status: 400 }
+      );
     }
 
     if (body.consentAccepted !== true) {
@@ -83,29 +105,66 @@ export async function POST(request: Request) {
     }
 
     const admin = getSupabaseAdmin();
-    const { data: currentProfile } = await admin
-      .from('profiles')
-      .select('subscription_tier, subscription_expires_at')
-      .eq('id', auth.user.id)
-      .maybeSingle();
+    let isPlusToProUpgrade = false;
+    let displayAmountIdr: number;
+    let gatewayAmountIdr: number;
+    let orderId: string;
+    let description: string;
+    let resolvedPlanTier: PaidPlanTier | 'boost';
+    let resolvedProjectId: string | null = null;
 
-    const currentTier = (currentProfile?.subscription_tier || 'free') as SubscriptionTier;
-    const currentExpiry = currentProfile?.subscription_expires_at
-      ? new Date(currentProfile.subscription_expires_at).getTime()
-      : null;
-    const isPlusActive =
-      currentTier === 'plus' && (currentExpiry === null || currentExpiry > Date.now());
-    const isPlusToProUpgrade = planTier === 'pro' && isPlusActive;
+    if (paymentType === 'project_boost') {
+      const { data: project, error: projectLookupError } = await admin
+        .from('organizations_or_projects')
+        .select('id, creator_id, title, status')
+        .eq('id', projectId)
+        .maybeSingle();
 
-    const checkoutAmounts = isPlusToProUpgrade
-      ? PLUS_TO_PRO_UPGRADE_AMOUNTS
-      : CHECKOUT_PLAN_AMOUNTS[planTier];
+      if (projectLookupError) throw projectLookupError;
+      if (!project) {
+        return NextResponse.json({ error: 'Project tidak ditemukan.' }, { status: 404 });
+      }
+      if (project.creator_id !== auth.user.id) {
+        return NextResponse.json(
+          { error: 'Hanya pemilik project yang dapat melakukan boost.' },
+          { status: 403 }
+        );
+      }
 
-    const plan = {
-      ...PAID_PLANS[planTier],
-      ...checkoutAmounts,
-    };
-    const orderId = `SF-${planTier.toUpperCase()}-${Date.now()}-${auth.user.id.slice(0, 6)}`;
+      displayAmountIdr = PRICING_CATALOG.projectBoost.priceIdr;
+      gatewayAmountIdr = PRICING_CATALOG.projectBoost.gatewayAmountIdr;
+      orderId = `SF-BOOST-${Date.now()}-${auth.user.id.slice(0, 6)}`;
+      description = `${orderId} - SkillForge Project Boost (7 Hari)`;
+      resolvedPlanTier = 'boost';
+      resolvedProjectId = project.id;
+    } else {
+      const { data: currentProfile } = await admin
+        .from('profiles')
+        .select('subscription_tier, subscription_expires_at')
+        .eq('id', auth.user.id)
+        .maybeSingle();
+
+      const currentTier = (currentProfile?.subscription_tier || 'free') as SubscriptionTier;
+      const currentExpiry = currentProfile?.subscription_expires_at
+        ? new Date(currentProfile.subscription_expires_at).getTime()
+        : null;
+      const isPlusActive =
+        currentTier === 'plus' && (currentExpiry === null || currentExpiry > Date.now());
+      isPlusToProUpgrade = planTier === 'pro' && isPlusActive;
+
+      const checkoutAmounts = isPlusToProUpgrade
+        ? PLUS_TO_PRO_UPGRADE_AMOUNTS
+        : CHECKOUT_PLAN_AMOUNTS[planTier];
+
+      displayAmountIdr = checkoutAmounts.displayAmountIdr;
+      gatewayAmountIdr = checkoutAmounts.gatewayAmountIdr;
+      orderId = `SF-${planTier.toUpperCase()}-${Date.now()}-${auth.user.id.slice(0, 6)}`;
+      description = isPlusToProUpgrade
+        ? `${orderId} - SkillForge Upgrade Plus to Pro (30 Hari)`
+        : `${orderId} - SkillForge ${planTier === 'pro' ? 'Pro' : 'Plus'} (30 Hari)`;
+      resolvedPlanTier = planTier;
+    }
+
     const paymentMethod = process.env.BAYARGG_PAYMENT_METHOD || 'qris';
     const siteUrl = (
       process.env.NEXT_PUBLIC_SITE_URL || 'https://skillforge.my.id'
@@ -120,11 +179,9 @@ export async function POST(request: Request) {
         Accept: 'application/json',
       },
       body: JSON.stringify({
-        amount: plan.gatewayAmountIdr,
+        amount: gatewayAmountIdr,
         payment_method: paymentMethod,
-        description: isPlusToProUpgrade
-          ? `${orderId} - SkillForge Upgrade Plus to Pro (30 Hari)`
-          : `${orderId} - SkillForge ${planTier === 'pro' ? 'Pro' : 'Plus'} (30 Hari)`,
+        description,
         payment_url: 'https://www.bayar.gg/pay',
         callback_url: callbackUrl,
       }),
@@ -197,15 +254,17 @@ export async function POST(request: Request) {
         'total',
         'amount',
         'nominal',
-      ]) ?? plan.displayAmountIdr;
+      ]) ?? displayAmountIdr;
     const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
 
     const transactionRow = {
       order_id: orderId,
       gateway_invoice_id: gatewayInvoiceId,
       user_id: auth.user.id,
-      plan_tier: planTier,
-      amount_idr: plan.displayAmountIdr,
+      payment_type: paymentType,
+      plan_tier: resolvedPlanTier,
+      project_id: resolvedProjectId,
+      amount_idr: displayAmountIdr,
       final_amount_idr: finalAmount,
       currency: 'IDR',
       payment_method: paymentMethod,
@@ -238,7 +297,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'Tabel pembayaran belum siap. Jalankan supabase/migrations/20261118_bayargg_payments.sql.',
+            'Tabel pembayaran belum siap. Jalankan migrasi pembayaran terbaru di Supabase.',
         },
         { status: 500 }
       );
@@ -247,7 +306,9 @@ export async function POST(request: Request) {
     return NextResponse.json({
       order_id: orderId,
       invoice: gatewayInvoiceId,
-      amount_idr: plan.displayAmountIdr,
+      payment_type: paymentType,
+      project_id: resolvedProjectId,
+      amount_idr: displayAmountIdr,
       final_amount_idr: finalAmount,
       is_upgrade: isPlusToProUpgrade,
       payment_url: paymentUrl,

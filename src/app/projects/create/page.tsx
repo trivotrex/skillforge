@@ -1,17 +1,23 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { dataService } from '@/lib/supabaseClient';
-import { ProjectCategory } from '@/types/database';
-import { POPULAR_CAMPUS_SKILLS } from '@/lib/matchmaking';
+import { uploadProjectBanner } from '@/lib/mediaUpload';
+import { ProjectCategory, ProjectWithRoles } from '@/types/database';
+import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
+import { PRICING_CATALOG } from '@/lib/pricing';
+import { isProjectBoosted } from '@/lib/subscription';
 import { cacheProject } from '@/lib/projectCache';
+import { BoostProjectModal } from '@/components/BoostProjectModal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSubscription } from '@/hooks/useSubscription';
+import { SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
+import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import {
+  ArrowRight,
   PlusCircle,
   Trash2,
   ChevronLeft,
@@ -19,9 +25,9 @@ import {
   AlertCircle,
   Briefcase,
   CheckCircle2,
-  X,
   Globe2,
   ImagePlus,
+  Loader2,
   Zap,
   Lock,
 } from 'lucide-react';
@@ -29,32 +35,37 @@ import {
 interface RoleFormState {
   role_title: string;
   required_skills: string[];
-  skillInput: string;
 }
 
+const CATEGORY_OPTIONS: SelectOption[] = PROJECT_CATEGORIES.map((cat) => ({
+  value: cat,
+  label: cat,
+}));
+
 export default function CreateProjectPage() {
-  const router = useRouter();
   const { user, profile, isLoading, needsOnboarding } = useAuth();
   const { notify } = useToast();
   const { tier, isPro, isPlusOrHigher, usageLimits, openUpgradeModal } = useSubscription();
   const [activeOwnedProjects, setActiveOwnedProjects] = useState(0);
+  const [publishedProject, setPublishedProject] = useState<ProjectWithRoles | null>(null);
+  const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<ProjectCategory>('Hackathon Team');
+  const [category, setCategory] = useState<ProjectCategory>('Hackathon');
   const [isCrossCampus, setIsCrossCampus] = useState(false);
 
   const [roles, setRoles] = useState<RoleFormState[]>([
     {
       role_title: '',
       required_skills: ['Next.js', 'TypeScript'],
-      skillInput: '',
     },
   ]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [coverImage, setCoverImage] = useState('');
+  const [bannerUrl, setBannerUrl] = useState('');
 
   // Creator limit meter: active projects owned by this student.
   useEffect(() => {
@@ -76,37 +87,28 @@ export default function CreateProjectPage() {
     };
   }, [user]);
 
-  const handleCoverFile = (file: File | undefined) => {
-    if (!file) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-      setError('Choose a JPG, PNG, or WebP image for the project banner.');
-      return;
+  const handleCoverFile = async (file: File | undefined) => {
+    if (!file || !user) return;
+    setError(null);
+    setIsUploadingBanner(true);
+    try {
+      const publicUrl = await uploadProjectBanner(user.id, file);
+      setBannerUrl(publicUrl);
+      notify({
+        title: 'Project banner uploaded',
+        tone: 'success',
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not upload project banner.';
+      setError(message);
+      notify({
+        title: 'Banner upload failed',
+        description: message,
+        tone: 'error',
+      });
+    } finally {
+      setIsUploadingBanner(false);
     }
-    const objectUrl = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      const maxWidth = 1400;
-      const maxHeight = 800;
-      const scale = Math.min(1, maxWidth / image.width, maxHeight / image.height);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(image.width * scale));
-      canvas.height = Math.max(1, Math.round(image.height * scale));
-      const context = canvas.getContext('2d');
-      if (!context) {
-        setError('Could not process that image.');
-        URL.revokeObjectURL(objectUrl);
-        return;
-      }
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      setCoverImage(canvas.toDataURL('image/jpeg', 0.8));
-      setError(null);
-      URL.revokeObjectURL(objectUrl);
-    };
-    image.onerror = () => {
-      setError('Could not read that image.');
-      URL.revokeObjectURL(objectUrl);
-    };
-    image.src = objectUrl;
   };
 
   // Role management functions
@@ -125,7 +127,6 @@ export default function CreateProjectPage() {
       {
         role_title: '',
         required_skills: [],
-        skillInput: '',
       },
     ]);
   };
@@ -141,23 +142,12 @@ export default function CreateProjectPage() {
     setRoles(updated);
   };
 
-  const addSkillToRole = (roleIndex: number, skillName: string) => {
-    const trimmed = skillName.trim();
-    if (!trimmed) return;
-    const updated = [...roles];
-    if (!updated[roleIndex].required_skills.includes(trimmed)) {
-      updated[roleIndex].required_skills.push(trimmed);
-    }
-    updated[roleIndex].skillInput = '';
-    setRoles(updated);
-  };
-
-  const removeSkillFromRole = (roleIndex: number, skillToRemove: string) => {
-    const updated = [...roles];
-    updated[roleIndex].required_skills = updated[roleIndex].required_skills.filter(
-      (s) => s !== skillToRemove
+  const updateRoleSkills = (roleIndex: number, nextSkills: string[]) => {
+    setRoles((current) =>
+      current.map((role, idx) =>
+        idx === roleIndex ? { ...role, required_skills: nextSkills } : role
+      )
     );
-    setRoles(updated);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -220,10 +210,16 @@ export default function CreateProjectPage() {
       }
     }
 
+    if (isUploadingBanner) {
+      setError('Please wait for your project banner upload to finish.');
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       setError(null);
 
+      const safeBannerUrl = /^https?:\/\//i.test(bannerUrl) ? bannerUrl : undefined;
       const createdProject = await dataService.createProject(
         {
           creator_id: user.id,
@@ -233,7 +229,8 @@ export default function CreateProjectPage() {
           category,
           status: 'Open',
           is_cross_campus: isCrossCampus,
-          cover_seed: coverImage || undefined,
+          banner_url: safeBannerUrl,
+          cover_seed: safeBannerUrl,
           owner_tier: tier,
           is_pro_highlighted: isPro,
         },
@@ -243,15 +240,18 @@ export default function CreateProjectPage() {
         }))
       );
 
-      cacheProject({
+      const enrichedCreated: ProjectWithRoles = {
         ...createdProject,
+        banner_url: createdProject.banner_url ?? safeBannerUrl,
+        cover_seed: createdProject.cover_seed ?? safeBannerUrl,
         owner_tier: tier,
         is_pro_highlighted: isPro,
         creator: profile ?? undefined,
         university: profile?.university,
-      });
+      };
+      cacheProject(enrichedCreated);
       notify(
-        coverImage && !createdProject.cover_seed
+        safeBannerUrl && !createdProject.banner_url && !createdProject.cover_seed
           ? {
               title: 'Project published without its banner',
               description:
@@ -265,7 +265,7 @@ export default function CreateProjectPage() {
               tone: 'success',
             }
       );
-      router.push(`/projects/${createdProject.id}`);
+      setPublishedProject(enrichedCreated);
     } catch (err: any) {
       const errMsg = err?.message || err?.details || (typeof err === 'string' ? err : 'Failed to create project post.');
       setError(errMsg);
@@ -275,17 +275,9 @@ export default function CreateProjectPage() {
     }
   };
 
-  const categories: ProjectCategory[] = [
-    'Hackathon Team',
-    'Student Project',
-    'Club/UKM',
-    'Campus Event',
-    'Campus Startup',
-  ];
-
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 max-w-3xl py-12 animate-pulse space-y-6 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+      <div className="container mx-auto px-4 max-w-3xl py-12 animate-pulse space-y-6 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
         <div className="h-6 w-32 bg-[var(--bg-elevated)] rounded" />
         <div className="h-10 w-2/3 bg-[var(--bg-elevated)] rounded" />
         <div className="h-64 bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6" />
@@ -309,12 +301,126 @@ export default function CreateProjectPage() {
     );
   }
 
+  if (publishedProject) {
+    const boostCatalog = PRICING_CATALOG.projectBoost;
+    const alreadyBoosted = isProjectBoosted(publishedProject);
+
+    return (
+      <div className="container mx-auto px-4 max-w-3xl py-10 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
+        <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6 sm:p-8 shadow-xl space-y-6">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--sf-emerald)]/40 bg-[var(--sf-emerald)]/15 text-[var(--sf-emerald-soft)]">
+              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                Project published!
+              </h1>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                <strong className="text-[var(--text-primary)]">{publishedProject.title}</strong> is
+                now live on SkillForge and accepting campus applications.
+              </p>
+            </div>
+          </div>
+
+          <div
+            className={`rounded-2xl border p-5 ${
+              alreadyBoosted
+                ? 'border-amber-500/50 bg-amber-500/[0.06]'
+                : 'border-amber-500/35 bg-amber-500/[0.04]'
+            }`}
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
+                    <Zap className="h-3 w-3" aria-hidden="true" />
+                    {alreadyBoosted ? 'Boosted · 7 days active' : boostCatalog.promoLabel}
+                  </span>
+                  {!alreadyBoosted && (
+                    <span className="rounded-full border border-amber-500/30 bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                      {boostCatalog.discountBadge}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm font-bold text-[var(--text-primary)]">
+                  {alreadyBoosted
+                    ? 'Your project is pinned at the top of Explore & Opportunities'
+                    : 'Pin this project to the top for 7 days (optional)'}
+                </p>
+                <div className="flex flex-wrap items-baseline gap-2 tabular-nums">
+                  <span className="line-through text-[var(--text-muted)] tabular-nums text-sm">
+                    {boostCatalog.originalPriceLabel}
+                  </span>
+                  <span className="text-lg font-bold text-[var(--text-primary)]">
+                    {boostCatalog.priceLabel}
+                  </span>
+                  <span className="text-xs text-[var(--text-muted)]">
+                    {boostCatalog.periodLabel} · QRIS
+                  </span>
+                </div>
+              </div>
+
+              {!alreadyBoosted && (
+                <button
+                  type="button"
+                  onClick={() => setIsBoostModalOpen(true)}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-[var(--sf-gold)] transition-transform hover:bg-amber-500/20 active:scale-[0.98] cursor-pointer"
+                >
+                  <Zap className="h-4 w-4" aria-hidden="true" />
+                  Boost Project · {boostCatalog.priceLabel}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-2.5 text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+            >
+              Back to Dashboard
+            </Link>
+            <Link
+              href={`/projects/${publishedProject.id}`}
+              className="sf-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 text-xs"
+            >
+              View Project
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+
+        <BoostProjectModal
+          isOpen={isBoostModalOpen}
+          project={publishedProject}
+          onClose={() => setIsBoostModalOpen(false)}
+          onBoosted={(boostedUntil) => {
+            const nextExpiry =
+              boostedUntil ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+            setPublishedProject((prev) => {
+              if (!prev) return prev;
+              const updated: ProjectWithRoles = {
+                ...prev,
+                is_boosted: true,
+                boosted_until: nextExpiry,
+                boost_count: (prev.boost_count ?? 0) + 1,
+              };
+              cacheProject(updated);
+              return updated;
+            });
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+    <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       {/* Back button */}
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--sf-action)] transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
         Back to Projects Board
@@ -366,7 +472,7 @@ export default function CreateProjectPage() {
               placeholder="e.g., Campus Autonomous Drone System or National FinTech Hackathon"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
             />
           </div>
 
@@ -375,62 +481,77 @@ export default function CreateProjectPage() {
             <label className="block text-xs font-medium text-[var(--text-secondary)]">
               Category <span className="text-rose-400">*</span>
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => {
-                    setCategory(cat);
-                    if (cat === 'Hackathon Team') {
-                      setIsCrossCampus(true);
-                    }
-                  }}
-                  className={`p-3 rounded-xl text-xs font-semibold border transition-colors text-left flex items-center justify-between cursor-pointer ${
-                    category === cat
-                      ? 'border-sky-500 bg-[var(--bg-elevated)] text-sky-300 ring-1 ring-sky-500'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-300 hover:bg-[var(--bg-elevated)]'
-                  }`}
-                >
-                  <span>{cat}</span>
-                  {category === cat && <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />}
-                </button>
-              ))}
-            </div>
+            <SearchableSelect
+              value={category}
+              onChange={(nextCat) => {
+                setCategory(nextCat);
+                if (nextCat === 'Hackathon' || nextCat === 'Hackathon Team') {
+                  setIsCrossCampus(true);
+                }
+              }}
+              options={CATEGORY_OPTIONS}
+              allowCustom={true}
+              customOptionLabel="Other (enter custom category)..."
+              variant="inset"
+              size="md"
+              className="w-full"
+              placeholder="Select a project category..."
+              searchPlaceholder="Search categories or type custom..."
+              ariaLabel="Project category"
+            />
           </div>
 
           {/* Project Banner */}
           <div className="space-y-2">
             <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Project Banner <span className="text-slate-500">(optional)</span>
+              Project Banner <span className="text-[var(--text-muted)]">(optional)</span>
             </label>
             <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 sm:flex-row sm:items-center">
-              <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] sm:w-56">
-                {coverImage ? (
+              <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:w-56">
+                {bannerUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={coverImage}
+                    src={bannerUrl}
                     alt="Project banner preview"
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-1.5 text-slate-500">
+                  <div className="flex h-full flex-col items-center justify-center gap-1.5 text-[var(--text-muted)]">
                     <ImagePlus className="h-5 w-5" aria-hidden="true" />
                     <span className="text-[11px] font-medium">No banner yet</span>
+                  </div>
+                )}
+                {isUploadingBanner && (
+                  <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-[var(--bg-canvas)]/80 text-xs font-medium text-[var(--text-primary)] backdrop-blur-sm">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Uploading...
                   </div>
                 )}
               </div>
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label htmlFor="project-cover" className="sf-btn-secondary cursor-pointer text-xs">
-                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                    {coverImage ? 'Replace banner' : 'Upload banner'}
+                  <label
+                    htmlFor="project-cover"
+                    className={`sf-btn-secondary text-xs ${
+                      isUploadingBanner ? 'pointer-events-none opacity-60' : 'cursor-pointer'
+                    }`}
+                  >
+                    {isUploadingBanner ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {isUploadingBanner
+                      ? 'Uploading banner...'
+                      : bannerUrl
+                        ? 'Replace banner'
+                        : 'Upload banner'}
                   </label>
-                  {coverImage && (
+                  {bannerUrl && !isUploadingBanner && (
                     <button
                       type="button"
-                      onClick={() => setCoverImage('')}
-                      className="text-xs font-semibold text-slate-400 transition-colors hover:text-rose-300"
+                      onClick={() => setBannerUrl('')}
+                      className="text-xs font-semibold text-[var(--text-muted)] transition-colors hover:text-rose-400"
                     >
                       Remove
                     </button>
@@ -439,12 +560,16 @@ export default function CreateProjectPage() {
                 <input
                   id="project-cover"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  disabled={isUploadingBanner}
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   className="sr-only"
-                  onChange={(event) => handleCoverFile(event.target.files?.[0])}
+                  onChange={(event) => {
+                    void handleCoverFile(event.target.files?.[0]);
+                    event.target.value = '';
+                  }}
                 />
-                <p className="text-[11px] leading-relaxed text-slate-500">
-                  JPG, PNG, or WebP. We resize it to a wide banner for project cards.
+                <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  JPG, PNG, WebP, or GIF (max 5MB). Uploaded directly for project cards and detail headers.
                 </p>
               </div>
             </div>
@@ -538,7 +663,7 @@ export default function CreateProjectPage() {
               placeholder="Describe your project, objectives, expected timeline, and meeting cadence..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
+              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
             />
           </div>
 
@@ -550,14 +675,14 @@ export default function CreateProjectPage() {
                   <Briefcase className="w-4 h-4 text-sky-400" />
                   Positions / Roles Needed ({roles.length})
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[var(--text-muted)]">
                   Add each specific position you need to recruit for with required skills.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={addRole}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-blue-900/60 text-xs font-bold text-sky-300 border border-[var(--border-strong)] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-xs font-bold text-[var(--sf-action)] border border-[var(--border-strong)] transition-colors cursor-pointer"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 Add Another Role
@@ -572,14 +697,14 @@ export default function CreateProjectPage() {
                   className="p-5 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] space-y-4 relative"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-sky-300 bg-blue-950 px-2.5 py-0.5 rounded-full border border-blue-800">
+                    <span className="text-xs font-bold text-[var(--sf-action)] bg-[var(--sf-action)]/10 px-2.5 py-0.5 rounded-full border border-[var(--sf-action)]/30">
                       Position #{idx + 1}
                     </span>
                     {roles.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeRole(idx)}
-                        className="text-slate-400 hover:text-rose-400 p-1 rounded-lg transition-colors cursor-pointer"
+                        className="text-[var(--text-muted)] hover:text-rose-400 p-1 rounded-lg transition-colors cursor-pointer"
                         title="Remove role"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -588,7 +713,7 @@ export default function CreateProjectPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-300">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)]">
                       Role / Position Title <span className="text-rose-400">*</span>
                     </label>
                     <input
@@ -597,90 +722,22 @@ export default function CreateProjectPage() {
                       placeholder="e.g., Lead Frontend Developer, UI/UX Product Designer, Head of Sponsorship"
                       value={role.role_title}
                       onChange={(e) => updateRoleTitle(idx, e.target.value)}
-                      className="w-full text-sm p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                      className="w-full text-sm p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
                     />
                   </div>
 
                   {/* Required Skills for this role */}
                   <div className="space-y-2">
-                    <label className="block text-xs font-bold text-slate-300">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)]">
                       Required Skills for this Position <span className="text-rose-400">*</span>
                     </label>
 
-                    {/* Skill tags list */}
-                    <div className="flex flex-wrap gap-1.5 min-h-[32px] p-2 bg-[var(--bg-inset)] rounded-xl border border-[var(--border-subtle)]">
-                      {role.required_skills.length === 0 ? (
-                        <span className="text-xs text-slate-500 italic">
-                          No skills selected yet. Click quick suggestions below or type a custom skill.
-                        </span>
-                      ) : (
-                        role.required_skills.map((skill) => (
-                          <span
-                            key={skill}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold shadow-xs"
-                          >
-                            {skill}
-                            <button
-                              type="button"
-                              onClick={() => removeSkillFromRole(idx, skill)}
-                              className="hover:text-sky-200 cursor-pointer"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </span>
-                        ))
-                      )}
-                    </div>
-
-                    {/* Quick suggestion pills */}
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {POPULAR_CAMPUS_SKILLS.slice(0, 15).map((s) => {
-                        const isAdded = role.required_skills.includes(s);
-                        return (
-                          <button
-                            key={s}
-                            type="button"
-                            disabled={isAdded}
-                            onClick={() => addSkillToRole(idx, s)}
-                            className={`text-[11px] px-2 py-0.5 rounded-lg border transition-colors cursor-pointer ${
-                              isAdded
-                                ? 'bg-[var(--bg-surface)] text-slate-600 border-[var(--border-subtle)] cursor-not-allowed opacity-50'
-                                : 'bg-[var(--bg-elevated)] text-slate-300 border-[var(--border-strong)] hover:border-sky-400 hover:text-white'
-                            }`}
-                          >
-                            + {s}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Custom Skill Input */}
-                    <div className="flex gap-2 pt-1">
-                      <input
-                        type="text"
-                        placeholder="Add custom skill requirement..."
-                        value={role.skillInput}
-                        onChange={(e) => {
-                          const updated = [...roles];
-                          updated[idx].skillInput = e.target.value;
-                          setRoles(updated);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            addSkillToRole(idx, role.skillInput);
-                          }
-                        }}
-                        className="flex-1 text-xs px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => addSkillToRole(idx, role.skillInput)}
-                        className="px-3 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-500 transition-colors shadow-xs cursor-pointer"
-                      >
-                        Add
-                      </button>
-                    </div>
+                    <SkillCombobox
+                      value={role.required_skills}
+                      onChange={(nextSkills) => updateRoleSkills(idx, nextSkills)}
+                      placeholder="Search skills or type custom skill + Enter..."
+                      ariaLabel={`Required skills for position ${idx + 1}`}
+                    />
                   </div>
                 </div>
               ))}
@@ -691,13 +748,13 @@ export default function CreateProjectPage() {
           <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-end gap-3">
             <Link
               href="/"
-              className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-slate-300 text-xs font-bold transition-colors"
+              className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-bold transition-colors"
             >
               Cancel
             </Link>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isUploadingBanner}
               className="sf-btn-primary inline-flex items-center gap-2 px-6 py-3 text-xs sm:text-sm disabled:opacity-50 cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />

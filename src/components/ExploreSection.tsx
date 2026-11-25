@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
@@ -19,7 +20,8 @@ import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { CommandSearchBar } from '@/components/ui/designeer-controls';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
-import { SelectField } from '@/components/ui/SelectField';
+import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
+import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
@@ -27,12 +29,22 @@ import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
 import { calculateSkillMatch } from '@/lib/matchmaking';
-import { isProjectPro } from '@/lib/subscription';
+import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
+import { PROJECT_CATEGORIES, matchesCategoryFilter } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
 const MotionSpan = motion.span as any;
 
-const CATEGORIES = ['All', 'Hackathon Team', 'Student Project', 'Club/UKM', 'Campus Startup', 'Campus Event'];
+const SORT_OPTIONS: SelectOption[] = [
+  { value: 'recommended', label: 'Pro & Recommended' },
+  { value: 'match', label: 'Highest Match' },
+  { value: 'newest', label: 'Newest' },
+];
+
+function normalizeSkillToken(value: string): string {
+  return value.toLowerCase().trim().replace(/[.\s_-]/g, '');
+}
+
 const QUICK_FILTERS = [
   { id: 'Frontend', skills: ['react', 'vue', 'next', 'typescript', 'javascript', 'frontend', 'css', 'tailwind'] },
   { id: 'Backend', skills: ['node', 'express', 'go', 'java', 'python', 'backend', 'api', 'sql', 'postgres'] },
@@ -100,6 +112,7 @@ export function ExploreSection({
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [quickFilter, setQuickFilter] = useState<string | null>(null);
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [sort, setSort] = useState<'recommended' | 'match' | 'newest'>('recommended');
   const [applyTarget, setApplyTarget] = useState<{
     project: ProjectWithRoles;
@@ -111,9 +124,36 @@ export function ExploreSection({
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  const campusSelectOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: '', label: 'All campuses' },
+      ...campusOptions.map((campus) => ({
+        value: campus.id,
+        label: `${campus.shortName} (${campus.count})`,
+      })),
+    ],
+    [campusOptions]
+  );
+
+  const categoryOptions = useMemo<SelectOption[]>(() => {
+    const base: SelectOption[] = PROJECT_CATEGORIES.map((cat) => ({ value: cat, label: cat }));
+    const extras: SelectOption[] = [];
+    const seen = new Set<string>();
+    for (const project of projects) {
+      const raw = project.category?.trim();
+      if (!raw) continue;
+      const covered = PROJECT_CATEGORIES.some((cat) => matchesCategoryFilter(raw, cat));
+      if (!covered && !seen.has(raw.toLowerCase())) {
+        seen.add(raw.toLowerCase());
+        extras.push({ value: raw, label: raw });
+      }
+    }
+    return [{ value: 'All', label: 'All categories' }, ...base, ...extras];
+  }, [projects]);
+
   const filtered = useMemo(() => {
     const list = projects.filter((project) => {
-      if (category !== 'All' && project.category !== category) return false;
+      if (category !== 'All' && !matchesCategoryFilter(project.category, category)) return false;
       if (quickFilter) {
         const filter = QUICK_FILTERS.find((item) => item.id === quickFilter);
         const haystack = project.roles
@@ -121,6 +161,30 @@ export function ExploreSection({
           .join(' ')
           .toLowerCase();
         if (filter && !filter.skills.some((skill) => haystack.includes(skill))) return false;
+      }
+      if (selectedSkills.length > 0) {
+        const currentOpenRoles = openRoles(project);
+        const targetRoles = currentOpenRoles.length > 0 ? currentOpenRoles : project.roles;
+        const hasSkillMatch = targetRoles.some((role) => {
+          const roleTitleLower = role.role_title.toLowerCase();
+          return selectedSkills.some((sel) => {
+            const q = sel.trim().toLowerCase();
+            if (!q) return false;
+            const normQ = normalizeSkillToken(sel);
+            return (
+              roleTitleLower.includes(q) ||
+              role.required_skills.some((req) => {
+                const reqLower = req.toLowerCase();
+                return (
+                  reqLower === q ||
+                  reqLower.includes(q) ||
+                  normalizeSkillToken(req) === normQ
+                );
+              })
+            );
+          });
+        });
+        if (!hasSkillMatch) return false;
       }
       if (!query) return true;
       return (
@@ -145,11 +209,13 @@ export function ExploreSection({
       if (sort === 'match') {
         return projectMatch(b, matchSkills) - projectMatch(a, matchSkills);
       }
+      const boostDiff = Number(isProjectBoosted(b)) - Number(isProjectBoosted(a));
+      if (boostDiff !== 0) return boostDiff;
       const proDiff = Number(isProjectPro(b)) - Number(isProjectPro(a));
       if (proDiff !== 0) return proDiff;
       return projectMatch(b, matchSkills) - projectMatch(a, matchSkills);
     });
-  }, [category, matchSkills, projects, query, quickFilter, sort]);
+  }, [category, matchSkills, projects, query, quickFilter, selectedSkills, sort]);
 
   useEffect(() => {
     if (filtered.length === 0) {
@@ -182,6 +248,7 @@ export function ExploreSection({
   const activeFilterCount =
     (category !== 'All' ? 1 : 0) +
     (quickFilter ? 1 : 0) +
+    (selectedSkills.length > 0 ? 1 : 0) +
     (campusName ? 1 : 0) +
     (query ? 1 : 0);
 
@@ -190,6 +257,7 @@ export function ExploreSection({
     setQuery('');
     setCategory('All');
     setQuickFilter(null);
+    setSelectedSkills([]);
     onClearCampus?.();
   };
 
@@ -247,34 +315,35 @@ export function ExploreSection({
             placeholder="Search projects, roles, or skills (press /)"
             activeFilterCount={activeFilterCount}
           >
-            <SelectField
+            <SearchableSelect
               size="sm"
               value={campusId === 'all' ? '' : campusId}
-              onChange={(event) => {
-                const next = event.target.value;
+              onChange={(next) => {
                 if (!next) onClearCampus?.();
                 else onSelectCampus?.(next);
               }}
-              aria-label="Filter by campus"
-            >
-              <option value="">All campuses</option>
-              {campusOptions.map((campus) => (
-                <option key={campus.id} value={campus.id}>
-                  {campus.shortName} ({campus.count})
-                </option>
-              ))}
-            </SelectField>
+              options={campusSelectOptions}
+              searchPlaceholder="Search campuses..."
+              ariaLabel="Filter by campus"
+            />
 
-            <SelectField
+            <SearchableSelect
               size="sm"
+              value={category}
+              onChange={setCategory}
+              options={categoryOptions}
+              searchPlaceholder="Search categories..."
+              ariaLabel="Filter by category"
+            />
+
+            <CustomSelect
+              size="sm"
+              searchable={false}
               value={sort}
-              onChange={(event) => setSort(event.target.value as typeof sort)}
-              aria-label="Sort projects"
-            >
-              <option value="recommended">Pro &amp; Recommended</option>
-              <option value="match">Highest Match</option>
-              <option value="newest">Newest</option>
-            </SelectField>
+              onChange={(val) => setSort(val as typeof sort)}
+              options={SORT_OPTIONS}
+              ariaLabel="Sort projects"
+            />
 
             {activeFilterCount > 0 && (
               <button
@@ -289,16 +358,6 @@ export function ExploreSection({
           </CommandSearchBar>
 
           <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center gap-1.5">
-            {CATEGORIES.map((item) => (
-              <TactileCheckPill
-                key={item}
-                selected={category === item}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </TactileCheckPill>
-            ))}
-            <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
             {QUICK_FILTERS.map((filter) => (
               <TactileCheckPill
                 key={filter.id}
@@ -310,6 +369,16 @@ export function ExploreSection({
                 {filter.id}
               </TactileCheckPill>
             ))}
+            <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
+            <SkillCombobox
+              compact
+              maxChipsPreview={2}
+              value={selectedSkills}
+              onChange={setSelectedSkills}
+              placeholder="Filter by skills..."
+              ariaLabel="Filter projects by skills"
+              className="w-full sm:w-72"
+            />
           </div>
         </div>
 
@@ -355,6 +424,7 @@ export function ExploreSection({
                     const university = campusFor(project);
                     const roles = openRoles(project);
                     const match = projectMatch(project, matchSkills);
+                    const boosted = isProjectBoosted(project);
                     const pro = isProjectPro(project);
                     const isSelected = selectedProject?.id === project.id;
 
@@ -365,11 +435,15 @@ export function ExploreSection({
                         onClick={() => setSelectedId(project.id)}
                         aria-pressed={isSelected}
                         className={`group relative flex w-full items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 ${
-                          isSelected
-                            ? 'bg-[var(--bg-elevated)]/80'
-                            : pro
-                              ? 'bg-[var(--sf-gold)]/[0.04] hover:bg-[var(--bg-elevated)]/50'
-                              : 'hover:bg-[var(--bg-elevated)]/45'
+                          boosted
+                            ? isSelected
+                              ? 'border-l-2 border-amber-500/50 bg-amber-500/[0.08]'
+                              : 'border-l-2 border-amber-500/50 bg-amber-500/[0.04] hover:bg-amber-500/[0.08]'
+                            : isSelected
+                              ? 'bg-[var(--bg-elevated)]/80'
+                              : pro
+                                ? 'bg-[var(--sf-gold)]/[0.04] hover:bg-[var(--bg-elevated)]/50'
+                                : 'hover:bg-[var(--bg-elevated)]/45'
                         }`}
                       >
                         {isSelected && (
@@ -392,6 +466,12 @@ export function ExploreSection({
                             <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
                               {project.title}
                             </span>
+                            {boosted && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
+                                <Zap className="h-3 w-3" aria-hidden="true" />
+                                Boosted
+                              </span>
+                            )}
                             {pro && <ProProjectPill compact />}
                             <CategoryPill category={project.category} />
                           </span>
@@ -441,13 +521,23 @@ export function ExploreSection({
                 <SpotlightCard
                   key={selectedProject.id}
                   className={`sf-tab-enter sf-surface rounded-2xl p-5 sm:p-6 ${
-                    isProjectPro(selectedProject) ? 'sf-pro-card' : ''
+                    isProjectBoosted(selectedProject)
+                      ? 'border border-amber-500/50 bg-amber-500/[0.04]'
+                      : isProjectPro(selectedProject)
+                        ? 'sf-pro-card'
+                        : ''
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <CampusStamp code={campusFor(selectedProject)?.short_name} />
                       <CategoryPill category={selectedProject.category} />
+                      {isProjectBoosted(selectedProject) && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
+                          <Zap className="h-3 w-3" aria-hidden="true" />
+                          Boosted
+                        </span>
+                      )}
                       {isProjectPro(selectedProject) && <ProProjectPill compact />}
                     </div>
                     <Link

@@ -1,17 +1,23 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { AlertCircle, Check, Plus, Trash2, Users, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, Check, ImagePlus, Loader2, Plus, Trash2, Users, X } from 'lucide-react';
 import type { Profile, ProjectCategory, ProjectStatus, ProjectWithRoles, RoleNeeded, RoleStatus } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
+import { uploadProjectBanner } from '@/lib/mediaUpload';
+import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
 import { useToast } from '@/components/ui/ToastProvider';
+import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
+import { SkillCombobox } from '@/components/ui/SkillCombobox';
 
-const CATEGORIES: ProjectCategory[] = [
-  'Student Project',
-  'Club/UKM',
-  'Campus Event',
-  'Hackathon Team',
-  'Campus Startup',
+const STATUS_OPTIONS: SelectOption[] = [
+  { value: 'Open', label: 'Open' },
+  { value: 'Closed', label: 'Closed' },
+];
+
+const ROLE_STATUS_OPTIONS: SelectOption[] = [
+  { value: 'Open', label: 'Open' },
+  { value: 'Filled', label: 'Filled' },
 ];
 
 type EditableRole = RoleNeeded & { skillsText: string; isNew?: boolean };
@@ -38,6 +44,9 @@ export function ProjectEditorModal({
   const [commitment, setCommitment] = useState('');
   const [teamSize, setTeamSize] = useState(4);
   const [crossCampus, setCrossCampus] = useState(false);
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
   const [roles, setRoles] = useState<EditableRole[]>([]);
   const [deletedRoleIds, setDeletedRoleIds] = useState<string[]>([]);
   const [candidates, setCandidates] = useState<Profile[]>([]);
@@ -57,6 +66,12 @@ export function ProjectEditorModal({
     setCommitment(project.time_commitment ?? '');
     setTeamSize(project.team_size ?? 4);
     setCrossCampus(Boolean(project.is_cross_campus));
+    const initialBanner =
+      [project.banner_url, project.cover_seed].find(
+        (candidate) => typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
+      ) ?? '';
+    setBannerUrl(initialBanner);
+    setIsUploadingBanner(false);
     setRoles(
       project.roles.map((role) => ({
         ...role,
@@ -110,6 +125,32 @@ export function ProjectEditorModal({
     };
   }, [isOpen, project]);
 
+  const categoryOptions = useMemo<SelectOption[]>(() => {
+    const base: SelectOption[] = PROJECT_CATEGORIES.map((item) => ({
+      value: item,
+      label: item,
+    }));
+    const extras: SelectOption[] = [];
+    const seen = new Set(PROJECT_CATEGORIES.map((item) => item.toLowerCase()));
+    for (const candidate of [project?.category, category]) {
+      const trimmed = candidate?.trim();
+      if (trimmed && !seen.has(trimmed.toLowerCase())) {
+        seen.add(trimmed.toLowerCase());
+        extras.push({ value: trimmed, label: trimmed });
+      }
+    }
+    return [...extras, ...base];
+  }, [category, project?.category]);
+
+  const transferOptions = useMemo<SelectOption[]>(
+    () =>
+      candidates.map((candidate) => ({
+        value: candidate.id,
+        label: `${candidate.full_name} · ${candidate.major || 'Student'}`,
+      })),
+    [candidates]
+  );
+
   if (!isOpen || !project) return null;
 
   const updateRole = (roleId: string, patch: Partial<EditableRole>) => {
@@ -140,7 +181,32 @@ export function ProjectEditorModal({
     setRoles((current) => current.filter((item) => item.id !== role.id));
   };
 
+  const handleBannerUpload = async (file?: File) => {
+    if (!file || !project) return;
+    setError(null);
+    setIsUploadingBanner(true);
+    try {
+      const publicUrl = await uploadProjectBanner(project.creator_id, file, project.id);
+      setBannerUrl(publicUrl);
+      notify({ title: 'Project banner updated', tone: 'success' });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not upload project banner.';
+      setError(message);
+      notify({ title: 'Banner upload failed', description: message, tone: 'error' });
+    } finally {
+      setIsUploadingBanner(false);
+    }
+  };
+
+  const handleRemoveBanner = () => {
+    setBannerUrl('');
+  };
+
   const handleSave = async () => {
+    if (isUploadingBanner) {
+      setError('Please wait for the banner upload to finish.');
+      return;
+    }
     if (!title.trim() || !description.trim()) {
       setError('Project title and description are required.');
       return;
@@ -181,6 +247,8 @@ export function ProjectEditorModal({
         time_commitment: commitment.trim(),
         team_size: Math.max(1, Number(teamSize) || 1),
         is_cross_campus: crossCampus,
+        banner_url: bannerUrl || null,
+        cover_seed: bannerUrl || null,
       });
 
       if (status !== project.status) {
@@ -256,6 +324,75 @@ export function ProjectEditorModal({
           )}
 
           <section className="space-y-3">
+            <h3 className="text-xs font-medium text-sf-muted">Project banner</h3>
+            <div className="flex flex-col gap-3 rounded-2xl border border-sf-border bg-sf-inset p-3.5 sm:flex-row sm:items-center">
+              <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl border border-sf-border bg-sf-surface sm:w-48">
+                {bannerUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={bannerUrl}
+                    alt={`${title || project.title} banner`}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-1 text-sf-muted">
+                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                    <span className="text-[11px] font-medium">No banner</span>
+                  </div>
+                )}
+                {isUploadingBanner && (
+                  <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-sf-canvas/80 text-xs font-medium text-sf-foreground backdrop-blur-sm">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Uploading...
+                  </div>
+                )}
+              </div>
+              <div className="space-y-2">
+                <input
+                  ref={bannerInputRef}
+                  type="file"
+                  disabled={isUploadingBanner || isSaving}
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="sr-only"
+                  onChange={(event) => {
+                    void handleBannerUpload(event.target.files?.[0]);
+                    event.target.value = '';
+                  }}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isUploadingBanner || isSaving}
+                    onClick={() => bannerInputRef.current?.click()}
+                    className="sf-btn-secondary h-9 rounded-xl text-xs disabled:opacity-60"
+                  >
+                    {isUploadingBanner ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {isUploadingBanner ? 'Uploading...' : 'Upload banner'}
+                  </button>
+                  {bannerUrl && !isUploadingBanner && (
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={handleRemoveBanner}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-muted transition-colors hover:text-rose-400 disabled:opacity-60"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Remove banner
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-sf-muted">
+                  JPG, PNG, WebP, or GIF (max 5MB).
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-3">
             <h3 className="text-xs font-medium text-sf-muted">Project details</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 sm:col-span-2">
@@ -275,31 +412,35 @@ export function ProjectEditorModal({
                   className="w-full resize-none rounded-xl border border-sf-border bg-sf-inset p-3 text-sm text-sf-foreground focus:border-sf-action focus:outline-none"
                 />
               </label>
-              <label className="space-y-1">
-                <span className="text-[11px] font-semibold text-sf-muted">Category</span>
-                <select
+              <div className="space-y-1">
+                <span className="block text-[11px] font-semibold text-sf-muted">Category</span>
+                <SearchableSelect
                   value={category}
-                  onChange={(event) => setCategory(event.target.value as ProjectCategory)}
-                  className="h-10 w-full rounded-xl border border-sf-border bg-sf-inset px-3 text-sm text-sf-foreground focus:border-sf-action focus:outline-none"
-                >
-                  {CATEGORIES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="text-[11px] font-semibold text-sf-muted">Status</span>
-                <select
+                  onChange={(val) => setCategory(val as ProjectCategory)}
+                  options={categoryOptions}
+                  allowCustom={true}
+                  customOptionLabel="Other (enter custom category)..."
+                  variant="inset"
+                  size="md"
+                  className="w-full"
+                  placeholder="Select category..."
+                  searchPlaceholder="Search categories or type custom..."
+                  ariaLabel="Project category"
+                />
+              </div>
+              <div className="space-y-1">
+                <span className="block text-[11px] font-semibold text-sf-muted">Status</span>
+                <CustomSelect
                   value={status}
-                  onChange={(event) => setStatus(event.target.value as ProjectStatus)}
-                  className="h-10 w-full rounded-xl border border-sf-border bg-sf-inset px-3 text-sm text-sf-foreground focus:border-sf-action focus:outline-none"
-                >
-                  <option value="Open">Open</option>
-                  <option value="Closed">Closed</option>
-                </select>
-              </label>
+                  onChange={(val) => setStatus(val as ProjectStatus)}
+                  options={STATUS_OPTIONS}
+                  searchable={false}
+                  variant="inset"
+                  size="md"
+                  className="w-full"
+                  ariaLabel="Project status"
+                />
+              </div>
               <label className="space-y-1">
                 <span className="text-[11px] font-semibold text-sf-muted">Apply by</span>
                 <input
@@ -383,16 +524,16 @@ export function ProjectEditorModal({
                       slots
                     </span>
                   </label>
-                  <select
+                  <CustomSelect
                     value={role.status}
-                    onChange={(event) =>
-                      updateRole(role.id, { status: event.target.value as RoleStatus })
-                    }
-                    className="h-9 rounded-xl border border-sf-border bg-sf-surface px-2 text-xs text-sf-foreground focus:border-sf-action focus:outline-none"
-                  >
-                    <option value="Open">Open</option>
-                    <option value="Filled">Filled</option>
-                  </select>
+                    onChange={(val) => updateRole(role.id, { status: val as RoleStatus })}
+                    options={ROLE_STATUS_OPTIONS}
+                    searchable={false}
+                    variant="surface"
+                    size="sm"
+                    className="w-full"
+                    ariaLabel={`Status for ${role.role_title || 'role'}`}
+                  />
                   <button
                     type="button"
                     onClick={() => removeRole(role)}
@@ -401,19 +542,17 @@ export function ProjectEditorModal({
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
-                  <input
-                    value={role.skillsText}
-                    onChange={(event) =>
+                  <SkillCombobox
+                    value={role.required_skills}
+                    onChange={(next) =>
                       updateRole(role.id, {
-                        skillsText: event.target.value,
-                        required_skills: event.target.value
-                          .split(',')
-                          .map((skill) => skill.trim())
-                          .filter(Boolean),
+                        required_skills: next,
+                        skillsText: next.join(', '),
                       })
                     }
-                    placeholder="Required skills, comma separated"
-                    className="h-9 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs text-sf-foreground placeholder:text-sf-quiet focus:border-sf-action focus:outline-none sm:col-span-4"
+                    placeholder="Add required skills..."
+                    className="sm:col-span-4"
+                    ariaLabel={`Required skills for ${role.role_title || 'role'}`}
                   />
                 </div>
               </div>
@@ -439,21 +578,20 @@ export function ProjectEditorModal({
               </p>
             ) : (
               <div className="flex flex-col gap-2 sm:flex-row">
-                <select
+                <SearchableSelect
                   value={transferTarget}
-                  onChange={(event) => {
-                    setTransferTarget(event.target.value);
+                  onChange={(val) => {
+                    setTransferTarget(val);
                     setConfirmTransfer(false);
                   }}
-                  className="h-9 min-w-0 flex-1 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs text-sf-foreground focus:border-sf-action focus:outline-none"
-                >
-                  <option value="">Choose a teammate</option>
-                  {candidates.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {candidate.full_name} · {candidate.major || 'Student'}
-                    </option>
-                  ))}
-                </select>
+                  options={transferOptions}
+                  variant="surface"
+                  size="sm"
+                  className="min-w-0 flex-1"
+                  placeholder="Choose a teammate"
+                  searchPlaceholder="Search teammates..."
+                  ariaLabel="Choose a teammate for ownership transfer"
+                />
                 {confirmTransfer ? (
                   <div className="flex gap-2">
                     <button
