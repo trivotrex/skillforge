@@ -314,7 +314,7 @@ export default function CreateProjectPage() {
             </span>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-                Project published!
+                Project published
               </h1>
               <p className="mt-1 text-sm text-[var(--text-secondary)]">
                 <strong className="text-[var(--text-primary)]">{publishedProject.title}</strong> is

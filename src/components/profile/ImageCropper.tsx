@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Minus, Plus, X } from 'lucide-react';
+import { Minus, Plus, RotateCcw, X } from 'lucide-react';
 
 interface ImageCropperProps {
   src: string;
@@ -11,6 +11,15 @@ interface ImageCropperProps {
   outputWidth?: number;
   onCancel: () => void;
   onSave: (dataUrl: string) => void;
+}
+
+interface Size {
+  width: number;
+  height: number;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }
 
 export function ImageCropper({
@@ -22,11 +31,21 @@ export function ImageCropper({
   onSave,
 }: ImageCropperProps) {
   const previewRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ x: number; y: number; startX: number; startY: number } | null>(null);
+  const dragRef = useRef<{
+    pointerX: number;
+    pointerY: number;
+    startPanX: number;
+    startPanY: number;
+  } | null>(null);
+
+  const [viewportSize, setViewportSize] = useState<Size>({ width: 0, height: 0 });
+  const [naturalSize, setNaturalSize] = useState<Size | null>(null);
   const [zoom, setZoom] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Lock body scroll while cropper modal is open
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -35,74 +54,202 @@ export function ImageCropper({
     };
   }, []);
 
-  const clampZoom = (value: number) => Math.min(2.6, Math.max(1, value));
+  // Reset crop state whenever source image or aspect changes
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setNaturalSize(null);
+  }, [src, aspect]);
+
+  // Track exact pixel dimensions of the crop viewport for 1:1 WYSIWYG export
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setViewportSize({ width: rect.width, height: rect.height });
+      }
+    };
+
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const getDisplayMetrics = useCallback(
+    (targetZoom: number) => {
+      if (!naturalSize || viewportSize.width <= 0 || viewportSize.height <= 0) {
+        return {
+          displayW: viewportSize.width,
+          displayH: viewportSize.height,
+          maxPanX: 0,
+          maxPanY: 0,
+        };
+      }
+
+      // Fit image so it completely covers the crop frame at zoom = 1
+      const coverScale = Math.max(
+        viewportSize.width / naturalSize.width,
+        viewportSize.height / naturalSize.height
+      );
+      const displayW = naturalSize.width * coverScale * targetZoom;
+      const displayH = naturalSize.height * coverScale * targetZoom;
+      const maxPanX = Math.max(0, (displayW - viewportSize.width) / 2);
+      const maxPanY = Math.max(0, (displayH - viewportSize.height) / 2);
+
+      return { displayW, displayH, maxPanX, maxPanY };
+    },
+    [naturalSize, viewportSize.height, viewportSize.width]
+  );
+
+  const { displayW, displayH, maxPanX, maxPanY } = getDisplayMetrics(zoom);
+
+  const clampPanForZoom = useCallback(
+    (nextX: number, nextY: number, targetZoom: number) => {
+      const metrics = getDisplayMetrics(targetZoom);
+      return {
+        x: clamp(nextX, -metrics.maxPanX, metrics.maxPanX),
+        y: clamp(nextY, -metrics.maxPanY, metrics.maxPanY),
+      };
+    },
+    [getDisplayMetrics]
+  );
+
+  // Keep pan within valid image edges whenever viewport or zoom changes
+  useEffect(() => {
+    setPan((prev) => {
+      const clampedX = clamp(prev.x, -maxPanX, maxPanX);
+      const clampedY = clamp(prev.y, -maxPanY, maxPanY);
+      if (clampedX === prev.x && clampedY === prev.y) return prev;
+      return { x: clampedX, y: clampedY };
+    });
+  }, [maxPanX, maxPanY]);
+
+  const applyZoom = useCallback(
+    (rawZoom: number) => {
+      const nextZoom = clamp(Number(rawZoom.toFixed(3)), 1, 3);
+      setZoom((prevZoom) => {
+        if (prevZoom === nextZoom) return prevZoom;
+        const scaleRatio = nextZoom / prevZoom;
+        setPan((prevPan) =>
+          clampPanForZoom(prevPan.x * scaleRatio, prevPan.y * scaleRatio, nextZoom)
+        );
+        return nextZoom;
+      });
+    },
+    [clampPanForZoom]
+  );
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!naturalSize) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    setIsDragging(true);
     dragRef.current = {
-      x: event.clientX,
-      y: event.clientY,
-      startX: offset.x,
-      startY: offset.y,
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      startPanX: pan.x,
+      startPanY: pan.y,
     };
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current || !previewRef.current) return;
-    const rect = previewRef.current.getBoundingClientRect();
-    const nextX = dragRef.current.startX + ((event.clientX - dragRef.current.x) / rect.width) * 100;
-    const nextY = dragRef.current.startY + ((event.clientY - dragRef.current.y) / rect.height) * 100;
-    setOffset({
-      x: Math.max(-120, Math.min(120, nextX)),
-      y: Math.max(-120, Math.min(120, nextY)),
-    });
+    if (!dragRef.current) return;
+    const dx = event.clientX - dragRef.current.pointerX;
+    const dy = event.clientY - dragRef.current.pointerY;
+    setPan(clampPanForZoom(dragRef.current.startPanX + dx, dragRef.current.startPanY + dy, zoom));
   };
 
   const handlePointerUp = () => {
     dragRef.current = null;
+    setIsDragging(false);
+  };
+
+  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const delta = -event.deltaY * 0.0015;
+    applyZoom(zoom + delta);
+  };
+
+  const handleReset = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
   };
 
   const save = async () => {
     setIsSaving(true);
     try {
       const image = new Image();
+      image.crossOrigin = 'anonymous';
       image.src = src;
       await image.decode();
+
+      const imgW = image.naturalWidth || image.width;
+      const imgH = image.naturalHeight || image.height;
       const targetW = outputWidth;
       const targetH = Math.round(outputWidth / aspect);
+
       const canvas = document.createElement('canvas');
       canvas.width = targetW;
       canvas.height = targetH;
       const context = canvas.getContext('2d');
       if (!context) return;
 
-      const baseScale = Math.max(targetW / image.width, targetH / image.height) * zoom;
-      const drawW = image.width * baseScale;
-      const drawH = image.height * baseScale;
-      const dx = (targetW - drawW) / 2 + (offset.x / 100) * drawW;
-      const dy = (targetH - drawH) / 2 + (offset.y / 100) * drawH;
+      // Exact 1:1 mapping from the preview viewport to the output canvas
+      const vpW = viewportSize.width || targetW;
+      const vpH = viewportSize.height || targetH;
+      const coverScale = Math.max(vpW / imgW, vpH / imgH);
+      const previewDrawW = imgW * coverScale * zoom;
+      const previewDrawH = imgH * coverScale * zoom;
+
+      const exportRatio = targetW / vpW;
+      const drawW = previewDrawW * exportRatio;
+      const drawH = previewDrawH * exportRatio;
+      const clampedPanX = clamp(pan.x, -Math.max(0, (previewDrawW - vpW) / 2), Math.max(0, (previewDrawW - vpW) / 2));
+      const clampedPanY = clamp(pan.y, -Math.max(0, (previewDrawH - vpH) / 2), Math.max(0, (previewDrawH - vpH) / 2));
+      const dx = (targetW - drawW) / 2 + clampedPanX * exportRatio;
+      const dy = (targetH - drawH) / 2 + clampedPanY * exportRatio;
+
+      context.fillStyle = '#161513';
+      context.fillRect(0, 0, targetW, targetH);
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = 'high';
       context.drawImage(image, dx, dy, drawW, drawH);
-      onSave(canvas.toDataURL('image/jpeg', 0.82));
+
+      onSave(canvas.toDataURL('image/jpeg', 0.88));
     } finally {
       setIsSaving(false);
     }
   };
 
+  const imgLeft = (viewportSize.width - displayW) / 2 + pan.x;
+  const imgTop = (viewportSize.height - displayH) / 2 + pan.y;
+  const isSquare = Math.abs(aspect - 1) < 0.05;
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[140] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-md sm:items-center"
+      className="fixed inset-0 z-[140] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-sm sm:items-center"
       data-lenis-prevent
     >
-      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-3xl border border-sf-border bg-sf-surface shadow-2xl">
+      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-sf-border bg-sf-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-sf-border px-5 py-4">
           <div>
-            <h3 className="text-sm font-bold text-sf-foreground">{title}</h3>
-            <p className="mt-0.5 text-[11px] text-sf-muted">Drag to reposition, then zoom to fit.</p>
+            <h3 className="text-sm font-semibold text-sf-foreground">{title}</h3>
+            <p className="mt-0.5 text-xs text-sf-muted">
+              Drag to frame and zoom to adjust
+            </p>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground"
             aria-label="Cancel crop"
           >
             <X className="h-4 w-4" />
@@ -116,7 +263,10 @@ export function ImageCropper({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="relative mx-auto w-full max-w-xl cursor-grab touch-none overflow-hidden rounded-2xl border border-sf-border bg-sf-inset active:cursor-grabbing"
+            onWheel={handleWheel}
+            className={`relative mx-auto w-full cursor-grab touch-none overflow-hidden rounded-xl border border-sf-border bg-sf-inset select-none active:cursor-grabbing ${
+              isSquare ? 'max-w-[340px]' : 'max-w-xl'
+            }`}
             style={{ aspectRatio: aspect, maxHeight: '52dvh' }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -124,46 +274,110 @@ export function ImageCropper({
               src={src}
               alt=""
               draggable={false}
-              className="absolute inset-0 h-full w-full select-none object-cover"
-              style={{
-                transform: `translate(${offset.x}%, ${offset.y}%) scale(${zoom})`,
-                transformOrigin: 'center',
+              onLoad={(event) => {
+                const img = event.currentTarget;
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                  setNaturalSize({
+                    width: img.naturalWidth,
+                    height: img.naturalHeight,
+                  });
+                }
               }}
+              style={
+                naturalSize && viewportSize.width > 0
+                  ? {
+                      position: 'absolute',
+                      left: `${imgLeft}px`,
+                      top: `${imgTop}px`,
+                      width: `${displayW}px`,
+                      height: `${displayH}px`,
+                      maxWidth: 'none',
+                      maxHeight: 'none',
+                    }
+                  : {
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                    }
+              }
+              className="pointer-events-none select-none"
             />
-            <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/20" />
+
+            {/* Subtle rule-of-thirds crop guide */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 transition-opacity duration-150 ${
+                isDragging ? 'opacity-70' : 'opacity-25'
+              }`}
+            >
+              <div className="absolute inset-y-0 left-1/3 w-px bg-white/40" />
+              <div className="absolute inset-y-0 left-2/3 w-px bg-white/40" />
+              <div className="absolute inset-x-0 top-1/3 h-px bg-white/40" />
+              <div className="absolute inset-x-0 top-2/3 h-px bg-white/40" />
+            </div>
+
+            {/* Frame outline */}
+            <div className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/25" />
           </div>
 
           <div className="mt-4 flex items-center gap-3">
-            <Minus className="h-3.5 w-3.5 text-sf-muted" />
+            <button
+              type="button"
+              onClick={() => applyZoom(zoom - 0.15)}
+              aria-label="Zoom out"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground"
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
             <input
               type="range"
               min={1}
-              max={2.6}
+              max={3}
               step={0.01}
               value={zoom}
-              onChange={(event) => setZoom(clampZoom(Number(event.target.value)))}
-              className="accent-[var(--sf-action)] h-1.5 w-full cursor-pointer"
+              onChange={(event) => applyZoom(Number(event.target.value))}
+              className="sf-input-plain accent-[var(--sf-action)] h-1.5 w-full cursor-pointer"
               aria-label="Zoom image"
             />
-            <Plus className="h-3.5 w-3.5 text-sf-muted" />
-            <span className="w-10 text-right font-mono text-[10px] text-sf-muted">
+            <button
+              type="button"
+              onClick={() => applyZoom(zoom + 0.15)}
+              aria-label="Zoom in"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+            <span className="w-11 text-right font-mono text-xs tabular-nums text-sf-muted">
               {Math.round(zoom * 100)}%
             </span>
+            {(zoom > 1 || pan.x !== 0 || pan.y !== 0) && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-sf-border bg-sf-inset px-2 text-[11px] font-medium text-sf-muted transition-colors hover:text-sf-foreground"
+                title="Reset crop"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset
+              </button>
+            )}
           </div>
 
           <div className="mt-5 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onCancel}
-              className="h-9 rounded-xl border border-sf-border bg-sf-inset px-4 text-xs font-semibold text-sf-muted transition-colors hover:text-sf-foreground"
+              className="h-9 rounded-lg border border-sf-border bg-sf-inset px-4 text-xs font-medium text-sf-muted transition-colors hover:text-sf-foreground"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={save}
-              disabled={isSaving}
-              className="sf-button-primary h-9 rounded-xl px-4 text-xs font-bold disabled:opacity-60"
+              disabled={isSaving || !naturalSize}
+              className="sf-button-primary h-9 rounded-lg px-4 text-xs font-semibold disabled:opacity-60"
             >
               {isSaving ? 'Saving...' : 'Use photo'}
             </button>

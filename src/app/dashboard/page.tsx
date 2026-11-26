@@ -1058,7 +1058,7 @@ export default function DashboardPage() {
                       </div>
 
                       {/* Pitch excerpt */}
-                      <p className="text-xs text-slate-300 italic bg-[var(--bg-inset)] p-2.5 rounded-xl border border-[var(--border-subtle)] mt-2">
+                      <p className="text-xs text-[var(--text-secondary)] bg-[var(--bg-inset)] p-2.5 rounded-xl border border-[var(--border-subtle)] mt-2">
                         &ldquo;{app.message}&rdquo;
                       </p>
 
@@ -1067,7 +1067,7 @@ export default function DashboardPage() {
                         <div className="mt-3 p-3 rounded-xl bg-sf-inset border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs">
                           <div className="flex items-center gap-2 text-sky-300 font-bold">
                             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                            <span>{isAccepted ? 'Accepted! Coordinate with your project lead:' : 'Shortlisted! Open candidate thread:'}</span>
+                            <span>{isAccepted ? 'Accepted · coordinate with your project lead:' : 'Shortlisted · open candidate thread:'}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             {creatorWhatsApp && (
@@ -1174,7 +1174,7 @@ export default function DashboardPage() {
                         <p className="text-[11px] text-slate-500">
                           Submitted {new Date(app.created_at).toLocaleDateString()}
                         </p>
-                        <p className="text-xs text-slate-400 italic bg-[var(--bg-inset)] p-2.5 rounded-xl border border-[var(--border-subtle)] mt-1">
+                        <p className="text-xs text-[var(--text-secondary)] bg-[var(--bg-inset)] p-2.5 rounded-xl border border-[var(--border-subtle)] mt-1">
                           &ldquo;{app.message}&rdquo;
                         </p>
                       </div>
@@ -1218,7 +1218,7 @@ export default function DashboardPage() {
                 href="/profile"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
               >
-                Ensure &quot;Available for Workmates&quot; is turned on in your profile!
+                Ensure &quot;Available for Workmates&quot; is turned on in your profile.
               </Link>
             </div>
           ) : (

@@ -174,7 +174,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
         setPaymentStatus('paid');
         setStep('paid');
         notifyRef.current({
-          title: 'Thank you for donating!',
+          title: 'Thank you for donating',
           description: `Your ${formatIdr(checkout.amount_idr)} donation to SkillForge was received.`,
           tone: 'success',
         });
@@ -403,7 +403,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                   maxLength={80}
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder="Keep building for students!"
+                  placeholder="Optional note for the team"
                   className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
                 />
               </div>

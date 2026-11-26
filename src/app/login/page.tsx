@@ -8,6 +8,7 @@ import { INITIAL_PROFILES } from '@/lib/initialData';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from '@/lib/universities';
+import { isAdminEmail } from '@/lib/admin';
 import {
   SlidersHorizontal,
   Lock,
@@ -58,6 +59,7 @@ function LoginContent() {
   const detectedUniv = useMemo(() => {
     return resolveUniversityByEmail(email);
   }, [email]);
+  const isAdminLoginEmail = useMemo(() => isAdminEmail(email), [email]);
 
   const completeAuthRedirect = () => {
     if (redirectingRef.current) return;
@@ -457,6 +459,15 @@ function LoginContent() {
                 />
               </div>
 
+              {isAdminLoginEmail && (
+                <div className="mt-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2 text-xs text-[var(--sf-emerald-soft)]">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span className="font-semibold">
+                    Admin account recognized · campus email restriction bypassed
+                  </span>
+                </div>
+              )}
+
               {detectedUniv && (
                 <div className="mt-2 p-2.5 rounded-xl bg-blue-950/60 border border-blue-800/60 flex items-center gap-2 text-xs text-blue-200">
                   <ShieldCheck className="w-4 h-4 text-[var(--sf-accent-soft)] shrink-0" />
@@ -528,6 +539,15 @@ function LoginContent() {
                   className="w-full text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
+
+              {isAdminLoginEmail && (
+                <div className="mt-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2 text-xs text-[var(--sf-emerald-soft)]">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span className="font-semibold">
+                    Admin account recognized · campus email restriction bypassed
+                  </span>
+                </div>
+              )}
 
               {detectedUniv && (
                 <div className="mt-2 p-2.5 rounded-xl bg-blue-950/60 border border-blue-800/60 flex items-center gap-2 text-xs text-blue-200">

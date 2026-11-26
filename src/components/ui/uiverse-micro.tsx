@@ -15,13 +15,10 @@ export function LivePulseDot({
   pulse?: boolean;
   className?: string;
 }) {
-  const reduced = useReducedMotion();
+  void pulse;
   const color = tone === 'amber' ? 'bg-[var(--sf-gold)]' : 'bg-[var(--sf-emerald)]';
   return (
     <span className={`relative inline-flex h-2 w-2 shrink-0 ${className}`} aria-hidden="true">
-      {pulse && !reduced && (
-        <span className={`absolute inset-0 rounded-full ${color} opacity-40 animate-ping`} />
-      )}
       <span className={`relative inline-flex h-2 w-2 rounded-full ${color}`} />
     </span>
   );

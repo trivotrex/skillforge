@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       <h2 style="margin: 0; font-size: 18px; color: #38bdf8; font-weight: 800;">SkillForge</h2>
     </div>
     <div style="padding: 24px;">
-      <div style="display: inline-block; background-color: rgba(56, 189, 248, 0.1); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: bold; text-transform: uppercase; margin-bottom: 16px;">
+      <div style="display: inline-block; background-color: rgba(56, 189, 248, 0.1); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 600; margin-bottom: 16px;">
         New Candidate Application
       </div>
       <h1 style="font-size: 20px; margin: 0 0 12px 0; color: #ffffff;">Hello ${creatorName || 'Project Lead'},</h1>
@@ -67,8 +67,8 @@ export async function POST(request: Request) {
 
       ${pitchPreview ? `
       <div style="background-color: #0c1427; border-left: 3px solid #38bdf8; border-radius: 0 10px 10px 0; padding: 12px 16px; margin-bottom: 24px;">
-        <div style="font-size: 11px; font-weight: bold; color: #38bdf8; text-transform: uppercase; margin-bottom: 4px;">Pitch Preview</div>
-        <div style="font-size: 13px; color: #cbd5e1; font-style: italic; line-height: 1.5;">&ldquo;${pitchPreview}&rdquo;</div>
+        <div style="font-size: 11px; font-weight: 600; color: #38bdf8; margin-bottom: 4px;">Pitch preview</div>
+        <div style="font-size: 13px; color: #cbd5e1; line-height: 1.5;">&ldquo;${pitchPreview}&rdquo;</div>
       </div>` : ''}
 
       <div style="text-align: center; margin: 28px 0 12px 0;">
@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       <h2 style="margin: 0; font-size: 18px; color: #38bdf8; font-weight: 800;">SkillForge</h2>
     </div>
     <div style="padding: 24px;">
-      <div style="display: inline-block; background-color: rgba(255,255,255,0.06); color: ${statusColor}; border: 1px solid ${statusColor}; border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: bold; text-transform: uppercase; margin-bottom: 16px;">
+      <div style="display: inline-block; background-color: rgba(255,255,255,0.06); color: ${statusColor}; border: 1px solid ${statusColor}; border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 600; margin-bottom: 16px;">
         Status: ${status}
       </div>
       <h1 style="font-size: 20px; margin: 0 0 12px 0; color: #ffffff;">Hello ${applicantName || 'Student'},</h1>
@@ -126,14 +126,14 @@ export async function POST(request: Request) {
       </p>
 
       <div style="background-color: #0c1427; border: 1px solid #1e2d4a; border-radius: 14px; padding: 18px; margin-bottom: 24px;">
-        <div style="font-size: 16px; font-weight: bold; color: ${statusColor}; margin-bottom: 6px;">
-          ${isAccepted ? '🎉 Congratulations! You have been accepted.' : isShortlisted ? '⭐ You have been Shortlisted!' : 'Application Update'}
+        <div style="font-size: 16px; font-weight: 600; color: ${statusColor}; margin-bottom: 6px;">
+          ${isAccepted ? 'You have been accepted.' : isShortlisted ? 'You have been shortlisted.' : 'Application update'}
         </div>
         <p style="font-size: 13px; color: #cbd5e1; line-height: 1.5; margin: 0;">
           ${isAccepted 
-            ? `Lead ${projectLeadName || 'Creator'} has accepted your pitch. You can now use the direct in-app messaging thread or WhatsApp on your dashboard to coordinate!`
+            ? `Lead ${projectLeadName || 'Creator'} has accepted your pitch. You can now use the direct in-app messaging thread or WhatsApp on your dashboard to coordinate.`
             : isShortlisted
-            ? `Your pitch note caught the attention of the committee. You are in the top selection for this role!`
+            ? `Your pitch note caught the attention of the committee. You are in the top selection for this role.`
             : `Thank you for your interest and effort. While this role is not moving forward, new projects and opportunities are posted daily on SkillForge.`
           }
         </p>

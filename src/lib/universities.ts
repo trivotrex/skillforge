@@ -508,6 +508,15 @@ export async function verifyUniversityLive(
   customName?: string
 ): Promise<UniversityVerificationResult> {
   const cleanInput = (domainOrEmail || '').trim().toLowerCase();
+  if (isAdminEmail(cleanInput)) {
+    return {
+      isReal: true,
+      institutionName: customName || 'SkillForge Admin',
+      domain: cleanInput.includes('@') ? cleanInput.split('@')[1] : cleanInput,
+      confidence: 'verified_directory',
+      message: 'Verified Platform Admin Account (campus domain check bypassed).',
+    };
+  }
   const domain = cleanInput.includes('@') ? cleanInput.split('@')[1] : cleanInput;
 
   // 1. Check against preseeded database
@@ -602,7 +611,7 @@ export async function verifyUniversityLive(
 }
 
 export function isCollegeEmail(email: string): boolean {
-  return resolveUniversityByEmail(email) !== null;
+  return isAdminEmail(email) || resolveUniversityByEmail(email) !== null;
 }
 
 export function getAllUniversities(): University[] {

@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 
 export default function LockedPage() {
@@ -15,12 +15,11 @@ export default function LockedPage() {
           <Lock className="h-5 w-5" aria-hidden="true" />
         </div>
 
-        <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-1 text-[11px] font-semibold text-[var(--text-muted)]">
-          <Sparkles className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-          Private Beta · Launching Soon
+        <p className="mt-4 text-xs font-medium text-[var(--text-muted)]">
+          Private beta · launching soon
         </p>
 
-        <h1 className="mt-4 text-balance text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+        <h1 className="mt-3 text-balance text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-3xl">
           SkillForge is currently locked
         </h1>
         <p className="mt-2.5 text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">

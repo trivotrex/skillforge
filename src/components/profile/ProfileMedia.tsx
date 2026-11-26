@@ -542,7 +542,7 @@ export function ProfileMediaEditor() {
           src={cropper.src}
           aspect={cropper.kind === 'avatar' ? 1 : 16 / 5}
           title={cropper.kind === 'avatar' ? 'Crop your avatar' : 'Crop your banner'}
-          outputWidth={cropper.kind === 'avatar' ? 400 : 960}
+          outputWidth={cropper.kind === 'avatar' ? 512 : 1280}
           onCancel={() => setCropper(null)}
           onSave={handleCropped}
         />

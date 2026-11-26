@@ -718,7 +718,7 @@ export default function ProfilePage() {
             {/* Browsable Track Menu */}
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 sm:p-4 space-y-3.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <span className="text-xs font-medium text-[var(--text-muted)]">
                   Browse by track
                 </span>
                 <span className="text-[11px] text-[var(--text-muted)]">
