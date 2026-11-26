@@ -31,6 +31,7 @@ export function ImageCropper({
   onSave,
 }: ImageCropperProps) {
   const previewRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const dragRef = useRef<{
     pointerX: number;
     pointerY: number;
@@ -54,11 +55,34 @@ export function ImageCropper({
     };
   }, []);
 
-  // Reset crop state whenever source image or aspect changes
+  // Reliably resolve natural image dimensions for data URLs, cached images, and remote URLs
   useEffect(() => {
+    let active = true;
     setZoom(1);
     setPan({ x: 0, y: 0 });
-    setNaturalSize(null);
+
+    const existing = imgRef.current;
+    if (existing && existing.complete && existing.naturalWidth > 0 && existing.naturalHeight > 0) {
+      setNaturalSize({ width: existing.naturalWidth, height: existing.naturalHeight });
+      return () => {
+        active = false;
+      };
+    }
+
+    const loader = new Image();
+    loader.onload = () => {
+      if (!active) return;
+      const w = loader.naturalWidth || loader.width;
+      const h = loader.naturalHeight || loader.height;
+      if (w > 0 && h > 0) {
+        setNaturalSize({ width: w, height: h });
+      }
+    };
+    loader.src = src;
+
+    return () => {
+      active = false;
+    };
   }, [src, aspect]);
 
   // Track exact pixel dimensions of the crop viewport for 1:1 WYSIWYG export
@@ -74,36 +98,40 @@ export function ImageCropper({
     };
 
     measure();
+    const raf = requestAnimationFrame(measure);
     if (typeof ResizeObserver === 'undefined') {
       window.addEventListener('resize', measure);
-      return () => window.removeEventListener('resize', measure);
+      return () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', measure);
+      };
     }
 
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
   }, []);
 
   const getDisplayMetrics = useCallback(
     (targetZoom: number) => {
-      if (!naturalSize || viewportSize.width <= 0 || viewportSize.height <= 0) {
-        return {
-          displayW: viewportSize.width,
-          displayH: viewportSize.height,
-          maxPanX: 0,
-          maxPanY: 0,
-        };
+      const vpW = viewportSize.width;
+      const vpH = viewportSize.height;
+      if (vpW <= 0 || vpH <= 0) {
+        return { displayW: 0, displayH: 0, maxPanX: 0, maxPanY: 0 };
       }
 
+      const natW = naturalSize?.width || vpW;
+      const natH = naturalSize?.height || vpH;
+
       // Fit image so it completely covers the crop frame at zoom = 1
-      const coverScale = Math.max(
-        viewportSize.width / naturalSize.width,
-        viewportSize.height / naturalSize.height
-      );
-      const displayW = naturalSize.width * coverScale * targetZoom;
-      const displayH = naturalSize.height * coverScale * targetZoom;
-      const maxPanX = Math.max(0, (displayW - viewportSize.width) / 2);
-      const maxPanY = Math.max(0, (displayH - viewportSize.height) / 2);
+      const coverScale = Math.max(vpW / natW, vpH / natH);
+      const displayW = natW * coverScale * targetZoom;
+      const displayH = natH * coverScale * targetZoom;
+      const maxPanX = Math.max(0, (displayW - vpW) / 2);
+      const maxPanY = Math.max(0, (displayH - vpH) / 2);
 
       return { displayW, displayH, maxPanX, maxPanY };
     },
@@ -136,20 +164,17 @@ export function ImageCropper({
   const applyZoom = useCallback(
     (rawZoom: number) => {
       const nextZoom = clamp(Number(rawZoom.toFixed(3)), 1, 3);
-      setZoom((prevZoom) => {
-        if (prevZoom === nextZoom) return prevZoom;
-        const scaleRatio = nextZoom / prevZoom;
-        setPan((prevPan) =>
-          clampPanForZoom(prevPan.x * scaleRatio, prevPan.y * scaleRatio, nextZoom)
-        );
-        return nextZoom;
-      });
+      if (nextZoom === zoom) return;
+      const scaleRatio = nextZoom / zoom;
+      setZoom(nextZoom);
+      setPan((prevPan) =>
+        clampPanForZoom(prevPan.x * scaleRatio, prevPan.y * scaleRatio, nextZoom)
+      );
     },
-    [clampPanForZoom]
+    [clampPanForZoom, zoom]
   );
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!naturalSize) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setIsDragging(true);
     dragRef.current = {
@@ -187,9 +212,18 @@ export function ImageCropper({
     setIsSaving(true);
     try {
       const image = new Image();
-      image.crossOrigin = 'anonymous';
+      if (!src.startsWith('data:')) {
+        image.crossOrigin = 'anonymous';
+      }
       image.src = src;
-      await image.decode();
+      await new Promise<void>((resolve, reject) => {
+        if (image.complete && image.naturalWidth > 0) {
+          resolve();
+          return;
+        }
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error('Could not decode image for cropping.'));
+      });
 
       const imgW = image.naturalWidth || image.width;
       const imgH = image.naturalHeight || image.height;
@@ -203,8 +237,9 @@ export function ImageCropper({
       if (!context) return;
 
       // Exact 1:1 mapping from the preview viewport to the output canvas
-      const vpW = viewportSize.width || targetW;
-      const vpH = viewportSize.height || targetH;
+      const rect = previewRef.current?.getBoundingClientRect();
+      const vpW = rect?.width || viewportSize.width || targetW;
+      const vpH = rect?.height || viewportSize.height || targetH;
       const coverScale = Math.max(vpW / imgW, vpH / imgH);
       const previewDrawW = imgW * coverScale * zoom;
       const previewDrawH = imgH * coverScale * zoom;
@@ -212,8 +247,16 @@ export function ImageCropper({
       const exportRatio = targetW / vpW;
       const drawW = previewDrawW * exportRatio;
       const drawH = previewDrawH * exportRatio;
-      const clampedPanX = clamp(pan.x, -Math.max(0, (previewDrawW - vpW) / 2), Math.max(0, (previewDrawW - vpW) / 2));
-      const clampedPanY = clamp(pan.y, -Math.max(0, (previewDrawH - vpH) / 2), Math.max(0, (previewDrawH - vpH) / 2));
+      const clampedPanX = clamp(
+        pan.x,
+        -Math.max(0, (previewDrawW - vpW) / 2),
+        Math.max(0, (previewDrawW - vpW) / 2)
+      );
+      const clampedPanY = clamp(
+        pan.y,
+        -Math.max(0, (previewDrawH - vpH) / 2),
+        Math.max(0, (previewDrawH - vpH) / 2)
+      );
       const dx = (targetW - drawW) / 2 + clampedPanX * exportRatio;
       const dy = (targetH - drawH) / 2 + clampedPanY * exportRatio;
 
@@ -271,6 +314,7 @@ export function ImageCropper({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
+              ref={imgRef}
               src={src}
               alt=""
               draggable={false}
@@ -284,7 +328,7 @@ export function ImageCropper({
                 }
               }}
               style={
-                naturalSize && viewportSize.width > 0
+                viewportSize.width > 0 && displayW > 0 && displayH > 0
                   ? {
                       position: 'absolute',
                       left: `${imgLeft}px`,
@@ -327,7 +371,7 @@ export function ImageCropper({
               type="button"
               onClick={() => applyZoom(zoom - 0.15)}
               aria-label="Zoom out"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground cursor-pointer"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -345,7 +389,7 @@ export function ImageCropper({
               type="button"
               onClick={() => applyZoom(zoom + 0.15)}
               aria-label="Zoom in"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -356,7 +400,7 @@ export function ImageCropper({
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex h-7 items-center gap-1 rounded-lg border border-sf-border bg-sf-inset px-2 text-[11px] font-medium text-sf-muted transition-colors hover:text-sf-foreground"
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-sf-border bg-sf-inset px-2 text-[11px] font-medium text-sf-muted transition-colors hover:text-sf-foreground cursor-pointer"
                 title="Reset crop"
               >
                 <RotateCcw className="h-3 w-3" />
@@ -369,15 +413,15 @@ export function ImageCropper({
             <button
               type="button"
               onClick={onCancel}
-              className="h-9 rounded-lg border border-sf-border bg-sf-inset px-4 text-xs font-medium text-sf-muted transition-colors hover:text-sf-foreground"
+              className="h-9 rounded-lg border border-sf-border bg-sf-inset px-4 text-xs font-medium text-sf-muted transition-colors hover:text-sf-foreground cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
-              onClick={save}
-              disabled={isSaving || !naturalSize}
-              className="sf-button-primary h-9 rounded-lg px-4 text-xs font-semibold disabled:opacity-60"
+              onClick={() => void save()}
+              disabled={isSaving}
+              className="sf-button-primary h-9 rounded-lg px-4 text-xs font-semibold disabled:opacity-60 cursor-pointer"
             >
               {isSaving ? 'Saving...' : 'Use photo'}
             </button>
