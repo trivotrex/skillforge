@@ -4,6 +4,52 @@ import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 
 export const runtime = 'nodejs';
 
+export async function GET(request: Request) {
+  try {
+    const auth = await getRequestUser(request);
+    if (!auth) {
+      return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+    }
+    if (!auth.isAdmin) {
+      return NextResponse.json({ error: 'Admin privileges required.' }, { status: 403 });
+    }
+
+    const admin = getSupabaseAdmin();
+    const [profilesRes, projectsRes, rolesRes] = await Promise.all([
+      admin
+        .from('profiles')
+        .select('*, university:universities(*)')
+        .order('created_at', { ascending: false }),
+      admin
+        .from('organizations_or_projects')
+        .select('*, creator:profiles(*), university:universities(*)')
+        .order('created_at', { ascending: false }),
+      admin.from('roles_needed').select('*'),
+    ]);
+
+    if (profilesRes.error) {
+      return NextResponse.json({ error: profilesRes.error.message }, { status: 500 });
+    }
+    if (projectsRes.error) {
+      return NextResponse.json({ error: projectsRes.error.message }, { status: 500 });
+    }
+
+    const roles = rolesRes.data || [];
+    const projects = (projectsRes.data || []).map((proj) => ({
+      ...proj,
+      roles: roles.filter((r) => r.project_id === proj.id),
+    }));
+
+    return NextResponse.json({
+      profiles: profilesRes.data || [],
+      projects,
+    });
+  } catch (err) {
+    console.error('Admin overview GET error:', err);
+    return NextResponse.json({ error: 'Could not load admin overview.' }, { status: 500 });
+  }
+}
+
 interface AdminRolePayload {
   id?: string;
   isNew?: boolean;

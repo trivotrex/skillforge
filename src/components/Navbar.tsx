@@ -269,9 +269,17 @@ export function Navbar() {
             {user ? (
               <div className="flex items-center gap-2">
                 {isAdmin && (
-                  <span className="hidden items-center gap-1 rounded-full border border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[var(--sf-action)] sm:inline-flex">
+                  <Link
+                    href="/admin"
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                      isActive('/admin')
+                        ? 'border-[var(--sf-action)] bg-[var(--sf-action)] text-white'
+                        : 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--sf-action)] hover:bg-[var(--sf-action)]/20'
+                    }`}
+                    title="Open Admin Panel"
+                  >
                     Admin
-                  </span>
+                  </Link>
                 )}
                 <Link
                   href="/pricing"
