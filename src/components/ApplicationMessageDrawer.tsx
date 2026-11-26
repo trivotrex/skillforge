@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { useToast } from '@/components/ui/ToastProvider';
 import { StatusBadge } from './ui/StatusBadge';
+import { isActionRestricted } from '@/lib/moderation';
 import {
   computeSafetyNumber,
   decryptChatMessage,
@@ -63,7 +64,7 @@ export function ApplicationMessageDrawer({
   onClose,
   application,
 }: ApplicationMessageDrawerProps) {
-  const { user } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const { notify } = useToast();
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [inputText, setInputText] = useState('');
@@ -189,6 +190,16 @@ export function ApplicationMessageDrawer({
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !inputText.trim()) return;
+
+    if (!isAdmin) {
+      const check = isActionRestricted(profile, 'send_message');
+      if (check.restricted) {
+        const msg = check.message || 'Messaging is currently restricted on your account.';
+        setError(msg);
+        notify({ title: 'Action restricted', description: msg, tone: 'error' });
+        return;
+      }
+    }
 
     const plaintext = inputText.trim();
 

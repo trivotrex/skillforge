@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { isActionRestricted } from '@/lib/moderation';
 import { dataService } from '@/lib/supabaseClient';
 import { uploadProjectBanner } from '@/lib/mediaUpload';
 import { ProjectCategory, ProjectWithRoles } from '@/types/database';
@@ -43,7 +44,7 @@ const CATEGORY_OPTIONS: SelectOption[] = PROJECT_CATEGORIES.map((cat) => ({
 }));
 
 export default function CreateProjectPage() {
-  const { user, profile, isLoading, needsOnboarding } = useAuth();
+  const { user, profile, isAdmin, isLoading, needsOnboarding } = useAuth();
   const { notify } = useToast();
   const { tier, isPro, isPlusOrHigher, usageLimits, openUpgradeModal } = useSubscription();
   const [activeOwnedProjects, setActiveOwnedProjects] = useState(0);
@@ -155,6 +156,16 @@ export default function CreateProjectPage() {
     if (!user) {
       setError('You must be logged in to create a project.');
       return;
+    }
+
+    if (!isAdmin) {
+      const check = isActionRestricted(profile, 'post_project');
+      if (check.restricted) {
+        const msg = check.message || 'Creating projects is currently restricted on your account.';
+        setError(msg);
+        notify({ title: 'Action restricted', description: msg, tone: 'error' });
+        return;
+      }
     }
 
     if (!title.trim() || !description.trim()) {

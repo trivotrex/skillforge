@@ -6,6 +6,28 @@ export type ApplicationStatus = 'Pending' | 'Shortlisted' | 'Accepted' | 'Declin
 export type InvitationStatus = 'Pending' | 'Accepted' | 'Declined';
 
 export type SubscriptionTier = 'free' | 'plus' | 'pro';
+export type AccountModerationStatus =
+  | 'active'
+  | 'warned'
+  | 'restricted'
+  | 'suspended'
+  | 'banned';
+
+export type RestrictedAction = 'post_project' | 'apply_role' | 'send_message';
+
+export interface ModerationLogEntry {
+  id: string;
+  target_user_id: string;
+  admin_id: string;
+  action: 'warn' | 'restrict' | 'suspend' | 'ban' | 'restore';
+  reason_code: string;
+  reason_text: string;
+  duration_hours?: number | null;
+  restricted_actions?: RestrictedAction[] | null;
+  expires_at?: string | null;
+  created_at: string;
+  target_user?: Pick<Profile, 'id' | 'full_name' | 'college_email'> | null;
+}
 
 export interface University {
   id: string;
@@ -69,6 +91,12 @@ export interface Profile {
   trust_score?: number | null;
   vouch_count?: number;
   verified_skills?: Array<{ skill: string; count: number }>;
+  account_status?: AccountModerationStatus;
+  moderation_reason?: string | null;
+  moderation_until?: string | null;
+  warning_count?: number;
+  last_warned_at?: string | null;
+  restricted_actions?: RestrictedAction[] | null;
   created_at?: string;
 }
 

@@ -9,6 +9,7 @@ import { SmartMatchBadge } from './SmartMatchBadge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useSubscription } from '@/hooks/useSubscription';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { isActionRestricted } from '@/lib/moderation';
 import {
   X,
   Send,
@@ -37,7 +38,7 @@ export function RoleApplyModal({
   project,
   onSuccess,
 }: RoleApplyModalProps) {
-  const { user, profile, needsOnboarding } = useAuth();
+  const { user, profile, isAdmin, needsOnboarding } = useAuth();
   const { notify } = useToast();
   const { tier, isPlusOrHigher, isPro, usageLimits, openUpgradeModal } = useSubscription();
   const [message, setMessage] = useState('');
@@ -107,6 +108,15 @@ export function RoleApplyModal({
     if (!user) {
       setError('Please sign in first to submit an application.');
       return;
+    }
+    if (!isAdmin) {
+      const check = isActionRestricted(profile, 'apply_role');
+      if (check.restricted) {
+        const msg = check.message || 'Applying to roles is currently restricted on your account.';
+        setError(msg);
+        notify({ title: 'Action restricted', description: msg, tone: 'error' });
+        return;
+      }
     }
     if (!isAvailable) {
       setError('Cannot apply: This project or role is closed and no longer accepting applications.');
