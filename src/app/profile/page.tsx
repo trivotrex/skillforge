@@ -19,9 +19,11 @@ import {
   type SelectOptionGroup,
 } from '@/components/ui/CustomSelect';
 import { SkillCombobox } from '@/components/ui/SkillCombobox';
+import { SKILL_TRACKS } from '@/lib/taxonomy';
 import {
   GraduationCap,
   ChevronLeft,
+  Check,
   CheckCircle2,
   AlertCircle,
   ExternalLink,
@@ -32,7 +34,10 @@ import {
   Globe,
   ShieldCheck,
   Search,
+  Plus,
 } from 'lucide-react';
+
+const SKILL_TRACK_NAMES = Object.keys(SKILL_TRACKS);
 
 const PUBLIC_UNIV_IDS = new Set([
   'univ-ui', 'univ-itb', 'univ-ugm', 'univ-unair', 'univ-its',
@@ -125,6 +130,7 @@ export default function ProfilePage() {
   const [customMajor, setCustomMajor] = useState('');
   const [cohortYear, setCohortYear] = useState<number>(2024);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [activeSkillTrack, setActiveSkillTrack] = useState<string>(SKILL_TRACK_NAMES[0] ?? 'Frontend & Web');
   const [bio, setBio] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [telegramHandle, setTelegramHandle] = useState('');
@@ -161,6 +167,17 @@ export default function ProfilePage() {
       }
     }
   }, [profile]);
+
+  const toggleSkill = (skill: string) => {
+    const lower = skill.trim().toLowerCase();
+    setSelectedSkills((prev) => {
+      const exists = prev.some((item) => item.trim().toLowerCase() === lower);
+      if (exists) {
+        return prev.filter((item) => item.trim().toLowerCase() !== lower);
+      }
+      return [...prev, skill];
+    });
+  };
 
   const handleVerifyCustomUniv = async () => {
     if (!customUnivDomain.trim() && !customUnivName.trim()) return;
@@ -664,22 +681,123 @@ export default function ProfilePage() {
           </div>
 
           {/* Skills Management */}
-          <div className="space-y-3 pt-4 border-t border-[var(--border-subtle)]">
-            <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                My Skills & Proficiencies ({selectedSkills.length} selected)
-              </label>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Select your verified skills. The Smart Match algorithm will score your compatibility with projects and workmate roles.
-              </p>
+          <div className="space-y-4 pt-5 border-t border-[var(--border-subtle)]">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <label className="block text-sm font-semibold text-[var(--text-primary)]">
+                    My Skills &amp; Proficiencies
+                  </label>
+                  <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
+                    {selectedSkills.length} selected
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Search with autocomplete, add custom skills, or browse by track below.
+                </p>
+              </div>
+              {selectedSkills.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedSkills([])}
+                  className="text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--sf-action)] cursor-pointer"
+                >
+                  Clear all
+                </button>
+              )}
             </div>
 
+            {/* Searchable Autocomplete + Selected Chips */}
             <SkillCombobox
               value={selectedSkills}
               onChange={setSelectedSkills}
-              placeholder="Search 80+ skills or press Enter to add custom..."
+              placeholder="Search 80+ skills or type a custom skill and press Enter..."
               ariaLabel="My Skills & Proficiencies"
             />
+
+            {/* Browsable Track Menu */}
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 sm:p-4 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Browse by track
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  Click any skill to toggle
+                </span>
+              </div>
+
+              {/* Track Selector Tabs */}
+              <div
+                role="tablist"
+                aria-label="Skill tracks"
+                className="flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-3"
+              >
+                {SKILL_TRACK_NAMES.map((track) => {
+                  const isActive = activeSkillTrack === track;
+                  const trackSkills = SKILL_TRACKS[track] ?? [];
+                  const selectedInTrack = trackSkills.filter((skill) =>
+                    selectedSkills.some((s) => s.trim().toLowerCase() === skill.toLowerCase())
+                  ).length;
+
+                  return (
+                    <button
+                      key={track}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveSkillTrack(track)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                        isActive
+                          ? 'border-[#FF5E3A]/45 bg-[#FF5E3A]/12 text-[var(--sf-action)] font-semibold'
+                          : 'border-transparent bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <span>{track}</span>
+                      {selectedInTrack > 0 && (
+                        <span
+                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums ${
+                            isActive
+                              ? 'bg-[#FF5E3A] text-white'
+                              : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {selectedInTrack}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Toggleable Skill Menu for Active Track */}
+              <div className="flex flex-wrap gap-2">
+                {(SKILL_TRACKS[activeSkillTrack] ?? []).map((skill) => {
+                  const isSelected = selectedSkills.some(
+                    (s) => s.trim().toLowerCase() === skill.toLowerCase()
+                  );
+                  return (
+                    <button
+                      key={skill}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => toggleSkill(skill)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#FF5E3A]/45 bg-[#FF5E3A]/12 text-[var(--sf-action)] font-semibold'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] font-medium hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {isSelected ? (
+                        <Check className="h-3.5 w-3.5 shrink-0 text-[#FF5E3A]" aria-hidden="true" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                      )}
+                      <span>{skill}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Submit Button */}
