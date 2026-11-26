@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ProjectWithRoles, RoleNeeded, Application } from '@/types/database';
-import { dataService } from '@/lib/supabaseClient';
+import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProjectEditorModal } from '@/components/ProjectEditorModal';
@@ -48,7 +48,7 @@ function ProjectDetailContent() {
   const id = params?.id as string;
 
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const { notify } = useToast();
   const { isPlusOrHigher, openUpgradeModal } = useSubscription();
   const cachedProject = getCachedProject(id);
@@ -114,7 +114,31 @@ function ProjectDetailContent() {
     if (!project) return;
     try {
       setIsDeleting(true);
-      await dataService.deleteProject(project.id);
+      if (isAdmin && user?.id !== project.creator_id) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          throw new Error('Admin session expired. Please sign in again.');
+        }
+        const res = await fetch('/api/admin/manage', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            action: 'delete_project',
+            projectId: project.id,
+          }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => null);
+          throw new Error(data?.error || 'Admin delete failed.');
+        }
+      } else {
+        await dataService.deleteProject(project.id);
+      }
       notify({
         title: 'Project deleted',
         description: `${project.title} and its application history were removed.`,
@@ -167,6 +191,7 @@ function ProjectDetailContent() {
   }
 
   const isCreator = user?.id === project.creator_id;
+  const canManageProject = isCreator || isAdmin;
   const userSkills = profile?.skill_tags || [];
 
   const getApplicationForRole = (roleId: string) => {
@@ -349,13 +374,21 @@ function ProjectDetailContent() {
           </div>
         </div>
 
-        {/* Creator Management Notice */}
-        {isCreator && (
+        {/* Creator / Admin Management Notice */}
+        {canManageProject && (
           <div className="p-4 rounded-2xl bg-blue-950/40 border border-blue-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-2 text-[var(--text-primary)]">
               <Briefcase className="w-4 h-4 text-[var(--sf-action)] shrink-0" />
               <span>
-                <strong>You are the project leader.</strong> Manage incoming candidate applications in your dashboard.
+                {isCreator ? (
+                  <>
+                    <strong>You are the project leader.</strong> Manage incoming candidate applications in your dashboard.
+                  </>
+                ) : (
+                  <>
+                    <strong>Admin Override active.</strong> You can edit, boost for free, or delete this project.
+                  </>
+                )}
               </span>
               {boostedProject && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
@@ -372,7 +405,13 @@ function ProjectDetailContent() {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/20 text-[var(--sf-gold)] font-bold text-xs transition-colors cursor-pointer"
                 >
                   <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-                  {boostedProject ? 'Extend Boost · Rp 20.000' : 'Boost Project · Rp 20.000'}
+                  {isAdmin
+                    ? boostedProject
+                      ? 'Extend Boost · Free (Admin)'
+                      : 'Boost Project · Free (Admin)'
+                    : boostedProject
+                      ? 'Extend Boost · Rp 20.000'
+                      : 'Boost Project · Rp 20.000'}
                 </button>
               )}
               <button

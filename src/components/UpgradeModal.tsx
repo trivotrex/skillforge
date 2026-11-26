@@ -81,7 +81,7 @@ function directQrImageUrl(qrString: string | null): string | null {
 }
 
 export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
-  const { subscriptionTier, refreshProfile } = useAuth();
+  const { subscriptionTier, isAdmin, refreshProfile } = useAuth();
   const { notify } = useToast();
   const [selectedTier, setSelectedTier] = useState<PaidTier>('plus');
   const [consentAccepted, setConsentAccepted] = useState(false);
@@ -269,7 +269,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
   if (!prompt) return null;
 
   const startCheckout = async () => {
-    if (!consentAccepted) {
+    if (!isAdmin && !consentAccepted) {
       setError('Please accept the transaction terms before continuing.');
       return;
     }
@@ -298,7 +298,33 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
       });
 
       const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.order_id || !data?.invoice) {
+      if (!response.ok || !data?.order_id) {
+        throw new Error(data?.error || 'Could not create QRIS checkout.');
+      }
+
+      if (data.status === 'paid' || data.admin_complimentary) {
+        setCheckout({
+          order_id: String(data.order_id),
+          invoice: String(data.invoice || 'ADMIN-COMPLIMENTARY'),
+          amount_idr: 0,
+          final_amount_idr: 0,
+          payment_url: null,
+          qr_string: null,
+          expires_at: String(data.expires_at || new Date().toISOString()),
+        });
+        setPaymentStatus('paid');
+        setStep('paid');
+        await refreshProfile().catch(() => undefined);
+        window.dispatchEvent(new Event('skillforge:payment-updated'));
+        notifyRef.current({
+          title: 'Admin Complimentary Plan Active',
+          description: 'All Pro features are unlocked at Rp 0 on your admin account.',
+          tone: 'success',
+        });
+        return;
+      }
+
+      if (!data?.invoice) {
         throw new Error(data?.error || 'Could not create QRIS checkout.');
       }
 

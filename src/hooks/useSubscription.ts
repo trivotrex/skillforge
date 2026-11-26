@@ -11,16 +11,18 @@ import {
 
 /**
  * Single source of truth for tier-gated UI.
+ * Admin accounts automatically receive complimentary Pro tier with unlimited access.
  */
 export function useSubscription() {
-  const { profile, subscriptionTier } = useAuth();
+  const { profile, subscriptionTier, isAdmin } = useAuth();
   const { openUpgradeModal } = useSubscriptionPrompt();
-  const tier = normalizeTier(subscriptionTier ?? profile?.subscription_tier);
+  const tier = isAdmin ? 'pro' : normalizeTier(subscriptionTier ?? profile?.subscription_tier);
 
   return {
     tier,
-    isPlusOrHigher: isTierAtLeast(tier, 'plus'),
-    isPro: tier === 'pro',
+    isAdmin,
+    isPlusOrHigher: isAdmin || isTierAtLeast(tier, 'plus'),
+    isPro: isAdmin || tier === 'pro',
     usageLimits: TIER_LIMITS[tier],
     tierMeta: TIER_META[tier],
     openUpgradeModal,

@@ -96,6 +96,78 @@ export async function POST(request: Request) {
       );
     }
 
+    const admin = getSupabaseAdmin();
+
+    // Complimentary Rp 0 activation for super-admin account (na.bonafena@gmail.com)
+    if (auth.isAdmin) {
+      if (paymentType === 'project_boost') {
+        const { data: project, error: projectLookupError } = await admin
+          .from('organizations_or_projects')
+          .select('id, title, is_boosted, boosted_until, boost_count')
+          .eq('id', projectId)
+          .maybeSingle();
+
+        if (projectLookupError) throw projectLookupError;
+        if (!project) {
+          return NextResponse.json({ error: 'Project tidak ditemukan.' }, { status: 404 });
+        }
+
+        const nowMs = Date.now();
+        const existingUntilMs = project.boosted_until
+          ? new Date(project.boosted_until).getTime()
+          : 0;
+        const baseMs = existingUntilMs > nowMs ? existingUntilMs : nowMs;
+        const nextBoostedUntil = new Date(baseMs + 7 * 24 * 60 * 60 * 1000).toISOString();
+        const nextCount = (Number(project.boost_count) || 0) + 1;
+
+        const { error: boostErr } = await admin
+          .from('organizations_or_projects')
+          .update({
+            is_boosted: true,
+            boosted_until: nextBoostedUntil,
+            boost_count: nextCount,
+          })
+          .eq('id', project.id);
+
+        if (boostErr) throw boostErr;
+
+        return NextResponse.json({
+          status: 'paid',
+          admin_complimentary: true,
+          order_id: `SF-ADMIN-BOOST-${Date.now()}`,
+          invoice: 'ADMIN-COMPLIMENTARY',
+          payment_type: 'project_boost',
+          project_id: project.id,
+          amount_idr: 0,
+          final_amount_idr: 0,
+          boosted_until: nextBoostedUntil,
+        });
+      }
+
+      const targetTier: PaidPlanTier = planTier === 'plus' ? 'plus' : 'pro';
+      const tenYearsFromNow = new Date(Date.now() + 10 * 365 * 24 * 60 * 60 * 1000).toISOString();
+      await admin
+        .from('profiles')
+        .update({
+          subscription_tier: targetTier,
+          subscription_expires_at: tenYearsFromNow,
+          subscription_updated_at: new Date().toISOString(),
+        })
+        .eq('id', auth.user.id);
+
+      return NextResponse.json({
+        status: 'paid',
+        admin_complimentary: true,
+        order_id: `SF-ADMIN-${targetTier.toUpperCase()}-${Date.now()}`,
+        invoice: 'ADMIN-COMPLIMENTARY',
+        payment_type: 'subscription',
+        tier: targetTier,
+        amount_idr: 0,
+        final_amount_idr: 0,
+        expires_at: tenYearsFromNow,
+      });
+    }
+
     const apiKey = process.env.BAYARGG_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
@@ -104,7 +176,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const admin = getSupabaseAdmin();
     let isPlusToProUpgrade = false;
     let displayAmountIdr: number;
     let gatewayAmountIdr: number;

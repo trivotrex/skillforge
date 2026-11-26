@@ -123,21 +123,29 @@ function FeatureValue({ value }: { value: boolean | string }) {
 }
 
 export default function PricingPage() {
-  const { tier, openUpgradeModal } = useSubscription();
+  const { tier, isAdmin, openUpgradeModal } = useSubscription();
   const [donateOpen, setDonateOpen] = useState(false);
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <PageHeroHeader
-        badge={`Student plans · ${PRICING_CATALOG.plus.priceLabel} & ${PRICING_CATALOG.pro.priceLabel} / mo`}
+        badge={
+          isAdmin
+            ? 'Admin Account · All Plans & Boosts Complimentary (Rp 0)'
+            : `Student plans · ${PRICING_CATALOG.plus.priceLabel} & ${PRICING_CATALOG.pro.priceLabel} / mo`
+        }
         badgeIcon={CreditCard}
         title="Simple student pricing"
-        subtitle={`Free to browse. ${PRICING_CATALOG.plus.priceLabel} for unlimited applications. ${PRICING_CATALOG.pro.priceLabel} for priority reach.`}
+        subtitle={
+          isAdmin
+            ? 'Signed in as platform admin. Pro features, unlimited edits, and 7-day Project Boosts are unlocked at Rp 0.'
+            : `Free to browse. ${PRICING_CATALOG.plus.priceLabel} for unlimited applications. ${PRICING_CATALOG.pro.priceLabel} for priority reach.`
+        }
         accentVariant={0}
         stats={[
-          { label: 'Your current plan', value: tierLabel(tier) },
-          { label: PRICING_CATALOG.plus.shortLabel, value: PRICING_CATALOG.plus.priceLabel },
-          { label: PRICING_CATALOG.pro.shortLabel, value: PRICING_CATALOG.pro.priceLabel },
+          { label: 'Your current plan', value: isAdmin ? 'Pro (Admin Free)' : tierLabel(tier) },
+          { label: PRICING_CATALOG.plus.shortLabel, value: isAdmin ? 'Rp 0' : PRICING_CATALOG.plus.priceLabel },
+          { label: PRICING_CATALOG.pro.shortLabel, value: isAdmin ? 'Rp 0' : PRICING_CATALOG.pro.priceLabel },
         ]}
         actions={
           <>

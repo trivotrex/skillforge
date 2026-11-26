@@ -14,10 +14,13 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
-import type { Profile, ProjectWithRoles } from '@/types/database';
-import { dataService } from '@/lib/supabaseClient';
+import type { Profile, ProjectWithRoles, SubscriptionTier } from '@/types/database';
+import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useToast } from '@/components/ui/ToastProvider';
+import { SkillCombobox } from '@/components/ui/SkillCombobox';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { ProfileAvatar, ProfileBanner } from '@/components/profile/ProfileMedia';
 import { CampusStamp } from '@/components/ui/CampusStamp';
@@ -32,13 +35,86 @@ export default function PublicProfilePage() {
   const router = useRouter();
   const profileId = typeof params?.id === 'string' ? params.id : Array.isArray(params?.id) ? params.id[0] : '';
 
-  const { user, profile: viewerProfile } = useAuth();
+  const { user, profile: viewerProfile, isAdmin } = useAuth();
   const { isPlusOrHigher, openUpgradeModal } = useSubscription();
+  const { notify } = useToast();
 
   const [person, setPerson] = useState<Profile | null>(null);
   const [ledProjects, setLedProjects] = useState<ProjectWithRoles[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [adminEditOpen, setAdminEditOpen] = useState(false);
+  const [adminSaving, setAdminSaving] = useState(false);
+  const [adminDraft, setAdminDraft] = useState<{
+    full_name: string;
+    major: string;
+    faculty: string;
+    cohort_year: number;
+    bio: string;
+    portfolio_url: string;
+    skill_tags: string[];
+    subscription_tier: SubscriptionTier;
+    is_available_for_workmates: boolean;
+  } | null>(null);
+
+  const openAdminEditor = () => {
+    if (!effectivePerson) return;
+    setAdminDraft({
+      full_name: effectivePerson.full_name || '',
+      major: effectivePerson.major || '',
+      faculty: effectivePerson.faculty || '',
+      cohort_year: effectivePerson.cohort_year || new Date().getFullYear(),
+      bio: effectivePerson.bio || '',
+      portfolio_url: effectivePerson.portfolio_url || '',
+      skill_tags: effectivePerson.skill_tags ?? [],
+      subscription_tier: effectivePerson.subscription_tier ?? 'free',
+      is_available_for_workmates: effectivePerson.is_available_for_workmates !== false,
+    });
+    setAdminEditOpen(true);
+  };
+
+  const handleAdminSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!effectivePerson || !adminDraft) return;
+    try {
+      setAdminSaving(true);
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('Admin session expired. Please sign in again.');
+      }
+      const res = await fetch('/api/admin/manage', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: 'update_profile',
+          profileId: effectivePerson.id,
+          profileData: adminDraft,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || 'Could not update profile.');
+      if (data?.profile) {
+        setPerson(data.profile as Profile);
+      } else {
+        setPerson((prev) => (prev ? { ...prev, ...adminDraft } : prev));
+      }
+      setAdminEditOpen(false);
+      notify({ title: 'Profile updated (Admin)', tone: 'success' });
+    } catch (err) {
+      notify({
+        title: 'Admin update failed',
+        description: err instanceof Error ? err.message : 'Could not update profile.',
+        tone: 'error',
+      });
+    } finally {
+      setAdminSaving(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -271,14 +347,26 @@ export default function PublicProfilePage() {
                     Edit profile
                   </Link>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleInvite}
-                    className="sf-btn-primary h-9 px-4 text-xs cursor-pointer"
-                  >
-                    <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                    {isPlusOrHigher ? 'Invite to squad' : 'Invite · Plus'}
-                  </button>
+                  <>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={openAdminEditor}
+                        className="sf-btn-secondary h-9 px-3.5 text-xs cursor-pointer"
+                      >
+                        <Pencil className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                        Edit Profile (Admin)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleInvite}
+                      className="sf-btn-primary h-9 px-4 text-xs cursor-pointer"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isPlusOrHigher ? 'Invite to squad' : 'Invite · Plus'}
+                    </button>
+                  </>
                 )}
 
                 {effectivePerson.portfolio_url && (
@@ -413,6 +501,123 @@ export default function PublicProfilePage() {
           isOpen={inviteOpen}
           onClose={() => setInviteOpen(false)}
         />
+      )}
+
+      {adminEditOpen && adminDraft && effectivePerson && (
+        <div
+          className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-md"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAdminEditOpen(false);
+          }}
+        >
+          <form
+            onSubmit={handleAdminSaveProfile}
+            className="w-full max-w-xl space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <div>
+                <h2 className="text-base font-bold text-[var(--text-primary)]">
+                  Admin Profile Editor
+                </h2>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Editing {effectivePerson.full_name} ({effectivePerson.id.slice(0, 8)}…)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdminEditOpen(false)}
+                className="rounded-lg px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">Full name</span>
+                <input
+                  type="text"
+                  required
+                  value={adminDraft.full_name}
+                  onChange={(e) => setAdminDraft({ ...adminDraft, full_name: e.target.value })}
+                  className="h-9 w-full rounded-xl border border-[var(--border-subtle)] px-3 text-xs"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">Major</span>
+                <input
+                  type="text"
+                  value={adminDraft.major}
+                  onChange={(e) => setAdminDraft({ ...adminDraft, major: e.target.value })}
+                  className="h-9 w-full rounded-xl border border-[var(--border-subtle)] px-3 text-xs"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">Faculty</span>
+                <input
+                  type="text"
+                  value={adminDraft.faculty}
+                  onChange={(e) => setAdminDraft({ ...adminDraft, faculty: e.target.value })}
+                  className="h-9 w-full rounded-xl border border-[var(--border-subtle)] px-3 text-xs"
+                />
+              </label>
+              <label className="space-y-1 text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">Subscription tier</span>
+                <CustomSelect
+                  size="sm"
+                  searchable={false}
+                  value={adminDraft.subscription_tier}
+                  onChange={(val) =>
+                    setAdminDraft({ ...adminDraft, subscription_tier: val as SubscriptionTier })
+                  }
+                  options={[
+                    { value: 'free', label: 'Free' },
+                    { value: 'plus', label: 'Plus' },
+                    { value: 'pro', label: 'Pro' },
+                  ]}
+                  ariaLabel="Subscription tier"
+                />
+              </label>
+            </div>
+
+            <label className="block space-y-1 text-xs">
+              <span className="font-medium text-[var(--text-secondary)]">Bio</span>
+              <textarea
+                rows={3}
+                value={adminDraft.bio}
+                onChange={(e) => setAdminDraft({ ...adminDraft, bio: e.target.value })}
+                className="w-full rounded-xl border border-[var(--border-subtle)] p-3 text-xs"
+              />
+            </label>
+
+            <div className="space-y-1 text-xs">
+              <span className="font-medium text-[var(--text-secondary)]">Skills</span>
+              <SkillCombobox
+                value={adminDraft.skill_tags}
+                onChange={(skills) => setAdminDraft({ ...adminDraft, skill_tags: skills })}
+                placeholder="Edit student skills..."
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-3">
+              <button
+                type="button"
+                onClick={() => setAdminEditOpen(false)}
+                className="sf-btn-secondary h-9 px-4 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={adminSaving}
+                className="sf-btn-primary h-9 px-4 text-xs disabled:opacity-50"
+              >
+                {adminSaving ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

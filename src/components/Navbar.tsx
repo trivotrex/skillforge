@@ -30,7 +30,7 @@ import {
 
 export function Navbar() {
   const pathname = usePathname();
-  const { user, profile, isLoading, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
+  const { user, profile, isAdmin, isLoading, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
   const { language } = useLanguage();
   const isId = language === 'id';
   const { tier } = useSubscription();
@@ -268,6 +268,11 @@ export function Navbar() {
             {/* User Profile or Auth Button */}
             {user ? (
               <div className="flex items-center gap-2">
+                {isAdmin && (
+                  <span className="hidden items-center gap-1 rounded-full border border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[var(--sf-action)] sm:inline-flex">
+                    Admin
+                  </span>
+                )}
                 <Link
                   href="/pricing"
                   aria-label={`Current plan: ${tier}. Manage subscription`}

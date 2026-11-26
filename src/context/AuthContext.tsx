@@ -6,10 +6,12 @@ import { Profile, SubscriptionTier } from '@/types/database';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { resolveUniversityByEmail, validateCampusEmail } from '@/lib/universities';
 import { normalizeTier } from '@/lib/subscription';
+import { isAdminEmail } from '@/lib/admin';
 
 interface AuthContextType {
   user: { id: string; email?: string } | null;
   profile: Profile | null;
+  isAdmin: boolean;
   isLoading: boolean;
   isLoadingProfile: boolean;
   isConfigured: boolean;
@@ -62,9 +64,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       }
 
-      const resolvedTier = normalizeTier(
-        prof?.subscription_tier ?? metadataTier ?? 'free'
-      );
+      const adminAccount = isAdminEmail(email ?? prof?.college_email);
+      const resolvedTier = adminAccount
+        ? 'pro'
+        : normalizeTier(prof?.subscription_tier ?? metadataTier ?? 'free');
       if (prof) {
         prof = {
           ...prof,
@@ -412,10 +415,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const isAdmin = isAdminEmail(user?.email ?? profile?.college_email);
+  const effectiveSubscriptionTier: SubscriptionTier = isAdmin ? 'pro' : subscriptionTier;
+
   // Determine if profile is incomplete (suppressed during loading to eliminate flicker)
   const needsOnboarding = Boolean(
     !isLoading &&
     !isLoadingProfile &&
+    !isAdmin &&
     user &&
     profile &&
     (!profile.full_name || !profile.university_id || !profile.skill_tags || profile.skill_tags.length === 0)
@@ -426,11 +433,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         profile,
+        isAdmin,
         isLoading,
         isLoadingProfile,
         isConfigured: configured,
         needsOnboarding,
-        subscriptionTier,
+        subscriptionTier: effectiveSubscriptionTier,
         refreshProfile,
         signIn,
         signUp,

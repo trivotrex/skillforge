@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { ApplicationWithDetails, ApplicationMessage } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
@@ -8,18 +9,32 @@ import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { useToast } from '@/components/ui/ToastProvider';
 import { StatusBadge } from './ui/StatusBadge';
 import {
+  computeSafetyNumber,
+  decryptChatMessage,
+  encryptChatMessage,
+  type E2EEThreadContext,
+} from '@/lib/e2ee';
+import {
   X,
   Send,
   MessageSquare,
   ShieldCheck,
   User,
   AlertCircle,
+  Lock,
+  KeyRound,
 } from 'lucide-react';
 
 interface ApplicationMessageDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   application: ApplicationWithDetails | null;
+}
+
+interface DisplayMessage extends ApplicationMessage {
+  decryptedText: string;
+  isEncrypted: boolean;
+  isVerified: boolean;
 }
 
 const MESSAGE_CLOCK = Date.now();
@@ -50,11 +65,13 @@ export function ApplicationMessageDrawer({
 }: ApplicationMessageDrawerProps) {
   const { user } = useAuth();
   const { notify } = useToast();
-  const [messages, setMessages] = useState<ApplicationMessage[]>([]);
+  const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [safetyNumber, setSafetyNumber] = useState<string | null>(null);
+  const [showE2eeInfo, setShowE2eeInfo] = useState(false);
 
   const threadRef = useRef<HTMLDivElement>(null);
   const pinnedRef = useRef(true);
@@ -62,16 +79,64 @@ export function ApplicationMessageDrawer({
   const lastCountRef = useRef(0);
   const { reduced } = useMotionPreference();
 
+  const e2eeContext = useMemo<E2EEThreadContext | null>(() => {
+    if (!application?.id || !application.applicant_id || !application.project?.creator_id) {
+      return null;
+    }
+    return {
+      applicationId: application.id,
+      creatorId: application.project.creator_id,
+      applicantId: application.applicant_id,
+    };
+  }, [application?.applicant_id, application?.id, application?.project?.creator_id]);
+
+  useEffect(() => {
+    if (!e2eeContext) {
+      setSafetyNumber(null);
+      return;
+    }
+    let active = true;
+    computeSafetyNumber(e2eeContext)
+      .then((code) => {
+        if (active) setSafetyNumber(code);
+      })
+      .catch(() => {
+        if (active) setSafetyNumber(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [e2eeContext]);
+
   const loadMessages = useCallback(async () => {
     if (!application) return;
     try {
       const data = await dataService.getApplicationMessages(application.id);
-      setMessages(data);
+      const decrypted: DisplayMessage[] = await Promise.all(
+        data.map(async (msg) => {
+          if (!e2eeContext) {
+            return {
+              ...msg,
+              decryptedText: msg.content,
+              isEncrypted: false,
+              isVerified: false,
+            };
+          }
+          const res = await decryptChatMessage(msg.content, e2eeContext);
+          return {
+            ...msg,
+            decryptedText: res.text,
+            isEncrypted: res.encrypted,
+            isVerified: res.verified,
+          };
+        })
+      );
+      setMessages(decrypted);
       setLoadError(null);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Could not load messages.');
     }
-  }, [application]);
+  }, [application, e2eeContext]);
 
   useEffect(() => {
     if (isOpen && application) {
@@ -86,6 +151,7 @@ export function ApplicationMessageDrawer({
     lastCountRef.current = 0;
     lastMessageIdRef.current = null;
     setMessages([]);
+    setShowE2eeInfo(false);
   }, [application?.id]);
 
   useEffect(() => {
@@ -124,18 +190,31 @@ export function ApplicationMessageDrawer({
     e.preventDefault();
     if (!user || !inputText.trim()) return;
 
+    const plaintext = inputText.trim();
+
     try {
       setIsSending(true);
       setError(null);
+      const wirePayload = e2eeContext
+        ? await encryptChatMessage(plaintext, e2eeContext)
+        : plaintext;
       const newMsg = await dataService.sendApplicationMessage(
         application.id,
         user.id,
-        inputText.trim()
+        wirePayload
       );
-      setMessages((prev) => [...prev, newMsg]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          ...newMsg,
+          decryptedText: plaintext,
+          isEncrypted: Boolean(e2eeContext),
+          isVerified: Boolean(e2eeContext),
+        },
+      ]);
       setInputText('');
-    } catch (err: any) {
-      const message = err?.message || 'Failed to send message.';
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to send message.';
       setError(message);
       notify({ title: 'Message not sent', description: message, tone: 'error' });
     } finally {
@@ -145,7 +224,7 @@ export function ApplicationMessageDrawer({
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end animate-fadeIn">
-      <div className="w-full max-w-lg bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] flex flex-col h-full shadow-2xl animate-slideLeft text-slate-100">
+      <div className="w-full max-w-lg bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] flex flex-col h-full shadow-2xl animate-slideLeft text-[var(--text-primary)]">
         {/* Drawer Header */}
         <div className="p-5 bg-[var(--bg-inset)] border-b border-[var(--border-subtle)] flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -159,7 +238,7 @@ export function ApplicationMessageDrawer({
                 </h3>
                 <StatusBadge status={application.status} size="sm" />
               </div>
-              <p className="text-xs text-slate-400 truncate max-w-xs">
+              <p className="text-xs text-[var(--text-muted)] truncate max-w-xs">
                 {application.role?.role_title} • {application.project?.title}
               </p>
             </div>
@@ -174,12 +253,37 @@ export function ApplicationMessageDrawer({
           </button>
         </div>
 
-        {/* Privacy Callout */}
-        <div className="px-5 py-2.5 bg-blue-950/30 border-b border-blue-900/40 text-[11px] text-sky-300 flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0" />
-          <span>
-            Direct privacy-safe messaging active between team creator and applicant.
-          </span>
+        {/* End-to-End Encryption & UU PDP Callout */}
+        <div className="px-5 py-2.5 bg-emerald-500/10 border-b border-emerald-500/25 text-[11px] text-[var(--sf-emerald-soft)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 font-medium">
+              <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>End-to-End Encrypted (AES-256-GCM) · UU PDP</span>
+            </span>
+            {safetyNumber && (
+              <button
+                type="button"
+                onClick={() => setShowE2eeInfo((prev) => !prev)}
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold hover:bg-emerald-500/20 transition-colors cursor-pointer"
+              >
+                <KeyRound className="w-3 h-3" aria-hidden="true" />
+                {showE2eeInfo ? 'Hide key' : 'Verify'}
+              </button>
+            )}
+          </div>
+          {showE2eeInfo && safetyNumber && (
+            <div className="mt-2 rounded-lg border border-emerald-500/25 bg-[var(--bg-surface)] p-2.5 text-[11px] text-[var(--text-secondary)] space-y-1">
+              <p className="font-semibold text-[var(--text-primary)]">
+                Thread Safety Number:{' '}
+                <code className="font-mono text-[var(--sf-emerald-soft)]">{safetyNumber}</code>
+              </p>
+              <p className="leading-relaxed">
+                Messages are encrypted in your browser with AES-256-GCM before transmission. Neither
+                SkillForge servers nor third parties can read encrypted chat contents, in accordance
+                with UU No. 27 Tahun 2022 (UU PDP).
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Thread Messages */}
@@ -191,8 +295,8 @@ export function ApplicationMessageDrawer({
         >
           {/* Initial Pitch Context Card */}
           <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
-              <span className="flex items-center gap-1.5 text-sky-400">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
+              <span className="flex items-center gap-1.5 text-[var(--sf-action)]">
                 <MessageSquare className="w-3.5 h-3.5" />
                 Original Application Pitch:
               </span>
@@ -211,19 +315,19 @@ export function ApplicationMessageDrawer({
           )}
 
           {!isThreadAllowed ? (
-            <div className="p-6 rounded-2xl bg-amber-950/30 border border-amber-800/50 text-amber-300 text-xs text-center space-y-2">
-              <AlertCircle className="w-6 h-6 mx-auto text-amber-400" />
+            <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-[var(--sf-gold)] text-xs text-center space-y-2">
+              <AlertCircle className="w-6 h-6 mx-auto" />
               <p className="font-bold">Messaging Unlocks Once Shortlisted or Accepted</p>
-              <p className="text-slate-400 text-[11px]">
-                To protect student privacy and avoid spam, direct message threads activate once the project leader moves this application to Shortlisted or Accepted.
+              <p className="text-[var(--text-secondary)] text-[11px]">
+                To protect student privacy and avoid spam, end-to-end encrypted threads activate once the project leader moves this application to Shortlisted or Accepted.
               </p>
             </div>
           ) : messages.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400 space-y-2">
-              <MessageSquare className="w-8 h-8 mx-auto text-slate-600" />
-              <p className="font-semibold text-slate-300">No messages in this thread yet.</p>
-              <p className="text-[11px] text-slate-500 max-w-xs mx-auto">
-                Say hello, introduce meeting times, or share repository & design links directly.
+            <div className="py-12 text-center text-xs text-[var(--text-muted)] space-y-2">
+              <ShieldCheck className="w-8 h-8 mx-auto text-[var(--sf-emerald-soft)]" />
+              <p className="font-semibold text-[var(--text-primary)]">No messages in this thread yet.</p>
+              <p className="text-[11px] text-[var(--text-muted)] max-w-xs mx-auto">
+                Messages sent here are end-to-end encrypted in your browser before being stored.
               </p>
             </div>
           ) : (
@@ -246,21 +350,28 @@ export function ApplicationMessageDrawer({
                   <div
                     className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                   >
-                    <div className="text-[10px] text-slate-400 mb-1 px-1">
-                      {isMine ? 'You' : msg.sender?.full_name || otherParty?.full_name || 'Member'} •{' '}
-                      {new Date(msg.created_at).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                    <div className="flex items-center gap-1 text-[10px] text-[var(--text-muted)] mb-1 px-1">
+                      <span>
+                        {isMine ? 'You' : msg.sender?.full_name || otherParty?.full_name || 'Member'} •{' '}
+                        {new Date(msg.created_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                      {msg.isEncrypted && (
+                        <span title="End-to-End Encrypted (AES-256-GCM)">
+                          <Lock className="w-2.5 h-2.5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+                        </span>
+                      )}
                     </div>
                     <div
                       className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs font-medium leading-relaxed shadow-sm ${
                         isMine
-                          ? 'bg-blue-600 text-white rounded-tr-xs'
-                          : 'bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-strong)] rounded-tl-xs'
+                          ? 'bg-[var(--sf-action)] text-white rounded-tr-xs'
+                          : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded-tl-xs'
                       }`}
                     >
-                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                      <p className="whitespace-pre-wrap">{msg.decryptedText}</p>
                     </div>
                   </div>
                 </React.Fragment>
@@ -285,20 +396,23 @@ export function ApplicationMessageDrawer({
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder={`Message ${otherParty?.full_name?.split(' ')[0] || 'team mate'}...`}
+                placeholder={`Encrypted message to ${otherParty?.full_name?.split(' ')[0] || 'teammate'}...`}
                 className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
               />
               <button
                 type="submit"
                 disabled={isSending || !inputText.trim()}
                 className="sf-btn-primary p-2.5 rounded-xl text-white disabled:opacity-50 transition-colors cursor-pointer"
-                title="Send message"
+                title="Send encrypted message"
               >
                 <Send className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-[10px] text-slate-500 px-1">
-              Press Enter to send. Keep discussions collegiate and aligned with campus project goals.
+            <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)] px-1">
+              <span>E2EE active · Protected under UU PDP &amp; UU ITE.</span>
+              <Link href="/terms#terms-ite" className="font-semibold text-[var(--sf-action)] hover:underline shrink-0">
+                Report / Rules
+              </Link>
             </div>
           </form>
         )}

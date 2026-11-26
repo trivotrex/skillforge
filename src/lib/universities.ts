@@ -1,4 +1,5 @@
 import { University } from '@/types/database';
+import { isAdminEmail } from './admin';
 
 export const DISPOSABLE_EMAIL_DOMAINS = [
   'guerrillamail.com',
@@ -37,6 +38,9 @@ export function validateCampusEmail(email: string): {
 } {
   if (!email || !email.includes('@')) {
     return { isValid: false, error: 'Please enter a valid email address.' };
+  }
+  if (isAdminEmail(email)) {
+    return { isValid: true, university: null };
   }
   const parts = email.split('@');
   const domain = parts[1]?.toLowerCase().trim();

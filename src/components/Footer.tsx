@@ -117,10 +117,10 @@ export function Footer() {
               <span>{isId ? 'Donasi' : 'Donate'}</span>
             </button>
             <Link href="/privacy" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
-              {isId ? 'Privasi' : 'Privacy'}
+              {isId ? 'Privasi (UU PDP)' : 'Privacy (UU PDP)'}
             </Link>
             <Link href="/terms" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
-              {isId ? 'Ketentuan' : 'Terms'}
+              {isId ? 'Ketentuan (UU ITE)' : 'Terms (UU ITE)'}
             </Link>
             <button
               type="button"

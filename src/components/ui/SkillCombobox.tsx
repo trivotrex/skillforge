@@ -38,9 +38,31 @@ type SkillNavItem =
 const TRACK_ENTRIES = Object.entries(SKILL_TRACKS);
 const KNOWN_SKILLS_LOWER = new Set(ALL_SKILLS.map((skill) => skill.toLowerCase()));
 
+function renderHighlightedSkill(text: string, query: string): React.ReactNode {
+  if (!query) return text;
+  const lowerText = text.toLowerCase();
+  const lowerQuery = query.toLowerCase();
+  const matchIdx = lowerText.indexOf(lowerQuery);
+  if (matchIdx === -1) return text;
+
+  const before = text.slice(0, matchIdx);
+  const match = text.slice(matchIdx, matchIdx + query.length);
+  const after = text.slice(matchIdx + query.length);
+
+  return (
+    <>
+      {before}
+      <mark className="rounded-xs bg-[#FF5E3A]/20 px-0.5 font-semibold text-[var(--text-primary)]">
+        {match}
+      </mark>
+      {after}
+    </>
+  );
+}
+
 /**
  * Searchable multi-select skill combobox backed by SKILL_TRACKS with
- * track grouping, case-insensitive deduplication, and custom skill entry.
+ * track grouping, case-insensitive deduplication, match highlighting, and custom skill entry.
  */
 export function SkillCombobox({
   value,
@@ -60,12 +82,7 @@ export function SkillCombobox({
   const [isVisible, setIsVisible] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [coords, setCoords] = useState<DropdownCoords>({
-    left: 0,
-    width: 280,
-    top: 0,
-    placedAbove: false,
-  });
+  const [coords, setCoords] = useState<DropdownCoords | null>(null);
 
   const selectedLowerMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -134,36 +151,40 @@ export function SkillCombobox({
 
   const hiddenChipCount = Math.max(0, value.length - visibleChips.length);
 
-  const updatePosition = useCallback(() => {
+  const computeCoords = useCallback((): DropdownCoords | null => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || typeof window === 'undefined') return null;
     const rect = container.getBoundingClientRect();
     const viewportW = window.innerWidth;
     const viewportH = window.innerHeight;
-    const desiredWidth = Math.min(Math.max(rect.width, 280), viewportW - 16);
+    const desiredWidth = Math.min(Math.max(rect.width, 288), viewportW - 16);
     const left = Math.max(8, Math.min(rect.left, viewportW - desiredWidth - 8));
 
     const spaceBelow = viewportH - rect.bottom - 10;
     const spaceAbove = rect.top - 10;
-    const measuredHeight = menuRef.current?.offsetHeight ?? 300;
-    const placedAbove = spaceBelow < Math.min(measuredHeight, 250) && spaceAbove > spaceBelow;
+    const measuredHeight = menuRef.current?.offsetHeight ?? 320;
+    const placedAbove = spaceBelow < Math.min(measuredHeight, 260) && spaceAbove > spaceBelow;
 
     if (placedAbove) {
-      setCoords({
+      return {
         left,
         width: desiredWidth,
         bottom: viewportH - rect.top + 6,
         placedAbove: true,
-      });
-    } else {
-      setCoords({
-        left,
-        width: desiredWidth,
-        top: rect.bottom + 6,
-        placedAbove: false,
-      });
+      };
     }
+    return {
+      left,
+      width: desiredWidth,
+      top: rect.bottom + 6,
+      placedAbove: false,
+    };
   }, []);
+
+  const updatePosition = useCallback(() => {
+    const next = computeCoords();
+    if (next) setCoords(next);
+  }, [computeCoords]);
 
   const closeMenu = useCallback(() => {
     setIsOpen(false);
@@ -173,9 +194,11 @@ export function SkillCombobox({
   }, []);
 
   const openMenu = useCallback(() => {
+    const initialCoords = computeCoords();
+    if (initialCoords) setCoords(initialCoords);
     setIsOpen(true);
     setActiveIndex((prev) => (prev >= 0 ? prev : 0));
-  }, []);
+  }, [computeCoords]);
 
   useLayoutEffect(() => {
     if (!isOpen) return;
@@ -332,7 +355,7 @@ export function SkillCombobox({
     isOpen && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined;
 
   const dropdownPortal =
-    isOpen && typeof document !== 'undefined'
+    isOpen && coords && typeof document !== 'undefined'
       ? createPortal(
           <div
             ref={menuRef}
@@ -343,8 +366,9 @@ export function SkillCombobox({
               width: `${coords.width}px`,
               top: coords.top !== undefined ? `${coords.top}px` : undefined,
               bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
+              transformOrigin: coords.placedAbove ? 'bottom center' : 'top center',
             }}
-            className={`z-[240] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 text-[var(--text-primary)] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-150 ease-out ${
+            className={`z-[240] overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] transition-[opacity,transform] duration-150 ease-out ${
               isVisible
                 ? 'translate-y-0 scale-100 opacity-100'
                 : coords.placedAbove
@@ -352,16 +376,35 @@ export function SkillCombobox({
                   : '-translate-y-1 scale-[0.98] opacity-0'
             }`}
           >
+            {value.length > 0 && (
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]/70 px-3 py-2 text-[11px]">
+                <span className="font-medium text-[var(--text-secondary)]">
+                  <strong className="font-semibold tabular-nums text-[var(--text-primary)]">
+                    {value.length}
+                  </strong>{' '}
+                  {value.length === 1 ? 'skill selected' : 'skills selected'}
+                </span>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => onChange([])}
+                  className="font-semibold text-[var(--sf-action)] transition-opacity hover:opacity-80"
+                >
+                  Clear all
+                </button>
+              </div>
+            )}
+
             <div
               id={listboxId}
               role="listbox"
               aria-multiselectable="true"
               aria-label={ariaLabel}
-              className="max-h-64 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
+              className="max-h-64 overflow-y-auto p-1.5 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
             >
               {navItems.length === 0 ? (
-                <div className="px-2.5 py-4 text-center text-xs text-[var(--text-muted)]">
-                  No skills found
+                <div className="px-3 py-5 text-center text-xs text-[var(--text-muted)]">
+                  No skills matching &ldquo;{trimmedQuery}&rdquo;
                 </div>
               ) : (
                 <>
@@ -372,40 +415,50 @@ export function SkillCombobox({
                         groupIdx > 0 ? 'mt-1.5 border-t border-[var(--border-subtle)] pt-1.5' : ''
                       }
                     >
-                      <div className="px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)]">
+                      <div className="sticky top-0 z-10 rounded-md bg-[var(--bg-elevated)]/95 px-2.5 py-1 text-[10.5px] font-semibold tracking-wide text-[var(--text-muted)] backdrop-blur-xs">
                         {group.track}
                       </div>
-                      {group.skills.map(({ skill, index: itemIndex }) => {
-                        const isHighlighted = itemIndex === activeIndex;
-                        const isSelected = selectedLowerMap.has(skill.toLowerCase());
+                      <div className="mt-0.5 space-y-0.5">
+                        {group.skills.map(({ skill, index: itemIndex }) => {
+                          const isHighlighted = itemIndex === activeIndex;
+                          const isSelected = selectedLowerMap.has(skill.toLowerCase());
 
-                        return (
-                          <button
-                            key={`${group.track}-${skill}`}
-                            id={`${listboxId}-opt-${itemIndex}`}
-                            data-nav-index={itemIndex}
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            onMouseEnter={() => setActiveIndex(itemIndex)}
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => toggleSkill(skill)}
-                            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                              isHighlighted
-                                ? 'bg-[#FF5E3A]/12 text-[var(--text-primary)]'
-                                : 'text-[var(--text-secondary)] hover:bg-[#FF5E3A]/12 hover:text-[var(--text-primary)]'
-                            }`}
-                          >
-                            <span className="truncate text-[var(--text-primary)]">{skill}</span>
-                            {isSelected && (
-                              <Check
-                                className="h-3.5 w-3.5 shrink-0 text-[#FF5E3A]"
+                          return (
+                            <button
+                              key={`${group.track}-${skill}`}
+                              id={`${listboxId}-opt-${itemIndex}`}
+                              data-nav-index={itemIndex}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onMouseEnter={() => setActiveIndex(itemIndex)}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => toggleSkill(skill)}
+                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                                isHighlighted
+                                  ? 'bg-[#FF5E3A]/14 text-[var(--text-primary)]'
+                                  : isSelected
+                                    ? 'bg-[#FF5E3A]/8 text-[var(--text-primary)] hover:bg-[#FF5E3A]/14'
+                                    : 'text-[var(--text-secondary)] hover:bg-[#FF5E3A]/12 hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              <span className="truncate text-[var(--text-primary)]">
+                                {renderHighlightedSkill(skill, trimmedQuery)}
+                              </span>
+                              <span
+                                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                                  isSelected
+                                    ? 'border-[#FF5E3A] bg-[#FF5E3A] text-white'
+                                    : 'border-[var(--border-strong)] bg-transparent'
+                                }`}
                                 aria-hidden="true"
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
+                              >
+                                {isSelected && <Check className="h-3 w-3 stroke-[2.5]" />}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   ))}
 
@@ -420,20 +473,25 @@ export function SkillCombobox({
                       onMouseEnter={() => setActiveIndex(customAddIndex)}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => addCustomSkill(trimmedQuery)}
-                      className={`mt-1 flex w-full items-center gap-2 rounded-lg border-t border-[var(--border-subtle)] px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                      className={`mt-1.5 flex w-full items-center gap-2 rounded-lg border-t border-[var(--border-subtle)] px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                         customAddIndex === activeIndex
-                          ? 'bg-[#FF5E3A]/12 text-[var(--text-primary)]'
+                          ? 'bg-[#FF5E3A]/14 text-[var(--text-primary)]'
                           : 'text-[var(--text-secondary)] hover:bg-[#FF5E3A]/12 hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <Plus className="h-3.5 w-3.5 shrink-0 text-[#FF5E3A]" aria-hidden="true" />
                       <span className="truncate">
-                        Add &ldquo;{trimmedQuery}&rdquo;
+                        Add custom skill &ldquo;{trimmedQuery}&rdquo;
                       </span>
                     </button>
                   )}
                 </>
               )}
+            </div>
+
+            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-inset)]/60 px-3 py-1.5 text-[10px] text-[var(--text-muted)]">
+              <span>↑↓ navigate · Enter select</span>
+              <span>Esc close</span>
             </div>
           </div>,
           document.body
@@ -446,9 +504,9 @@ export function SkillCombobox({
         ref={containerRef}
         onClick={() => {
           inputRef.current?.focus();
-          openMenu();
+          if (!isOpen) openMenu();
         }}
-        className={`flex w-full cursor-text items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus-within:border-[#FF5E3A] focus-within:ring-2 focus-within:ring-[#FF5E3A]/25 ${
+        className={`flex w-full cursor-text items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus-within:border-[var(--sf-action)] focus-within:ring-2 focus-within:ring-[var(--sf-action)]/20 ${
           compact ? 'min-h-9 px-2.5 py-1' : 'min-h-[42px] px-3 py-1.5'
         } ${className}`}
       >
@@ -456,7 +514,7 @@ export function SkillCombobox({
           {visibleChips.map((skill) => (
             <span
               key={skill}
-              className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[#FF5E3A]/30 bg-[#FF5E3A]/12 px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]"
+              className="inline-flex max-w-full items-center gap-1 rounded-md border border-[#FF5E3A]/30 bg-[#FF5E3A]/12 px-2 py-0.5 text-[11.5px] font-medium text-[var(--text-primary)]"
             >
               <span className="truncate">{skill}</span>
               <button
@@ -474,7 +532,7 @@ export function SkillCombobox({
           ))}
 
           {hiddenChipCount > 0 && (
-            <span className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+            <span className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
               +{hiddenChipCount}
             </span>
           )}
@@ -496,41 +554,60 @@ export function SkillCombobox({
               aria-activedescendant={activeOptionId}
               aria-label={ariaLabel}
               value={query}
-              onFocus={() => openMenu()}
+              onFocus={() => {
+                if (!isOpen) openMenu();
+              }}
               onChange={(e) => {
                 setQuery(e.target.value);
                 if (!isOpen) openMenu();
                 setActiveIndex(0);
               }}
               onKeyDown={handleInputKeyDown}
-              placeholder={value.length === 0 ? placeholder : 'Add more...'}
-              className="w-full min-w-0 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+              placeholder={value.length === 0 ? placeholder : 'Add skill...'}
+              className="sf-input-plain w-full min-w-0 bg-transparent py-0.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
             />
           </div>
         </div>
 
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={isOpen ? 'Close skills menu' : 'Open skills menu'}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (isOpen) {
-              closeMenu();
-            } else {
-              inputRef.current?.focus();
-              openMenu();
-            }
-          }}
-          className="inline-flex shrink-0 items-center justify-center text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
-        >
-          <ChevronDown
-            className={`h-3.5 w-3.5 transition-transform duration-150 ${
-              isOpen ? 'rotate-180' : ''
-            }`}
-            aria-hidden="true"
-          />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {query && (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Clear search query"
+              onClick={(e) => {
+                e.stopPropagation();
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+              className="inline-flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]"
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={isOpen ? 'Close skills menu' : 'Open skills menu'}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isOpen) {
+                closeMenu();
+              } else {
+                inputRef.current?.focus();
+                openMenu();
+              }
+            }}
+            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+          >
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                isOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
       </div>
       {dropdownPortal}
     </>

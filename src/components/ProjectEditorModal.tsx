@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, ImagePlus, Loader2, Plus, Trash2, Users, X } from 'lucide-react';
 import type { Profile, ProjectCategory, ProjectStatus, ProjectWithRoles, RoleNeeded, RoleStatus } from '@/types/database';
-import { dataService } from '@/lib/supabaseClient';
+import { dataService, supabase } from '@/lib/supabaseClient';
+import { useAuth } from '@/context/AuthContext';
 import { uploadProjectBanner } from '@/lib/mediaUpload';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -35,6 +36,7 @@ export function ProjectEditorModal({
   onClose,
   onSaved,
 }: ProjectEditorModalProps) {
+  const { user, isAdmin } = useAuth();
   const { notify } = useToast();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -221,38 +223,85 @@ export function ProjectEditorModal({
       setIsSaving(true);
       setError(null);
 
-      for (const roleId of deletedRoleIds) {
-        await dataService.deleteRole(roleId);
-      }
+      const isAdminEditingOther = Boolean(isAdmin && user?.id !== project.creator_id);
 
-      for (const role of roles) {
-        const payload = {
-          role_title: role.role_title.trim(),
-          required_skills: role.required_skills,
-          status: role.status,
-          open_slots: Math.max(1, Number(role.open_slots) || 1),
-        };
-        if (role.isNew) {
-          await dataService.addRole(project.id, payload);
-        } else {
-          await dataService.updateRole(role.id, payload);
+      if (isAdminEditingOther) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          throw new Error('Admin session expired. Please sign in again.');
         }
-      }
 
-      await dataService.updateProject(project.id, {
-        title: title.trim(),
-        description: description.trim(),
-        category,
-        application_deadline: deadline ? new Date(deadline).toISOString() : null,
-        time_commitment: commitment.trim(),
-        team_size: Math.max(1, Number(teamSize) || 1),
-        is_cross_campus: crossCampus,
-        banner_url: bannerUrl || null,
-        cover_seed: bannerUrl || null,
-      });
+        const res = await fetch('/api/admin/manage', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            action: 'update_project',
+            projectId: project.id,
+            projectData: {
+              title: title.trim(),
+              description: description.trim(),
+              category,
+              status,
+              application_deadline: deadline ? new Date(deadline).toISOString() : null,
+              time_commitment: commitment.trim(),
+              team_size: Math.max(1, Number(teamSize) || 1),
+              is_cross_campus: crossCampus,
+              banner_url: bannerUrl || null,
+              cover_seed: bannerUrl || null,
+            },
+            deletedRoleIds,
+            roles: roles.map((role) => ({
+              id: role.id,
+              isNew: role.isNew,
+              role_title: role.role_title.trim(),
+              required_skills: role.required_skills,
+              status: role.status,
+            })),
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error(data?.error || 'Admin update failed.');
+        }
+      } else {
+        for (const roleId of deletedRoleIds) {
+          await dataService.deleteRole(roleId);
+        }
 
-      if (status !== project.status) {
-        await dataService.updateProjectStatus(project.id, status);
+        for (const role of roles) {
+          const payload = {
+            role_title: role.role_title.trim(),
+            required_skills: role.required_skills,
+            status: role.status,
+            open_slots: Math.max(1, Number(role.open_slots) || 1),
+          };
+          if (role.isNew) {
+            await dataService.addRole(project.id, payload);
+          } else {
+            await dataService.updateRole(role.id, payload);
+          }
+        }
+
+        await dataService.updateProject(project.id, {
+          title: title.trim(),
+          description: description.trim(),
+          category,
+          application_deadline: deadline ? new Date(deadline).toISOString() : null,
+          time_commitment: commitment.trim(),
+          team_size: Math.max(1, Number(teamSize) || 1),
+          is_cross_campus: crossCampus,
+          banner_url: bannerUrl || null,
+          cover_seed: bannerUrl || null,
+        });
+
+        if (status !== project.status) {
+          await dataService.updateProjectStatus(project.id, status);
+        }
       }
 
       notify({ title: 'Project updated', tone: 'success' });
@@ -272,7 +321,30 @@ export function ProjectEditorModal({
     try {
       setIsTransferring(true);
       setError(null);
-      await dataService.transferProjectOwnership(project.id, transferTarget);
+      if (isAdmin && user?.id !== project.creator_id) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          throw new Error('Admin session expired. Please sign in again.');
+        }
+        const res = await fetch('/api/admin/manage', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            action: 'transfer_project',
+            projectId: project.id,
+            newOwnerId: transferTarget,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.error || 'Admin transfer failed.');
+      } else {
+        await dataService.transferProjectOwnership(project.id, transferTarget);
+      }
       notify({ title: 'Ownership transferred', tone: 'success' });
       onSaved();
       onClose();

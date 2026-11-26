@@ -124,12 +124,7 @@ export function CustomSelect({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [customEntryOpen, setCustomEntryOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState('');
-  const [coords, setCoords] = useState<MenuCoords>({
-    left: 0,
-    width: 240,
-    top: 0,
-    placedAbove: false,
-  });
+  const [coords, setCoords] = useState<MenuCoords | null>(null);
 
   // Normalize ungrouped options and grouped sections into a unified list
   const allSections = useMemo<Array<{ label?: string; options: SelectOption[] }>>(() => {
@@ -218,9 +213,9 @@ export function CustomSelect({
     };
   }, [filteredSections, showCustomCreateOption, trimmedQuery]);
 
-  const updatePosition = useCallback(() => {
+  const computeCoords = useCallback((): MenuCoords | null => {
     const trigger = triggerRef.current;
-    if (!trigger) return;
+    if (!trigger || typeof window === 'undefined') return null;
     const rect = trigger.getBoundingClientRect();
     const viewportW = window.innerWidth;
     const viewportH = window.innerHeight;
@@ -233,21 +228,25 @@ export function CustomSelect({
     const placedAbove = spaceBelow < Math.min(measuredHeight, 250) && spaceAbove > spaceBelow;
 
     if (placedAbove) {
-      setCoords({
+      return {
         left,
         width: desiredWidth,
         bottom: viewportH - rect.top + 6,
         placedAbove: true,
-      });
-    } else {
-      setCoords({
-        left,
-        width: desiredWidth,
-        top: rect.bottom + 6,
-        placedAbove: false,
-      });
+      };
     }
+    return {
+      left,
+      width: desiredWidth,
+      top: rect.bottom + 6,
+      placedAbove: false,
+    };
   }, []);
+
+  const updatePosition = useCallback(() => {
+    const next = computeCoords();
+    if (next) setCoords(next);
+  }, [computeCoords]);
 
   const closeMenu = useCallback((returnFocus = false) => {
     setIsOpen(false);
@@ -265,13 +264,15 @@ export function CustomSelect({
 
   const openMenu = useCallback(() => {
     if (disabled) return;
+    const initialCoords = computeCoords();
+    if (initialCoords) setCoords(initialCoords);
     setQuery('');
     setCustomEntryOpen(false);
     setCustomDraft(selectedOption ? '' : value || '');
     const selectedIdx = allFlatOptions.findIndex((opt) => opt.value === value && !opt.disabled);
     setActiveIndex(selectedIdx >= 0 ? selectedIdx : 0);
     setIsOpen(true);
-  }, [allFlatOptions, disabled, selectedOption, value]);
+  }, [allFlatOptions, computeCoords, disabled, selectedOption, value]);
 
   // Measure position and reveal with CSS transition on open
   useLayoutEffect(() => {
@@ -468,7 +469,7 @@ export function CustomSelect({
     isOpen && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined;
 
   const menuPortal =
-    isOpen && typeof document !== 'undefined'
+    isOpen && coords && typeof document !== 'undefined'
       ? createPortal(
           <div
             ref={menuRef}
@@ -479,8 +480,9 @@ export function CustomSelect({
               width: `${coords.width}px`,
               top: coords.top !== undefined ? `${coords.top}px` : undefined,
               bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
+              transformOrigin: coords.placedAbove ? 'bottom center' : 'top center',
             }}
-            className={`z-[240] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 text-[var(--text-primary)] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-150 ease-out ${
+            className={`z-[240] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 text-[var(--text-primary)] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] transition-[opacity,transform] duration-150 ease-out ${
               isVisible
                 ? 'translate-y-0 scale-100 opacity-100'
                 : coords.placedAbove

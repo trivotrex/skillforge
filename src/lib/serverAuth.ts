@@ -1,10 +1,12 @@
 import type { User } from '@supabase/supabase-js';
 import type { Profile } from '@/types/database';
 import { getSupabaseAdmin } from './supabaseAdmin';
+import { isAdminEmail } from './admin';
 
 export interface RequestUser {
   user: User;
   profile: Profile | null;
+  isAdmin: boolean;
 }
 
 export async function getRequestUser(request: Request): Promise<RequestUser | null> {
@@ -23,9 +25,13 @@ export async function getRequestUser(request: Request): Promise<RequestUser | nu
       .eq('id', data.user.id)
       .maybeSingle();
 
+    const typedProfile = (profile as Profile | null) ?? null;
+    const isAdmin = isAdminEmail(data.user.email ?? typedProfile?.college_email);
+
     return {
       user: data.user,
-      profile: (profile as Profile | null) ?? null,
+      profile: typedProfile,
+      isAdmin,
     };
   } catch {
     return null;

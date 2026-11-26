@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { dataService, getWhatsAppChatUrl } from '@/lib/supabaseClient';
+import { dataService, getWhatsAppChatUrl, supabase } from '@/lib/supabaseClient';
 import {
   ProjectWithRoles,
   ApplicationWithDetails,
@@ -49,7 +49,7 @@ import {
 } from 'lucide-react';
 
 export default function DashboardPage() {
-  const { user, profile, isLoading: isAuthLoading } = useAuth();
+  const { user, profile, isAdmin, isLoading: isAuthLoading } = useAuth();
   const { notify } = useToast();
   const { isPro, openUpgradeModal } = useSubscription();
   const [activeTab, setActiveTab] = useState<'running' | 'applied' | 'invitations'>('running');
@@ -95,7 +95,9 @@ export default function DashboardPage() {
     try {
       setIsLoading(true);
       const allProjects = await dataService.getProjects();
-      const owned = allProjects.filter((p) => p.creator_id === user.id);
+      const owned = isAdmin
+        ? allProjects
+        : allProjects.filter((p) => p.creator_id === user.id);
       setMyProjects(owned);
 
       const submitted = await dataService.getUserApplications(user.id);
@@ -111,7 +113,7 @@ export default function DashboardPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthLoading, user]);
+  }, [isAdmin, isAuthLoading, user]);
 
   useEffect(() => {
     loadDashboardData();
@@ -121,7 +123,26 @@ export default function DashboardPage() {
     const title = projectToDelete?.title;
     try {
       setIsActionLoading(true);
-      await dataService.deleteProject(projectId);
+      if (isAdmin && projectToDelete && projectToDelete.creator_id !== user?.id) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) throw new Error('Admin session expired.');
+        const res = await fetch('/api/admin/manage', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ action: 'delete_project', projectId }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => null);
+          throw new Error(data?.error || 'Admin delete failed.');
+        }
+      } else {
+        await dataService.deleteProject(projectId);
+      }
       setProjectToDelete(null);
       notify({
         title: 'Project deleted',

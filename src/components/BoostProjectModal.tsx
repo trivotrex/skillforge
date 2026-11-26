@@ -18,6 +18,7 @@ import {
 import { PRICING_CATALOG, formatIdr } from '@/lib/pricing';
 import { isProjectBoosted } from '@/lib/subscription';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useAuth } from '@/context/AuthContext';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { supabase } from '@/lib/supabaseClient';
@@ -93,6 +94,7 @@ export function BoostProjectModal({
   onBoosted,
 }: BoostProjectModalProps) {
   const open = (isOpen ?? Boolean(project)) && Boolean(project);
+  const { isAdmin } = useAuth();
   const { notify } = useToast();
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -289,7 +291,7 @@ export function BoostProjectModal({
   const nextExpiryLabel = formatBoostExpiry(boostedUntil);
 
   const startCheckout = async () => {
-    if (!consentAccepted) {
+    if (!isAdmin && !consentAccepted) {
       setError('Please accept the transaction terms before continuing.');
       return;
     }
@@ -319,7 +321,37 @@ export function BoostProjectModal({
       });
 
       const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.order_id || !data?.invoice) {
+      if (!response.ok || !data?.order_id) {
+        throw new Error(data?.error || 'Could not create QRIS checkout.');
+      }
+
+      if (data.status === 'paid' || data.admin_complimentary) {
+        setCheckout({
+          order_id: String(data.order_id),
+          invoice: String(data.invoice || 'ADMIN-COMPLIMENTARY'),
+          amount_idr: 0,
+          final_amount_idr: 0,
+          payment_url: null,
+          qr_string: null,
+          expires_at: String(data.boosted_until || new Date().toISOString()),
+        });
+        setPaymentStatus('paid');
+        setBoostedUntil(data.boosted_until ? String(data.boosted_until) : null);
+        setStep('paid');
+        if (!paidNotifiedRef.current) {
+          paidNotifiedRef.current = true;
+          window.dispatchEvent(new Event('skillforge:payment-updated'));
+          onBoostedRef.current?.(data.boosted_until ? String(data.boosted_until) : null);
+          notifyRef.current({
+            title: 'Admin Complimentary Boost active',
+            description: `${project.title} is now pinned at the top for 7 days at Rp 0.`,
+            tone: 'success',
+          });
+        }
+        return;
+      }
+
+      if (!data?.invoice) {
         throw new Error(data?.error || 'Could not create QRIS checkout.');
       }
 
@@ -438,14 +470,14 @@ export function BoostProjectModal({
                   <div className="text-right tabular-nums">
                     <div className="flex items-baseline justify-end gap-2">
                       <span className="line-through text-[var(--text-muted)] tabular-nums text-sm">
-                        {catalog.originalPriceLabel}
+                        {isAdmin ? catalog.priceLabel : catalog.originalPriceLabel}
                       </span>
                       <span className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-                        {catalog.priceLabel}
+                        {isAdmin ? 'Rp 0' : catalog.priceLabel}
                       </span>
                     </div>
                     <p className="text-[11px] font-medium text-[var(--text-muted)]">
-                      {catalog.periodLabel}
+                      {isAdmin ? 'Admin complimentary · 7 days' : catalog.periodLabel}
                     </p>
                   </div>
                 </div>
@@ -518,18 +550,20 @@ export function BoostProjectModal({
                 <button
                   type="button"
                   onClick={() => void startCheckout()}
-                  disabled={isProcessing || !consentAccepted}
+                  disabled={isProcessing || (!isAdmin && !consentAccepted)}
                   className="sf-btn-primary mt-3 h-11 w-full rounded-lg text-xs tabular-nums disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isProcessing ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Generating QRIS…
+                      {isAdmin ? 'Activating free boost…' : 'Generating QRIS…'}
                     </>
                   ) : (
                     <>
                       <Zap className="h-4 w-4" aria-hidden="true" />
-                      {`Pay via QRIS · ${catalog.priceLabel}`}
+                      {isAdmin
+                        ? 'Activate Free Admin Boost · Rp 0'
+                        : `Pay via QRIS · ${catalog.priceLabel}`}
                     </>
                   )}
                 </button>

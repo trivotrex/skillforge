@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { INITIAL_PROFILES } from '@/lib/initialData';
@@ -393,6 +394,20 @@ function LoginContent() {
               </span>
             </div>
 
+            {mode === 'signup' && (
+              <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                By creating an account, you explicitly consent to our{' '}
+                <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
+                  Terms of Service (UU ITE)
+                </Link>{' '}
+                and{' '}
+                <Link href="/privacy" className="font-semibold text-[var(--sf-action)] hover:underline">
+                  Privacy Policy (UU PDP)
+                </Link>
+                , including End-to-End Encrypted chat protections.
+              </p>
+            )}
+
             <button
               type="submit"
               disabled={isLoading}
@@ -578,6 +593,20 @@ function LoginContent() {
                   </button>
                 </div>
               </div>
+            )}
+
+            {mode === 'signup' && (
+              <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                By creating an account, you explicitly consent to our{' '}
+                <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
+                  Terms of Service (UU ITE)
+                </Link>{' '}
+                and{' '}
+                <Link href="/privacy" className="font-semibold text-[var(--sf-action)] hover:underline">
+                  Privacy Policy (UU PDP)
+                </Link>
+                , including End-to-End Encrypted chat protections.
+              </p>
             )}
 
             <button

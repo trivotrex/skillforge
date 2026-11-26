@@ -108,8 +108,8 @@ export default function MessagesPage() {
               Messages
             </h1>
             <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-lg shrink-0">
-              <ShieldCheck className="w-4 h-4 text-[var(--sf-emerald-soft)]" />
-              <span>Privacy protected</span>
+              <Lock className="w-3.5 h-3.5 text-[var(--sf-emerald-soft)]" />
+              <span>End-to-End Encrypted (AES-256-GCM)</span>
             </div>
           </div>
         </ScrollReveal>
