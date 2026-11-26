@@ -15,22 +15,36 @@ export async function GET(request: Request) {
     }
 
     const admin = getSupabaseAdmin();
-    const [profilesRes, projectsRes, rolesRes, logsRes] = await Promise.all([
-      admin
-        .from('profiles')
-        .select('*, university:universities(*)')
-        .order('created_at', { ascending: false }),
-      admin
-        .from('organizations_or_projects')
-        .select('*, creator:profiles(*), university:universities(*)')
-        .order('created_at', { ascending: false }),
-      admin.from('roles_needed').select('*'),
-      admin
-        .from('moderation_logs')
-        .select('*, target_user:profiles!moderation_logs_target_user_id_fkey(id, full_name, college_email)')
-        .order('created_at', { ascending: false })
-        .limit(100),
-    ]);
+    const [profilesRes, projectsRes, rolesRes, logsRes, committeeRes, announcementsRes] =
+      await Promise.all([
+        admin
+          .from('profiles')
+          .select('*, university:universities(*)')
+          .order('created_at', { ascending: false }),
+        admin
+          .from('organizations_or_projects')
+          .select('*, creator:profiles(*), university:universities(*)')
+          .order('created_at', { ascending: false }),
+        admin.from('roles_needed').select('*'),
+        admin
+          .from('moderation_logs')
+          .select(
+            '*, target_user:profiles!moderation_logs_target_user_id_fkey(id, full_name, college_email)'
+          )
+          .order('created_at', { ascending: false })
+          .limit(100),
+        admin
+          .from('committee_requests')
+          .select(
+            '*, requester:profiles!committee_requests_user_id_fkey(id, full_name, college_email, avatar_url), university:universities(*)'
+          )
+          .order('created_at', { ascending: false }),
+        admin
+          .from('site_announcements')
+          .select('*')
+          .order('is_pinned', { ascending: false })
+          .order('created_at', { ascending: false }),
+      ]);
 
     if (profilesRes.error) {
       return NextResponse.json({ error: profilesRes.error.message }, { status: 500 });
@@ -49,6 +63,8 @@ export async function GET(request: Request) {
       profiles: profilesRes.data || [],
       projects,
       moderationLogs: logsRes.error ? [] : logsRes.data || [],
+      committeeRequests: committeeRes.error ? [] : committeeRes.data || [],
+      announcements: announcementsRes.error ? [] : announcementsRes.data || [],
     });
   } catch (err) {
     console.error('Admin overview GET error:', err);
@@ -70,7 +86,14 @@ interface AdminManageBody {
     | 'delete_project'
     | 'transfer_project'
     | 'update_profile'
-    | 'moderate_user';
+    | 'moderate_user'
+    | 'create_official_project'
+    | 'toggle_project_pin'
+    | 'toggle_project_official'
+    | 'review_committee_request'
+    | 'create_announcement'
+    | 'toggle_announcement'
+    | 'delete_announcement';
   projectId?: string;
   profileId?: string;
   newOwnerId?: string;
@@ -83,6 +106,23 @@ interface AdminManageBody {
   reasonText?: string;
   durationHours?: number | null;
   restrictedActions?: string[];
+  isPinned?: boolean;
+  isOfficial?: boolean;
+  officialLabel?: string | null;
+  requestId?: string;
+  decision?: 'approved' | 'declined';
+  adminReason?: string;
+  announcementId?: string;
+  announcementData?: {
+    title?: string;
+    body?: string;
+    tone?: 'info' | 'warning' | 'success' | 'urgent';
+    link_label?: string | null;
+    link_href?: string | null;
+    is_pinned?: boolean;
+    is_active?: boolean;
+    expires_at?: string | null;
+  };
 }
 
 export async function POST(request: Request) {
@@ -116,6 +156,10 @@ export async function POST(request: Request) {
         'banner_url',
         'cover_seed',
         'is_pro_highlighted',
+        'is_official',
+        'official_label',
+        'is_pinned',
+        'creator_id',
       ] as const;
 
       const safeUpdate: Record<string, unknown> = {};
@@ -385,6 +429,233 @@ export async function POST(request: Request) {
         profile: updatedProfile,
         log: logRow ?? null,
       });
+    }
+
+    if (body.action === 'create_official_project') {
+      const data = body.projectData;
+      if (!data || !String(data.title || '').trim() || !String(data.description || '').trim()) {
+        return NextResponse.json(
+          { error: 'Title and description are required.' },
+          { status: 400 }
+        );
+      }
+
+      const creatorId = String(data.creator_id || auth.user.id).trim();
+      const insertPayload = {
+        creator_id: creatorId,
+        university_id: data.university_id ? String(data.university_id) : null,
+        title: String(data.title).trim(),
+        description: String(data.description).trim(),
+        category: String(data.category || 'Official Committee').trim(),
+        status: 'Open',
+        is_cross_campus: Boolean(data.is_cross_campus ?? true),
+        time_commitment: String(data.time_commitment || 'Flexible').trim(),
+        team_size: Math.max(1, Number(data.team_size) || 4),
+        owner_tier: 'pro',
+        is_pro_highlighted: true,
+        is_official: Boolean(data.is_official ?? true),
+        official_label: data.official_label ? String(data.official_label).trim() : 'Official',
+        is_pinned: Boolean(data.is_pinned ?? false),
+      };
+
+      const { data: createdProject, error: projErr } = await admin
+        .from('organizations_or_projects')
+        .insert(insertPayload)
+        .select('*, creator:profiles(*), university:universities(*)')
+        .single();
+
+      if (projErr) {
+        return NextResponse.json({ error: projErr.message }, { status: 500 });
+      }
+
+      const rolesToInsert = Array.isArray(body.roles) && body.roles.length > 0
+        ? body.roles.filter((r) => r.role_title?.trim())
+        : [];
+
+      let insertedRoles: unknown[] = [];
+      if (rolesToInsert.length > 0) {
+        const { data: rolesData, error: roleErr } = await admin
+          .from('roles_needed')
+          .insert(
+            rolesToInsert.map((r) => ({
+              project_id: createdProject.id,
+              role_title: r.role_title.trim(),
+              required_skills: Array.isArray(r.required_skills) ? r.required_skills : [],
+              status: 'Open',
+            }))
+          )
+          .select('*');
+        if (roleErr) {
+          return NextResponse.json({ error: roleErr.message }, { status: 500 });
+        }
+        insertedRoles = rolesData || [];
+      }
+
+      return NextResponse.json({
+        success: true,
+        project: { ...createdProject, roles: insertedRoles },
+      });
+    }
+
+    if (body.action === 'toggle_project_pin') {
+      const projectId = body.projectId?.trim();
+      if (!projectId) {
+        return NextResponse.json({ error: 'Missing projectId.' }, { status: 400 });
+      }
+      const { error } = await admin
+        .from('organizations_or_projects')
+        .update({ is_pinned: Boolean(body.isPinned) })
+        .eq('id', projectId);
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+      return NextResponse.json({ success: true, is_pinned: Boolean(body.isPinned) });
+    }
+
+    if (body.action === 'toggle_project_official') {
+      const projectId = body.projectId?.trim();
+      if (!projectId) {
+        return NextResponse.json({ error: 'Missing projectId.' }, { status: 400 });
+      }
+      const nextOfficial = Boolean(body.isOfficial);
+      const { error } = await admin
+        .from('organizations_or_projects')
+        .update({
+          is_official: nextOfficial,
+          official_label: nextOfficial
+            ? (body.officialLabel || 'Official').trim()
+            : null,
+        })
+        .eq('id', projectId);
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+      return NextResponse.json({ success: true, is_official: nextOfficial });
+    }
+
+    if (body.action === 'review_committee_request') {
+      const requestId = body.requestId?.trim();
+      const decision = body.decision;
+      if (!requestId || (decision !== 'approved' && decision !== 'declined')) {
+        return NextResponse.json({ error: 'Missing requestId or valid decision.' }, { status: 400 });
+      }
+
+      const { data: reqRow, error: lookupErr } = await admin
+        .from('committee_requests')
+        .select('*')
+        .eq('id', requestId)
+        .maybeSingle();
+
+      if (lookupErr) {
+        return NextResponse.json({ error: lookupErr.message }, { status: 500 });
+      }
+      if (!reqRow) {
+        return NextResponse.json({ error: 'Committee request not found.' }, { status: 404 });
+      }
+
+      const reason =
+        (body.adminReason || '').trim() ||
+        (decision === 'approved'
+          ? 'Approved as an official SkillForge committee.'
+          : 'Declined by platform administrator.');
+
+      const { data: updatedReq, error: updateReqErr } = await admin
+        .from('committee_requests')
+        .update({
+          status: decision,
+          admin_reason: reason,
+          reviewed_by: auth.user.id,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq('id', requestId)
+        .select(
+          '*, requester:profiles!committee_requests_user_id_fkey(id, full_name, college_email, avatar_url), university:universities(*)'
+        )
+        .single();
+
+      if (updateReqErr) {
+        return NextResponse.json({ error: updateReqErr.message }, { status: 500 });
+      }
+
+      if (decision === 'approved') {
+        await admin
+          .from('profiles')
+          .update({
+            is_verified_committee: true,
+            committee_name: reqRow.committee_name,
+          })
+          .eq('id', reqRow.user_id);
+      }
+
+      return NextResponse.json({ success: true, request: updatedReq });
+    }
+
+    if (body.action === 'create_announcement') {
+      const ann = body.announcementData;
+      if (!ann?.title?.trim() || !ann?.body?.trim()) {
+        return NextResponse.json(
+          { error: 'Announcement title and message are required.' },
+          { status: 400 }
+        );
+      }
+
+      const { data: created, error } = await admin
+        .from('site_announcements')
+        .insert({
+          title: ann.title.trim(),
+          body: ann.body.trim(),
+          tone: ann.tone || 'info',
+          link_label: ann.link_label?.trim() || null,
+          link_href: ann.link_href?.trim() || null,
+          is_pinned: Boolean(ann.is_pinned),
+          is_active: ann.is_active !== false,
+          expires_at: ann.expires_at || null,
+          created_by: auth.user.id,
+        })
+        .select('*')
+        .single();
+
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+      return NextResponse.json({ success: true, announcement: created });
+    }
+
+    if (body.action === 'toggle_announcement') {
+      const announcementId = body.announcementId?.trim();
+      if (!announcementId || !body.announcementData) {
+        return NextResponse.json({ error: 'Missing announcementId.' }, { status: 400 });
+      }
+      const patch: Record<string, unknown> = {};
+      if ('is_active' in body.announcementData) patch.is_active = Boolean(body.announcementData.is_active);
+      if ('is_pinned' in body.announcementData) patch.is_pinned = Boolean(body.announcementData.is_pinned);
+
+      const { data: updated, error } = await admin
+        .from('site_announcements')
+        .update(patch)
+        .eq('id', announcementId)
+        .select('*')
+        .single();
+
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+      return NextResponse.json({ success: true, announcement: updated });
+    }
+
+    if (body.action === 'delete_announcement') {
+      const announcementId = body.announcementId?.trim();
+      if (!announcementId) {
+        return NextResponse.json({ error: 'Missing announcementId.' }, { status: 400 });
+      }
+      const { error } = await admin
+        .from('site_announcements')
+        .delete()
+        .eq('id', announcementId);
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+      return NextResponse.json({ success: true });
     }
 
     return NextResponse.json({ error: 'Unsupported admin action.' }, { status: 400 });

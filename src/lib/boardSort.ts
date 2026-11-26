@@ -29,6 +29,9 @@ export function sortProjectsForBoard(
   userSkills: string[]
 ): ProjectWithRoles[] {
   return [...projects].sort((a, b) => {
+    const pinDiff = Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned));
+    if (pinDiff !== 0) return pinDiff;
+
     const aHasOpen = openRoleCount(a) > 0;
     const bHasOpen = openRoleCount(b) > 0;
     if (aHasOpen !== bHasOpen) return bHasOpen ? 1 : -1;

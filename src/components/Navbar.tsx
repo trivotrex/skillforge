@@ -16,6 +16,7 @@ import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { ModerationGuardBanner } from '@/components/ModerationGuardBanner';
+import { SiteAnnouncementBanner } from '@/components/SiteAnnouncementBanner';
 import { useSubscription } from '@/hooks/useSubscription';
 import {
   Compass,
@@ -141,6 +142,7 @@ export function Navbar() {
   return (
     <>
       <ModerationGuardBanner />
+      <SiteAnnouncementBanner />
       {/* Onboarding Alert Banner */}
       {!isLoading && needsOnboarding && (
         <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-medium text-[var(--sf-gold)] sm:text-sm">

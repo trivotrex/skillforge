@@ -15,6 +15,7 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { TIER_META } from '@/lib/subscription';
 import { PRICING_CATALOG } from '@/lib/pricing';
 import { ProfileAvatar, ProfileBanner, ProfileMediaEditor } from '@/components/profile/ProfileMedia';
+import { CommitteeAdmissionCard } from '@/components/CommitteeAdmissionCard';
 import { BillingReceipts } from '@/components/BillingReceipts';
 import type { PaymentTransaction } from '@/types/database';
 import {
@@ -578,6 +579,8 @@ export default function SettingsPage() {
         </div>
 
         <BillingReceipts transactions={transactions} />
+
+        <CommitteeAdmissionCard />
 
         <ProfileMediaEditor />
 

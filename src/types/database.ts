@@ -29,6 +29,41 @@ export interface ModerationLogEntry {
   target_user?: Pick<Profile, 'id' | 'full_name' | 'college_email'> | null;
 }
 
+export type CommitteeRequestStatus = 'pending' | 'approved' | 'declined';
+
+export interface CommitteeRequest {
+  id: string;
+  user_id: string;
+  committee_name: string;
+  organization_type: string;
+  university_id?: string | null;
+  description: string;
+  proof_url?: string | null;
+  status: CommitteeRequestStatus;
+  admin_reason?: string | null;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  created_at: string;
+  requester?: Pick<Profile, 'id' | 'full_name' | 'college_email' | 'avatar_url'> | null;
+  university?: University | null;
+}
+
+export type AnnouncementTone = 'info' | 'warning' | 'success' | 'urgent';
+
+export interface SiteAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  tone: AnnouncementTone;
+  link_label?: string | null;
+  link_href?: string | null;
+  is_pinned: boolean;
+  is_active: boolean;
+  expires_at?: string | null;
+  created_by?: string | null;
+  created_at: string;
+}
+
 export interface University {
   id: string;
   name: string;
@@ -97,6 +132,8 @@ export interface Profile {
   warning_count?: number;
   last_warned_at?: string | null;
   restricted_actions?: RestrictedAction[] | null;
+  is_verified_committee?: boolean;
+  committee_name?: string | null;
   created_at?: string;
 }
 
@@ -151,6 +188,9 @@ export interface Project {
   is_boosted?: boolean;
   boosted_until?: string | null;
   boost_count?: number;
+  is_official?: boolean;
+  official_label?: string | null;
+  is_pinned?: boolean;
   created_at: string;
   creator?: Profile;
 }

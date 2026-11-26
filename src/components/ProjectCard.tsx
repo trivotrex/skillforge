@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Pin, ShieldCheck, Zap } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { RoleApplyModal } from './RoleApplyModal';
@@ -150,6 +150,18 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            {project.is_pinned && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/12 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-action)]">
+                <Pin className="h-3 w-3" aria-hidden="true" />
+                Pinned
+              </span>
+            )}
+            {project.is_official && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-emerald-soft)]">
+                <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+                {project.official_label || 'Official'}
+              </span>
+            )}
             {boostedProject && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
                 <Zap className="h-3 w-3" aria-hidden="true" />

@@ -41,6 +41,8 @@ import {
   Lock,
   Settings,
   Zap,
+  BadgeCheck,
+  Pin,
 } from 'lucide-react';
 
 function ProjectDetailContent() {
@@ -236,8 +238,20 @@ function ProjectDetailContent() {
               : ''
         }`}
       >
-        {(boostedProject || proProject) && (
+        {(project.is_pinned || project.is_official || boostedProject || proProject) && (
           <div className="flex flex-wrap items-center gap-2">
+            {project.is_pinned && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/12 px-2.5 py-1 text-xs font-semibold text-[var(--sf-action)]">
+                <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                Pinned
+              </span>
+            )}
+            {project.is_official && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-1 text-xs font-semibold text-[var(--sf-emerald-soft)]">
+                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                {project.official_label || 'Official'}
+              </span>
+            )}
             {boostedProject && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-[var(--sf-gold)]">
                 <Zap className="h-3.5 w-3.5" aria-hidden="true" />
