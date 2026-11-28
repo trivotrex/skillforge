@@ -3,7 +3,7 @@ import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts'
 import type { ProjectWithRoles } from '@/types/database';
 import HomePageClient from './HomePageClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function Page() {
   let initialCounts: OpenBoardCounts | null = null;
