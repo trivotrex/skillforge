@@ -30,9 +30,27 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'SkillForge — Build your campus squad',
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://skillforge.my.id'
+  ),
+  title: 'SkillForge — Campus Project & Squad Matching',
   description:
-    'Find your campus squad for hackathons, student startups, UKM clubs, and capstone research. Pitch roles, match by real skills, and unlock squad chat.',
+    'Connect with verified university students for hackathons, capstone research, and student-led ventures.',
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: '/',
+    siteName: 'SkillForge',
+    title: 'SkillForge — Campus Project & Squad Matching',
+    description:
+      'Connect with verified university students for hackathons, capstone research, and student-led ventures.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'SkillForge — Campus Project & Squad Matching',
+    description:
+      'Connect with verified university students for hackathons, capstone research, and student-led ventures.',
+  },
   icons: {
     icon: [
       { url: '/icon.svg?v=3', type: 'image/svg+xml' },
