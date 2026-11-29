@@ -706,6 +706,74 @@ export function Navbar() {
           </nav>
         </div>
       </MobileSheet>
+      {/* Mobile Bottom Navigation Bar — 4 core features (< lg) */}
+      <nav
+        aria-label={isId ? 'Navigasi bawah' : 'Bottom navigation'}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-glass)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      >
+        <div className="mx-auto grid h-[60px] max-w-lg grid-cols-4 items-center px-2">
+          {[
+            {
+              href: '/opportunities',
+              label: isId ? 'Peluang' : 'Opportunities',
+              icon: Compass,
+              active: isActive('/opportunities'),
+              badge: 0,
+            },
+            {
+              href: '/talent',
+              label: isId ? 'Rekan' : 'Workmates',
+              icon: Users,
+              active: isActive('/talent'),
+              badge: 0,
+            },
+            {
+              href: '/projects/create',
+              label: isId ? 'Posting' : 'Post',
+              icon: PlusCircle,
+              active: isActive('/projects/create'),
+              badge: 0,
+            },
+            {
+              href: '/dashboard',
+              label: isId ? 'Dasbor' : 'Dashboard',
+              icon: LayoutDashboard,
+              active: isActive('/dashboard'),
+              badge: unreadDashboard,
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                className={`relative flex h-full min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] leading-none transition-colors active:scale-[0.96] ${
+                  item.active
+                    ? 'font-semibold text-[var(--sf-action)]'
+                    : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {item.active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 h-[2px] w-7 rounded-full bg-[var(--sf-action)]"
+                  />
+                )}
+                <span className="relative inline-flex items-center justify-center">
+                  <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
+                  {item.badge > 0 && (
+                    <span className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[9px] font-bold tabular-nums text-white">
+                      {item.badge > 9 ? '9+' : item.badge}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 }
