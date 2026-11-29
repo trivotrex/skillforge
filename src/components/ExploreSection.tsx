@@ -8,7 +8,9 @@ import {
   Calendar,
   ChevronRight,
   Clock,
+  Search,
   ShieldCheck,
+  SlidersHorizontal,
   Users,
   X,
   Zap,
@@ -25,6 +27,7 @@ import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
+import { MobileSheet } from '@/components/ui/MobileSheet';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
@@ -114,6 +117,8 @@ export function ExploreSection({
   const [quickFilter, setQuickFilter] = useState<string | null>(null);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [sort, setSort] = useState<'recommended' | 'match' | 'newest'>('recommended');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [applyTarget, setApplyTarget] = useState<{
     project: ProjectWithRoles;
     role: RoleNeeded;
@@ -252,29 +257,48 @@ export function ExploreSection({
     (campusName ? 1 : 0) +
     (query ? 1 : 0);
 
+  const mobileSheetFilterCount =
+    (category !== 'All' ? 1 : 0) +
+    (selectedSkills.length > 0 ? 1 : 0) +
+    (campusName ? 1 : 0) +
+    (sort !== 'recommended' ? 1 : 0);
+
+  const primarySelectedRole = useMemo(() => {
+    if (!selectedProject) return null;
+    const roles = openRoles(selectedProject);
+    if (roles.length === 0) return null;
+    if (matchSkills.length === 0) return roles[0];
+    return [...roles].sort(
+      (a, b) =>
+        calculateSkillMatch(matchSkills, b.required_skills).scorePercentage -
+        calculateSkillMatch(matchSkills, a.required_skills).scorePercentage
+    )[0];
+  }, [matchSkills, selectedProject]);
+
   const resetFilters = () => {
     setSearchInput('');
     setQuery('');
     setCategory('All');
     setQuickFilter(null);
     setSelectedSkills([]);
+    setSort('recommended');
     onClearCampus?.();
   };
 
   return (
     <section id="opportunities-board" className="scroll-mt-24">
-      <div className="container mx-auto max-w-7xl px-4 py-14 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-6">
+      <div className="container mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-14">
+        <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
           <div>
-            <h2 className="max-w-[24ch] text-balance text-3xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
+            <h2 className="max-w-[24ch] text-balance text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
               Open roles hiring across campuses
             </h2>
-            <p className="mt-2 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
-              Filter by campus or track, click any row to inspect its roles side-by-side, and pitch without losing your place.
+            <p className="mt-1.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-2">
+              Filter by campus or track, tap any project to inspect open roles, and pitch without losing your place.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-end gap-6">
+          <div className="flex flex-wrap items-end gap-5 sm:gap-6">
             <div>
               <NumberTicker
                 value={filtered.length}
@@ -296,7 +320,7 @@ export function ExploreSection({
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">Campuses</p>
             </div>
-            <Link href="/opportunities" className="sf-link-inline pb-1 text-xs">
+            <Link href="/opportunities" className="sf-link-inline min-h-[44px] pb-1 text-xs sm:min-h-0">
               Full board
               <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
             </Link>
@@ -305,80 +329,164 @@ export function ExploreSection({
 
         {/* Sticky Command & Filter Bar */}
         <div
-          className="sticky top-14 z-30 -mx-4 mt-6 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6"
+          className="sticky top-14 z-30 -mx-4 mt-5 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-2.5 backdrop-blur-xl sm:-mx-6 sm:mt-6 sm:px-6 lg:py-3"
         >
-          <CommandSearchBar
-            className="mx-auto max-w-7xl"
-            value={searchInput}
-            onChange={setSearchInput}
-            onClear={() => setSearchInput('')}
-            placeholder="Search projects, roles, or skills (press /)"
-            activeFilterCount={activeFilterCount}
-          >
-            <SearchableSelect
-              size="sm"
-              value={campusId === 'all' ? '' : campusId}
-              onChange={(next) => {
-                if (!next) onClearCampus?.();
-                else onSelectCampus?.(next);
-              }}
-              options={campusSelectOptions}
-              searchPlaceholder="Search campuses..."
-              ariaLabel="Filter by campus"
-            />
-
-            <SearchableSelect
-              size="sm"
-              value={category}
-              onChange={setCategory}
-              options={categoryOptions}
-              searchPlaceholder="Search categories..."
-              ariaLabel="Filter by category"
-            />
-
-            <CustomSelect
-              size="sm"
-              searchable={false}
-              value={sort}
-              onChange={(val) => setSort(val as typeof sort)}
-              options={SORT_OPTIONS}
-              ariaLabel="Sort projects"
-            />
-
-            {activeFilterCount > 0 && (
+          {/* Mobile Compact Filter Bar (< lg) */}
+          <div className="space-y-2 lg:hidden">
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="Search projects, roles, skills"
+                  aria-label="Search projects, roles, or skills"
+                  className="h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-9 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchInput('')}
+                    aria-label="Clear search"
+                    className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
-                onClick={resetFilters}
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                onClick={() => setMobileFiltersOpen(true)}
+                className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
+                  mobileSheetFilterCount > 0
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                }`}
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset
+                <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
+                <span>Filters</span>
+                {mobileSheetFilterCount > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums text-white">
+                    {mobileSheetFilterCount}
+                  </span>
+                )}
               </button>
-            )}
-          </CommandSearchBar>
+            </div>
 
-          <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center gap-1.5">
-            {QUICK_FILTERS.map((filter) => (
-              <TactileCheckPill
-                key={filter.id}
-                selected={quickFilter === filter.id}
-                onClick={() =>
-                  setQuickFilter((current) => (current === filter.id ? null : filter.id))
-                }
+            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-4 pb-0.5">
+              <button
+                type="button"
+                aria-pressed={quickFilter === null}
+                onClick={() => setQuickFilter(null)}
+                className={`inline-flex h-10 shrink-0 snap-start items-center rounded-xl border px-3.5 text-xs font-medium transition-colors ${
+                  quickFilter === null
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                }`}
               >
-                {filter.id}
-              </TactileCheckPill>
-            ))}
-            <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
-            <SkillCombobox
-              compact
-              maxChipsPreview={2}
-              value={selectedSkills}
-              onChange={setSelectedSkills}
-              placeholder="Filter by skills..."
-              ariaLabel="Filter projects by skills"
-              className="w-full sm:w-72"
-            />
+                All tracks
+              </button>
+              {QUICK_FILTERS.map((filter) => (
+                <TactileCheckPill
+                  key={filter.id}
+                  selected={quickFilter === filter.id}
+                  onClick={() =>
+                    setQuickFilter((current) => (current === filter.id ? null : filter.id))
+                  }
+                  className="h-10 snap-start"
+                >
+                  {filter.id}
+                </TactileCheckPill>
+              ))}
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Desktop Command & Filter Bar (lg:) */}
+          <div className="hidden lg:block">
+            <CommandSearchBar
+              className="mx-auto max-w-7xl"
+              value={searchInput}
+              onChange={setSearchInput}
+              onClear={() => setSearchInput('')}
+              placeholder="Search projects, roles, or skills (press /)"
+              activeFilterCount={activeFilterCount}
+            >
+              <SearchableSelect
+                size="sm"
+                value={campusId === 'all' ? '' : campusId}
+                onChange={(next) => {
+                  if (!next) onClearCampus?.();
+                  else onSelectCampus?.(next);
+                }}
+                options={campusSelectOptions}
+                searchPlaceholder="Search campuses..."
+                ariaLabel="Filter by campus"
+              />
+
+              <SearchableSelect
+                size="sm"
+                value={category}
+                onChange={setCategory}
+                options={categoryOptions}
+                searchPlaceholder="Search categories..."
+                ariaLabel="Filter by category"
+              />
+
+              <CustomSelect
+                size="sm"
+                searchable={false}
+                value={sort}
+                onChange={(val) => setSort(val as typeof sort)}
+                options={SORT_OPTIONS}
+                ariaLabel="Sort projects"
+              />
+
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset
+                </button>
+              )}
+            </CommandSearchBar>
+
+            <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center gap-1.5">
+              {QUICK_FILTERS.map((filter) => (
+                <TactileCheckPill
+                  key={filter.id}
+                  selected={quickFilter === filter.id}
+                  onClick={() =>
+                    setQuickFilter((current) => (current === filter.id ? null : filter.id))
+                  }
+                >
+                  {filter.id}
+                </TactileCheckPill>
+              ))}
+              <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
+              <SkillCombobox
+                compact
+                maxChipsPreview={2}
+                value={selectedSkills}
+                onChange={setSelectedSkills}
+                placeholder="Filter by skills..."
+                ariaLabel="Filter projects by skills"
+                className="w-full sm:w-72"
+              />
+            </div>
           </div>
         </div>
 
@@ -432,7 +540,12 @@ export function ExploreSection({
                       <button
                         key={project.id}
                         type="button"
-                        onClick={() => setSelectedId(project.id)}
+                        onClick={() => {
+                          setSelectedId(project.id);
+                          if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                            setMobileDetailOpen(true);
+                          }
+                        }}
                         aria-pressed={isSelected}
                         className={`group relative flex w-full items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 ${
                           boosted
@@ -457,13 +570,13 @@ export function ExploreSection({
                           />
                         )}
 
-                        <span className="w-7 shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                        <span className="hidden w-7 shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)] sm:inline-block">
                           {String(index + 1).padStart(2, '0')}
                         </span>
 
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-2">
-                            <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                            <span className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)] sm:line-clamp-1 sm:truncate">
                               {project.title}
                             </span>
                             {boosted && (
@@ -515,9 +628,9 @@ export function ExploreSection({
               </HairlineCard>
             </div>
 
-            {/* Right Pane: Sticky Live Project & Role Inspector */}
+            {/* Right Pane: Sticky Live Project & Role Inspector (desktop lg: only; mobile uses bottom sheet) */}
             {selectedProject && (
-              <div className="lg:col-span-5 lg:sticky lg:top-40">
+              <div className="hidden lg:col-span-5 lg:sticky lg:top-40 lg:block">
                 <SpotlightCard
                   key={selectedProject.id}
                   className={`sf-tab-enter sf-surface rounded-2xl p-5 sm:p-6 ${
@@ -672,6 +785,275 @@ export function ExploreSection({
           </div>
         )}
       </div>
+
+      {/* Mobile Filters Bottom Sheet */}
+      <MobileSheet
+        open={mobileFiltersOpen}
+        onClose={() => setMobileFiltersOpen(false)}
+        variant="bottom"
+        title="Filter projects"
+        subtitle={`${filtered.length} matching ${filtered.length === 1 ? 'project' : 'projects'}`}
+        footer={
+          <div className="grid grid-cols-[auto_1fr] gap-2.5">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="sf-btn-secondary h-11 px-4 text-xs"
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="sf-btn-primary h-11 w-full text-xs"
+            >
+              Show {filtered.length} {filtered.length === 1 ? 'project' : 'projects'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">Campus</label>
+            <SearchableSelect
+              size="md"
+              value={campusId === 'all' ? '' : campusId}
+              onChange={(next) => {
+                if (!next) onClearCampus?.();
+                else onSelectCampus?.(next);
+              }}
+              options={campusSelectOptions}
+              searchPlaceholder="Search campuses..."
+              ariaLabel="Filter by campus"
+              className="w-full"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">Category</label>
+            <SearchableSelect
+              size="md"
+              value={category}
+              onChange={setCategory}
+              options={categoryOptions}
+              searchPlaceholder="Search categories..."
+              ariaLabel="Filter by category"
+              className="w-full"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">Sort by</label>
+            <CustomSelect
+              size="md"
+              searchable={false}
+              value={sort}
+              onChange={(val) => setSort(val as typeof sort)}
+              options={SORT_OPTIONS}
+              ariaLabel="Sort projects"
+              className="w-full"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">Skills</label>
+            <SkillCombobox
+              compact
+              maxChipsPreview={3}
+              value={selectedSkills}
+              onChange={setSelectedSkills}
+              placeholder="Filter by skills..."
+              ariaLabel="Filter projects by skills"
+              className="w-full"
+            />
+          </div>
+        </div>
+      </MobileSheet>
+
+      {/* Mobile Project Detail Bottom Sheet (< lg) */}
+      <MobileSheet
+        open={mobileDetailOpen && Boolean(selectedProject)}
+        onClose={() => setMobileDetailOpen(false)}
+        variant="bottom"
+        title={selectedProject?.title}
+        subtitle={
+          selectedProject
+            ? `${campusFor(selectedProject)?.short_name ?? 'Campus'} · ${selectedProject.category}`
+            : undefined
+        }
+        headerExtra={
+          selectedProject ? (
+            <Link
+              href={`/projects/${selectedProject.id}`}
+              onClick={() => setMobileDetailOpen(false)}
+              className="inline-flex h-11 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+            >
+              Full page
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ) : null
+        }
+        footer={
+          selectedProject && primarySelectedRole ? (
+            <div className="grid grid-cols-[1fr_auto] items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileDetailOpen(false);
+                  setApplyTarget({ project: selectedProject, role: primarySelectedRole });
+                }}
+                className="sf-btn-primary h-11 w-full text-xs"
+              >
+                <span className="truncate">Quick Apply · {primarySelectedRole.role_title}</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </button>
+              <Link
+                href={`/projects/${selectedProject.id}`}
+                onClick={() => setMobileDetailOpen(false)}
+                className="sf-btn-secondary h-11 whitespace-nowrap px-3.5 text-xs"
+              >
+                Details
+              </Link>
+            </div>
+          ) : selectedProject ? (
+            <Link
+              href={`/projects/${selectedProject.id}`}
+              onClick={() => setMobileDetailOpen(false)}
+              className="sf-btn-primary h-11 w-full text-xs"
+            >
+              Open project page
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          ) : null
+        }
+      >
+        {selectedProject && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <CampusStamp code={campusFor(selectedProject)?.short_name} />
+              <CategoryPill category={selectedProject.category} />
+              {isProjectBoosted(selectedProject) && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
+                  <Zap className="h-3 w-3" aria-hidden="true" />
+                  Boosted
+                </span>
+              )}
+              {isProjectPro(selectedProject) && <ProProjectPill compact />}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link
+                href={`/profile/${selectedProject.creator_id}`}
+                onClick={() => setMobileDetailOpen(false)}
+                className="group flex min-w-0 items-center gap-2"
+              >
+                <ProfileAvatar
+                  url={
+                    viewerProfile?.id === selectedProject.creator_id
+                      ? viewerProfile.avatar_url || selectedProject.creator?.avatar_url
+                      : selectedProject.creator?.avatar_url
+                  }
+                  name={selectedProject.creator?.full_name}
+                  size={28}
+                  className="shrink-0 rounded-full"
+                />
+                <span className="truncate text-xs font-medium text-[var(--text-secondary)]">
+                  {selectedProject.creator?.full_name || 'Campus Student'}
+                </span>
+              </Link>
+              {selectedProject.creator?.trust_score != null &&
+              (selectedProject.creator?.vouch_count ?? 0) > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  {selectedProject.creator.trust_score}% Trust ({selectedProject.creator.vouch_count})
+                </span>
+              ) : (
+                <span className="text-[11px] font-medium text-[var(--text-muted)]">New builder</span>
+              )}
+            </div>
+
+            <p className="text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
+              {selectedProject.description}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 border-y border-[var(--border-subtle)] py-3 text-xs text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                {selectedProject.time_commitment ?? 'Flexible'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                {selectedProject.team_size ? `${selectedProject.team_size} students` : 'Small squad'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                {selectedProject.application_deadline
+                  ? new Date(selectedProject.application_deadline).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                    })
+                  : 'Rolling'}
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold text-[var(--text-muted)]">
+                Open roles ({openRoles(selectedProject).length})
+              </p>
+              {openRoles(selectedProject).length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)]">
+                  All roles in this project are currently filled.
+                </p>
+              ) : (
+                openRoles(selectedProject).map((role) => {
+                  const fit = calculateSkillMatch(matchSkills, role.required_skills);
+                  return (
+                    <div
+                      key={role.id}
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[var(--text-primary)]">
+                            {role.role_title}
+                          </p>
+                          {matchSkills.length > 0 && (
+                            <p className="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                              {fit.scorePercentage}% skill match ({fit.matchedCount}/{fit.totalCount})
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileDetailOpen(false);
+                            setApplyTarget({ project: selectedProject, role });
+                          }}
+                          className="sf-btn-primary h-10 shrink-0 rounded-lg px-3.5 text-xs"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                      {role.required_skills.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {role.required_skills.slice(0, 6).map((skill) => (
+                            <span
+                              key={skill}
+                              className="max-w-full truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+      </MobileSheet>
 
       {applyTarget && (
         <RoleApplyModal

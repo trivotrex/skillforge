@@ -93,28 +93,28 @@ export function PageHeroHeader({
         }}
       />
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-14">
-        <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-          <div>
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-8 pt-6 sm:px-6 sm:pb-14 sm:pt-8">
+        <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
+          <div className="min-w-0">
+            <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-4">
               <span
                 className="h-1.5 w-1.5 shrink-0 rounded-full"
                 style={{ backgroundColor: atmosphere.color }}
                 aria-hidden="true"
               />
               {BadgeIcon && (
-                <BadgeIcon className="h-3.5 w-3.5" style={{ color: atmosphere.color }} aria-hidden="true" />
+                <BadgeIcon className="h-3.5 w-3.5 shrink-0" style={{ color: atmosphere.color }} aria-hidden="true" />
               )}
-              <span>{badge}</span>
+              <span className="truncate">{badge}</span>
             </div>
 
-            <h1 className="max-w-[22ch] text-balance text-[clamp(2.5rem,5vw,4.25rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
+            <h1 className="max-w-[22ch] text-balance text-[clamp(2rem,8vw,4.25rem)] font-medium leading-[1.05] tracking-[-0.03em] text-[var(--text-primary)] sm:leading-[1.02]">
               {title}
             </h1>
-            <p className="mt-4 max-w-xl text-pretty text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+            <p className="mt-3 max-w-xl text-pretty text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-4 sm:text-base">
               {subtitle}
             </p>
-            {actions && <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div>}
+            {actions && <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3">{actions}</div>}
           </div>
 
           <div className="min-w-0">

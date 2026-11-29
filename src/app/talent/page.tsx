@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
@@ -16,6 +16,7 @@ import { TalentCardSkeleton } from '@/components/ui/skeletons';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
+import { MobileSheet } from '@/components/ui/MobileSheet';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 
@@ -54,6 +55,7 @@ function TalentDirectoryContent() {
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [availableOnly, setAvailableOnly] = useState(true);
   const [sortBy, setSortBy] = useState<TalentSort>('recommended');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<Profile | null>(null);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
@@ -197,6 +199,12 @@ function TalentDirectoryContent() {
     Number(!availableOnly) +
     Number(sortBy !== 'recommended');
 
+  const mobileSheetFilterCount =
+    Number(campusFilter !== 'all') +
+    Number(selectedSkills.length > 0) +
+    Number(!availableOnly) +
+    Number(sortBy !== 'recommended');
+
   const resetFilters = () => {
     setSearchInput('');
     setSearchQuery('');
@@ -269,17 +277,17 @@ function TalentDirectoryContent() {
             backgroundSize: '100% 100%, 24px 24px',
           }}
         />
-        <div className="relative z-10 container mx-auto max-w-7xl px-4 pb-7 pt-8 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="relative z-10 container mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-7 sm:pt-8">
+          <div className="flex flex-wrap items-end justify-between gap-5 sm:gap-6">
             <div>
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
+              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
                 <span>Verified student network</span>
               </div>
-              <h1 className="max-w-[20ch] text-balance text-[clamp(2.2rem,4.6vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
+              <h1 className="max-w-[20ch] text-balance text-[clamp(1.9rem,7.5vw,3.6rem)] font-medium leading-[1.05] tracking-[-0.03em] text-[var(--text-primary)] sm:leading-[1.02]">
                 Students ready to join a project
               </h1>
-              <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
+              <p className="mt-2.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-3">
                 Verified students across campuses, filterable by the skills your project actually
                 needs.
             </p>
@@ -313,7 +321,7 @@ function TalentDirectoryContent() {
                 Available now
               </p>
             </div>
-            <Link href="/projects/create" className="sf-btn-primary h-10 text-xs">
+            <Link href="/projects/create" className="sf-btn-primary h-11 text-xs sm:h-10">
               Post a project
             </Link>
           </div>
@@ -323,68 +331,138 @@ function TalentDirectoryContent() {
 
       <div className="sticky top-14 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl">
         <div className="container mx-auto max-w-7xl px-4 sm:px-6">
-          <CommandSearchBar
-            className="w-full"
-            value={searchInput}
-            onChange={setSearchInput}
-            onClear={() => setSearchInput('')}
-            placeholder="Search students, majors, or skills"
-            activeFilterCount={activeFilterCount}
-          >
-            <SearchableSelect
-              size="sm"
-              value={campusFilter}
-              onChange={setCampusFilter}
-              options={campusSelectOptions}
-              searchPlaceholder="Search campuses..."
-              ariaLabel="Filter by campus"
-            />
-
-            <TactileCheckPill selected={availableOnly} onClick={() => setAvailableOnly((value) => !value)}>
-              Available only
-            </TactileCheckPill>
-
-            <CustomSelect
-              size="sm"
-              searchable={false}
-              value={sortBy}
-              onChange={(val) => setSortBy(val as TalentSort)}
-              options={TALENT_SORT_OPTIONS}
-              ariaLabel="Sort students"
-            />
-          </CommandSearchBar>
-
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {ROLE_FILTERS.map((filter) => (
-              <TactileCheckPill
-                key={filter.label}
-                selected={roleFilter === filter.label}
-                onClick={() => setRoleFilter(filter.label)}
-              >
-                {filter.label}
-              </TactileCheckPill>
-            ))}
-
-            <SkillCombobox
-              compact
-              maxChipsPreview={2}
-              value={selectedSkills}
-              onChange={setSelectedSkills}
-              placeholder="Filter by skills..."
-              ariaLabel="Filter students by skills"
-              className="w-full sm:w-72"
-            />
-
-            {activeFilterCount > 0 && (
+          {/* Mobile Compact Filter Bar (< md) */}
+          <div className="space-y-2 md:hidden">
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder="Search students, majors, skills"
+                  aria-label="Search students, majors, or skills"
+                  className="h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-9 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchInput('')}
+                    aria-label="Clear search"
+                    className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
-                onClick={resetFilters}
-                className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
+                onClick={() => setMobileFiltersOpen(true)}
+                className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
+                  mobileSheetFilterCount > 0
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                }`}
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset ({activeFilterCount})
+                <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
+                <span>Filters</span>
+                {mobileSheetFilterCount > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums text-white">
+                    {mobileSheetFilterCount}
+                  </span>
+                )}
               </button>
-            )}
+            </div>
+
+            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-4 pb-0.5">
+              {ROLE_FILTERS.map((filter) => (
+                <TactileCheckPill
+                  key={filter.label}
+                  selected={roleFilter === filter.label}
+                  onClick={() => setRoleFilter(filter.label)}
+                  className="h-10 snap-start"
+                >
+                  {filter.label}
+                </TactileCheckPill>
+              ))}
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset ({activeFilterCount})
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Desktop Filter Bar (md:) */}
+          <div className="hidden md:block">
+            <CommandSearchBar
+              className="w-full"
+              value={searchInput}
+              onChange={setSearchInput}
+              onClear={() => setSearchInput('')}
+              placeholder="Search students, majors, or skills"
+              activeFilterCount={activeFilterCount}
+            >
+              <SearchableSelect
+                size="sm"
+                value={campusFilter}
+                onChange={setCampusFilter}
+                options={campusSelectOptions}
+                searchPlaceholder="Search campuses..."
+                ariaLabel="Filter by campus"
+              />
+
+              <TactileCheckPill selected={availableOnly} onClick={() => setAvailableOnly((value) => !value)}>
+                Available only
+              </TactileCheckPill>
+
+              <CustomSelect
+                size="sm"
+                searchable={false}
+                value={sortBy}
+                onChange={(val) => setSortBy(val as TalentSort)}
+                options={TALENT_SORT_OPTIONS}
+                ariaLabel="Sort students"
+              />
+            </CommandSearchBar>
+
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {ROLE_FILTERS.map((filter) => (
+                <TactileCheckPill
+                  key={filter.label}
+                  selected={roleFilter === filter.label}
+                  onClick={() => setRoleFilter(filter.label)}
+                >
+                  {filter.label}
+                </TactileCheckPill>
+              ))}
+
+              <SkillCombobox
+                compact
+                maxChipsPreview={2}
+                value={selectedSkills}
+                onChange={setSelectedSkills}
+                placeholder="Filter by skills..."
+                ariaLabel="Filter students by skills"
+                className="w-full sm:w-72"
+              />
+
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset ({activeFilterCount})
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -436,6 +514,92 @@ function TalentDirectoryContent() {
         isOpen={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
       />
+
+      <MobileSheet
+        open={mobileFiltersOpen}
+        onClose={() => setMobileFiltersOpen(false)}
+        variant="bottom"
+        title="Filter students"
+        subtitle={`${filteredTalents.length} matching ${filteredTalents.length === 1 ? 'student' : 'students'}`}
+        footer={
+          <div className="grid grid-cols-[auto_1fr] gap-2.5">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="sf-btn-secondary h-11 px-4 text-xs"
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="sf-btn-primary h-11 w-full text-xs"
+            >
+              Show {filteredTalents.length} {filteredTalents.length === 1 ? 'student' : 'students'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">Campus</label>
+            <SearchableSelect
+              size="md"
+              value={campusFilter}
+              onChange={setCampusFilter}
+              options={campusSelectOptions}
+              searchPlaceholder="Search campuses..."
+              ariaLabel="Filter by campus"
+              className="w-full"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">Sort by</label>
+            <CustomSelect
+              size="md"
+              searchable={false}
+              value={sortBy}
+              onChange={(val) => setSortBy(val as TalentSort)}
+              options={TALENT_SORT_OPTIONS}
+              ariaLabel="Sort students"
+              className="w-full"
+            />
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={availableOnly}
+            onClick={() => setAvailableOnly((value) => !value)}
+            className={`flex h-11 w-full items-center justify-between rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
+              availableOnly
+                ? 'border-[var(--sf-emerald)]/40 bg-[var(--sf-emerald)]/12 text-[var(--sf-emerald-soft)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <span>Available for workmates only</span>
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                availableOnly ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--border-strong)]'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-[var(--text-secondary)]">Skills</label>
+            <SkillCombobox
+              compact
+              maxChipsPreview={3}
+              value={selectedSkills}
+              onChange={setSelectedSkills}
+              placeholder="Filter by skills..."
+              ariaLabel="Filter students by skills"
+              className="w-full"
+            />
+          </div>
+        </div>
+      </MobileSheet>
     </div>
   );
 }

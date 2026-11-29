@@ -40,7 +40,7 @@ export function Footer() {
 
   return (
     <footer id="site-footer" className="border-t border-[var(--border-subtle)] bg-[var(--sf-rail)]">
-      <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="container mx-auto max-w-7xl px-4 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
             <SkillForgeLogo size={24} withWordmark wordmarkClassName="text-base" />

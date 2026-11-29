@@ -13,10 +13,12 @@ import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ExploreMenuButton } from '@/components/menu/ExploreMenu';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { useTheme } from '@/components/theme/ThemeProvider';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { ModerationGuardBanner } from '@/components/ModerationGuardBanner';
 import { SiteAnnouncementBanner } from '@/components/SiteAnnouncementBanner';
+import { MobileSheet } from '@/components/ui/MobileSheet';
 import { useSubscription } from '@/hooks/useSubscription';
 import {
   Compass,
@@ -28,19 +30,31 @@ import {
   CreditCard,
   LayoutDashboard,
   MessageSquare,
+  Menu,
+  Moon,
+  Sun,
+  Globe,
+  Settings,
+  Shield,
 } from 'lucide-react';
 
 export function Navbar() {
   const pathname = usePathname();
   const { user, profile, isAdmin, isLoading, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
-  const { language } = useLanguage();
+  const { language, setLanguage } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
   const isId = language === 'id';
   const { tier } = useSubscription();
   const { reduced } = useMotionPreference();
   const [personaOpen, setPersonaOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [unreadDashboard, setUnreadDashboard] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!user) {
@@ -384,7 +398,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => signOut()}
-                  className="rounded-xl p-2 text-[var(--text-muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-500"
+                  className="hidden rounded-xl p-2 text-[var(--text-muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-500 lg:inline-flex"
                   title="Sign out"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -394,93 +408,304 @@ export function Navbar() {
               <div className="flex items-center gap-2">
                 <Link
                   href={loginHref}
-                  className="pointer-events-auto relative z-20 px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] sm:text-sm"
+                  className="pointer-events-auto relative z-20 hidden px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] sm:inline-flex sm:text-sm"
                 >
-                  Log in
+                  {isId ? 'Masuk' : 'Log in'}
                 </Link>
                 <Link
                   href="/login?mode=signup"
-                  className="sf-btn-primary pointer-events-auto relative z-20 h-9 rounded-lg text-xs"
+                  className="sf-btn-primary pointer-events-auto relative z-20 h-10 rounded-lg px-3.5 text-xs sm:h-9"
                 >
-                  Sign up
+                  {isId ? 'Daftar' : 'Sign up'}
                 </Link>
               </div>
             )}
+
+            {/* Mobile Drawer Trigger (< lg) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label={isId ? 'Buka menu navigasi' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] active:scale-[0.97] lg:hidden"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
+              {unreadDashboard + unreadMessages > 0 && (
+                <span
+                  aria-label={`${unreadDashboard + unreadMessages} unread`}
+                  className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--sf-action)]"
+                />
+              )}
+            </button>
           </div>
         </div>
+      </header>
 
-        {/* Mobile Sub-Navigation Bar */}
-        <div className="flex items-center justify-around border-t border-sf-border bg-sf-inset py-2 text-xs font-medium text-[var(--text-muted)] md:hidden">
-          <Link
-            href="/opportunities"
-            className={`flex flex-col items-center gap-1 ${
-              isActive('/opportunities') ? 'font-semibold text-[var(--sf-action)]' : 'hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Compass className="h-4 w-4" aria-hidden="true" />
-            <span>Opportunities</span>
-          </Link>
-          <Link
-            href="/talent"
-            className={`flex flex-col items-center gap-1 ${
-              isActive('/talent') ? 'font-semibold text-[var(--sf-action)]' : 'hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Users className="h-4 w-4" aria-hidden="true" />
-            <span>Workmates</span>
-          </Link>
-          <Link
-            href="/projects/create"
-            className={`flex flex-col items-center gap-1 ${
-              isActive('/projects/create') ? 'font-semibold text-[var(--sf-action)]' : 'hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <PlusCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Post</span>
-          </Link>
-          <Link
-            href="/dashboard"
-            className={`relative flex flex-col items-center gap-1 ${
-              isActive('/dashboard') ? 'font-semibold text-[var(--sf-action)]' : 'hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-            <span>Dashboard</span>
-            {unreadDashboard > 0 && (
-              <span className="absolute -right-2 -top-1 inline-flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[9px] font-semibold tabular-nums text-white">
-                {unreadDashboard > 9 ? '9+' : unreadDashboard}
-              </span>
+      {/* Mobile Navigation Drawer */}
+      <MobileSheet
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        variant="right"
+        title="SkillForge"
+        subtitle={currentUniv ? currentUniv.short_name : isId ? 'Papan kolaborasi kampus' : 'Campus squad board'}
+        ariaLabel={isId ? 'Menu navigasi' : 'Navigation menu'}
+        footer={
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              {/* Theme Switcher */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] active:scale-[0.98]"
+              >
+                {theme === 'light' ? (
+                  <>
+                    <Moon className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                    <span>{isId ? 'Mode Gelap' : 'Dark mode'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Sun className="h-4 w-4 text-[var(--sf-gold)]" aria-hidden="true" />
+                    <span>{isId ? 'Mode Terang' : 'Light mode'}</span>
+                  </>
+                )}
+              </button>
+
+              {/* Language Switcher */}
+              <div
+                role="group"
+                aria-label="Language"
+                className="flex min-h-[44px] items-center justify-between gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 text-xs font-semibold"
+              >
+                <Globe className="ml-1.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => setLanguage('en')}
+                  className={`flex-1 rounded-lg py-2 text-center transition-colors ${
+                    language === 'en'
+                      ? 'bg-[var(--sf-action)] text-white'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('id')}
+                  className={`flex-1 rounded-lg py-2 text-center transition-colors ${
+                    language === 'id'
+                      ? 'bg-[var(--sf-action)] text-white'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  ID
+                </button>
+              </div>
+            </div>
+
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void signOut();
+                }}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 text-xs font-semibold text-rose-500 transition-colors hover:bg-rose-500/15 active:scale-[0.98]"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>{isId ? 'Keluar' : 'Sign out'}</span>
+              </button>
             )}
-          </Link>
-          {user && (
+          </div>
+        }
+      >
+        <div className="space-y-5">
+          {/* Account Card / Auth CTAs */}
+          {user && profile ? (
             <Link
-              href="/messages"
-              className={`relative flex flex-col items-center gap-1 ${
-                isActive('/messages') ? 'font-semibold text-[var(--sf-action)]' : 'hover:text-[var(--text-primary)]'
+              href="/profile"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 transition-colors hover:border-[var(--border-strong)]"
+            >
+              <ProfileAvatar
+                url={profile.avatar_url}
+                name={profile.full_name}
+                size={40}
+                className="shrink-0 rounded-xl"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {profile.full_name}
+                  </p>
+                  <TierBadge tier={tier} showFree variant="pill" />
+                </div>
+                <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
+                  {currentUniv?.short_name || 'Verified student'}
+                  {profile.college_email ? ` · ${profile.college_email}` : ''}
+                </p>
+              </div>
+            </Link>
+          ) : !user ? (
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                href={loginHref}
+                onClick={() => setMobileMenuOpen(false)}
+                className="sf-btn-secondary w-full text-xs"
+              >
+                {isId ? 'Masuk' : 'Log in'}
+              </Link>
+              <Link
+                href="/login?mode=signup"
+                onClick={() => setMobileMenuOpen(false)}
+                className="sf-btn-primary w-full text-xs"
+              >
+                {isId ? 'Daftar' : 'Sign up'}
+              </Link>
+            </div>
+          ) : null}
+
+          {/* Primary Routes */}
+          <nav aria-label="Mobile navigation" className="space-y-1.5">
+            <Link
+              href="/opportunities"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                isActive('/opportunities')
+                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
               }`}
             >
-              <MessageSquare className="h-4 w-4" aria-hidden="true" />
-              <span>Messages</span>
-              {unreadMessages > 0 && (
-                <span className="absolute -right-2 -top-1 inline-flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[9px] font-semibold tabular-nums text-white">
-                  {unreadMessages > 9 ? '9+' : unreadMessages}
+              <span className="flex items-center gap-3">
+                <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {isId ? 'Peluang' : 'Opportunities'}
+              </span>
+            </Link>
+
+            <Link
+              href="/talent"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                isActive('/talent')
+                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {isId ? 'Cari Rekan' : 'Find Workmates'}
+              </span>
+            </Link>
+
+            <Link
+              href="/projects/create"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                isActive('/projects/create')
+                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {isId ? 'Buat Proyek' : 'Post a project'}
+              </span>
+            </Link>
+
+            <Link
+              href="/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                isActive('/dashboard')
+                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {isId ? 'Dasbor' : 'Dashboard'}
+              </span>
+              {unreadDashboard > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                  {unreadDashboard > 9 ? '9+' : unreadDashboard}
                 </span>
               )}
             </Link>
-          )}
-          <Link
-            href="/pricing"
-            className={`flex flex-col items-center gap-1 ${
-              isActive('/pricing') ? 'font-semibold text-[var(--sf-action)]' : 'hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <CreditCard className="h-4 w-4" aria-hidden="true" />
-            <span>Pricing</span>
-          </Link>
-          <ExploreMenuButton variant="mobile" />
-          <ThemeToggle variant="mobile" />
+
+            {user && (
+              <Link
+                href="/messages"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                  isActive('/messages')
+                    ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                    : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {isId ? 'Pesan' : 'Messages'}
+                </span>
+                {unreadMessages > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                    {unreadMessages > 9 ? '9+' : unreadMessages}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            <Link
+              href="/pricing"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                isActive('/pricing')
+                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {isId ? 'Harga' : 'Pricing'}
+              </span>
+            </Link>
+
+            {user && (
+              <Link
+                href="/settings"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                  isActive('/settings')
+                    ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                    : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {isId ? 'Pengaturan' : 'Settings'}
+                </span>
+              </Link>
+            )}
+
+            {isAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                  isActive('/admin')
+                    ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                    : 'text-[var(--sf-action)] hover:bg-[var(--sf-action)]/10'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Admin Panel
+                </span>
+              </Link>
+            )}
+          </nav>
         </div>
-      </header>
+      </MobileSheet>
     </>
   );
 }

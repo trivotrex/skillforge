@@ -112,12 +112,24 @@ export function Marquee({
   const dragRef = useRef<{ x: number; start: number } | null>(null);
   const draggedRef = useRef(false);
   const reduced = useReducedMotion();
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  const useNativeScroll = Boolean(reduced || isMobileViewport);
 
   useEffect(() => {
     speedRef.current = speed;
   }, [speed]);
 
   useEffect(() => {
+    if (useNativeScroll) return;
     const track = trackRef.current;
     if (!track) return;
 
@@ -141,10 +153,13 @@ export function Marquee({
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, []);
+  }, [useNativeScroll]);
 
   useEffect(() => {
-    if (reduced) return;
+    if (useNativeScroll) {
+      if (trackRef.current) trackRef.current.style.transform = '';
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
 
@@ -208,7 +223,7 @@ export function Marquee({
       io?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [reduced]);
+  }, [useNativeScroll]);
 
   const pause = (hover: boolean, focus: boolean) => {
     hoverRef.current = hover;
@@ -221,8 +236,8 @@ export function Marquee({
     <div
       ref={containerRef}
       className={`relative ${
-        reduced
-          ? 'sf-marquee-scroll overflow-x-auto overflow-y-hidden'
+        useNativeScroll
+          ? 'sf-marquee-scroll snap-x snap-mandatory overflow-x-auto overflow-y-hidden'
           : 'overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]'
       } ${className}`}
       onMouseEnter={() => pause(true, focusRef.current)}
@@ -230,14 +245,14 @@ export function Marquee({
       onFocusCapture={() => pause(hoverRef.current, true)}
       onBlurCapture={() => pause(hoverRef.current, false)}
       onPointerDown={(event) => {
-        if (reduced) return;
+        if (useNativeScroll) return;
         dragRef.current = { x: event.clientX, start: offsetRef.current };
         draggedRef.current = false;
         pausedRef.current = true;
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
       onPointerMove={(event) => {
-        if (reduced || !dragRef.current) return;
+        if (useNativeScroll || !dragRef.current) return;
         const delta = event.clientX - dragRef.current.x;
         if (Math.abs(delta) > 4) draggedRef.current = true;
         offsetRef.current = dragRef.current.start + delta;
@@ -251,7 +266,7 @@ export function Marquee({
         }
       }}
       onPointerUp={() => {
-        if (reduced) return;
+        if (useNativeScroll) return;
         dragRef.current = null;
         pausedRef.current =
           (pauseOnHover && hoverRef.current) || (pauseOnFocus && focusRef.current);
@@ -270,13 +285,15 @@ export function Marquee({
         event.stopPropagation();
         draggedRef.current = false;
       }}
-      style={{ touchAction: reduced ? 'pan-x' : 'pan-y' }}
+      style={{ touchAction: useNativeScroll ? 'pan-x pan-y' : 'pan-y' }}
     >
       <div ref={trackRef} className="flex w-max items-center gap-3 will-change-transform">
         <div className="flex shrink-0 items-center gap-3">{children}</div>
-        <div className="flex shrink-0 items-center gap-3" aria-hidden="true" inert>
-          {children}
-        </div>
+        {!useNativeScroll && (
+          <div className="flex shrink-0 items-center gap-3" aria-hidden="true" inert>
+            {children}
+          </div>
+        )}
       </div>
     </div>
   );

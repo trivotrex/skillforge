@@ -81,6 +81,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   };
 
   const handleRolePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
     const element = roleRowRef.current;
     if (!element) return;
     roleDragRef.current = { x: event.clientX, left: element.scrollLeft };
@@ -117,7 +118,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   return (
     <BlurFade className="h-full">
     <SpotlightCard
-      className={`flex h-full flex-col justify-between rounded-2xl border p-5 sf-card-hover ${
+      className={`flex h-full flex-col justify-between rounded-2xl border p-4 sm:p-5 sf-card-hover ${
         boostedProject
           ? 'border-amber-500/50 bg-amber-500/[0.04]'
           : proProject
@@ -195,7 +196,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               onPointerMove={handleRolePointerMove}
               onPointerUp={handleRolePointerUp}
               onPointerCancel={handleRolePointerUp}
-              className={`flex cursor-grab touch-pan-x select-none gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden active:cursor-grabbing ${
+              className={`sf-no-scrollbar flex snap-x snap-mandatory cursor-grab touch-pan-x select-none gap-2 overflow-x-auto pb-1 active:cursor-grabbing ${
                 openRoles.length > 2
                   ? 'pr-8 [mask-image:linear-gradient(to_right,black_0%,black_calc(100%-32px),transparent_100%)]'
                   : ''
@@ -212,7 +213,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                     }
                     setSelectedRole(role);
                   }}
-                  className="group/role flex w-[220px] shrink-0 items-center justify-between gap-3 rounded-lg border border-sf-border bg-sf-canvas/50 px-3 py-2 text-left transition-colors hover:border-sf-border-strong hover:bg-sf-raised"
+                  className="group/role flex w-[220px] shrink-0 snap-start items-center justify-between gap-3 rounded-lg border border-sf-border bg-sf-canvas/50 px-3 py-2.5 text-left transition-colors hover:border-sf-border-strong hover:bg-sf-raised sm:py-2"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold text-sf-foreground">
@@ -303,12 +304,12 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
             <button
               type="button"
               onClick={() => setSelectedRole(quickRole)}
-              className="sf-btn-primary h-9 rounded-lg text-xs"
+              className="sf-btn-primary h-11 rounded-lg px-4 text-xs sm:h-9 sm:px-3.5"
             >
               Apply
             </button>
           ) : (
-            <Link href={`/projects/${project.id}`} className="sf-btn-secondary h-9 rounded-lg text-xs">
+            <Link href={`/projects/${project.id}`} className="sf-btn-secondary h-11 rounded-lg px-4 text-xs sm:h-9 sm:px-3.5">
               View
             </Link>
           )}

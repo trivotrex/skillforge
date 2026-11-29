@@ -185,18 +185,18 @@ export default function BountyBoardPage({
       <HowItWorksScrollytelling />
 
       <section className="relative isolate overflow-hidden border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-        <div className="relative container mx-auto max-w-7xl px-4 py-16 sm:py-20">
-          <HairlineCard innerClassName="sf-surface relative overflow-hidden p-8 sm:p-12">
-            <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div className="relative container mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 md:py-20">
+          <HairlineCard innerClassName="sf-surface relative overflow-hidden p-5 sm:p-10 lg:p-12">
+            <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-8">
               <div>
-                <h2 className="max-w-[16ch] text-balance text-[clamp(2.2rem,4.8vw,3.75rem)] font-medium leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">
+                <h2 className="max-w-[16ch] text-balance text-[clamp(1.85rem,7vw,3.75rem)] font-medium leading-[1.04] tracking-[-0.03em] text-[var(--text-primary)]">
                   Start your next campus build
                 </h2>
-                <p className="mt-4 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
+                <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-4">
                   Verify your .ac.id or .edu email, scan open roles, and send your first pitch this week.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
                 <a href="#opportunities-board" className="sf-btn-primary h-11 pl-5 pr-4 text-sm">
                   Browse open roles
                   <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />

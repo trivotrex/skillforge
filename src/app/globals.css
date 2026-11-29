@@ -548,6 +548,11 @@ html.dark .sf-hero-scene-img {
   to { opacity: 1; transform: translateX(0); }
 }
 
+@keyframes sf-sheet-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .animate-fadeIn {
   animation: sf-overlay-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -558,6 +563,32 @@ html.dark .sf-hero-scene-img {
 
 .animate-slideLeft {
   animation: sf-drawer-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sheetUp {
+  animation: sf-sheet-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Mobile ergonomic helpers */
+.sf-safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.sf-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+}
+
+.sf-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .sf-btn-primary,
+  .sf-btn-secondary {
+    min-height: 2.75rem;
+  }
 }
 
 /* Inputs: warm, crisp contrast across autofill and theme changes. */
@@ -660,7 +691,8 @@ body {
   .sf-tab-enter,
   .animate-fadeIn,
   .animate-scaleUp,
-  .animate-slideLeft {
+  .animate-slideLeft,
+  .animate-sheetUp {
     animation: none !important;
   }
 

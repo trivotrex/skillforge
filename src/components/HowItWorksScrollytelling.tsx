@@ -46,27 +46,55 @@ export function HowItWorksScrollytelling() {
 
   return (
     <section id="how-it-works" className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-      <div className="container mx-auto max-w-7xl scroll-mt-24 px-4 py-14">
+      <div className="container mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 md:py-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <h2 className="max-w-[22ch] text-balance text-3xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
+            <h2 className="max-w-[22ch] text-balance text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
               How campus matching works
             </h2>
-            <p className="mt-2 text-pretty text-sm text-[var(--text-secondary)]">
+            <p className="mt-1.5 text-pretty text-sm text-[var(--text-secondary)] sm:mt-2">
               Verify your student email, add the skills you want to use, then apply to a real role.
             </p>
           </div>
           <a
             href="#opportunities-board"
-            className="sf-btn-secondary h-9 pl-3.5 pr-3 text-xs"
+            className="sf-btn-secondary h-11 pl-3.5 pr-3 text-xs sm:h-9"
           >
             Skip to projects
             <ArrowDown className="h-4 w-4" aria-hidden="true" />
           </a>
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
-          <div className="space-y-3">
+        {/* Mobile compact 3-step segmented tabs (< lg) */}
+        <div className="mt-5 grid grid-cols-3 gap-2 lg:hidden" role="tablist" aria-label="How it works steps">
+          {STEPS.map((step, index) => {
+            const isActive = index === activeIndex;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveIndex(index)}
+                className={`flex min-h-[44px] flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
+                  isActive
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
+                }`}
+              >
+                <span className="font-mono text-[10px] font-semibold tabular-nums text-[var(--sf-action)]">
+                  0{index + 1}
+                </span>
+                <span className="mt-0.5 line-clamp-1 text-xs font-semibold">
+                  {index === 0 ? 'Verify' : index === 1 ? 'Profile' : 'Apply'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 grid gap-6 lg:mt-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
+          <div className="hidden space-y-3 lg:block">
             {STEPS.map((step, index) => {
               const Icon = step.icon;
               const isActive = index === activeIndex;
@@ -125,9 +153,9 @@ export function HowItWorksScrollytelling() {
                 </div>
 
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 space-y-3">
-                  <div className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-sm font-medium text-[var(--text-primary)]">
-                    <Mail className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-                    <span>nadia.putri@ui.ac.id</span>
+                  <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-sm font-medium text-[var(--text-primary)]">
+                    <Mail className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                    <span className="truncate">nadia.putri@ui.ac.id</span>
                   </div>
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-3 py-2.5 text-xs">
                     <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)]">

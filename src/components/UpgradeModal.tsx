@@ -385,9 +385,9 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
         aria-modal="true"
         aria-labelledby="upgrade-modal-title"
         tabIndex={-1}
-        className="w-full max-w-3xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 p-2 shadow-2xl backdrop-blur-2xl animate-scaleUp focus:outline-none"
+        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 p-2 shadow-2xl backdrop-blur-2xl animate-scaleUp focus:outline-none sf-safe-bottom"
       >
-        <SpotlightCard className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+        <SpotlightCard className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2
@@ -412,7 +412,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
               type="button"
               onClick={onClose}
               aria-label="Close upgrade dialog"
-              className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] active:scale-[0.98]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] active:scale-[0.98] sm:h-9 sm:w-9 sm:rounded-lg"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

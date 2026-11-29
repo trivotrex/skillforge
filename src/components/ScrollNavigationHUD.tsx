@@ -102,7 +102,7 @@ export function ScrollNavigationHUD() {
         onClick={() => glideToTop({ reduced })}
         aria-label="Back to top"
         tabIndex={visible ? 0 : -1}
-        className={`fixed bottom-5 right-5 z-40 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-[opacity,transform,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] active:scale-[0.97] ${
+        className={`fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-30 hidden h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-[opacity,transform,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] active:scale-[0.97] md:inline-flex ${
           visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'
         }`}
       >

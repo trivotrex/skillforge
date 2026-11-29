@@ -92,6 +92,12 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover' as const,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -112,7 +118,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col overflow-x-clip bg-sf-canvas text-sf-foreground font-sans">
+      <body className="min-h-dvh flex flex-col overflow-x-clip bg-sf-canvas text-sf-foreground font-sans">
         <Providers>{children}</Providers>
         {/* Warm text selection is set with a plain style to keep the palette literal. */}
         <style

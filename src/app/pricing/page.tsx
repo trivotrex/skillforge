@@ -125,6 +125,7 @@ function FeatureValue({ value }: { value: boolean | string }) {
 export default function PricingPage() {
   const { tier, isAdmin, openUpgradeModal } = useSubscription();
   const [donateOpen, setDonateOpen] = useState(false);
+  const [mobilePlanTab, setMobilePlanTab] = useState<'free' | 'plus' | 'pro' | 'boost'>('plus');
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
@@ -167,15 +168,49 @@ export default function PricingPage() {
         }
       />
 
-      <div className="container mx-auto max-w-7xl px-4 py-12">
+      <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
         {/* Plan cards */}
-        <div className="mb-6">
-          <h2 className="max-w-[22ch] text-balance text-3xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
+        <div className="mb-5 sm:mb-6">
+          <h2 className="max-w-[22ch] text-balance text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
             Choose a plan
           </h2>
-          <p className="mt-2 max-w-xl text-pretty text-sm text-[var(--text-secondary)]">
+          <p className="mt-1.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-2">
             Start free. Upgrade only when the board gives you more work than the free plan can hold.
           </p>
+        </div>
+
+        {/* Mobile segmented plan switcher (< lg) */}
+        <div
+          role="tablist"
+          aria-label="Choose pricing tier"
+          className="mb-4 grid grid-cols-4 gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 lg:hidden"
+        >
+          {(
+            [
+              { id: 'free', label: 'Free' },
+              { id: 'plus', label: 'Plus' },
+              { id: 'pro', label: 'Pro' },
+              { id: 'boost', label: 'Boost' },
+            ] as const
+          ).map((tab) => {
+            const active = mobilePlanTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMobilePlanTab(tab.id)}
+                className={`min-h-[44px] rounded-xl px-2 text-xs font-semibold transition-colors ${
+                  active
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         <div className="grid gap-5 lg:grid-cols-3">
@@ -196,7 +231,7 @@ export default function PricingPage() {
 
             const card = (
               <SpotlightCard
-                className={`relative flex h-full flex-col rounded-2xl border p-5 sm:p-6 ${
+                className={`relative flex h-full flex-col rounded-2xl border p-4 sm:p-6 ${
                   isPro
                     ? 'border-[var(--sf-gold)]/55 bg-[var(--sf-gold)]/[0.04]'
                     : isPlus
@@ -337,7 +372,11 @@ export default function PricingPage() {
             );
 
             return (
-              <BlurFade key={plan} delay={index * 0.08} className="h-full">
+              <BlurFade
+                key={plan}
+                delay={index * 0.08}
+                className={`h-full ${mobilePlanTab === plan ? 'block' : 'hidden lg:block'}`}
+              >
                 {card}
               </BlurFade>
             );
@@ -345,8 +384,10 @@ export default function PricingPage() {
         </div>
 
         {/* Project Boost callout */}
-        <ScrollReveal className="mt-8">
-          <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--sf-action)]/35 bg-[var(--bg-surface)] p-5 sm:p-6 lg:flex-row lg:items-center">
+        <ScrollReveal
+          className={`mt-5 lg:mt-8 ${mobilePlanTab === 'boost' ? 'block' : 'hidden lg:block'}`}
+        >
+          <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--sf-action)]/35 bg-[var(--bg-surface)] p-4 sm:p-6 lg:flex-row lg:items-center">
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-action)]">
                 {`${PRICING_CATALOG.projectBoost.discountBadge} · ${PRICING_CATALOG.projectBoost.promoLabel}`}
@@ -455,9 +496,57 @@ export default function PricingPage() {
           </div>
         </ScrollReveal>
 
-        {/* Transaction & refund policy */}
-        <ScrollReveal className="mt-10">
-          <div className="grid gap-4 lg:grid-cols-2">
+        {/* Transaction & refund policy — collapsible accordions on mobile, open grid on md: */}
+        <ScrollReveal className="mt-8 sm:mt-10">
+          <div className="space-y-3 md:hidden">
+            <details
+              id="transaction-terms-mobile"
+              className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1"
+            >
+              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[var(--text-primary)]">
+                <span>Transaction Terms (QRIS &amp; VAT)</span>
+                <span className="text-lg font-normal text-[var(--text-muted)] transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+              </summary>
+              <div className="border-t border-[var(--border-subtle)] pb-4 pt-3">
+                <ol className="space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  <li>1. Choose Plus <strong className="tabular-nums text-[var(--text-primary)]">{PRICING_CATALOG.plus.priceLabel}/mo</strong> or Pro <strong className="tabular-nums text-[var(--text-primary)]">{PRICING_CATALOG.pro.priceLabel}/mo</strong>.</li>
+                  <li>2. Review the order summary and accept the transaction terms.</li>
+                  <li>3. Complete QRIS payment using any QRIS-compatible banking app or e-wallet.</li>
+                  <li>4. Your 30-day digital software membership activates automatically once verified. No physical shipping, wallet balance, or credit top-ups.</li>
+                  <li>5. Digital receipts remain available in Settings and email, archived for at least 24 months.</li>
+                </ol>
+                <p className="mt-3 rounded-xl border border-[var(--sf-emerald)]/25 bg-[var(--sf-emerald)]/[0.06] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or checkout surcharges above {PRICING_CATALOG.plus.priceLabel} and {PRICING_CATALOG.pro.priceLabel}.
+                </p>
+              </div>
+            </details>
+
+            <details
+              id="refund-mobile"
+              className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1"
+            >
+              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[var(--text-primary)]">
+                <span>Cancellation, Refund &amp; Dispute Policy</span>
+                <span className="text-lg font-normal text-[var(--text-muted)] transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+              </summary>
+              <div className="space-y-2 border-t border-[var(--border-subtle)] pb-4 pt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <p>
+                  If a duplicate charge occurs or a technical failure prevents your paid membership from activating within 24 hours, request a full manual refund within 7 calendar days.
+                </p>
+                <p>
+                  Email <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] hover:underline">na.bonafena@gmail.com</a> with your <strong className="text-[var(--text-primary)]">Order ID</strong> and payment proof.
+                </p>
+                <p>
+                  Approved refunds are processed within 5–14 business days depending on your issuing bank or e-wallet provider. You can also cancel your membership anytime from <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">/settings</Link>.
+                </p>
+                <p className="rounded-xl border border-[var(--sf-gold)]/25 bg-[var(--sf-gold)]/[0.06] p-3 text-xs text-[var(--text-secondary)]">
+                  Disputes and chargebacks are reviewed using stored transaction receipts. Memberships do not auto-renew.
+                </p>
+              </div>
+            </details>
+          </div>
+
+          <div className="hidden gap-4 md:grid lg:grid-cols-2">
             <section
               id="transaction-terms"
               className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
@@ -503,20 +592,20 @@ export default function PricingPage() {
         </ScrollReveal>
 
         {/* FAQ */}
-        <ScrollReveal className="mt-10">
-          <div className="rounded-[24px] border border-sf-border bg-sf-surface p-5 sm:p-7">
+        <ScrollReveal className="mt-8 sm:mt-10">
+          <div className="rounded-[24px] border border-sf-border bg-sf-surface p-4 sm:p-7">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-sf-emerald-soft" aria-hidden="true" />
               <h2 className="text-lg font-medium text-sf-foreground">Student FAQ</h2>
             </div>
-            <div className="mt-4 divide-y divide-sf-border">
+            <div className="mt-3 divide-y divide-sf-border sm:mt-4">
               {FAQ.map((item) => (
-                <details key={item.q} className="group py-3">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-sf-foreground">
-                    {item.q}
-                    <span className="text-sf-quiet transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                <details key={item.q} className="group py-1 sm:py-2">
+                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold text-sf-foreground">
+                    <span>{item.q}</span>
+                    <span className="shrink-0 text-sf-quiet transition-transform group-open:rotate-45" aria-hidden="true">+</span>
                   </summary>
-                  <p className="mt-2 max-w-3xl text-xs leading-relaxed text-sf-muted">{item.a}</p>
+                  <p className="pb-2.5 max-w-3xl text-xs leading-relaxed text-sf-muted">{item.a}</p>
                 </details>
               ))}
             </div>

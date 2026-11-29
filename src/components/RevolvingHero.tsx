@@ -206,7 +206,7 @@ export function RevolvingHero({
   return (
     <section
       id="hero"
-      className="relative isolate flex min-h-[calc(100svh-56px)] flex-col justify-between overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+      className="relative isolate flex flex-col justify-between overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] lg:min-h-[calc(100dvh-56px)]"
     >
       {/* Ambient sunlit campus-studio backdrop */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
@@ -228,14 +228,14 @@ export function RevolvingHero({
         />
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-8">
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-4 pb-6 pt-4 sm:px-6 sm:pb-10 sm:pt-8">
         {/* Top architectural hairline strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4 text-xs text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3 text-xs text-[var(--text-muted)] sm:gap-3 sm:pb-4">
           <span className="inline-flex items-center gap-2 font-medium text-[var(--text-secondary)]">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
             Verified .ac.id &amp; .edu campus board
           </span>
-          <div className="flex flex-wrap items-center gap-4 tabular-nums">
+          <div className="flex flex-wrap items-center gap-3 tabular-nums sm:gap-4">
             <span>
               <NumberTicker value={counts?.projects ?? 0} className="font-semibold text-[var(--text-primary)]" />{' '}
               projects
@@ -254,9 +254,9 @@ export function RevolvingHero({
         </div>
 
         {/* Balanced 12-column editorial split: dynamic headline left + interactive live squad deck right */}
-        <div className="my-auto grid gap-10 py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-12">
-          <div className="lg:col-span-6">
-            <h1 className="max-w-[14ch] text-balance text-[clamp(2.65rem,5.4vw,4.5rem)] font-medium leading-[1.03] tracking-[-0.03em] text-[var(--text-primary)]">
+        <div className="my-auto grid gap-6 py-6 sm:gap-10 sm:py-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:py-12">
+          <div className="min-w-0 lg:col-span-6">
+            <h1 className="max-w-[14ch] text-balance text-[clamp(2.15rem,8.5vw,4.5rem)] font-medium leading-[1.06] tracking-[-0.03em] text-[var(--text-primary)] sm:leading-[1.03]">
               Build with verified campus teammates for{' '}
               <RotatingText
                 texts={ROTATING_TRACKS}
@@ -265,56 +265,60 @@ export function RevolvingHero({
               />
             </h1>
 
-            <p className="mt-5 max-w-lg text-pretty text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+            <p className="mt-3.5 max-w-lg text-pretty text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-5 sm:text-base">
               Pick your skills to see live fit scores, pitch any open role in 30 seconds, and unlock
               private squad chat once shortlisted.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a href="#opportunities-board" className="sf-btn-primary h-11 pl-5 pr-4 text-sm">
-                Explore live board
-                <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
+            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+              <a href="#opportunities-board" className="sf-btn-primary h-11 px-3.5 text-xs sm:pl-5 sm:pr-4 sm:text-sm">
+                <span className="truncate">Explore live board</span>
+                <ArrowRight className="h-4 w-4 shrink-0 translate-x-[0.5px]" aria-hidden="true" />
               </a>
               <Link
                 href="/projects/create"
-                className="sf-btn-secondary h-11 bg-[var(--bg-surface)]/85 px-5 text-sm backdrop-blur-sm"
+                className="sf-btn-secondary h-11 bg-[var(--bg-surface)]/85 px-3.5 text-xs backdrop-blur-sm sm:px-5 sm:text-sm"
               >
                 Post a project
               </Link>
             </div>
 
-            {/* Quick campus jump stamps */}
-            <div className="mt-8 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[var(--text-muted)]">Jump to campus:</span>
-              {stripCampuses.slice(0, 6).map((campusItem) => (
-                <button
-                  key={campusItem.id}
-                  type="button"
-                  onClick={() => onSelectCampus(campusItem.id)}
-                  className="transition-transform active:scale-[0.97]"
-                >
-                  <CampusStamp
-                    code={campusItem.short_name}
-                    className="cursor-pointer transition-colors hover:border-[var(--sf-action)]"
-                  />
-                </button>
-              ))}
+            {/* Quick campus jump stamps — single-row snap strip on mobile */}
+            <div className="mt-5 flex items-center gap-2 sm:mt-8">
+              <span className="shrink-0 text-xs font-medium text-[var(--text-muted)]">Jump to campus:</span>
+              <div className="sf-no-scrollbar flex min-w-0 flex-1 snap-x snap-mandatory items-center gap-2 overflow-x-auto py-0.5 pr-6 [mask-image:linear-gradient(to_right,black_0%,black_calc(100%-24px),transparent_100%)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]">
+                {stripCampuses.slice(0, 10).map((campusItem, idx) => (
+                  <button
+                    key={campusItem.id}
+                    type="button"
+                    onClick={() => onSelectCampus(campusItem.id)}
+                    className={`inline-flex min-h-[44px] shrink-0 snap-start items-center transition-transform active:scale-[0.97] sm:min-h-0 ${
+                      idx >= 6 ? 'sm:hidden' : ''
+                    }`}
+                  >
+                    <CampusStamp
+                      code={campusItem.short_name}
+                      className="cursor-pointer whitespace-nowrap px-2.5 py-1.5 transition-colors hover:border-[var(--sf-action)] sm:px-2 sm:py-0.5"
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* Right column: Interactive Live Role Deck (ReactBits SpotlightCard + live skill-match simulator) */}
-          <div className="lg:col-span-6">
-            <SpotlightCard className="sf-surface rounded-2xl p-5 sm:p-6">
+          <div className="min-w-0 lg:col-span-6">
+            <SpotlightCard className="sf-surface rounded-2xl p-4 sm:p-6">
               {/* Deck Header + Prev/Next Controls */}
-              <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3.5">
-                <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+                <div className="flex min-w-0 items-center gap-2">
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
-                  <span className="font-mono text-xs font-medium text-[var(--text-secondary)]">
+                  <span className="truncate font-mono text-xs font-medium text-[var(--text-secondary)]">
                     Live role simulator
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="mr-1 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                <div className="flex shrink-0 items-center gap-2 sm:gap-1.5">
+                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] sm:mr-1">
                     {liveDeck.length > 0
                       ? `${String(deckIndex + 1).padStart(2, '0')} / ${String(liveDeck.length).padStart(2, '0')}`
                       : '00 / 00'}
@@ -326,9 +330,9 @@ export function RevolvingHero({
                     onClick={() =>
                       setDeckIndex((i) => (i === 0 ? liveDeck.length - 1 : i - 1))
                     }
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40 sm:h-8 sm:w-8 sm:rounded-lg"
                   >
-                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -337,15 +341,15 @@ export function RevolvingHero({
                     onClick={() =>
                       setDeckIndex((i) => (i + 1) % liveDeck.length)
                     }
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40 sm:h-8 sm:w-8 sm:rounded-lg"
                   >
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
               {isLoading ? (
-                <div className="mt-5 space-y-4">
+                <div className="mt-4 space-y-3.5 sm:mt-5 sm:space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="h-5 w-28 animate-pulse rounded-md bg-[var(--bg-elevated)]" />
                     <div className="h-5 w-24 animate-pulse rounded-full bg-[var(--bg-elevated)]" />
@@ -353,10 +357,10 @@ export function RevolvingHero({
                   <div className="h-7 w-3/4 animate-pulse rounded bg-[var(--bg-elevated)]" />
                   <div className="h-4 w-1/2 animate-pulse rounded bg-[var(--bg-elevated)]" />
                   <div className="h-20 w-full animate-pulse rounded-xl bg-[var(--bg-elevated)]" />
-                  <div className="h-10 w-full animate-pulse rounded-lg bg-[var(--bg-elevated)]" />
+                  <div className="h-11 w-full animate-pulse rounded-lg bg-[var(--bg-elevated)]" />
                 </div>
               ) : currentItem ? (
-                <div key={currentItem.role.id} className="sf-tab-enter mt-5 space-y-4">
+                <div key={currentItem.role.id} className="sf-tab-enter mt-4 space-y-3.5 sm:mt-5 sm:space-y-4">
                   {/* Campus Stamp + Category + Real Computed Trust Score */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -385,11 +389,11 @@ export function RevolvingHero({
                   </div>
 
                   {/* Role & Project Info */}
-                  <div>
-                    <h2 className="text-balance text-2xl font-medium leading-tight tracking-tight text-[var(--text-primary)]">
+                  <div className="min-w-0">
+                    <h2 className="text-balance break-words text-xl font-medium leading-tight tracking-tight text-[var(--text-primary)] sm:text-2xl">
                       {currentItem.role.role_title}
                     </h2>
-                    <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">
+                    <p className="mt-1 truncate text-xs font-medium text-[var(--text-secondary)]">
                       {currentItem.project.title}
                       {currentItem.project.creator?.full_name && (
                         <>
@@ -406,19 +410,19 @@ export function RevolvingHero({
                   </div>
 
                   {/* Interactive Skill-Match Box */}
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 sm:p-4">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
-                        <SlidersHorizontal className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-                        Tap skills you have to test fit
+                      <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                        <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                        <span className="truncate">Tap skills to test fit</span>
                       </span>
-                      <span className="font-mono text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                      <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                         {skills.length > 0 ? `${currentItem.match.scorePercentage}% match` : 'Select skills'}
                       </span>
                     </div>
 
                     {/* Live animated match bar */}
-                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                       <div
                         className="h-full rounded-full bg-[var(--sf-emerald)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                         style={{
@@ -427,7 +431,7 @@ export function RevolvingHero({
                       />
                     </div>
 
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+                    <div className="mt-3 flex flex-wrap gap-2">
                       {deckSkillsToShow.map((skill) => {
                         const selected = skills.includes(skill);
                         const isRequired = currentItem.role.required_skills.includes(skill);
@@ -437,7 +441,7 @@ export function RevolvingHero({
                             type="button"
                             aria-pressed={selected}
                             onClick={() => toggleSkill(skill)}
-                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors active:scale-[0.97] ${
+                            className={`inline-flex min-h-[40px] max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors active:scale-[0.97] sm:min-h-0 sm:py-1 ${
                               selected
                                 ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
                                 : isRequired
@@ -445,29 +449,38 @@ export function RevolvingHero({
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                             }`}
                           >
-                            {selected && <Check className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />}
-                            {skill}
+                            <span
+                              className="inline-flex h-3 w-3 shrink-0 items-center justify-center"
+                              aria-hidden="true"
+                            >
+                              {selected ? (
+                                <Check className="h-3 w-3 text-[var(--sf-action)]" />
+                              ) : (
+                                <span className="h-1.5 w-1.5 rounded-full bg-[var(--border-strong)]" />
+                              )}
+                            </span>
+                            <span className="truncate">{skill}</span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex items-center gap-2.5 pt-1">
+                  {/* Actions — full-width aligned single row */}
+                  <div className="grid grid-cols-[1fr_auto] items-center gap-2.5 pt-1">
                     <button
                       type="button"
                       onClick={() =>
                         setQuickApply({ project: currentItem.project, role: currentItem.role })
                       }
-                      className="sf-btn-primary h-10 flex-1 rounded-lg text-xs"
+                      className="sf-btn-primary h-11 w-full rounded-lg text-xs sm:h-10"
                     >
                       Quick Apply
                       <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                     </button>
                     <Link
                       href={`/projects/${currentItem.project.id}`}
-                      className="sf-btn-secondary h-10 rounded-lg px-4 text-xs"
+                      className="sf-btn-secondary h-11 whitespace-nowrap rounded-lg px-4 text-xs sm:h-10"
                     >
                       View details
                     </Link>

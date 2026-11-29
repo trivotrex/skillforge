@@ -51,7 +51,7 @@ export function TalentCard({
           <ProfileBanner url={profile.banner_url} className="h-full w-full" />
         </div>
       )}
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <Link
           href={`/profile/${profile.id}`}
@@ -111,49 +111,56 @@ export function TalentCard({
         {profile.bio || 'Verified campus builder.'}
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div className="mt-3 flex items-center gap-1.5 overflow-hidden">
         {skills.slice(0, 3).map((skill) => (
           <span
             key={skill}
-            className="rounded-md border border-sf-border bg-sf-inset px-2 py-0.5 text-xs font-medium text-sf-muted"
+            title={skill}
+            className="max-w-[118px] shrink-0 truncate rounded-md border border-sf-border bg-sf-inset px-2 py-1 text-xs font-medium text-sf-muted sm:max-w-[140px] sm:py-0.5"
           >
             {skill}
           </span>
         ))}
         {skills.length > 3 && (
-          <span className="rounded-md px-2 py-0.5 text-xs font-medium text-sf-quiet">
+          <span className="shrink-0 rounded-md border border-sf-border/60 bg-sf-raised px-2 py-1 text-xs font-semibold tabular-nums text-sf-quiet sm:border-transparent sm:bg-transparent sm:py-0.5">
             +{skills.length - 3}
           </span>
         )}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-        {profile.portfolio_url ? (
+      <div
+        className={`mt-auto pt-4 sm:pt-5 ${
+          profile.portfolio_url
+            ? 'grid grid-cols-2 items-center gap-2.5 sm:flex sm:justify-between sm:gap-3'
+            : 'flex items-center justify-end gap-3'
+        }`}
+      >
+        {profile.portfolio_url && (
           <button
             type="button"
             onClick={() => onPortfolio(profile)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-sf-muted transition-colors hover:text-sf-foreground"
+            className="sf-btn-secondary h-11 w-full text-xs sm:h-9 sm:w-auto sm:border-0 sm:bg-transparent sm:px-0 sm:text-sf-muted sm:hover:bg-transparent sm:hover:text-sf-foreground"
           >
             {isPlusOrHigher ? (
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             ) : (
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             )}
-            Portfolio
+            <span>Portfolio</span>
           </button>
-        ) : (
-          <span />
         )}
 
         {isViewer ? (
-          <Link href="/profile" className="sf-btn-secondary h-9 text-xs">
+          <Link href="/profile" className="sf-btn-secondary h-11 w-full text-xs sm:h-9 sm:w-auto">
             Your profile
           </Link>
         ) : (
           <button
             type="button"
             onClick={() => onInvite(profile)}
-            className={`h-9 whitespace-nowrap px-3.5 text-xs ${isPlusOrHigher ? 'sf-btn-primary' : 'sf-btn-secondary'}`}
+            className={`h-11 w-full whitespace-nowrap px-3.5 text-xs sm:h-9 sm:w-auto ${
+              isPlusOrHigher ? 'sf-btn-primary' : 'sf-btn-secondary'
+            }`}
           >
             {isPlusOrHigher ? 'Invite to role' : 'Invite · Plus'}
           </button>
