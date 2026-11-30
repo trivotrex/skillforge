@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { useAuth } from '@/context/AuthContext';
 import { dataService, getWhatsAppChatUrl, supabase } from '@/lib/supabaseClient';
 import {
@@ -1341,8 +1342,9 @@ export default function DashboardPage() {
 
       {/* Remove Applicant Confirmation Modal */}
       {applicationToRemove && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
+        <ModalPortal>
+        <div className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain p-4 bg-black/80 backdrop-blur-sm sm:p-6" data-lenis-prevent>
+          <div className="my-auto bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
               <Trash2 className="w-6 h-6" />
             </div>
@@ -1378,12 +1380,14 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Delete Project Confirmation Modal */}
       {projectToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
+        <ModalPortal>
+        <div className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain p-4 bg-black/80 backdrop-blur-sm sm:p-6" data-lenis-prevent>
+          <div className="my-auto bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
               <Trash2 className="w-6 h-6" />
             </div>
@@ -1413,12 +1417,14 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Withdraw Application Confirmation Modal */}
       {applicationToWithdraw && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-amber-900/60 p-6 shadow-2xl space-y-4">
+        <ModalPortal>
+        <div className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain p-4 bg-black/80 backdrop-blur-sm sm:p-6" data-lenis-prevent>
+          <div className="my-auto bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-amber-900/60 p-6 shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-amber-950 text-amber-400 border border-amber-800/80 flex items-center justify-center">
               <Undo2 className="w-6 h-6" />
             </div>
@@ -1448,6 +1454,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       <ProjectEditorModal

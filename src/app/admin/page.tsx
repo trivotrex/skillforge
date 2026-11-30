@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import {
   AlertTriangle,
   BadgeCheck,
@@ -1467,8 +1468,10 @@ export default function AdminDashboardPage() {
 
       {/* Post Official Project Modal */}
       {officialModalOpen && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-sm sm:p-6"
+          data-lenis-prevent
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOfficialModalOpen(false);
@@ -1476,7 +1479,7 @@ export default function AdminDashboardPage() {
         >
           <form
             onSubmit={handleCreateOfficialPost}
-            className="w-full max-w-xl space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+            className="my-auto w-full max-w-xl space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
@@ -1625,12 +1628,15 @@ export default function AdminDashboardPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* Committee Decline Reason Modal */}
       {declineTarget && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-sm sm:p-6"
+          data-lenis-prevent
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) setDeclineTarget(null);
@@ -1641,7 +1647,7 @@ export default function AdminDashboardPage() {
               e.preventDefault();
               void handleReviewCommittee(declineTarget, 'declined', declineReason);
             }}
-            className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+            className="my-auto w-full max-w-md space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
           >
             <div>
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -1677,6 +1683,7 @@ export default function AdminDashboardPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       <ProjectEditorModal
@@ -1695,8 +1702,10 @@ export default function AdminDashboardPage() {
 
       {/* Admin Moderation Modal */}
       {modTarget && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-sm sm:p-6"
+          data-lenis-prevent
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) setModTarget(null);
@@ -1704,7 +1713,7 @@ export default function AdminDashboardPage() {
         >
           <form
             onSubmit={handleSubmitModeration}
-            className="w-full max-w-xl space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+            className="my-auto w-full max-w-xl space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
               <div>
@@ -1879,12 +1888,15 @@ export default function AdminDashboardPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
 
       {/* Admin Profile Editor Modal */}
       {editingProfile && profileDraft && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-sm sm:p-6"
+          data-lenis-prevent
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
@@ -1895,7 +1907,7 @@ export default function AdminDashboardPage() {
         >
           <form
             onSubmit={handleSaveProfile}
-            className="w-full max-w-xl space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+            className="my-auto w-full max-w-xl space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
@@ -2006,6 +2018,7 @@ export default function AdminDashboardPage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

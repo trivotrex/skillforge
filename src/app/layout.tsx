@@ -84,11 +84,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/icon.svg?v=3', type: 'image/svg+xml' },
-      { url: '/favicon.ico?v=3', sizes: 'any' },
+      { url: '/icon-light.svg?v=4', type: 'image/svg+xml', media: '(prefers-color-scheme: light)' },
+      { url: '/icon-dark.svg?v=4', type: 'image/svg+xml', media: '(prefers-color-scheme: dark)' },
+      { url: '/icon.svg?v=4', type: 'image/svg+xml' },
+      { url: '/favicon.ico?v=4', sizes: 'any' },
     ],
-    shortcut: '/favicon.ico?v=3',
-    apple: '/apple-icon.png?v=3',
+    shortcut: '/favicon.ico?v=4',
+    apple: '/apple-icon.png?v=4',
   },
 };
 
@@ -114,7 +116,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=q==='light'||q==='dark'?q:localStorage.getItem('skillforge_theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();",
+              "(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=q==='light'||q==='dark'?q:localStorage.getItem('skillforge_theme');var mode=t==='dark'?'dark':'light';document.documentElement.dataset.theme=mode;var href=mode==='dark'?'/icon-dark.svg?v=4':'/icon-light.svg?v=4';var el=document.querySelector('link[data-sf-favicon]');if(!el){el=document.createElement('link');el.rel='icon';el.type='image/svg+xml';el.setAttribute('data-sf-favicon','true');document.head.appendChild(el);}el.href=href;}catch(e){document.documentElement.dataset.theme='light';}})();",
           }}
         />
       </head>

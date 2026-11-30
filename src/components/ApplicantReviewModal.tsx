@@ -5,6 +5,7 @@ import { ApplicationWithDetails, ApplicationStatus } from '@/types/database';
 import { dataService, getWhatsAppChatUrl, describeApplicationError } from '@/lib/supabaseClient';
 import { SmartMatchBadge } from './SmartMatchBadge';
 import { StatusBadge } from './ui/StatusBadge';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { applicationTier, isApplicationPro } from '@/lib/subscription';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -146,14 +147,15 @@ export function ApplicantReviewModal({
     : '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[var(--bg-canvas)]/80 p-4 backdrop-blur-md animate-fadeIn" data-lenis-prevent>
+    <ModalPortal>
+    <div className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain bg-[var(--bg-canvas)]/80 p-4 backdrop-blur-md animate-fadeIn sm:p-6" data-lenis-prevent>
       <div
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`Review application from ${applicant?.full_name || 'candidate'}`}
-        className="bg-[var(--bg-surface)] rounded-3xl max-w-lg w-full max-h-[calc(100dvh-2rem)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden flex flex-col animate-scaleUp focus:outline-none"
+        className="my-auto bg-[var(--bg-surface)] rounded-3xl max-w-lg w-full max-h-[calc(100dvh-2rem)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden flex flex-col animate-scaleUp focus:outline-none"
       >
         {/* Header */}
         <div className="px-6 py-4 bg-[var(--bg-inset)]/60 border-b border-[var(--border-subtle)] flex shrink-0 items-center justify-between">
@@ -481,5 +483,6 @@ export function ApplicantReviewModal({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }

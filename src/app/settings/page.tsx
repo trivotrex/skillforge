@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
 import { uploadProfileMedia } from '@/lib/mediaUpload';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { TierBadge } from '@/components/subscription/TierBadge';
@@ -768,8 +769,9 @@ export default function SettingsPage() {
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-500/40 p-6 shadow-2xl space-y-4 text-[var(--text-primary)]">
+        <ModalPortal>
+        <div className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain p-4 bg-black/75 backdrop-blur-sm sm:p-6" data-lenis-prevent>
+          <div className="my-auto bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-500/40 p-6 shadow-2xl space-y-4 text-[var(--text-primary)]">
             <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center">
               <Trash2 className="w-5 h-5" />
             </div>
@@ -811,6 +813,7 @@ export default function SettingsPage() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

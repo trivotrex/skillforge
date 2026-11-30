@@ -385,7 +385,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
         aria-modal="true"
         aria-labelledby="upgrade-modal-title"
         tabIndex={-1}
-        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 p-2 shadow-2xl backdrop-blur-2xl animate-scaleUp focus:outline-none sf-safe-bottom"
+        className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 p-2 shadow-2xl backdrop-blur-2xl animate-scaleUp focus:outline-none sf-safe-bottom"
       >
         <SpotlightCard className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4">

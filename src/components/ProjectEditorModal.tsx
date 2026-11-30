@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { uploadProjectBanner } from '@/lib/mediaUpload';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
 import { useToast } from '@/components/ui/ToastProvider';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import { SkillCombobox } from '@/components/ui/SkillCombobox';
 
@@ -358,15 +359,16 @@ export function ProjectEditorModal({
   };
 
   return (
+    <ModalPortal>
     <div
-      className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-md sm:items-center"
+      className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-md sm:p-6"
       data-lenis-prevent
       role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-sf-border bg-sf-surface shadow-2xl">
+      <div className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-sf-border bg-sf-surface shadow-2xl">
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-sf-border px-5 py-4">
           <div>
             <h2 className="text-lg font-bold tracking-tight text-sf-foreground">Edit project</h2>
@@ -717,5 +719,6 @@ export function ProjectEditorModal({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }

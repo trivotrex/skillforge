@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
@@ -504,8 +505,10 @@ export default function PublicProfilePage() {
       )}
 
       {adminEditOpen && adminDraft && effectivePerson && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-md sm:p-6"
+          data-lenis-prevent
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) setAdminEditOpen(false);
@@ -513,7 +516,7 @@ export default function PublicProfilePage() {
         >
           <form
             onSubmit={handleAdminSaveProfile}
-            className="w-full max-w-xl space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+            className="my-auto w-full max-w-xl space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
@@ -618,6 +621,7 @@ export default function PublicProfilePage() {
             </div>
           </form>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

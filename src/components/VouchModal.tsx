@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import {
   AlertCircle,
   Check,
@@ -121,8 +122,9 @@ export function VouchModal({
   };
 
   return (
+    <ModalPortal>
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-sm animate-fadeIn sm:p-6"
       data-lenis-prevent
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -134,7 +136,7 @@ export function VouchModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="vouch-modal-title"
-        className="w-full max-w-lg rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl animate-scaleUp focus:outline-none"
+        className="my-auto w-full max-w-lg rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl animate-scaleUp focus:outline-none"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -297,5 +299,6 @@ export function VouchModal({
         )}
       </div>
     </div>
+    </ModalPortal>
   );
 }

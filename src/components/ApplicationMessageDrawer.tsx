@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { useToast } from '@/components/ui/ToastProvider';
 import { StatusBadge } from './ui/StatusBadge';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import { isActionRestricted } from '@/lib/moderation';
 import {
   computeSafetyNumber,
@@ -234,7 +235,8 @@ export function ApplicationMessageDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end animate-fadeIn">
+    <ModalPortal>
+    <div className="fixed inset-0 z-[130] overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end animate-fadeIn" data-lenis-prevent>
       <div className="w-full max-w-lg bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] flex flex-col h-full shadow-2xl animate-slideLeft text-[var(--text-primary)]">
         {/* Drawer Header */}
         <div className="p-5 bg-[var(--bg-inset)] border-b border-[var(--border-subtle)] flex items-center justify-between">
@@ -429,5 +431,6 @@ export function ApplicationMessageDrawer({
         )}
       </div>
     </div>
+    </ModalPortal>
   );
 }

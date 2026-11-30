@@ -410,7 +410,7 @@ export function BoostProjectModal({
         aria-modal="true"
         aria-labelledby="boost-project-modal-title"
         tabIndex={-1}
-        className="w-full max-w-2xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 p-2 shadow-2xl backdrop-blur-2xl animate-scaleUp focus:outline-none"
+        className="my-auto w-full max-w-2xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 p-2 shadow-2xl backdrop-blur-2xl animate-scaleUp focus:outline-none"
       >
         <SpotlightCard className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">

@@ -10,6 +10,7 @@ import { SubscriptionProvider } from '@/components/subscription/SubscriptionCont
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ScrollNavigationHUD } from '@/components/ScrollNavigationHUD';
+import { IntroProvider } from '@/components/IntroSplash';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -19,10 +20,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <ThemeProvider>
             <ToastProvider>
               <SubscriptionProvider>
-                <ScrollNavigationHUD />
-                <Navbar />
-                <main className="flex flex-1 flex-col">{children}</main>
-                <Footer />
+                <IntroProvider>
+                  <ScrollNavigationHUD />
+                  <Navbar />
+                  <main className="flex flex-1 flex-col">{children}</main>
+                  <Footer />
+                </IntroProvider>
               </SubscriptionProvider>
             </ToastProvider>
           </ThemeProvider>

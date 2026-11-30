@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { dataService } from '@/lib/supabaseClient';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
+import { glideToTop } from '@/lib/motion';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
@@ -19,6 +20,8 @@ import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { ModerationGuardBanner } from '@/components/ModerationGuardBanner';
 import { SiteAnnouncementBanner } from '@/components/SiteAnnouncementBanner';
 import { MobileSheet } from '@/components/ui/MobileSheet';
+import { useIntroState } from '@/components/IntroSplash';
+import { LogoStoryModal, type LogoOriginRect } from '@/components/LogoStoryModal';
 import { useSubscription } from '@/hooks/useSubscription';
 import {
   Compass,
@@ -40,17 +43,70 @@ import {
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, profile, isAdmin, isLoading, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
   const { language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const isId = language === 'id';
   const { tier } = useSubscription();
   const { reduced } = useMotionPreference();
+  const { introActive } = useIntroState();
   const [personaOpen, setPersonaOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [unreadDashboard, setUnreadDashboard] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [logoStoryOpen, setLogoStoryOpen] = useState(false);
+  const [logoOriginRect, setLogoOriginRect] = useState<LogoOriginRect | null>(null);
+  const logoAnchorRef = useRef<HTMLSpanElement>(null);
+  const logoClickTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (logoClickTimerRef.current !== null) {
+        window.clearTimeout(logoClickTimerRef.current);
+      }
+    };
+  }, []);
+
+  const openLogoStory = useCallback(() => {
+    const rect = logoAnchorRef.current?.getBoundingClientRect();
+    if (rect) {
+      setLogoOriginRect({
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      });
+    } else {
+      setLogoOriginRect(null);
+    }
+    setLogoStoryOpen(true);
+  }, []);
+
+  const handleLogoClick = useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+        return;
+      }
+      event.preventDefault();
+      if (logoClickTimerRef.current !== null) {
+        window.clearTimeout(logoClickTimerRef.current);
+        logoClickTimerRef.current = null;
+        openLogoStory();
+        return;
+      }
+      logoClickTimerRef.current = window.setTimeout(() => {
+        logoClickTimerRef.current = null;
+        if (pathname === '/') {
+          glideToTop({ reduced });
+        } else {
+          router.push('/');
+        }
+      }, 240);
+    },
+    [openLogoStory, pathname, reduced, router]
+  );
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -186,16 +242,27 @@ export function Navbar() {
         <div className="container mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           {/* Logo & Campus Tag */}
           <div className="flex shrink-0 items-center gap-3">
-            <Link href="/" className="group flex shrink-0 items-center gap-2">
-              <SkillForgeLogo size={26} />
-              <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              onClick={handleLogoClick}
+              title={isId ? 'Klik dua kali untuk melihat makna logo' : 'Double-click to explore the SkillForge mark'}
+              className="group flex shrink-0 items-center gap-2 select-none"
+            >
+              <span
+                ref={logoAnchorRef}
+                data-sf-navbar-logo
+                className={`inline-flex items-center gap-2 transition-opacity duration-150 ${
+                  introActive ? 'opacity-0' : 'opacity-100'
+                }`}
+              >
+                <SkillForgeLogo size={26} />
                 <span className="text-base font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)]">
                   Skill<span className="text-[var(--sf-action)]">Forge</span>
                 </span>
-                {currentUniv && (
-                  <CampusStamp code={currentUniv.short_name} className="hidden xl:inline-flex" />
-                )}
-              </div>
+              </span>
+              {currentUniv && (
+                <CampusStamp code={currentUniv.short_name} className="hidden xl:inline-flex" />
+              )}
             </Link>
 
             {/* Main Nav Links */}
@@ -774,6 +841,12 @@ export function Navbar() {
           })}
         </div>
       </nav>
+
+      <LogoStoryModal
+        open={logoStoryOpen}
+        originRect={logoOriginRect}
+        onClose={() => setLogoStoryOpen(false)}
+      />
     </>
   );
 }

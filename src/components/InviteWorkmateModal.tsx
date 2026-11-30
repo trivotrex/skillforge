@@ -6,6 +6,7 @@ import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { ModalPortal } from '@/components/ui/ModalPortal';
 import {
   X,
   Send,
@@ -106,8 +107,9 @@ export function InviteWorkmateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-canvas)]/80 backdrop-blur-md animate-fadeIn">
-      <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-2xl w-full max-w-lg overflow-hidden animate-scaleUp">
+    <ModalPortal>
+    <div className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain p-4 bg-[var(--bg-canvas)]/80 backdrop-blur-md animate-fadeIn sm:p-6" data-lenis-prevent>
+      <div className="my-auto bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-2xl w-full max-w-lg overflow-hidden animate-scaleUp">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]/60">
           <div className="flex items-center gap-3">
@@ -239,5 +241,6 @@ export function InviteWorkmateModal({
         )}
       </div>
     </div>
+    </ModalPortal>
   );
 }

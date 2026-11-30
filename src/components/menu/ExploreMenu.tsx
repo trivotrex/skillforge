@@ -842,7 +842,8 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
             role="dialog"
             aria-modal="true"
             aria-label="Explore SkillForge"
-            className={`fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[var(--bg-canvas)]/80 px-4 pb-10 pt-14 backdrop-blur-sm sm:items-center sm:py-10 ${
+            data-lenis-prevent
+            className={`fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto overscroll-contain bg-[var(--bg-canvas)]/80 p-4 backdrop-blur-sm sm:p-6 ${
               reduced ? '' : 'animate-fadeIn'
             }`}
             onClick={(event) => {
@@ -853,7 +854,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           >
             <div
               data-explore-panel
-              className={`w-full max-w-4xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_16px_48px_rgba(0,0,0,0.14)] ${
+              className={`my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_16px_48px_rgba(0,0,0,0.14)] ${
                 reduced ? '' : 'animate-scaleUp'
               }`}
               onClick={(event) => event.stopPropagation()}
