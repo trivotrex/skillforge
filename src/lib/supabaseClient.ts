@@ -544,6 +544,11 @@ export const dataService = {
         ...basePayload,
         ...(projectData.banner_url ? { banner_url: projectData.banner_url } : {}),
         ...(projectData.cover_seed ? { cover_seed: projectData.cover_seed } : {}),
+        ...(projectData.is_official !== undefined ? { is_official: projectData.is_official } : {}),
+        ...(projectData.official_label !== undefined ? { official_label: projectData.official_label } : {}),
+        ...(projectData.is_pinned !== undefined ? { is_pinned: projectData.is_pinned } : {}),
+        ...(projectData.card_theme ? { card_theme: projectData.card_theme } : {}),
+        ...(projectData.card_effects ? { card_effects: projectData.card_effects } : {}),
         owner_tier: projectData.owner_tier ?? 'free',
         is_pro_highlighted: projectData.is_pro_highlighted ?? false,
       };
@@ -558,18 +563,24 @@ export const dataService = {
       let categoryFellBack = false;
 
       // Publish survives optional columns the live schema may not have yet
-      // (banner_url, cover_seed, owner_tier, is_pro_highlighted) and the legacy category
-      // check constraint.
-      for (let attempt = 0; attempt < 7; attempt += 1) {
+      for (let attempt = 0; attempt < 12; attempt += 1) {
         const { data, error: projError } = await insertProject(payload);
         if (!projError) {
           newProject = data;
           break;
         }
 
-        const missingColumn = ['banner_url', 'cover_seed', 'owner_tier', 'is_pro_highlighted'].find(
-          (key) => key in payload && isMissingColumnError(projError, key)
-        );
+        const missingColumn = [
+          'banner_url',
+          'cover_seed',
+          'owner_tier',
+          'is_pro_highlighted',
+          'is_official',
+          'official_label',
+          'is_pinned',
+          'card_theme',
+          'card_effects',
+        ].find((key) => key in payload && isMissingColumnError(projError, key));
         if (missingColumn) {
           console.warn(
             `${missingColumn} column is missing; run supabase/migrations/2026_11_04_subscription_tiers.sql`
@@ -795,6 +806,11 @@ export const dataService = {
       application_deadline?: string | null;
       banner_url?: string | null;
       cover_seed?: string | null;
+      is_official?: boolean;
+      official_label?: string | null;
+      is_pinned?: boolean;
+      card_theme?: string | null;
+      card_effects?: string[] | null;
     }
   ): Promise<void> {
     if (isSupabaseConfigured()) {
@@ -805,6 +821,11 @@ export const dataService = {
         'time_commitment',
         'team_size',
         'is_cross_campus',
+        'is_official',
+        'official_label',
+        'is_pinned',
+        'card_theme',
+        'card_effects',
       ];
       const allColumns = [
         'title',

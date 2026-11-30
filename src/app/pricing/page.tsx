@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { DonateModal } from '@/components/DonateModal';
+import { CardStylePicker } from '@/components/CardStylePicker';
+import type { CardEffectId, CardThemeId } from '@/lib/cardThemes';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { BlurFade } from '@/components/ui/magic-primitives';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
@@ -126,6 +128,12 @@ export default function PricingPage() {
   const { tier, isAdmin, openUpgradeModal } = useSubscription();
   const [donateOpen, setDonateOpen] = useState(false);
   const [mobilePlanTab, setMobilePlanTab] = useState<'free' | 'plus' | 'pro' | 'boost'>('plus');
+  const [previewTheme, setPreviewTheme] = useState<CardThemeId>('gilded-royal');
+  const [previewEffects, setPreviewEffects] = useState<CardEffectId[]>([
+    'glisten',
+    'neon-glow',
+    'starfield-twinkle',
+  ]);
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
@@ -610,6 +618,39 @@ export default function PricingPage() {
               ))}
             </div>
           </div>
+        </ScrollReveal>
+
+        {/* Interactive Card Themes & Animation Add-Ons Studio */}
+        <ScrollReveal className="mt-10">
+          <section
+            id="card-themes"
+            className="rounded-[28px] border border-sf-border bg-sf-surface p-6 sm:p-8"
+          >
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-medium text-sf-foreground">
+                  Card Themes &amp; Animation Add-Ons
+                </h2>
+                <p className="mt-1 text-xs text-sf-muted">
+                  Customize any project card with unique themes and stackable glowing, glistening, conic-border, spark, starlight, aurora, and 3D tilt add-ons.
+                </p>
+              </div>
+              <Link href="/projects/create" className="sf-btn-secondary h-9 text-xs">
+                Try on a new project &rarr;
+              </Link>
+            </div>
+            <CardStylePicker
+              theme={previewTheme}
+              effects={previewEffects}
+              onChangeTheme={setPreviewTheme}
+              onChangeEffects={setPreviewEffects}
+              isAdmin={isAdmin}
+              previewTitle="SkillForge Campus Hackathon 2026"
+              previewCategory="Hackathon"
+              previewOfficial={isAdmin}
+              previewOfficialLabel="Official"
+            />
+          </section>
         </ScrollReveal>
 
         {/* Closing */}

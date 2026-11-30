@@ -151,8 +151,8 @@ export interface PaymentTransaction {
   order_id: string;
   gateway_invoice_id?: string | null;
   user_id: string;
-  plan_tier: Exclude<SubscriptionTier, 'free'> | 'boost';
-  payment_type?: 'subscription' | 'project_boost';
+  plan_tier: Exclude<SubscriptionTier, 'free'> | 'boost' | 'card_style';
+  payment_type?: 'subscription' | 'project_boost' | 'card_style';
   project_id?: string | null;
   amount_idr: number;
   final_amount_idr?: number | null;
@@ -192,6 +192,8 @@ export interface Project {
   is_official?: boolean;
   official_label?: string | null;
   is_pinned?: boolean;
+  card_theme?: string | null;
+  card_effects?: string[] | null;
   created_at: string;
   creator?: Profile;
 }

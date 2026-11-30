@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server';
 import { getRequestUser } from '@/lib/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { PRICING_CATALOG } from '@/lib/pricing';
+import {
+  calculateCardStylePriceIdr,
+  normalizeCardEffects,
+  normalizeCardTheme,
+} from '@/lib/cardThemes';
 import type { SubscriptionTier } from '@/types/database';
 import {
   BAYARGG_CREATE_PAYMENT_URL,
@@ -11,9 +16,11 @@ import {
 export const runtime = 'nodejs';
 
 interface CheckoutBody {
-  paymentType?: 'subscription' | 'project_boost';
+  paymentType?: 'subscription' | 'project_boost' | 'card_style';
   planTier?: string;
   projectId?: string;
+  cardTheme?: string;
+  cardEffects?: string[];
   consentAccepted?: boolean;
 }
 
@@ -63,7 +70,11 @@ export async function POST(request: Request) {
     const body = (await request.json()) as CheckoutBody;
     const paymentType = body.paymentType ?? 'subscription';
 
-    if (paymentType !== 'subscription' && paymentType !== 'project_boost') {
+    if (
+      paymentType !== 'subscription' &&
+      paymentType !== 'project_boost' &&
+      paymentType !== 'card_style'
+    ) {
       return NextResponse.json({ error: 'Invalid payment type.' }, { status: 400 });
     }
 
@@ -74,9 +85,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid plan.' }, { status: 400 });
     }
 
-    if (paymentType === 'project_boost' && !projectId) {
+    if ((paymentType === 'project_boost' || paymentType === 'card_style') && !projectId) {
       return NextResponse.json(
-        { error: 'Project ID wajib disertakan untuk Project Boost.' },
+        { error: 'Project ID wajib disertakan.' },
         { status: 400 }
       );
     }
@@ -97,6 +108,119 @@ export async function POST(request: Request) {
     }
 
     const admin = getSupabaseAdmin();
+
+    // Card Style Themes & FX Add-Ons: free for admin or Rp 0 classic; QRIS for paid regular users
+    if (paymentType === 'card_style') {
+      const normalizedTheme = normalizeCardTheme(body.cardTheme);
+      const normalizedEffects = normalizeCardEffects(body.cardEffects);
+      const totalIdr = calculateCardStylePriceIdr(normalizedTheme, normalizedEffects, {
+        isAdmin: auth.isAdmin,
+      });
+
+      const { data: project, error: projectLookupError } = await admin
+        .from('organizations_or_projects')
+        .select('id, title, creator_id')
+        .eq('id', projectId)
+        .maybeSingle();
+
+      if (projectLookupError) throw projectLookupError;
+      if (!project) {
+        return NextResponse.json({ error: 'Project tidak ditemukan.' }, { status: 404 });
+      }
+      if (!auth.isAdmin && project.creator_id !== auth.user.id) {
+        return NextResponse.json(
+          { error: 'Only the project owner or an admin can style this card.' },
+          { status: 403 }
+        );
+      }
+
+      if (auth.isAdmin || totalIdr === 0) {
+        const { error: styleErr } = await admin
+          .from('organizations_or_projects')
+          .update({
+            card_theme: normalizedTheme,
+            card_effects: normalizedEffects,
+          })
+          .eq('id', project.id);
+
+        if (styleErr && !/card_theme|card_effects|column/i.test(styleErr.message || '')) {
+          throw styleErr;
+        }
+
+        return NextResponse.json({
+          status: 'paid',
+          alreadyActive: true,
+          admin_complimentary: auth.isAdmin,
+          order_id: `SF-STYLE-${Date.now()}`,
+          payment_type: 'card_style',
+          project_id: project.id,
+          cardTheme: normalizedTheme,
+          cardEffects: normalizedEffects,
+          amount_idr: 0,
+        });
+      }
+
+      const apiKey = process.env.BAYARGG_API_KEY?.trim();
+      if (!apiKey) {
+        return NextResponse.json(
+          { error: 'Payment gateway is not configured for paid card styles yet.' },
+          { status: 503 }
+        );
+      }
+
+      const orderId = `SF-STYLE-${Date.now()}`;
+      const siteUrl = (
+        process.env.NEXT_PUBLIC_SITE_URL || 'https://skillforge.my.id'
+      ).replace(/\/+$/, '');
+      const gatewayAmountIdr = Math.max(1000, Math.round(totalIdr / 1.03));
+      const bayarRes = await fetch(BAYARGG_CREATE_PAYMENT_URL, {
+        method: 'POST',
+        headers: {
+          'X-API-Key': apiKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          amount: gatewayAmountIdr,
+          payment_method: process.env.BAYARGG_PAYMENT_METHOD || 'qris',
+          description: `${orderId} - SkillForge Card Style (${normalizedTheme}${
+            normalizedEffects.length ? ` + ${normalizedEffects.join(',')}` : ''
+          })`,
+          payment_url: 'https://www.bayar.gg/pay',
+          callback_url: `${siteUrl}/api/webhooks/bayargg`,
+        }),
+        cache: 'no-store',
+      });
+
+      const raw = (await bayarRes.json().catch(() => null)) as BayarGgRecord | null;
+      if (!bayarRes.ok || !raw) {
+        return NextResponse.json(
+          { error: 'Could not create QRIS invoice for card style.' },
+          { status: 502 }
+        );
+      }
+      const dataObj =
+        (raw.data as BayarGgRecord | undefined) ??
+        (raw.result as BayarGgRecord | undefined) ??
+        raw;
+      const rawUrl = pickString(dataObj, ['payment_url', 'checkout_url', 'invoice_url', 'url']);
+      const paymentUrl = rawUrl
+        ? rawUrl.startsWith('/')
+          ? `https://www.bayar.gg${rawUrl}`
+          : rawUrl
+        : null;
+
+      return NextResponse.json({
+        status: 'pending',
+        order_id: orderId,
+        payment_type: 'card_style',
+        project_id: project.id,
+        cardTheme: normalizedTheme,
+        cardEffects: normalizedEffects,
+        amount_idr: totalIdr,
+        paymentUrl,
+      });
+    }
 
     // Complimentary Rp 0 activation for super-admin account (na.bonafena@gmail.com)
     if (auth.isAdmin) {

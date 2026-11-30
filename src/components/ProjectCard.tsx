@@ -6,7 +6,7 @@ import { ArrowRight, BadgeCheck, Pin, ShieldCheck, Zap } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { RoleApplyModal } from './RoleApplyModal';
-import { SpotlightCard } from './react-bits/SpotlightCard';
+import { CardStyleWrapper } from './CardStyleWrapper';
 import { CategoryPill } from './ui/CategoryPill';
 import { CampusStamp } from './ui/CampusStamp';
 import { ProProjectPill } from './subscription/ProProjectPill';
@@ -117,8 +117,10 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
   return (
     <BlurFade className="h-full min-w-0">
-    <SpotlightCard
-      className={`flex h-full min-w-0 max-w-full flex-col justify-between rounded-2xl border p-4 sm:p-5 sf-card-hover ${
+    <CardStyleWrapper
+      themeId={project.card_theme}
+      effects={project.card_effects}
+      className={`p-4 sm:p-5 sf-card-hover ${
         boostedProject
           ? 'border-amber-500/50 bg-amber-500/[0.04]'
           : proProject
@@ -325,7 +327,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
           onSuccess={() => setSelectedRole(null)}
         />
       )}
-    </SpotlightCard>
+    </CardStyleWrapper>
     </BlurFade>
   );
 }

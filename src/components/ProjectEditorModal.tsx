@@ -7,6 +7,13 @@ import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { MEDIA_SPECS, prepareImageForCrop, uploadProjectBanner } from '@/lib/mediaUpload';
 import { ImageCropper } from '@/components/profile/ImageCropper';
+import { CardStylePicker } from '@/components/CardStylePicker';
+import {
+  normalizeCardEffects,
+  normalizeCardTheme,
+  type CardEffectId,
+  type CardThemeId,
+} from '@/lib/cardThemes';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ModalPortal } from '@/components/ui/ModalPortal';
@@ -48,6 +55,11 @@ export function ProjectEditorModal({
   const [commitment, setCommitment] = useState('');
   const [teamSize, setTeamSize] = useState(4);
   const [crossCampus, setCrossCampus] = useState(false);
+  const [isOfficial, setIsOfficial] = useState(false);
+  const [officialLabel, setOfficialLabel] = useState('Official');
+  const [isPinned, setIsPinned] = useState(false);
+  const [cardTheme, setCardTheme] = useState<CardThemeId>('default');
+  const [cardEffects, setCardEffects] = useState<CardEffectId[]>([]);
   const [bannerUrl, setBannerUrl] = useState('');
   const [bannerCropSrc, setBannerCropSrc] = useState<string | null>(null);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
@@ -71,6 +83,11 @@ export function ProjectEditorModal({
     setCommitment(project.time_commitment ?? '');
     setTeamSize(project.team_size ?? 4);
     setCrossCampus(Boolean(project.is_cross_campus));
+    setIsOfficial(Boolean(project.is_official));
+    setOfficialLabel(project.official_label || 'Official');
+    setIsPinned(Boolean(project.is_pinned));
+    setCardTheme(normalizeCardTheme(project.card_theme));
+    setCardEffects(normalizeCardEffects(project.card_effects));
     const initialBanner =
       [project.banner_url, project.cover_seed].find(
         (candidate) => typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
@@ -277,6 +294,15 @@ export function ProjectEditorModal({
               is_cross_campus: crossCampus,
               banner_url: bannerUrl || null,
               cover_seed: bannerUrl || null,
+              ...(isAdmin
+                ? {
+                    is_official: isOfficial,
+                    official_label: isOfficial ? officialLabel.trim() || 'Official' : null,
+                    is_pinned: isPinned,
+                    card_theme: cardTheme,
+                    card_effects: cardEffects,
+                  }
+                : {}),
             },
             deletedRoleIds,
             roles: roles.map((role) => ({
@@ -321,6 +347,17 @@ export function ProjectEditorModal({
           is_cross_campus: crossCampus,
           banner_url: bannerUrl || null,
           cover_seed: bannerUrl || null,
+          ...(isAdmin
+            ? {
+                is_official: isOfficial,
+                official_label: isOfficial ? officialLabel.trim() || 'Official' : null,
+                is_pinned: isPinned,
+                card_theme: cardTheme,
+                card_effects: cardEffects,
+              }
+            : cardTheme === 'default' && cardEffects.length === 0
+              ? { card_theme: 'default', card_effects: [] }
+              : {}),
         });
 
         if (status !== project.status) {
@@ -578,6 +615,71 @@ export function ProjectEditorModal({
                 </span>
               </label>
             </div>
+          </section>
+
+          {isAdmin && (
+            <section className="space-y-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.05] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold text-[var(--sf-emerald-soft)]">
+                  Admin Controls · Official Post &amp; Pin
+                </h3>
+                <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                  Admin only
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex items-center gap-2 rounded-xl border border-sf-border bg-sf-surface px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    checked={isOfficial}
+                    onChange={(event) => setIsOfficial(event.target.checked)}
+                    className="h-4 w-4 accent-[var(--sf-action)]"
+                  />
+                  <span className="text-xs font-medium text-sf-foreground">
+                    Enable Official Post badge
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 rounded-xl border border-sf-border bg-sf-surface px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    checked={isPinned}
+                    onChange={(event) => setIsPinned(event.target.checked)}
+                    className="h-4 w-4 accent-[var(--sf-action)]"
+                  />
+                  <span className="text-xs font-medium text-sf-foreground">
+                    Pin to top of Opportunities
+                  </span>
+                </label>
+                {isOfficial && (
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="text-[11px] font-semibold text-sf-muted">
+                      Official Badge Label
+                    </span>
+                    <input
+                      value={officialLabel}
+                      onChange={(event) => setOfficialLabel(event.target.value)}
+                      placeholder="e.g. Official, SkillForge Core, BEM UI"
+                      className="h-9 w-full rounded-xl border border-sf-border bg-sf-surface px-3 text-xs text-sf-foreground focus:border-sf-action focus:outline-none"
+                    />
+                  </label>
+                )}
+              </div>
+            </section>
+          )}
+
+          <section className="space-y-3 rounded-2xl border border-sf-border bg-sf-inset/40 p-4">
+            <CardStylePicker
+              theme={cardTheme}
+              effects={cardEffects}
+              onChangeTheme={setCardTheme}
+              onChangeEffects={setCardEffects}
+              isAdmin={isAdmin}
+              previewTitle={title || project.title}
+              previewCategory={category}
+              previewOfficial={isOfficial}
+              previewOfficialLabel={officialLabel}
+              compact
+            />
           </section>
 
           <section className="space-y-3">

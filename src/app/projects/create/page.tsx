@@ -7,6 +7,13 @@ import { isActionRestricted } from '@/lib/moderation';
 import { dataService } from '@/lib/supabaseClient';
 import { MEDIA_SPECS, prepareImageForCrop, uploadProjectBanner } from '@/lib/mediaUpload';
 import { ImageCropper } from '@/components/profile/ImageCropper';
+import { CardStylePicker } from '@/components/CardStylePicker';
+import { CardStyleModal } from '@/components/CardStyleModal';
+import {
+  calculateCardStylePriceIdr,
+  type CardEffectId,
+  type CardThemeId,
+} from '@/lib/cardThemes';
 import { ProjectCategory, ProjectWithRoles } from '@/types/database';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
 import { PRICING_CATALOG } from '@/lib/pricing';
@@ -51,11 +58,17 @@ export default function CreateProjectPage() {
   const [activeOwnedProjects, setActiveOwnedProjects] = useState(0);
   const [publishedProject, setPublishedProject] = useState<ProjectWithRoles | null>(null);
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
+  const [isStyleModalOpen, setIsStyleModalOpen] = useState(false);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<ProjectCategory>('Hackathon');
   const [isCrossCampus, setIsCrossCampus] = useState(false);
+  const [isOfficial, setIsOfficial] = useState(false);
+  const [officialLabel, setOfficialLabel] = useState('Official');
+  const [isPinned, setIsPinned] = useState(false);
+  const [cardTheme, setCardTheme] = useState<CardThemeId>('default');
+  const [cardEffects, setCardEffects] = useState<CardEffectId[]>([]);
 
   const [roles, setRoles] = useState<RoleFormState[]>([
     {
@@ -257,6 +270,8 @@ export default function CreateProjectPage() {
       setIsSubmitting(true);
       setError(null);
 
+      const styleCostIdr = calculateCardStylePriceIdr(cardTheme, cardEffects, { isAdmin });
+      const applyStyleOnCreate = isAdmin || styleCostIdr === 0;
       const safeBannerUrl = /^https?:\/\//i.test(bannerUrl) ? bannerUrl : undefined;
       const createdProject = await dataService.createProject(
         {
@@ -271,6 +286,19 @@ export default function CreateProjectPage() {
           cover_seed: safeBannerUrl,
           owner_tier: tier,
           is_pro_highlighted: isPro,
+          ...(isAdmin
+            ? {
+                is_official: isOfficial,
+                official_label: isOfficial ? officialLabel.trim() || 'Official' : null,
+                is_pinned: isPinned,
+              }
+            : {}),
+          ...(applyStyleOnCreate
+            ? {
+                card_theme: cardTheme,
+                card_effects: cardEffects,
+              }
+            : { card_theme: 'default', card_effects: [] }),
         },
         roles.map((r) => ({
           role_title: r.role_title.trim(),
@@ -284,10 +312,18 @@ export default function CreateProjectPage() {
         cover_seed: createdProject.cover_seed ?? safeBannerUrl,
         owner_tier: tier,
         is_pro_highlighted: isPro,
+        is_official: isAdmin ? isOfficial : createdProject.is_official,
+        official_label: isAdmin && isOfficial ? officialLabel.trim() || 'Official' : createdProject.official_label,
+        is_pinned: isAdmin ? isPinned : createdProject.is_pinned,
+        card_theme: applyStyleOnCreate ? cardTheme : 'default',
+        card_effects: applyStyleOnCreate ? cardEffects : [],
         creator: profile ?? undefined,
         university: profile?.university,
       };
       cacheProject(enrichedCreated);
+      if (!applyStyleOnCreate && styleCostIdr > 0) {
+        setIsStyleModalOpen(true);
+      }
       notify(
         safeBannerUrl && !createdProject.banner_url && !createdProject.cover_seed
           ? {
@@ -443,6 +479,23 @@ export default function CreateProjectPage() {
                 is_boosted: true,
                 boosted_until: nextExpiry,
                 boost_count: (prev.boost_count ?? 0) + 1,
+              };
+              cacheProject(updated);
+              return updated;
+            });
+          }}
+        />
+        <CardStyleModal
+          isOpen={isStyleModalOpen}
+          project={publishedProject}
+          onClose={() => setIsStyleModalOpen(false)}
+          onApplied={(_, nextTheme, nextEffects) => {
+            setPublishedProject((prev) => {
+              if (!prev) return prev;
+              const updated: ProjectWithRoles = {
+                ...prev,
+                card_theme: nextTheme,
+                card_effects: nextEffects,
               };
               cacheProject(updated);
               return updated;
@@ -780,6 +833,70 @@ export default function CreateProjectPage() {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Admin Official Post & Pin Controls */}
+          {isAdmin && (
+            <div className="space-y-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.05] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--sf-emerald-soft)]">
+                  Admin Controls · Official Post &amp; Pin
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)]">Admin only</span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isOfficial}
+                    onChange={(event) => setIsOfficial(event.target.checked)}
+                    className="h-4 w-4 accent-[var(--sf-action)]"
+                  />
+                  <span className="text-xs font-medium text-[var(--text-primary)]">
+                    Mark as Official Post
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isPinned}
+                    onChange={(event) => setIsPinned(event.target.checked)}
+                    className="h-4 w-4 accent-[var(--sf-action)]"
+                  />
+                  <span className="text-xs font-medium text-[var(--text-primary)]">
+                    Pin to top of Opportunities
+                  </span>
+                </label>
+                {isOfficial && (
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                      Official Badge Label
+                    </span>
+                    <input
+                      value={officialLabel}
+                      onChange={(event) => setOfficialLabel(event.target.value)}
+                      placeholder="e.g. Official, SkillForge Core, BEM UI"
+                      className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Card Theme & Stackable Animation Add-Ons */}
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)]/40 p-4">
+            <CardStylePicker
+              theme={cardTheme}
+              effects={cardEffects}
+              onChangeTheme={setCardTheme}
+              onChangeEffects={setCardEffects}
+              isAdmin={isAdmin}
+              previewTitle={title || 'Your Campus Project'}
+              previewCategory={category}
+              previewOfficial={isAdmin && isOfficial}
+              previewOfficialLabel={officialLabel}
+            />
           </div>
 
           {/* Submit Action */}

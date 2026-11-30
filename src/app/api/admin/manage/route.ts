@@ -159,6 +159,8 @@ export async function POST(request: Request) {
         'is_official',
         'official_label',
         'is_pinned',
+        'card_theme',
+        'card_effects',
         'creator_id',
       ] as const;
 
@@ -456,16 +458,36 @@ export async function POST(request: Request) {
         is_official: Boolean(data.is_official ?? true),
         official_label: data.official_label ? String(data.official_label).trim() : 'Official',
         is_pinned: Boolean(data.is_pinned ?? false),
+        ...(typeof data.card_theme === 'string' ? { card_theme: data.card_theme } : {}),
+        ...(Array.isArray(data.card_effects) ? { card_effects: data.card_effects } : {}),
       };
 
-      const { data: createdProject, error: projErr } = await admin
-        .from('organizations_or_projects')
-        .insert(insertPayload)
-        .select('*, creator:profiles(*), university:universities(*)')
-        .single();
+      let createdProject: Record<string, unknown> | null = null;
+      let projErr: { message?: string } | null = null;
+      const attemptPayload: Record<string, unknown> = { ...insertPayload };
 
-      if (projErr) {
-        return NextResponse.json({ error: projErr.message }, { status: 500 });
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const res = await admin
+          .from('organizations_or_projects')
+          .insert(attemptPayload)
+          .select('*, creator:profiles(*), university:universities(*)')
+          .single();
+        if (!res.error) {
+          createdProject = res.data;
+          projErr = null;
+          break;
+        }
+        projErr = res.error;
+        if (/card_theme|card_effects/i.test(res.error.message || '')) {
+          delete attemptPayload.card_theme;
+          delete attemptPayload.card_effects;
+          continue;
+        }
+        break;
+      }
+
+      if (projErr || !createdProject) {
+        return NextResponse.json({ error: projErr?.message || 'Failed to create official project.' }, { status: 500 });
       }
 
       const rolesToInsert = Array.isArray(body.roles) && body.roles.length > 0

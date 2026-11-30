@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Lock,
   Megaphone,
+  Palette,
   Pencil,
   Pin,
   Plus,
@@ -48,6 +49,7 @@ import type {
 import { useToast } from '@/components/ui/ToastProvider';
 import { ProjectEditorModal } from '@/components/ProjectEditorModal';
 import { BoostProjectModal } from '@/components/BoostProjectModal';
+import { CardStyleModal } from '@/components/CardStyleModal';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
@@ -140,6 +142,7 @@ export default function AdminDashboardPage() {
 
   const [editingProject, setEditingProject] = useState<ProjectWithRoles | null>(null);
   const [boostTarget, setBoostTarget] = useState<ProjectWithRoles | null>(null);
+  const [styleTarget, setStyleTarget] = useState<ProjectWithRoles | null>(null);
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
 
   // Official Post Creator modal
@@ -1022,6 +1025,19 @@ export default function AdminDashboardPage() {
                         </button>
                         <button
                           type="button"
+                          onClick={() => setStyleTarget(project)}
+                          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                            (project.card_theme && project.card_theme !== 'default') ||
+                            (project.card_effects && project.card_effects.length > 0)
+                              ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--sf-action)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <Palette className="h-3.5 w-3.5" />
+                          Style
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setBoostTarget(project)}
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-medium text-[var(--sf-gold)] transition-colors hover:bg-amber-500/20 cursor-pointer"
                         >
@@ -1698,6 +1714,21 @@ export default function AdminDashboardPage() {
         project={boostTarget}
         onClose={() => setBoostTarget(null)}
         onBoosted={() => void loadAdminData()}
+      />
+
+      <CardStyleModal
+        isOpen={Boolean(styleTarget)}
+        project={styleTarget}
+        onClose={() => setStyleTarget(null)}
+        onApplied={(projectId, nextTheme, nextEffects) => {
+          setProjects((prev) =>
+            prev.map((item) =>
+              item.id === projectId
+                ? { ...item, card_theme: nextTheme, card_effects: nextEffects }
+                : item
+            )
+          );
+        }}
       />
 
       {/* Admin Moderation Modal */}
