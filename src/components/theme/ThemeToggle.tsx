@@ -13,13 +13,13 @@ interface ThemeToggleProps {
 
 export function ThemeToggle({ variant = 'navbar', className = '' }: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme();
-  const { reduced } = useMotionPreference();
+  const { explicitReduced } = useMotionPreference();
   const nextTheme = theme === 'light' ? 'dark' : 'light';
   const Icon = theme === 'light' ? Moon : Sun;
   const [isAnimating, setIsAnimating] = React.useState(false);
 
   const handleToggle = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (!reduced) {
+    if (!explicitReduced) {
       setIsAnimating(true);
       window.setTimeout(() => setIsAnimating(false), 650);
     }
@@ -27,7 +27,7 @@ export function ThemeToggle({ variant = 'navbar', className = '' }: ThemeToggleP
       event,
       currentTheme: theme,
       toggleTheme,
-      reduced,
+      reduced: explicitReduced,
     });
   };
 

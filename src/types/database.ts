@@ -118,6 +118,7 @@ export interface Profile {
   telegram_handle?: string;
   linkedin_url?: string;
   github_url?: string;
+  cv_url?: string | null;
   is_available_for_workmates?: boolean;
   subscription_tier?: SubscriptionTier;
   subscription_expires_at?: string | null;

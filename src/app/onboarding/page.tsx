@@ -119,6 +119,8 @@ export default function OnboardingPage() {
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [bio, setBio] = useState('');
   const [portfolioUrl, setPortfolioUrl] = useState('');
+  const [githubUrl, setGithubUrl] = useState('');
+  const [cvUrl, setCvUrl] = useState('');
 
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -154,6 +156,8 @@ export default function OnboardingPage() {
       }
       if (profile.bio) setBio(profile.bio);
       if (profile.portfolio_url) setPortfolioUrl(profile.portfolio_url);
+      if (profile.github_url) setGithubUrl(profile.github_url);
+      if (profile.cv_url) setCvUrl(profile.cv_url);
     }
   }, [profile]);
 
@@ -236,6 +240,8 @@ export default function OnboardingPage() {
         skill_tags: selectedSkills,
         bio: bio.trim(),
         portfolio_url: portfolioUrl.trim(),
+        github_url: githubUrl.trim(),
+        cv_url: cvUrl.trim(),
         is_available_for_workmates: true,
       });
 
@@ -509,18 +515,48 @@ export default function OnboardingPage() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                <LinkIcon className="w-3.5 h-3.5 text-sky-400" />
-                Portfolio URL / GitHub / LinkedIn
-              </label>
-              <input
-                type="url"
-                placeholder="https://github.com/your-username or https://behance.net/..."
-                value={portfolioUrl}
-                onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
+                  <LinkIcon className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                  Portfolio URL
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://your-portfolio.com"
+                  value={portfolioUrl}
+                  onChange={(e) => setPortfolioUrl(e.target.value)}
+                  className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
+                  <LinkIcon className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                  GitHub URL
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://github.com/username"
+                  value={githubUrl}
+                  onChange={(e) => setGithubUrl(e.target.value)}
+                  className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                  CV / Resume URL
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://drive.google.com/..."
+                  value={cvUrl}
+                  onChange={(e) => setCvUrl(e.target.value)}
+                  className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                />
+              </div>
             </div>
           </div>
 

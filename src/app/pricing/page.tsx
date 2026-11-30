@@ -33,6 +33,7 @@ import { PRICING_CATALOG } from '@/lib/pricing';
 const PLAN_FEATURES: Record<SubscriptionTier, string[]> = {
   free: [
     'Browse every project, campus, and talent profile',
+    'Portfolio, GitHub & CV links on your profile',
     'Basic overall match % on project cards',
     '2 active role applications at a time',
     '1 active project with up to 2 roles',
@@ -43,7 +44,6 @@ const PLAN_FEATURES: Record<SubscriptionTier, string[]> = {
     'Up to 5 active projects with unlimited roles',
     'Full skill-gap & role-fit breakdown drawer',
     'Direct “Invite to Squad” on the talent board',
-    'Portfolio / GitHub / CV badge links',
     'Plus Member badge beside your name',
   ],
   pro: [
@@ -69,7 +69,7 @@ const COMPARISON: Array<{
   { feature: 'Basic match %', free: true, plus: true, pro: true },
   { feature: 'Skill-gap & fit breakdown', free: false, plus: true, pro: true },
   { feature: 'Invite to Squad (talent)', free: false, plus: true, pro: true },
-  { feature: 'Portfolio / GitHub / CV badges', free: false, plus: true, pro: true },
+  { feature: 'Portfolio / GitHub / CV links', free: true, plus: true, pro: true },
   { feature: 'Plus Member badge', free: false, plus: true, pro: true },
   { feature: 'Highlighted Pro project posts', free: false, plus: false, pro: true },
   { feature: 'Featured Roles + board priority', free: false, plus: false, pro: true },
@@ -84,7 +84,7 @@ const FAQ = [
   },
   {
     q: `What do I get with Plus (${PRICING_CATALOG.plus.priceLabel}/mo)?`,
-    a: 'A 30-day digital software membership: unlimited applications across campuses, up to 5 active projects, full skill-gap breakdowns, portfolio badges, and direct talent invites. No physical shipping, wallet balance, or credit top-ups.',
+    a: 'A 30-day digital software membership: unlimited applications across campuses, up to 5 active projects, full skill-gap breakdowns, and direct talent invites. No physical shipping, wallet balance, or credit top-ups.',
   },
   {
     q: `What makes Pro (${PRICING_CATALOG.pro.priceLabel}/mo) different?`,

@@ -8,9 +8,10 @@ import {
   ArrowLeft,
   ArrowRight,
   Briefcase,
+  Code2,
   ExternalLink,
+  FileText,
   GraduationCap,
-  Lock,
   Pencil,
   ShieldCheck,
   UserPlus,
@@ -193,16 +194,6 @@ export default function PublicProfilePage() {
 
   const handleExternalLink = (url?: string | null) => {
     if (!url) return;
-    if (!isOwnProfile && !isPlusOrHigher) {
-      openUpgradeModal({
-        feature: 'Portfolio & CV badges',
-        title: 'See full portfolio links with Plus',
-        description:
-          'Plus (Rp 15.000/mo) unlocks portfolio, GitHub, and LinkedIn links on student profiles.',
-        recommendedTier: 'plus',
-      });
-      return;
-    }
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -376,12 +367,30 @@ export default function PublicProfilePage() {
                     onClick={() => handleExternalLink(effectivePerson.portfolio_url)}
                     className="sf-btn-secondary h-9 px-3 text-xs cursor-pointer"
                   >
-                    {!isOwnProfile && !isPlusOrHigher ? (
-                      <Lock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                    ) : (
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     Portfolio
+                  </button>
+                )}
+
+                {effectivePerson.github_url && (
+                  <button
+                    type="button"
+                    onClick={() => handleExternalLink(effectivePerson.github_url)}
+                    className="sf-btn-secondary h-9 px-3 text-xs cursor-pointer"
+                  >
+                    <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    GitHub
+                  </button>
+                )}
+
+                {effectivePerson.cv_url && (
+                  <button
+                    type="button"
+                    onClick={() => handleExternalLink(effectivePerson.cv_url)}
+                    className="sf-btn-secondary h-9 px-3 text-xs cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                    CV
                   </button>
                 )}
 
@@ -391,11 +400,7 @@ export default function PublicProfilePage() {
                     onClick={() => handleExternalLink(effectivePerson.linkedin_url)}
                     className="sf-btn-secondary h-9 px-3 text-xs cursor-pointer"
                   >
-                    {!isOwnProfile && !isPlusOrHigher ? (
-                      <Lock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                    ) : (
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     LinkedIn
                   </button>
                 )}

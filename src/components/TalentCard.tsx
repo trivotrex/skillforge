@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ExternalLink, Lock, ShieldCheck } from 'lucide-react';
+import { ExternalLink, ShieldCheck } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { TierBadge } from '@/components/subscription/TierBadge';
@@ -130,23 +130,21 @@ export function TalentCard({
 
       <div
         className={`mt-auto pt-4 sm:pt-5 ${
-          profile.portfolio_url
+          profile.portfolio_url || profile.github_url || profile.cv_url
             ? 'grid grid-cols-2 items-center gap-2.5 sm:flex sm:justify-between sm:gap-3'
             : 'flex items-center justify-end gap-3'
         }`}
       >
-        {profile.portfolio_url && (
+        {(profile.portfolio_url || profile.github_url || profile.cv_url) && (
           <button
             type="button"
             onClick={() => onPortfolio(profile)}
             className="sf-btn-secondary h-11 w-full text-xs sm:h-9 sm:w-auto sm:border-0 sm:bg-transparent sm:px-0 sm:text-sf-muted sm:hover:bg-transparent sm:hover:text-sf-foreground"
           >
-            {isPlusOrHigher ? (
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            ) : (
-              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span>Portfolio</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {profile.portfolio_url ? 'Portfolio' : profile.github_url ? 'GitHub' : 'CV'}
+            </span>
           </button>
         )}
 

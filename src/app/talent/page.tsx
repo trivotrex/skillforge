@@ -235,18 +235,9 @@ function TalentDirectoryContent() {
   };
 
   const handlePortfolioClick = (candidate: Profile) => {
-    if (!isPlusOrHigher) {
-      openUpgradeModal({
-        feature: 'Portfolio & CV badges',
-        title: 'See full portfolio links with Plus',
-        description:
-          'Plus (Rp 15.000/mo) unlocks portfolio, GitHub, and CV links on student profiles.',
-        recommendedTier: 'plus',
-      });
-      return;
-    }
-    if (candidate.portfolio_url) {
-      window.open(candidate.portfolio_url, '_blank', 'noopener,noreferrer');
+    const targetUrl = candidate.portfolio_url || candidate.github_url || candidate.cv_url;
+    if (targetUrl) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
   };
 

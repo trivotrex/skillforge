@@ -227,7 +227,7 @@ export const dataService = {
 
       // Optional columns can lag behind a deployment. Drop the missing one and
       // retry so a profile save never fails just because a migration is pending.
-      const optionalColumns = ['avatar_url', 'banner_url', 'subscription_tier'];
+      const optionalColumns = ['avatar_url', 'banner_url', 'subscription_tier', 'github_url', 'cv_url'];
       for (let attempt = 0; attempt <= optionalColumns.length; attempt += 1) {
         const updatePayload = { ...dbPayload };
         delete updatePayload.id;
@@ -294,6 +294,7 @@ export const dataService = {
         telegram_handle: profile.telegram_handle || '',
         linkedin_url: profile.linkedin_url || '',
         github_url: profile.github_url || '',
+        cv_url: profile.cv_url || '',
         is_available_for_workmates: profile.is_available_for_workmates ?? true,
         created_at: new Date().toISOString(),
       };

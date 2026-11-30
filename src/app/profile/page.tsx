@@ -33,6 +33,8 @@ import {
   SlidersHorizontal,
   Globe,
   ShieldCheck,
+  FileText,
+  Code2,
   Search,
   Plus,
 } from 'lucide-react';
@@ -136,6 +138,8 @@ export default function ProfilePage() {
   const [telegramHandle, setTelegramHandle] = useState('');
   const [linkedinUrl, setLinkedinUrl] = useState('');
   const [portfolioUrl, setPortfolioUrl] = useState('');
+  const [githubUrl, setGithubUrl] = useState('');
+  const [cvUrl, setCvUrl] = useState('');
   const [isAvailable, setIsAvailable] = useState<boolean>(true);
 
   const [isSaving, setIsSaving] = useState(false);
@@ -155,6 +159,8 @@ export default function ProfilePage() {
       setTelegramHandle(profile.telegram_handle || '');
       setLinkedinUrl(profile.linkedin_url || '');
       setPortfolioUrl(profile.portfolio_url || '');
+      setGithubUrl(profile.github_url || '');
+      setCvUrl(profile.cv_url || '');
       setIsAvailable(profile.is_available_for_workmates !== false);
 
       if (profile.major) {
@@ -251,6 +257,8 @@ export default function ProfilePage() {
         telegram_handle: telegramHandle.trim(),
         linkedin_url: linkedinUrl.trim(),
         portfolio_url: portfolioUrl.trim(),
+        github_url: githubUrl.trim(),
+        cv_url: cvUrl.trim(),
         is_available_for_workmates: isAvailable,
       });
 
@@ -333,16 +341,38 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {profile?.portfolio_url && (
               <a
                 href={profile.portfolio_url}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-slate-300 flex items-center gap-1 transition-colors"
+                className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5 transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Portfolio
+              </a>
+            )}
+            {profile?.github_url && (
+              <a
+                href={profile.github_url}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5 transition-colors"
+              >
+                <Code2 className="w-3.5 h-3.5" />
+                GitHub
+              </a>
+            )}
+            {profile?.cv_url && (
+              <a
+                href={profile.cv_url}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5 transition-colors"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                CV
               </a>
             )}
             {profile?.linkedin_url && (
@@ -350,7 +380,7 @@ export default function ProfilePage() {
                 href={profile.linkedin_url}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-slate-300 flex items-center gap-1 transition-colors"
+                className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5 transition-colors"
               >
                 <LinkedInIcon className="w-3.5 h-3.5 text-sky-400" />
                 LinkedIn
@@ -666,17 +696,59 @@ export default function ProfilePage() {
               />
             </div>
 
-            <div className="space-y-1">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Portfolio or GitHub URL
-              </label>
-              <input
-                type="url"
-                placeholder="https://github.com/your-username or behance.net/..."
-                value={portfolioUrl}
-                onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
-              />
+            <div className="space-y-2">
+              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                Portfolio, GitHub &amp; CV Links (Available to all accounts)
+              </span>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
+                    Portfolio URL
+                  </label>
+                  <div className="relative">
+                    <Globe className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="url"
+                      placeholder="https://your-portfolio.com"
+                      value={portfolioUrl}
+                      onChange={(e) => setPortfolioUrl(e.target.value)}
+                      className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
+                    GitHub URL
+                  </label>
+                  <div className="relative">
+                    <Code2 className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="url"
+                      placeholder="https://github.com/username"
+                      value={githubUrl}
+                      onChange={(e) => setGithubUrl(e.target.value)}
+                      className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
+                    CV / Resume URL
+                  </label>
+                  <div className="relative">
+                    <FileText className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="url"
+                      placeholder="https://drive.google.com/..."
+                      value={cvUrl}
+                      onChange={(e) => setCvUrl(e.target.value)}
+                      className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 

@@ -7,6 +7,8 @@ type MotionChoice = 'full' | 'reduced';
 interface MotionContextValue {
   /** Effective preference: explicit user choice wins over the system setting. */
   reduced: boolean;
+  /** True only when the user explicitly disabled motion inside SkillForge. */
+  explicitReduced: boolean;
   systemReduced: boolean;
   choice: MotionChoice;
   toggle: () => void;
@@ -18,6 +20,7 @@ const STORAGE_KEY = 'skillforge_motion_preference';
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const [systemReduced, setSystemReduced] = useState(false);
   const [choice, setChoice] = useState<MotionChoice>('full');
+  const [explicitReduced, setExplicitReduced] = useState(false);
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,6 +36,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore unavailable storage.
     }
+    setExplicitReduced(stored === 'reduced');
     setChoice(stored ?? (query.matches ? 'reduced' : 'full'));
 
     const onChange = () => {
@@ -54,6 +58,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
   const toggle = useCallback(() => {
     setChoice((current) => {
       const next: MotionChoice = current === 'reduced' ? 'full' : 'reduced';
+      setExplicitReduced(next === 'reduced');
       try {
         window.localStorage.setItem(STORAGE_KEY, next);
       } catch {
@@ -65,6 +70,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
 
   const value: MotionContextValue = {
     reduced: choice === 'reduced',
+    explicitReduced,
     systemReduced,
     choice,
     toggle,

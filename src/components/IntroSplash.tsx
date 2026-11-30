@@ -40,14 +40,14 @@ const EASE_EDITORIAL: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const EASE_CURTAIN: [number, number, number, number] = [0.76, 0, 0.24, 1];
 
 export function IntroProvider({ children }: { children: React.ReactNode }) {
-  const { reduced } = useMotionPreference();
+  const { explicitReduced } = useMotionPreference();
   const [phase, setPhase] = useState<IntroPhase>('assemble');
 
   useEffect(() => {
-    if (reduced) {
+    if (explicitReduced) {
       setPhase('done');
     }
-  }, [reduced]);
+  }, [explicitReduced]);
 
   const skipIntro = useCallback(() => {
     setPhase('done');

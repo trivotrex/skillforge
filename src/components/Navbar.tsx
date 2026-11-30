@@ -50,7 +50,7 @@ export function Navbar() {
   const { theme, toggleTheme } = useTheme();
   const isId = language === 'id';
   const { tier } = useSubscription();
-  const { reduced } = useMotionPreference();
+  const { reduced, explicitReduced } = useMotionPreference();
   const { introActive } = useIntroState();
   const [personaOpen, setPersonaOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -528,7 +528,7 @@ export function Navbar() {
                     event,
                     currentTheme: theme,
                     toggleTheme,
-                    reduced,
+                    reduced: explicitReduced,
                   })
                 }
                 aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}

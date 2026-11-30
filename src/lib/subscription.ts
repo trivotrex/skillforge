@@ -88,7 +88,7 @@ export const TIER_LIMITS: Record<SubscriptionTier, TierLimits> = {
     rolesPerProject: 2,
     talentInvites: 0,
     detailedSkillGap: false,
-    portfolioBadges: false,
+    portfolioBadges: true,
     priorityPlacement: false,
   },
   plus: {
