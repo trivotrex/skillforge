@@ -15,6 +15,7 @@ import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ExploreMenuButton } from '@/components/menu/ExploreMenu';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { useTheme } from '@/components/theme/ThemeProvider';
+import { runAnimatedThemeToggle } from '@/components/theme/themeTransition';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { ModerationGuardBanner } from '@/components/ModerationGuardBanner';
@@ -522,7 +523,14 @@ export function Navbar() {
               {/* Theme Switcher */}
               <button
                 type="button"
-                onClick={toggleTheme}
+                onClick={(event) =>
+                  runAnimatedThemeToggle({
+                    event,
+                    currentTheme: theme,
+                    toggleTheme,
+                    reduced,
+                  })
+                }
                 aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
                 className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] active:scale-[0.98]"
               >

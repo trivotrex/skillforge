@@ -1,19 +1,15 @@
 'use client';
 
 import React from 'react';
-import { flushSync } from 'react-dom';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from './ThemeProvider';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
+import { runAnimatedThemeToggle } from './themeTransition';
 
 interface ThemeToggleProps {
   variant?: 'navbar' | 'mobile';
   className?: string;
 }
-
-type ViewTransitionDocument = Document & {
-  startViewTransition?: (callback: () => void) => { finished: Promise<void> };
-};
 
 export function ThemeToggle({ variant = 'navbar', className = '' }: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme();
@@ -22,86 +18,17 @@ export function ThemeToggle({ variant = 'navbar', className = '' }: ThemeToggleP
   const Icon = theme === 'light' ? Moon : Sun;
   const [isAnimating, setIsAnimating] = React.useState(false);
 
-  const spawnShockwave = (x: number, y: number, radius: number) => {
-    if (reduced) return;
-    const ring = document.createElement('div');
-    Object.assign(ring.style, {
-      position: 'fixed',
-      left: `${x}px`,
-      top: `${y}px`,
-      width: '0px',
-      height: '0px',
-      borderRadius: '9999px',
-      border: '2px solid rgba(255,94,58,0.7)',
-      boxShadow: '0 0 28px rgba(99,102,241,0.5), inset 0 0 18px rgba(255,94,58,0.28)',
-      transform: 'translate(-50%, -50%)',
-      zIndex: '210',
-      pointerEvents: 'none',
-    });
-    document.body.appendChild(ring);
-    const animation = ring.animate(
-      [
-        { width: '0px', height: '0px', opacity: 0.9 },
-        { width: `${radius * 2}px`, height: `${radius * 2}px`, opacity: 0 },
-      ],
-      { duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-    );
-    animation.finished.finally(() => ring.remove()).catch(() => ring.remove());
-  };
-
-  const fallbackPortal = (x: number, y: number) => {
-    const overlay = document.createElement('div');
-    Object.assign(overlay.style, {
-      position: 'fixed',
-      inset: '0',
-      zIndex: '200',
-      pointerEvents: 'none',
-      background: `radial-gradient(circle at ${x}px ${y}px, rgba(99,102,241,0.3), rgba(255,94,58,0.12) 36%, transparent 64%)`,
-      opacity: '0',
-    });
-    document.body.appendChild(overlay);
-    const animation = overlay.animate(
-      [
-        { opacity: 0 },
-        { opacity: 1, offset: 0.35 },
-        { opacity: 0 },
-      ],
-      { duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-    );
-    window.setTimeout(() => toggleTheme(), 160);
-    animation.finished.finally(() => overlay.remove()).catch(() => overlay.remove());
-  };
-
   const handleToggle = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const x = event.clientX;
-    const y = event.clientY;
-
-    if (reduced) {
-      toggleTheme();
-      return;
+    if (!reduced) {
+      setIsAnimating(true);
+      window.setTimeout(() => setIsAnimating(false), 650);
     }
-
-    setIsAnimating(true);
-    window.setTimeout(() => setIsAnimating(false), 650);
-
-    const root = document.documentElement;
-    root.style.setProperty('--eclipse-x', `${x}px`);
-    root.style.setProperty('--eclipse-y', `${y}px`);
-    const radius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
-    root.style.setProperty('--eclipse-radius', `${radius}px`);
-
-    const viewTransition = (document as ViewTransitionDocument).startViewTransition;
-    if (viewTransition) {
-      viewTransition.call(document, () => {
-        flushSync(() => toggleTheme());
-      });
-      spawnShockwave(x, y, radius);
-    } else {
-      fallbackPortal(x, y);
-    }
+    runAnimatedThemeToggle({
+      event,
+      currentTheme: theme,
+      toggleTheme,
+      reduced,
+    });
   };
 
   return (

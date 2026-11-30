@@ -101,8 +101,7 @@ function SiteIntroSplash({
         return;
       }
     }
-    // Fallback if navbar logo isn't present on a minimal route: slide up cleanly.
-    setDockTarget({ dx: 0, dy: -40, scale: 0.92 });
+    setDockTarget({ dx: 0, dy: -48, scale: 0.9 });
     setPhase('dock');
   }, [setPhase]);
 
@@ -111,7 +110,7 @@ function SiteIntroSplash({
 
     const dockTimer = window.setTimeout(() => {
       triggerDock();
-    }, 740);
+    }, 920);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -132,7 +131,7 @@ function SiteIntroSplash({
     // Safety fallback in case animation callback doesn't fire (e.g. background tab).
     const doneTimer = window.setTimeout(() => {
       setPhase('done');
-    }, 820);
+    }, 1050);
     return () => window.clearTimeout(doneTimer);
   }, [phase, setPhase]);
 
@@ -141,6 +140,7 @@ function SiteIntroSplash({
   return (
     <div
       aria-hidden="true"
+      data-sf-intro-splash={phase}
       onClick={() => {
         if (phase === 'assemble') triggerDock();
       }}
@@ -148,16 +148,34 @@ function SiteIntroSplash({
         isDocking ? 'pointer-events-none' : 'pointer-events-auto cursor-pointer'
       }`}
     >
-      {/* Full-viewport cover that slides up to reveal the page */}
+      {/* Full-viewport contrasting curtain that visibly slides upward to reveal the site */}
       <motion.div
+        data-sf-intro-curtain
         initial={{ y: '0%' }}
         animate={{ y: isDocking ? '-100%' : '0%' }}
-        transition={{ duration: 0.68, ease: EASE_CURTAIN }}
-        className="absolute inset-0 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
-      />
+        transition={{ duration: 0.82, ease: EASE_CURTAIN }}
+        onAnimationComplete={() => {
+          if (isDocking) {
+            setPhase('done');
+          }
+        }}
+        className="absolute inset-0 overflow-hidden bg-[var(--bg-elevated)] shadow-[0_24px_72px_rgba(22,21,19,0.22)] will-change-transform"
+      >
+        {/* Subtle architectural grid so the upward motion is unmistakable */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-45"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, var(--border-subtle) 1px, transparent 1px), linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }}
+        />
+        {/* Crisp terracotta bottom hem */}
+        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--sf-action)]/75" />
+      </motion.div>
 
-      {/* Centered lockup that assembles, then docks into the top-left navbar */}
-      <div className="absolute inset-0 flex items-center justify-center">
+      {/* Centered lockup that assembles while covered, then glides & scales into the top-left navbar */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
         <motion.div
           ref={lockupRef}
           initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
@@ -171,16 +189,11 @@ function SiteIntroSplash({
                 }
               : { x: 0, y: 0, scale: 1, opacity: 1 }
           }
-          transition={{ duration: 0.66, ease: EASE_EDITORIAL }}
-          onAnimationComplete={() => {
-            if (isDocking) {
-              setPhase('done');
-            }
-          }}
+          transition={{ duration: 0.78, ease: EASE_EDITORIAL }}
           style={{ transformOrigin: 'center center' }}
           className="inline-flex items-center gap-4 will-change-transform"
         >
-          {/* Animated 3-part SkillForge mark (2x native size for crisp downscaling) */}
+          {/* Animated 3-part SkillForge mark (2x native size for razor-sharp downscaling) */}
           <svg
             width={52}
             height={52}
@@ -188,21 +201,34 @@ function SiteIntroSplash({
             fill="none"
             className="shrink-0 overflow-visible"
           >
+            {/* Subtle forge ring pulse when the keystone locks */}
+            <motion.circle
+              cx="16"
+              cy="16"
+              r="10"
+              stroke="var(--sf-action)"
+              strokeWidth="1.2"
+              fill="none"
+              style={{ transformOrigin: '16px 16px' }}
+              initial={{ opacity: 0, scale: 0.4 }}
+              animate={{ opacity: [0, 0.55, 0], scale: [0.4, 1.45, 1.7] }}
+              transition={{ duration: 0.55, delay: 0.28, ease: EASE_EDITORIAL }}
+            />
             {/* Top-left bracket */}
             <motion.path
               d="M6 4H18A1 1 0 0 1 19 5V9A1 1 0 0 1 18 10H11.5A1.5 1.5 0 0 0 10 11.5V18A1 1 0 0 1 9 19H5A1 1 0 0 1 4 18V6A2 2 0 0 1 6 4Z"
               fill="var(--text-primary)"
-              initial={{ opacity: 0, x: -6, y: -6 }}
+              initial={{ opacity: 0, x: -7, y: -7 }}
               animate={{ opacity: 1, x: 0, y: 0 }}
-              transition={{ duration: 0.36, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.4, ease: EASE_EDITORIAL }}
             />
             {/* Bottom-right bracket */}
             <motion.path
               d="M26 28H14A1 1 0 0 1 13 27V23A1 1 0 0 1 14 22H20.5A1.5 1.5 0 0 0 22 20.5V14A1 1 0 0 1 23 13H27A1 1 0 0 1 28 14V26A2 2 0 0 1 26 28Z"
               fill="var(--text-primary)"
-              initial={{ opacity: 0, x: 6, y: 6 }}
+              initial={{ opacity: 0, x: 7, y: 7 }}
               animate={{ opacity: 1, x: 0, y: 0 }}
-              transition={{ duration: 0.36, delay: 0.06, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.4, delay: 0.08, ease: EASE_EDITORIAL }}
             />
             {/* Terracotta keystone */}
             <motion.rect
@@ -213,23 +239,39 @@ function SiteIntroSplash({
               rx="1.5"
               fill="var(--sf-action)"
               style={{ transformOrigin: '16px 16px' }}
-              initial={{ opacity: 0, scale: 0.25 }}
+              initial={{ opacity: 0, scale: 0.2 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.32, delay: 0.2, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.36, delay: 0.24, ease: EASE_EDITORIAL }}
             />
           </svg>
 
           {/* Wordmark revealing cleanly beside the mark */}
           <span className="overflow-hidden">
             <motion.span
-              initial={{ opacity: 0, x: -10 }}
+              initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.36, delay: 0.24, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.4, delay: 0.28, ease: EASE_EDITORIAL }}
               className="block text-[32px] font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)]"
             >
               Skill<span className="text-[var(--sf-action)]">Forge</span>
             </motion.span>
           </span>
+        </motion.div>
+
+        {/* Quiet progress rule that draws during assembly and fades out on lift */}
+        <motion.div
+          initial={{ opacity: 1 }}
+          animate={{ opacity: isDocking ? 0 : 1 }}
+          transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
+          className="mt-5 h-[2px] w-28 overflow-hidden rounded-full bg-[var(--border-subtle)]"
+        >
+          <motion.div
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.78, delay: 0.1, ease: EASE_EDITORIAL }}
+            style={{ transformOrigin: 'left center' }}
+            className="h-full w-full bg-[var(--sf-action)]"
+          />
         </motion.div>
       </div>
     </div>

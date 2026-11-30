@@ -759,24 +759,19 @@ body {
   }
 }
 
-/* Forge Eclipse theme transition. */
+/* Forge Eclipse theme transition (driven via Web Animations API on ::view-transition-new(root)). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-new(root) {
-  animation: sf-forge-eclipse 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+::view-transition-old(root) {
+  z-index: 1;
 }
 
-@keyframes sf-forge-eclipse {
-  from {
-    clip-path: circle(0px at var(--eclipse-x, 50%) var(--eclipse-y, 50%));
-  }
-  to {
-    clip-path: circle(var(--eclipse-radius, 120vmax) at var(--eclipse-x, 50%) var(--eclipse-y, 50%));
-  }
+::view-transition-new(root) {
+  z-index: 9999;
 }
 
 .sf-theme-orbit {
