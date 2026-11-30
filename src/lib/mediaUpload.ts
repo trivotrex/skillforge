@@ -1,7 +1,148 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
+import { validateAndModerateImage } from '@/lib/imageModeration';
 
 export const MEDIA_BUCKET = 'skillforge-media';
 export const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export interface MediaSpec {
+  aspect: number;
+  aspectLabel: string;
+  minWidth: number;
+  minHeight: number;
+  outputWidth: number;
+  outputHeight: number;
+  requirementHint: string;
+}
+
+export const MEDIA_SPECS: Record<MediaKind, MediaSpec> = {
+  avatar: {
+    aspect: 1,
+    aspectLabel: '1:1',
+    minWidth: 200,
+    minHeight: 200,
+    outputWidth: 512,
+    outputHeight: 512,
+    requirementHint: '1:1 square · Min 200×200 px · Recommended 512×512 px',
+  },
+  banner: {
+    aspect: 16 / 5,
+    aspectLabel: '16:5',
+    minWidth: 640,
+    minHeight: 200,
+    outputWidth: 1280,
+    outputHeight: 400,
+    requirementHint: '16:5 wide · Min 640×200 px · Recommended 1280×400 px',
+  },
+  'project-banner': {
+    aspect: 16 / 5,
+    aspectLabel: '16:5',
+    minWidth: 640,
+    minHeight: 200,
+    outputWidth: 1280,
+    outputHeight: 400,
+    requirementHint: '16:5 wide · Min 640×200 px · Recommended 1280×400 px',
+  },
+};
+
+export type PreparedCropResult =
+  | { ok: true; mode: 'gif'; file: File; width: number; height: number }
+  | { ok: true; mode: 'crop'; dataUrl: string; width: number; height: number }
+  | { ok: false; error: string };
+
+/** Decode an uploaded image file in-browser to read its exact pixel dimensions. */
+export async function measureImageDimensions(
+  file: Blob
+): Promise<{ width: number; height: number }> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    return await new Promise<{ width: number; height: number }>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        resolve({
+          width: img.naturalWidth || img.width,
+          height: img.naturalHeight || img.height,
+        });
+      };
+      img.onerror = () => reject(new Error('Could not read image dimensions.'));
+      img.src = objectUrl;
+    });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Validates size, format (blocking SVG), minimum pixel dimensions, and campus
+ * safety moderation before opening ImageCropper (or uploading animated GIFs).
+ */
+export async function prepareImageForCrop(
+  file: File,
+  kind: MediaKind
+): Promise<PreparedCropResult> {
+  const spec = MEDIA_SPECS[kind];
+
+  if (file.size > MAX_MEDIA_BYTES) {
+    return { ok: false, error: 'Image must be 5MB or smaller.' };
+  }
+
+  if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
+    return {
+      ok: false,
+      error: 'SVG uploads are not allowed. Use JPG, PNG, WebP, or GIF.',
+    };
+  }
+
+  let detectedMime: AllowedMediaMime;
+  try {
+    detectedMime = await validateMediaBlob(file, file.name);
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unsupported image file.',
+    };
+  }
+
+  let dimensions: { width: number; height: number };
+  try {
+    dimensions = await measureImageDimensions(file);
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Could not decode image file.',
+    };
+  }
+
+  if (dimensions.width < spec.minWidth || dimensions.height < spec.minHeight) {
+    const label = kind === 'avatar' ? 'Profile photo' : 'Banner image';
+    return {
+      ok: false,
+      error: `${label} is too small (${dimensions.width}×${dimensions.height} px). Minimum required is ${spec.minWidth}×${spec.minHeight} px so it stays sharp on mobile and desktop.`,
+    };
+  }
+
+  if (detectedMime === 'image/gif') {
+    return {
+      ok: true,
+      mode: 'gif',
+      file,
+      width: dimensions.width,
+      height: dimensions.height,
+    };
+  }
+
+  const moderated = await validateAndModerateImage(file);
+  if (!moderated.ok) {
+    return { ok: false, error: moderated.error };
+  }
+
+  return {
+    ok: true,
+    mode: 'crop',
+    dataUrl: moderated.dataUrl,
+    width: dimensions.width,
+    height: dimensions.height,
+  };
+}
 
 export const ALLOWED_MEDIA_MIME_TYPES = [
   'image/jpeg',

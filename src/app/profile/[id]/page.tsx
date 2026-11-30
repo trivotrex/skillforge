@@ -265,7 +265,7 @@ export default function PublicProfilePage() {
 
         {/* Main Profile Card */}
         <article className="overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-          <div className="h-32 w-full border-b border-[var(--border-subtle)] sm:h-40">
+          <div className="aspect-[16/5] w-full overflow-hidden border-b border-[var(--border-subtle)]">
             <ProfileBanner url={effectivePerson.banner_url} className="h-full w-full" />
           </div>
 

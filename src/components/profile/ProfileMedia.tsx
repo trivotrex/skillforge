@@ -5,8 +5,7 @@ import { ImagePlus, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import { validateAndModerateImage } from '@/lib/imageModeration';
-import { MAX_MEDIA_BYTES, uploadProfileMedia, validateMediaBlob } from '@/lib/mediaUpload';
+import { MEDIA_SPECS, prepareImageForCrop, uploadProfileMedia } from '@/lib/mediaUpload';
 import { ImageCropper } from './ImageCropper';
 
 export const BANNER_PRESETS = [
@@ -315,46 +314,22 @@ export function ProfileMediaEditor() {
   const handleFile = async (kind: 'avatar' | 'banner', file?: File) => {
     if (!file) return;
     setError(null);
-
-    if (file.size > MAX_MEDIA_BYTES) {
-      const message = 'Image must be 5MB or smaller.';
-      setError(message);
-      notify({ title: 'Upload blocked', description: message, tone: 'error' });
-      return;
-    }
-
-    if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
-      const message = 'SVG uploads are not allowed. Use JPG, PNG, WebP, or GIF.';
-      setError(message);
-      notify({ title: 'Upload blocked', description: message, tone: 'error' });
-      return;
-    }
-
-    // Bypass canvas cropper for GIFs so animated frames remain intact.
-    if (file.type === 'image/gif' || /\.gif$/i.test(file.name)) {
-      try {
-        const detectedMime = await validateMediaBlob(file, file.name);
-        if (detectedMime !== 'image/gif') {
-          throw new Error('Selected file is not a valid GIF image.');
-        }
-        await uploadMediaFileOrCropped(kind, file);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Invalid GIF upload.';
-        setError(message);
-        notify({ title: 'Upload blocked', description: message, tone: 'error' });
-      }
-      return;
-    }
-
     setScanning(kind);
-    const result = await validateAndModerateImage(file);
+    const prepared = await prepareImageForCrop(file, kind);
     setScanning(null);
-    if (!result.ok) {
-      setError(result.error);
-      notify({ title: 'Upload blocked', description: result.error, tone: 'error' });
+
+    if (!prepared.ok) {
+      setError(prepared.error);
+      notify({ title: 'Upload blocked', description: prepared.error, tone: 'error' });
       return;
     }
-    setCropper({ kind, src: result.dataUrl });
+
+    if (prepared.mode === 'gif') {
+      await uploadMediaFileOrCropped(kind, prepared.file);
+      return;
+    }
+
+    setCropper({ kind, src: prepared.dataUrl });
   };
 
   const handleCropped = (dataUrl: string) => {
@@ -386,7 +361,7 @@ export function ProfileMediaEditor() {
         <div>
           <h2 className="text-sm font-semibold text-sf-foreground">Profile photos</h2>
           <p className="mt-0.5 text-xs text-sf-muted">
-            Avatar and 16:5 banner. Every upload passes a campus safety check.
+            Banner ({MEDIA_SPECS.banner.requirementHint}) · Avatar ({MEDIA_SPECS.avatar.requirementHint}).
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2.5 py-1 text-[11px] font-medium text-sf-emerald-soft">
@@ -540,9 +515,11 @@ export function ProfileMediaEditor() {
       {cropper && (
         <ImageCropper
           src={cropper.src}
-          aspect={cropper.kind === 'avatar' ? 1 : 16 / 5}
-          title={cropper.kind === 'avatar' ? 'Crop your avatar' : 'Crop your banner'}
-          outputWidth={cropper.kind === 'avatar' ? 512 : 1280}
+          aspect={MEDIA_SPECS[cropper.kind].aspect}
+          title={cropper.kind === 'avatar' ? 'Crop your profile photo' : 'Crop your profile banner'}
+          outputWidth={MEDIA_SPECS[cropper.kind].outputWidth}
+          minWidth={MEDIA_SPECS[cropper.kind].minWidth}
+          minHeight={MEDIA_SPECS[cropper.kind].minHeight}
           onCancel={() => setCropper(null)}
           onSave={handleCropped}
         />

@@ -5,7 +5,8 @@ import { AlertCircle, Check, ImagePlus, Loader2, Plus, Trash2, Users, X } from '
 import type { Profile, ProjectCategory, ProjectStatus, ProjectWithRoles, RoleNeeded, RoleStatus } from '@/types/database';
 import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
-import { uploadProjectBanner } from '@/lib/mediaUpload';
+import { MEDIA_SPECS, prepareImageForCrop, uploadProjectBanner } from '@/lib/mediaUpload';
+import { ImageCropper } from '@/components/profile/ImageCropper';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ModalPortal } from '@/components/ui/ModalPortal';
@@ -48,6 +49,7 @@ export function ProjectEditorModal({
   const [teamSize, setTeamSize] = useState(4);
   const [crossCampus, setCrossCampus] = useState(false);
   const [bannerUrl, setBannerUrl] = useState('');
+  const [bannerCropSrc, setBannerCropSrc] = useState<string | null>(null);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const [roles, setRoles] = useState<EditableRole[]>([]);
@@ -184,12 +186,12 @@ export function ProjectEditorModal({
     setRoles((current) => current.filter((item) => item.id !== role.id));
   };
 
-  const handleBannerUpload = async (file?: File) => {
-    if (!file || !project) return;
+  const uploadCroppedBanner = async (fileOrDataUrl: File | string) => {
+    if (!project) return;
     setError(null);
     setIsUploadingBanner(true);
     try {
-      const publicUrl = await uploadProjectBanner(project.creator_id, file, project.id);
+      const publicUrl = await uploadProjectBanner(project.creator_id, fileOrDataUrl, project.id);
       setBannerUrl(publicUrl);
       notify({ title: 'Project banner updated', tone: 'success' });
     } catch (err) {
@@ -199,6 +201,27 @@ export function ProjectEditorModal({
     } finally {
       setIsUploadingBanner(false);
     }
+  };
+
+  const handleBannerUpload = async (file?: File) => {
+    if (!file || !project) return;
+    setError(null);
+    setIsUploadingBanner(true);
+    const prepared = await prepareImageForCrop(file, 'project-banner');
+    setIsUploadingBanner(false);
+
+    if (!prepared.ok) {
+      setError(prepared.error);
+      notify({ title: 'Banner upload blocked', description: prepared.error, tone: 'error' });
+      return;
+    }
+
+    if (prepared.mode === 'gif') {
+      await uploadCroppedBanner(prepared.file);
+      return;
+    }
+
+    setBannerCropSrc(prepared.dataUrl);
   };
 
   const handleRemoveBanner = () => {
@@ -400,7 +423,7 @@ export function ProjectEditorModal({
           <section className="space-y-3">
             <h3 className="text-xs font-medium text-sf-muted">Project banner</h3>
             <div className="flex flex-col gap-3 rounded-2xl border border-sf-border bg-sf-inset p-3.5 sm:flex-row sm:items-center">
-              <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl border border-sf-border bg-sf-surface sm:w-48">
+              <div className="relative aspect-[16/5] w-full shrink-0 overflow-hidden rounded-xl border border-sf-border bg-sf-surface sm:w-56">
                 {bannerUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -719,6 +742,21 @@ export function ProjectEditorModal({
         </div>
       </div>
     </div>
+    {bannerCropSrc && (
+      <ImageCropper
+        src={bannerCropSrc}
+        aspect={MEDIA_SPECS['project-banner'].aspect}
+        title="Crop project banner"
+        outputWidth={MEDIA_SPECS['project-banner'].outputWidth}
+        minWidth={MEDIA_SPECS['project-banner'].minWidth}
+        minHeight={MEDIA_SPECS['project-banner'].minHeight}
+        onCancel={() => setBannerCropSrc(null)}
+        onSave={(croppedDataUrl) => {
+          setBannerCropSrc(null);
+          void uploadCroppedBanner(croppedDataUrl);
+        }}
+      />
+    )}
     </ModalPortal>
   );
 }

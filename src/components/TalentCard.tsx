@@ -40,14 +40,14 @@ export function TalentCard({
   const isViewer = viewerId === profile.id;
 
   return (
-    <BlurFade className="h-full">
+    <BlurFade className="h-full min-w-0">
     <SpotlightCard
-      className={`flex h-full flex-col overflow-hidden rounded-2xl border sf-card-hover ${
+      className={`flex h-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border sf-card-hover ${
         pro ? 'sf-pro-card' : 'border-sf-border bg-sf-surface'
       }`}
     >
       {profile.banner_url && (
-        <div className="h-14 w-full shrink-0">
+        <div className="aspect-[16/5] w-full shrink-0 overflow-hidden">
           <ProfileBanner url={profile.banner_url} className="h-full w-full" />
         </div>
       )}

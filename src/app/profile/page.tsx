@@ -306,7 +306,7 @@ export default function ProfilePage() {
       </Link>
 
       <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-xl overflow-hidden p-6 sm:p-8 space-y-6">
-        <div className="-mx-6 -mt-6 mb-6 h-28 overflow-hidden border-b border-sf-border sm:-mx-8 sm:-mt-8">
+        <div className="-mx-6 -mt-6 mb-6 aspect-[16/5] overflow-hidden border-b border-sf-border sm:-mx-8 sm:-mt-8">
           <ProfileBanner url={profile?.banner_url} className="h-full w-full" />
         </div>
         {/* Profile Card Header */}

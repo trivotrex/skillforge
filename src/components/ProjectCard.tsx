@@ -116,9 +116,9 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   );
 
   return (
-    <BlurFade className="h-full">
+    <BlurFade className="h-full min-w-0">
     <SpotlightCard
-      className={`flex h-full flex-col justify-between rounded-2xl border p-4 sm:p-5 sf-card-hover ${
+      className={`flex h-full min-w-0 max-w-full flex-col justify-between rounded-2xl border p-4 sm:p-5 sf-card-hover ${
         boostedProject
           ? 'border-amber-500/50 bg-amber-500/[0.04]'
           : proProject
@@ -130,14 +130,14 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
         {bannerSrc && (
           <Link
             href={`/projects/${project.id}`}
-            className="mb-3 block h-24 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)]"
+            className="mb-3 block aspect-[16/5] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={bannerSrc}
               alt={`${project.title} banner`}
               loading="lazy"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover object-center"
             />
           </Link>
         )}
@@ -185,7 +185,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
         {summarize(project.description)}
       </p>
 
-      <div className="relative mt-4">
+      <div className="relative mt-4 min-w-0">
         {openRoles.length === 0 ? (
           <p className="text-xs text-sf-quiet">No open roles right now.</p>
         ) : (

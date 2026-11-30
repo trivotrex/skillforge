@@ -448,7 +448,7 @@ export default function DashboardPage() {
     <div className="container mx-auto px-4 max-w-6xl py-8 space-y-8 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
       {/* Dashboard Top Header */}
       {profile?.banner_url && (
-        <div className="mb-4 h-24 overflow-hidden rounded-2xl border border-sf-border">
+        <div className="mb-4 aspect-[16/5] w-full overflow-hidden rounded-2xl border border-sf-border">
           <ProfileBanner url={profile.banner_url} className="h-full w-full" />
         </div>
       )}

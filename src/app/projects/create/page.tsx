@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { isActionRestricted } from '@/lib/moderation';
 import { dataService } from '@/lib/supabaseClient';
-import { uploadProjectBanner } from '@/lib/mediaUpload';
+import { MEDIA_SPECS, prepareImageForCrop, uploadProjectBanner } from '@/lib/mediaUpload';
+import { ImageCropper } from '@/components/profile/ImageCropper';
 import { ProjectCategory, ProjectWithRoles } from '@/types/database';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
 import { PRICING_CATALOG } from '@/lib/pricing';
@@ -67,6 +68,7 @@ export default function CreateProjectPage() {
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bannerUrl, setBannerUrl] = useState('');
+  const [bannerCropSrc, setBannerCropSrc] = useState<string | null>(null);
 
   // Creator limit meter: active projects owned by this student.
   useEffect(() => {
@@ -88,12 +90,12 @@ export default function CreateProjectPage() {
     };
   }, [user]);
 
-  const handleCoverFile = async (file: File | undefined) => {
-    if (!file || !user) return;
+  const uploadPreparedBanner = async (fileOrDataUrl: File | string) => {
+    if (!user) return;
     setError(null);
     setIsUploadingBanner(true);
     try {
-      const publicUrl = await uploadProjectBanner(user.id, file);
+      const publicUrl = await uploadProjectBanner(user.id, fileOrDataUrl);
       setBannerUrl(publicUrl);
       notify({
         title: 'Project banner uploaded',
@@ -110,6 +112,31 @@ export default function CreateProjectPage() {
     } finally {
       setIsUploadingBanner(false);
     }
+  };
+
+  const handleCoverFile = async (file: File | undefined) => {
+    if (!file || !user) return;
+    setError(null);
+    setIsUploadingBanner(true);
+    const prepared = await prepareImageForCrop(file, 'project-banner');
+    setIsUploadingBanner(false);
+
+    if (!prepared.ok) {
+      setError(prepared.error);
+      notify({
+        title: 'Banner upload blocked',
+        description: prepared.error,
+        tone: 'error',
+      });
+      return;
+    }
+
+    if (prepared.mode === 'gif') {
+      await uploadPreparedBanner(prepared.file);
+      return;
+    }
+
+    setBannerCropSrc(prepared.dataUrl);
   };
 
   // Role management functions
@@ -518,7 +545,7 @@ export default function CreateProjectPage() {
               Project Banner <span className="text-[var(--text-muted)]">(optional)</span>
             </label>
             <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 sm:flex-row sm:items-center">
-              <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:w-56">
+              <div className="relative aspect-[16/5] w-full shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:w-64">
                 {bannerUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -580,7 +607,7 @@ export default function CreateProjectPage() {
                   }}
                 />
                 <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  JPG, PNG, WebP, or GIF (max 5MB). Uploaded directly for project cards and detail headers.
+                  {MEDIA_SPECS['project-banner'].requirementHint}. JPG, PNG, WebP, or GIF (max 5MB).
                 </p>
               </div>
             </div>
@@ -774,6 +801,21 @@ export default function CreateProjectPage() {
           </div>
         </form>
       </div>
+      {bannerCropSrc && (
+        <ImageCropper
+          src={bannerCropSrc}
+          aspect={MEDIA_SPECS['project-banner'].aspect}
+          title="Crop project banner"
+          outputWidth={MEDIA_SPECS['project-banner'].outputWidth}
+          minWidth={MEDIA_SPECS['project-banner'].minWidth}
+          minHeight={MEDIA_SPECS['project-banner'].minHeight}
+          onCancel={() => setBannerCropSrc(null)}
+          onSave={(croppedDataUrl) => {
+            setBannerCropSrc(null);
+            void uploadPreparedBanner(croppedDataUrl);
+          }}
+        />
+      )}
     </div>
   );
 }

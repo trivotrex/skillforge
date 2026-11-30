@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
-import { uploadProfileMedia } from '@/lib/mediaUpload';
+import { MEDIA_SPECS, prepareImageForCrop, uploadProfileMedia } from '@/lib/mediaUpload';
+import { ImageCropper } from '@/components/profile/ImageCropper';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
@@ -43,6 +44,7 @@ export default function SettingsPage() {
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState<'avatar' | 'banner' | null>(null);
+  const [quickCrop, setQuickCrop] = useState<{ kind: 'avatar' | 'banner'; src: string } | null>(null);
   const quickAvatarInputRef = useRef<HTMLInputElement>(null);
   const quickBannerInputRef = useRef<HTMLInputElement>(null);
 
@@ -251,11 +253,14 @@ export default function SettingsPage() {
     }
   };
 
-  const handleQuickMediaUpload = async (kind: 'avatar' | 'banner', file?: File) => {
-    if (!file || !user) return;
+  const uploadPreparedQuickMedia = async (
+    kind: 'avatar' | 'banner',
+    fileOrDataUrl: File | string
+  ) => {
+    if (!user) return;
     try {
       setUploadingMedia(kind);
-      await uploadProfileMedia(user.id, file, kind);
+      await uploadProfileMedia(user.id, fileOrDataUrl, kind);
       await refreshProfile();
       notify({
         title: kind === 'avatar' ? 'Profile avatar updated' : 'Profile banner updated',
@@ -270,6 +275,29 @@ export default function SettingsPage() {
     } finally {
       setUploadingMedia(null);
     }
+  };
+
+  const handleQuickMediaUpload = async (kind: 'avatar' | 'banner', file?: File) => {
+    if (!file || !user) return;
+    setUploadingMedia(kind);
+    const prepared = await prepareImageForCrop(file, kind);
+    setUploadingMedia(null);
+
+    if (!prepared.ok) {
+      notify({
+        title: 'Upload blocked',
+        description: prepared.error,
+        tone: 'error',
+      });
+      return;
+    }
+
+    if (prepared.mode === 'gif') {
+      await uploadPreparedQuickMedia(kind, prepared.file);
+      return;
+    }
+
+    setQuickCrop({ kind, src: prepared.dataUrl });
   };
 
   return (
@@ -293,7 +321,7 @@ export default function SettingsPage() {
 
         {/* 1. Account Summary Card */}
         <div className="overflow-hidden rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-          <div className="relative h-24 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]">
+          <div className="relative aspect-[16/5] w-full border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]">
             <ProfileBanner url={profile?.banner_url} className="h-full w-full" />
             {uploadingMedia === 'banner' && (
               <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[var(--bg-canvas)]/75 text-xs font-medium text-[var(--text-primary)] backdrop-blur-sm">
@@ -814,6 +842,22 @@ export default function SettingsPage() {
           </div>
         </div>
         </ModalPortal>
+      )}
+      {quickCrop && (
+        <ImageCropper
+          src={quickCrop.src}
+          aspect={MEDIA_SPECS[quickCrop.kind].aspect}
+          title={quickCrop.kind === 'avatar' ? 'Crop your profile photo' : 'Crop your profile banner'}
+          outputWidth={MEDIA_SPECS[quickCrop.kind].outputWidth}
+          minWidth={MEDIA_SPECS[quickCrop.kind].minWidth}
+          minHeight={MEDIA_SPECS[quickCrop.kind].minHeight}
+          onCancel={() => setQuickCrop(null)}
+          onSave={(croppedDataUrl) => {
+            const { kind } = quickCrop;
+            setQuickCrop(null);
+            void uploadPreparedQuickMedia(kind, croppedDataUrl);
+          }}
+        />
       )}
     </div>
   );

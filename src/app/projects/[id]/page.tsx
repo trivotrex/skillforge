@@ -274,7 +274,7 @@ function ProjectDetailContent() {
             alt={project.title}
             campusCode={univ?.short_name}
             category={project.category}
-            className="h-36"
+            className="aspect-[16/5] w-full"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
