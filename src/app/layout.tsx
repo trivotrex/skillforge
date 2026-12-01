@@ -6,6 +6,7 @@ import '@/components/ui/SwipeToast.css';
 import '@/components/ui/BranchedMenu.css';
 import './light-theme.css';
 import { Providers } from '@/components/Providers';
+import { CANONICAL_SITE_URL, buildSocialMetadata } from '@/lib/seo';
 
 const instrumentSans = Instrument_Sans({
   subsets: ['latin'],
@@ -29,59 +30,18 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-const CANONICAL_SITE_URL = (() => {
-  const raw = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.skillforge.my.id').replace(
-    /\/+$/,
-    ''
-  );
-  // Vercel redirects apex skillforge.my.id -> www.skillforge.my.id (308);
-  // keep OG tags on the canonical www origin so WhatsApp/social scrapers never hit a redirect.
-  return raw === 'https://skillforge.my.id' ? 'https://www.skillforge.my.id' : raw;
-})();
-
-const OG_IMAGE_URL = `${CANONICAL_SITE_URL}/og-preview.png`;
+const DEFAULT_SOCIAL_METADATA = buildSocialMetadata({
+  title: 'SkillForge — Build Your Campus Squad by Real Skill Match',
+  description:
+    'Discover hackathons, student startups, and UKM teams across 41+ universities with live skill-compatibility scores.',
+  path: '/',
+  imagePath: '/og-preview.png?v=2',
+  imageAlt: 'SkillForge — Build your campus squad by real skill match',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(CANONICAL_SITE_URL),
-  title: 'SkillForge — Campus Project & Squad Matching',
-  description:
-    'Connect with verified university students for hackathons, capstone research, and student-led ventures.',
-  alternates: {
-    canonical: CANONICAL_SITE_URL,
-  },
-  openGraph: {
-    type: 'website',
-    locale: 'en_US',
-    url: CANONICAL_SITE_URL,
-    siteName: 'SkillForge',
-    title: 'SkillForge — Campus Project & Squad Matching',
-    description:
-      'Connect with verified university students for hackathons, capstone research, and student-led ventures.',
-    images: [
-      {
-        url: OG_IMAGE_URL,
-        secureUrl: OG_IMAGE_URL,
-        width: 1200,
-        height: 630,
-        type: 'image/png',
-        alt: 'SkillForge — Campus Project & Squad Matching',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'SkillForge — Campus Project & Squad Matching',
-    description:
-      'Connect with verified university students for hackathons, capstone research, and student-led ventures.',
-    images: [
-      {
-        url: OG_IMAGE_URL,
-        width: 1200,
-        height: 630,
-        alt: 'SkillForge — Campus Project & Squad Matching',
-      },
-    ],
-  },
+  ...DEFAULT_SOCIAL_METADATA,
   icons: {
     icon: [
       { url: '/icon-light.svg?v=4', type: 'image/svg+xml', media: '(prefers-color-scheme: light)' },
