@@ -637,3 +637,110 @@ export async function verifyUniversity(
   }
   return verifyUniversityLive(domainOrEmail, customName);
 }
+
+export interface CampusAccountVerification {
+  allowed: boolean;
+  isAdmin: boolean;
+  university: University | null;
+  error?: string;
+}
+
+/**
+ * Shared university-only verification algorithm used by OAuth callbacks,
+ * AuthContext session guards, and API cleanup routes.
+ */
+export async function verifyCampusAccountEmail(
+  email?: string | null
+): Promise<CampusAccountVerification> {
+  const normalized = (email || '').trim().toLowerCase();
+  if (!normalized || !normalized.includes('@')) {
+    return {
+      allowed: false,
+      isAdmin: false,
+      university: null,
+      error: 'A valid university email address is required.',
+    };
+  }
+
+  if (isAdminEmail(normalized)) {
+    return {
+      allowed: true,
+      isAdmin: true,
+      university: null,
+    };
+  }
+
+  const domain = normalized.split('@')[1]?.trim() || '';
+  if (!domain) {
+    return {
+      allowed: false,
+      isAdmin: false,
+      university: null,
+      error: 'Invalid email domain.',
+    };
+  }
+
+  if (isDisposableEmail(domain)) {
+    return {
+      allowed: false,
+      isAdmin: false,
+      university: null,
+      error:
+        'Disposable email providers are not permitted on SkillForge. Sign in with your official university Google account.',
+    };
+  }
+
+  if (isCommercialPersonalDomain(domain)) {
+    return {
+      allowed: false,
+      isAdmin: false,
+      university: null,
+      error: `Personal email accounts (@${domain}) are not allowed. SkillForge Google Login only accepts university accounts (e.g. .ac.id or .edu).`,
+    };
+  }
+
+  const syncValidation = validateCampusEmail(normalized);
+  const preseededMatch = PRESEEDED_UNIVERSITIES.find((u) =>
+    u.domains.some((d) => domain === d || domain.endsWith(`.${d}`))
+  );
+
+  if (preseededMatch) {
+    return {
+      allowed: true,
+      isAdmin: false,
+      university: preseededMatch,
+    };
+  }
+
+  // For unlisted academic TLDs or international campus domains, resolve via
+  // /api/verify-university (Hipo Labs global higher-ed registry + DB upsert).
+  try {
+    const liveResult = await verifyUniversity(normalized);
+    if (liveResult.isReal) {
+      return {
+        allowed: true,
+        isAdmin: false,
+        university: liveResult.university ?? syncValidation.university ?? null,
+      };
+    }
+  } catch {
+    // Fall back to synchronous TLD validation below if network lookup fails.
+  }
+
+  if (syncValidation.isValid) {
+    return {
+      allowed: true,
+      isAdmin: false,
+      university: syncValidation.university ?? null,
+    };
+  }
+
+  return {
+    allowed: false,
+    isAdmin: false,
+    university: null,
+    error:
+      syncValidation.error ||
+      `The domain @${domain} is not recognized as an accredited university. Sign in with your university Google account.`,
+  };
+}

@@ -78,7 +78,7 @@ export function AuthTeaserGate({
             href={resolvedSignInHref}
             className="relative z-20 pointer-events-auto sf-btn-primary text-sm"
           >
-            Sign In with Campus Email
+            Sign In with Campus Account
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link href={secondaryHref} className="sf-btn-secondary text-sm">

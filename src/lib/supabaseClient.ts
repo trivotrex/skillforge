@@ -54,7 +54,15 @@ export const isSupabaseConfigured = (): boolean => {
 // Singleton Supabase client instance (used when configured)
 export const supabase: SupabaseClient = createClient(
   supabaseUrl,
-  supabaseAnonKey
+  supabaseAnonKey,
+  {
+    auth: {
+      flowType: 'pkce',
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+    },
+  }
 );
 
 // Helper to format WhatsApp contact link

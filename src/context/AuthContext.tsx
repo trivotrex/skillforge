@@ -1,16 +1,25 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, dataService } from '@/lib/supabaseClient';
-import { Profile, SubscriptionTier } from '@/types/database';
+import { Profile, SubscriptionTier, University } from '@/types/database';
 import { INITIAL_PROFILES } from '@/lib/initialData';
-import { resolveUniversityByEmail, validateCampusEmail } from '@/lib/universities';
+import {
+  resolveUniversityByEmail,
+  validateCampusEmail,
+  verifyCampusAccountEmail,
+} from '@/lib/universities';
+import type { AuthUserMetadata } from '@/lib/emailAutofill';
 import { normalizeTier } from '@/lib/subscription';
 import { isAdminEmail } from '@/lib/admin';
 
 interface AuthContextType {
   user: { id: string; email?: string } | null;
   profile: Profile | null;
+  authMetadata: AuthUserMetadata | null;
+  oauthError: string | null;
+  clearOAuthError: () => void;
   isAdmin: boolean;
   isLoading: boolean;
   isLoadingProfile: boolean;
@@ -19,6 +28,7 @@ interface AuthContextType {
   subscriptionTier: SubscriptionTier;
   refreshProfile: () => Promise<Profile | null>;
   signIn: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
+  signInWithGoogle: (redirectPath?: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (email: string, password?: string, fullName?: string) => Promise<{ success: boolean; error?: string; requiresVerification?: boolean; message?: string }>;
   sendOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
   verifyOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string; profile?: Profile | null }>;
@@ -29,29 +39,56 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function extractAuthMetadata(sessionUser?: Session['user'] | null): AuthUserMetadata | null {
+  if (!sessionUser) return null;
+  const meta = (sessionUser.user_metadata ?? {}) as Record<string, unknown>;
+  const appMeta = (sessionUser.app_metadata ?? {}) as Record<string, unknown>;
+  const fullName =
+    typeof meta.full_name === 'string'
+      ? meta.full_name
+      : typeof meta.name === 'string'
+        ? meta.name
+        : undefined;
+  const avatarUrl =
+    typeof meta.avatar_url === 'string'
+      ? meta.avatar_url
+      : typeof meta.picture === 'string'
+        ? meta.picture
+        : undefined;
+  const provider = typeof appMeta.provider === 'string' ? appMeta.provider : undefined;
+  const hostedDomain = typeof meta.hd === 'string' ? meta.hd : undefined;
+  return { fullName, avatarUrl, provider, hostedDomain };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [authMetadata, setAuthMetadata] = useState<AuthUserMetadata | null>(null);
+  const [oauthError, setOAuthError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingProfile, setIsLoadingProfile] = useState(false);
   const [subscriptionTier, setSubscriptionTier] = useState<SubscriptionTier>('free');
   const configured = isSupabaseConfigured();
 
+  const clearOAuthError = () => setOAuthError(null);
+
   const loadUserProfile = async (
     userId: string,
     email?: string,
-    metadataTier?: string | null
+    metadataTier?: string | null,
+    resolvedUniversity?: University | null
   ): Promise<Profile | null> => {
     try {
       setIsLoadingProfile(true);
       let prof = await dataService.getProfile(userId);
       if (!prof && email) {
-        // Auto-provision profile with detected university
-        const detectedUniv = resolveUniversityByEmail(email);
+        // Auto-provision profile with detected university; keep full_name empty so
+        // onboarding can recommend email/OAuth autofill without forcing it.
+        const detectedUniv = resolvedUniversity ?? resolveUniversityByEmail(email);
         prof = await dataService.upsertProfile({
           id: userId,
           college_email: email,
-          full_name: email.split('@')[0],
+          full_name: '',
           university_id: detectedUniv?.id,
           university: detectedUniv || undefined,
           major: '',
@@ -90,38 +127,74 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
+    async function handleSession(session: Session | null) {
+      if (!mounted) return;
+      if (!session?.user) {
+        setUser(null);
+        setProfile(null);
+        setAuthMetadata(null);
+        return;
+      }
+
+      const verification = await verifyCampusAccountEmail(session.user.email);
+      if (!mounted) return;
+
+      if (!verification.allowed) {
+        setUser(null);
+        setProfile(null);
+        setAuthMetadata(null);
+
+        // Let /auth/callback handle cleanup and redirect when on the callback route.
+        const onCallbackRoute =
+          typeof window !== 'undefined' && window.location.pathname.startsWith('/auth/callback');
+        if (!onCallbackRoute) {
+          try {
+            await fetch('/api/auth/reject-oauth', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${session.access_token}` },
+            });
+          } catch {
+            // Best-effort server cleanup.
+          }
+          await supabase.auth.signOut();
+          if (mounted) {
+            setOAuthError(
+              verification.error ||
+                'Only verified university Google accounts are permitted on SkillForge.'
+            );
+          }
+        }
+        return;
+      }
+
+      setOAuthError(null);
+      setUser({ id: session.user.id, email: session.user.email });
+      setAuthMetadata(extractAuthMetadata(session.user));
+      await loadUserProfile(
+        session.user.id,
+        session.user.email,
+        session.user.user_metadata?.subscription_tier as string | undefined,
+        verification.university
+      );
+    }
+
     async function initAuth() {
       setIsLoading(true);
 
       if (configured) {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user && mounted) {
-          setUser({ id: session.user.id, email: session.user.email });
-          await loadUserProfile(
-            session.user.id,
-            session.user.email,
-            session.user.user_metadata?.subscription_tier as string | undefined
-          );
+          await handleSession(session);
         }
 
         const { data: authListener } = supabase.auth.onAuthStateChange(
           async (_event, session) => {
             if (!mounted) return;
-            if (session?.user) {
-              setUser({ id: session.user.id, email: session.user.email });
-              await loadUserProfile(
-                session.user.id,
-                session.user.email,
-                session.user.user_metadata?.subscription_tier as string | undefined
-              );
-            } else {
-              setUser(null);
-              setProfile(null);
-            }
+            await handleSession(session);
           }
         );
 
-        setIsLoading(false);
+        if (mounted) setIsLoading(false);
         return () => {
           authListener?.subscription.unsubscribe();
         };
@@ -132,6 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const fallbackProf = INITIAL_PROFILES.find((p) => p.id === targetUserId) || INITIAL_PROFILES[0];
         
         setUser({ id: fallbackProf.id, email: fallbackProf.college_email || `${fallbackProf.id}@campus.ac.id` });
+        setAuthMetadata(null);
         const prof = await dataService.getProfile(fallbackProf.id);
         const resolvedTier = normalizeTier(
           prof?.subscription_tier ?? fallbackProf.subscription_tier ?? 'free'
@@ -147,9 +221,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-    // Auth bootstrap intentionally runs once per configuration change; profile
-    // loading is a stable, idempotent helper in this provider.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [configured]);
 
   const signIn = async (email: string, password?: string) => {
@@ -197,6 +268,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(existing);
     if (typeof window !== 'undefined') {
       localStorage.setItem('skillforge_current_user', existing.id);
+    }
+    return { success: true };
+  };
+
+  const signInWithGoogle = async (redirectPath = '/dashboard') => {
+    setOAuthError(null);
+    const safeNext =
+      redirectPath &&
+      redirectPath.startsWith('/') &&
+      !redirectPath.startsWith('//') &&
+      !redirectPath.includes('\\')
+        ? redirectPath
+        : '/dashboard';
+
+    if (!configured) {
+      return {
+        success: false,
+        error:
+          'Google OAuth requires Supabase configuration. Select a demo campus persona above to test in prototype mode.',
+      };
+    }
+
+    if (typeof window === 'undefined') {
+      return { success: false, error: 'Google OAuth must be started from the browser.' };
+    }
+
+    const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: callbackUrl,
+        queryParams: {
+          prompt: 'select_account',
+        },
+      },
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
     }
     return { success: true };
   };
@@ -381,6 +491,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setUser(null);
     setProfile(null);
+    setAuthMetadata(null);
+    setOAuthError(null);
     setSubscriptionTier('free');
   };
 
@@ -433,6 +545,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         profile,
+        authMetadata,
+        oauthError,
+        clearOAuthError,
         isAdmin,
         isLoading,
         isLoadingProfile,
@@ -441,6 +556,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         subscriptionTier: effectiveSubscriptionTier,
         refreshProfile,
         signIn,
+        signInWithGoogle,
         signUp,
         sendOtp,
         verifyOtp,

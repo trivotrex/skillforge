@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
+import { HairlineCard } from '@/components/ui/hairline-primitives';
 import {
   CustomSelect,
   SearchableSelect,
@@ -15,10 +16,16 @@ import {
 import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import {
   PRESEEDED_UNIVERSITIES,
+  resolveUniversityByEmail,
   verifyUniversity,
-  UniversityVerificationResult,
+  type UniversityVerificationResult,
 } from '@/lib/universities';
-import { University } from '@/types/database';
+import {
+  extractProfileSuggestionsFromEmail,
+  isPlaceholderNameFromEmail,
+  type AutofillFieldKey,
+} from '@/lib/emailAutofill';
+import type { University } from '@/types/database';
 import {
   SlidersHorizontal,
   GraduationCap,
@@ -32,6 +39,9 @@ import {
   Globe,
   ShieldCheck,
   Search,
+  Check,
+  MailCheck,
+  X,
 } from 'lucide-react';
 
 const PUBLIC_UNIV_IDS = new Set([
@@ -98,10 +108,19 @@ const COHORT_OPTIONS: SelectOption[] = [2027, 2026, 2025, 2024, 2023, 2022, 2021
   label: `Class of ${yr}`,
 }));
 
-export default function OnboardingPage() {
+type AutofillDecision = 'pending' | 'accepted' | 'declined';
+
+function OnboardingContent() {
   const router = useRouter();
-  const { user, profile, isLoading: isAuthLoading, updateProfile } = useAuth();
+  const searchParams = useSearchParams();
+  const { user, profile, authMetadata, isLoading: isAuthLoading, updateProfile } = useAuth();
   const { notify } = useToast();
+
+  const nextParam = searchParams.get('next');
+  const destinationPath =
+    nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') && !nextParam.includes('\\')
+      ? nextParam
+      : '/';
 
   const [fullName, setFullName] = useState('');
   const [selectedUnivId, setSelectedUnivId] = useState('');
@@ -112,6 +131,7 @@ export default function OnboardingPage() {
     (UniversityVerificationResult & { university?: University }) | null
   >(null);
 
+  const [faculty, setFaculty] = useState('');
   const [major, setMajor] = useState('');
   const [customMajor, setCustomMajor] = useState('');
   const [cohortYear, setCohortYear] = useState<number>(2024);
@@ -121,9 +141,23 @@ export default function OnboardingPage() {
   const [portfolioUrl, setPortfolioUrl] = useState('');
   const [githubUrl, setGithubUrl] = useState('');
   const [cvUrl, setCvUrl] = useState('');
+  const [acceptedAvatarUrl, setAcceptedAvatarUrl] = useState<string | null>(null);
+
+  const [liveVerifiedUniv, setLiveVerifiedUniv] = useState<University | null>(null);
+  const [autofillDecision, setAutofillDecision] = useState<AutofillDecision>('pending');
+  const [selectedAutofillKeys, setSelectedAutofillKeys] = useState<Record<AutofillFieldKey, boolean>>({
+    fullName: true,
+    university: true,
+    major: true,
+    faculty: true,
+    cohortYear: true,
+    avatarUrl: true,
+    starterSkills: false,
+  });
 
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hydratedProfileIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isAuthLoading && !user) {
@@ -131,35 +165,196 @@ export default function OnboardingPage() {
     }
   }, [isAuthLoading, user, router]);
 
+  // Restore any prior autofill accept/decline choice for this user in the current session
   useEffect(() => {
-    if (profile) {
-      if (profile.full_name) setFullName(profile.full_name);
-      if (profile.university_id) {
-        setSelectedUnivId(profile.university_id);
-      } else if (PRESEEDED_UNIVERSITIES.length > 0) {
-        setSelectedUnivId(PRESEEDED_UNIVERSITIES[0].id);
+    if (!user?.id || typeof window === 'undefined') return;
+    try {
+      const saved = window.sessionStorage.getItem(`skillforge_autofill_decision:${user.id}`);
+      if (saved === 'accepted' || saved === 'declined') {
+        setAutofillDecision(saved);
       }
-      if (profile.major) {
-        if (POPULAR_CAMPUS_MAJORS.includes(profile.major)) {
-          setMajor(profile.major);
-        } else {
-          setMajor('Other');
-          setCustomMajor(profile.major);
-        }
-      } else {
-        setMajor(POPULAR_CAMPUS_MAJORS[0]);
-      }
-      if (profile.cohort_year) setCohortYear(profile.cohort_year);
-      if (profile.whatsapp_number) setWhatsappNumber(profile.whatsapp_number);
-      if (profile.skill_tags && profile.skill_tags.length > 0) {
-        setSelectedSkills(profile.skill_tags);
-      }
-      if (profile.bio) setBio(profile.bio);
-      if (profile.portfolio_url) setPortfolioUrl(profile.portfolio_url);
-      if (profile.github_url) setGithubUrl(profile.github_url);
-      if (profile.cv_url) setCvUrl(profile.cv_url);
+    } catch {
+      // sessionStorage optional
     }
-  }, [profile]);
+  }, [user?.id]);
+
+  // Resolve official institution name for unlisted academic domains via /api/verify-university
+  useEffect(() => {
+    const email = user?.email;
+    if (!email || !email.includes('@')) return;
+    const domain = email.split('@')[1]?.toLowerCase().trim();
+    if (!domain) return;
+
+    const preseeded = PRESEEDED_UNIVERSITIES.find((u) =>
+      u.domains.some((d) => domain === d || domain.endsWith(`.${d}`))
+    );
+    if (preseeded) {
+      setLiveVerifiedUniv(preseeded);
+      return;
+    }
+
+    let active = true;
+    void verifyUniversity(email)
+      .then((res) => {
+        if (active && res.isReal && res.university) {
+          setLiveVerifiedUniv(res.university);
+        }
+      })
+      .catch(() => {
+        // Fallback handled synchronously inside extractProfileSuggestionsFromEmail.
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.email]);
+
+  const autofillResult = useMemo(
+    () => extractProfileSuggestionsFromEmail(user?.email, authMetadata, liveVerifiedUniv),
+    [user?.email, authMetadata, liveVerifiedUniv]
+  );
+
+  // Sync default selection state when newly discovered suggestions arrive
+  useEffect(() => {
+    if (autofillResult.suggestions.length === 0) return;
+    setSelectedAutofillKeys((prev) => {
+      const next = { ...prev };
+      for (const item of autofillResult.suggestions) {
+        if (!(item.key in prev)) {
+          next[item.key] = item.defaultSelected;
+        }
+      }
+      return next;
+    });
+  }, [autofillResult.suggestions]);
+
+  // Hydrate existing user-authored profile values without forcing unconfirmed email guesses
+  useEffect(() => {
+    if (!profile || hydratedProfileIdRef.current === profile.id) return;
+    hydratedProfileIdRef.current = profile.id;
+
+    const email = user?.email || profile.college_email;
+    const isFreshOAuthOrIncomplete = !profile.major && (!profile.skill_tags || profile.skill_tags.length === 0);
+    const hasCustomSavedName =
+      Boolean(profile.full_name) &&
+      !isPlaceholderNameFromEmail(profile.full_name, email) &&
+      !(isFreshOAuthOrIncomplete && authMetadata?.provider === 'google' && profile.full_name === authMetadata?.fullName);
+
+    if (hasCustomSavedName) {
+      setFullName(profile.full_name);
+    }
+
+    if (profile.university_id && !isFreshOAuthOrIncomplete) {
+      setSelectedUnivId(profile.university_id);
+    }
+
+    if (profile.faculty) setFaculty(profile.faculty);
+
+    if (profile.major) {
+      if (POPULAR_CAMPUS_MAJORS.includes(profile.major)) {
+        setMajor(profile.major);
+      } else {
+        setMajor('Other');
+        setCustomMajor(profile.major);
+      }
+    }
+
+    if (profile.cohort_year && !isFreshOAuthOrIncomplete) {
+      setCohortYear(profile.cohort_year);
+    }
+    if (profile.whatsapp_number) setWhatsappNumber(profile.whatsapp_number);
+    if (profile.skill_tags && profile.skill_tags.length > 0) {
+      setSelectedSkills(profile.skill_tags);
+    }
+    if (profile.bio) setBio(profile.bio);
+    if (profile.portfolio_url) setPortfolioUrl(profile.portfolio_url);
+    if (profile.github_url) setGithubUrl(profile.github_url);
+    if (profile.cv_url) setCvUrl(profile.cv_url);
+  }, [profile, user?.email, authMetadata?.provider, authMetadata?.fullName]);
+
+  const persistAutofillDecision = (decision: AutofillDecision) => {
+    setAutofillDecision(decision);
+    if (user?.id && typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem(`skillforge_autofill_decision:${user.id}`, decision);
+      } catch {
+        // sessionStorage optional
+      }
+    }
+  };
+
+  const toggleSuggestionKey = (key: AutofillFieldKey) => {
+    setSelectedAutofillKeys((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const handleApplyAutofill = () => {
+    const emailDomain = user?.email?.split('@')[1]?.toLowerCase().trim() || '';
+
+    if (selectedAutofillKeys.fullName && autofillResult.fullName) {
+      setFullName(autofillResult.fullName);
+    }
+
+    if (selectedAutofillKeys.university && autofillResult.university) {
+      const matchedInCatalog = PRESEEDED_UNIVERSITIES.some(
+        (u) => u.id === autofillResult.university?.id
+      );
+      if (matchedInCatalog) {
+        setSelectedUnivId(autofillResult.university.id);
+      } else {
+        setSelectedUnivId('__other__');
+        setCustomUnivName(autofillResult.university.name);
+        setCustomUnivDomain(emailDomain || autofillResult.university.domains?.[0] || '');
+        setUnivVerification({
+          isReal: true,
+          institutionName: autofillResult.university.name,
+          domain: emailDomain || autofillResult.university.domains?.[0] || '',
+          country: autofillResult.university.city,
+          confidence: 'verified_academic_tld',
+          message: `Matched from your verified academic email (@${emailDomain}).`,
+          university: autofillResult.university,
+        });
+      }
+    }
+
+    if (selectedAutofillKeys.cohortYear && autofillResult.cohortYear) {
+      setCohortYear(autofillResult.cohortYear);
+    }
+
+    if (selectedAutofillKeys.major && autofillResult.major) {
+      setMajor(autofillResult.major);
+      if (autofillResult.faculty) {
+        setFaculty(autofillResult.faculty);
+      }
+    }
+
+    if (selectedAutofillKeys.avatarUrl && autofillResult.avatarUrl) {
+      setAcceptedAvatarUrl(autofillResult.avatarUrl);
+    }
+
+    if (selectedAutofillKeys.starterSkills && autofillResult.starterSkills.length > 0) {
+      setSelectedSkills((prev) =>
+        Array.from(new Set([...prev, ...autofillResult.starterSkills]))
+      );
+    }
+
+    persistAutofillDecision('accepted');
+    notify({
+      title: 'Email details applied',
+      description: 'Review or adjust any field below before saving your profile.',
+      tone: 'success',
+    });
+  };
+
+  const handleDeclineAutofill = () => {
+    // Clear any unconfirmed auto-derived values so declining leaves manual entry clean
+    if (autofillResult.fullName && fullName === autofillResult.fullName) {
+      setFullName('');
+    }
+    setAcceptedAvatarUrl(null);
+    persistAutofillDecision('declined');
+  };
 
   const handleVerifyCustomUniv = async () => {
     if (!customUnivDomain.trim() && !customUnivName.trim()) return;
@@ -170,13 +365,16 @@ export default function OnboardingPage() {
       if (result.isReal && result.institutionName && !customUnivName.trim()) {
         setCustomUnivName(result.institutionName);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       setUnivVerification({
         isReal: false,
         institutionName: customUnivName || 'Unverified Campus',
         domain: customUnivDomain,
         confidence: 'unverified_commercial',
-        message: e?.message || 'Could not verify campus against educational registry.',
+        message:
+          e instanceof Error
+            ? e.message
+            : 'Could not verify campus against educational registry.',
       });
     } finally {
       setIsVerifyingUniv(false);
@@ -187,6 +385,10 @@ export default function OnboardingPage() {
     e.preventDefault();
     if (!fullName.trim()) {
       setError('Please provide your full name.');
+      return;
+    }
+    if (!selectedUnivId) {
+      setError('Please select your affiliated university.');
       return;
     }
     const finalMajor = major === 'Other' ? customMajor.trim() : major;
@@ -225,15 +427,21 @@ export default function OnboardingPage() {
           short_name: (customUnivName.trim().split(' ')[0] || 'UNIV').slice(0, 10),
           domains: customUnivDomain ? [customUnivDomain.trim()] : ['other.edu'],
           city: verifiedResult?.country || 'Global / Other',
-          badge_color: 'bg-indigo-600 text-white border-indigo-700',
+          badge_color: 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]',
         };
         targetUnivId = matchedUniv.id;
       }
 
+      const fallbackUniv =
+        matchedUniv ||
+        profile?.university ||
+        (user?.email ? resolveUniversityByEmail(user.email) ?? undefined : undefined);
+
       await updateProfile({
         full_name: fullName.trim(),
         university_id: targetUnivId || profile?.university_id,
-        university: matchedUniv || profile?.university,
+        university: fallbackUniv,
+        faculty: faculty.trim() || profile?.faculty,
         major: finalMajor,
         cohort_year: Number(cohortYear),
         whatsapp_number: whatsappNumber.trim(),
@@ -242,6 +450,7 @@ export default function OnboardingPage() {
         portfolio_url: portfolioUrl.trim(),
         github_url: githubUrl.trim(),
         cv_url: cvUrl.trim(),
+        avatar_url: acceptedAvatarUrl || profile?.avatar_url || '',
         is_available_for_workmates: true,
       });
 
@@ -250,9 +459,9 @@ export default function OnboardingPage() {
         description: 'You can now apply to projects and receive workmate invites.',
         tone: 'success',
       });
-      router.push('/');
-    } catch (err: any) {
-      const message = err?.message || 'Failed to save student profile.';
+      router.push(destinationPath);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to save student profile.';
       setError(message);
       notify({ title: 'Could not save profile', description: message, tone: 'error' });
     } finally {
@@ -262,30 +471,161 @@ export default function OnboardingPage() {
 
   if (isAuthLoading || !user) {
     return (
-      <div className="container mx-auto px-4 max-w-2xl py-16 space-y-6 animate-pulse bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
-        <div className="h-10 bg-[var(--bg-elevated)] rounded-2xl w-1/3 mx-auto" />
-        <div className="h-64 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl" />
+      <div className="container mx-auto min-h-screen max-w-2xl space-y-6 bg-[var(--bg-canvas)] px-4 py-16 text-[var(--text-primary)]">
+        <div className="mx-auto h-10 w-1/3 rounded-2xl bg-[var(--bg-elevated)]" />
+        <div className="h-64 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
       </div>
     );
   }
 
+  const anySuggestionChecked = autofillResult.suggestions.some(
+    (s) => selectedAutofillKeys[s.key]
+  );
+
   return (
-    <div className="container mx-auto px-4 max-w-2xl py-10 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
-      <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden p-6 sm:p-10 space-y-6">
+    <div className="container mx-auto min-h-screen max-w-2xl space-y-6 bg-[var(--bg-canvas)] px-4 py-10 text-[var(--text-primary)]">
+      <div className="sf-surface space-y-6 overflow-hidden rounded-3xl p-6 sm:p-10">
         {/* Onboarding Header */}
-        <div className="text-center space-y-2">
+        <div className="space-y-2 text-center">
           <SkillForgeLogo size={48} className="mx-auto" />
-          <h1 className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)] tracking-tight">
+          <h1 className="text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-3xl">
             Complete Your Student Profile
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
-            Set your college affiliation, major, and skill tags so our Smart Match algorithm can pair you with projects and teammates.
+          <p className="mx-auto max-w-md text-xs text-[var(--text-secondary)] sm:text-sm">
+            Set your campus affiliation, major, and skill tags so our Smart Match algorithm can pair you with projects and teammates
           </p>
         </div>
 
+        {/* Email & Google Autofill Recommendation Card */}
+        {autofillResult.suggestions.length > 0 && autofillDecision === 'pending' && (
+          <HairlineCard
+            className="border-[color-mix(in_srgb,var(--sf-action)_32%,var(--border-subtle))]"
+            innerClassName="p-4 sm:p-5 space-y-4 bg-[color-mix(in_srgb,var(--sf-action)_4%,var(--bg-surface))]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--sf-action)_28%,transparent)] bg-[var(--sf-action-subtle)] text-[var(--sf-action)]">
+                  <MailCheck className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="space-y-0.5">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Recommended autofill from your email
+                  </h2>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    We found profile details from{' '}
+                    <span className="font-mono text-[11px] text-[var(--text-primary)]">
+                      {autofillResult.email}
+                    </span>
+                    . Choose what to apply or decline to fill everything manually.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleDeclineAutofill}
+                aria-label="Decline email autofill"
+                className="cursor-pointer rounded-lg p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              {autofillResult.suggestions.map((item) => {
+                const checked = Boolean(selectedAutofillKeys[item.key]);
+                return (
+                  <label
+                    key={item.key}
+                    className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-[var(--bg-inset)]"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSuggestionKey(item.key)}
+                        className="h-4 w-4 shrink-0 rounded border-[var(--sf-field-border)]"
+                      />
+                      {item.key === 'avatarUrl' && typeof item.value === 'string' && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.value}
+                          alt="Google account photo preview"
+                          className="h-8 w-8 shrink-0 rounded-lg border border-[var(--border-subtle)] object-cover"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="text-xs font-semibold text-[var(--text-primary)]">
+                            {item.label}
+                          </span>
+                          <span className="truncate text-xs text-[var(--text-secondary)]">
+                            {item.displayValue}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[var(--text-muted)]">{item.source}</p>
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleDeclineAutofill}
+                className="sf-btn-secondary cursor-pointer px-4 py-2 text-xs font-medium"
+              >
+                Decline &amp; enter manually
+              </button>
+              <button
+                type="button"
+                onClick={handleApplyAutofill}
+                disabled={!anySuggestionChecked}
+                className="sf-btn-primary cursor-pointer px-4 py-2 text-xs font-semibold"
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                Apply selected
+              </button>
+            </div>
+          </HairlineCard>
+        )}
+
+        {autofillResult.suggestions.length > 0 && autofillDecision === 'declined' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
+            <span>Email autofill declined — entering profile manually</span>
+            <button
+              type="button"
+              onClick={() => persistAutofillDecision('pending')}
+              className="cursor-pointer font-semibold text-[var(--sf-action)] hover:underline"
+            >
+              Show suggestions
+            </button>
+          </div>
+        )}
+
+        {autofillResult.suggestions.length > 0 && autofillDecision === 'accepted' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-emerald)_30%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_8%,var(--bg-surface))] px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
+            <span className="flex items-center gap-2">
+              <Check className="h-3.5 w-3.5 text-[var(--sf-emerald)]" aria-hidden="true" />
+              Email suggestions applied — review or edit any field below
+            </span>
+            <button
+              type="button"
+              onClick={() => persistAutofillDecision('pending')}
+              className="cursor-pointer font-semibold text-[var(--sf-action)] hover:underline"
+            >
+              Adjust
+            </button>
+          </div>
+        )}
+
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-maroon)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-maroon)_10%,var(--bg-surface))] p-3.5 text-xs text-[var(--text-primary)]"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 text-[var(--sf-maroon)]" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
@@ -294,7 +634,7 @@ export default function OnboardingPage() {
           {/* Full Name */}
           <div className="space-y-1.5">
             <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Full Name <span className="text-rose-400">*</span>
+              Full Name <span className="text-[var(--sf-maroon)]">*</span>
             </label>
             <input
               type="text"
@@ -302,16 +642,16 @@ export default function OnboardingPage() {
               placeholder="e.g. Adrian Pratama"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+              className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
             />
           </div>
 
           {/* University & WhatsApp Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-sky-400" />
-                Affiliated University
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                <Building2 className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                Affiliated University <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <SearchableSelect
                 value={selectedUnivId}
@@ -327,8 +667,8 @@ export default function OnboardingPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-sky-400" />
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                <Phone className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
                 WhatsApp (For Accepted Teammates)
               </label>
               <input
@@ -336,25 +676,25 @@ export default function OnboardingPage() {
                 placeholder="081234567890"
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
               />
             </div>
           </div>
 
           {/* Custom University Section */}
           {selectedUnivId === '__other__' && (
-            <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-sky-900/60 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-sky-300">
-                <Globe className="w-4 h-4 text-sky-400" />
+            <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                <Globe className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
                 <span>Verify Unlisted or International Campus</span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
+              <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
                 SkillForge verifies student affiliations against the global higher-education registry and accredited academic TLDs (.ac.id, .edu, etc.).
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-300">
+                  <label className="text-[11px] font-medium text-[var(--text-secondary)]">
                     Institution / University Name
                   </label>
                   <input
@@ -362,12 +702,12 @@ export default function OnboardingPage() {
                     placeholder="e.g. Universitas Ciputra or Monash University"
                     value={customUnivName}
                     onChange={(e) => setCustomUnivName(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] p-2.5 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-300">
+                  <label className="text-[11px] font-medium text-[var(--text-secondary)]">
                     Campus Email or Web Domain
                   </label>
                   <div className="flex gap-1.5">
@@ -376,19 +716,19 @@ export default function OnboardingPage() {
                       placeholder="e.g. ciputra.ac.id or student@monash.edu"
                       value={customUnivDomain}
                       onChange={(e) => setCustomUnivDomain(e.target.value)}
-                      className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="flex-1 rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] p-2.5 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                     />
                     <button
                       type="button"
                       onClick={handleVerifyCustomUniv}
                       disabled={isVerifyingUniv || (!customUnivDomain.trim() && !customUnivName.trim())}
-                      className="px-3 py-2 rounded-xl bg-[var(--sf-action)] hover:opacity-90 text-[11px] font-semibold text-white shrink-0 cursor-pointer disabled:opacity-40 transition-colors flex items-center gap-1"
+                      className="sf-btn-primary shrink-0 cursor-pointer px-3 py-2 text-[11px] font-semibold disabled:opacity-40"
                     >
                       {isVerifyingUniv ? (
                         'Checking...'
                       ) : (
                         <>
-                          <Search className="w-3 h-3" />
+                          <Search className="h-3 w-3" aria-hidden="true" />
                           Verify
                         </>
                       )}
@@ -400,29 +740,30 @@ export default function OnboardingPage() {
               {/* Live Verification Result Box */}
               {univVerification && (
                 <div
-                  className={`p-3 rounded-xl text-xs flex items-start gap-2.5 transition-colors ${
+                  className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors ${
                     univVerification.isReal
-                      ? 'bg-emerald-950/60 border border-emerald-800/80 text-emerald-200'
-                      : 'bg-amber-950/60 border border-amber-800/80 text-amber-200'
+                      ? 'border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_10%,var(--bg-surface))] text-[var(--text-primary)]'
+                      : 'border-[color-mix(in_srgb,var(--sf-gold)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-gold)_10%,var(--bg-surface))] text-[var(--text-primary)]'
                   }`}
                 >
                   {univVerification.isReal ? (
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sf-emerald)]" aria-hidden="true" />
                   ) : (
-                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sf-gold)]" aria-hidden="true" />
                   )}
                   <div className="space-y-0.5">
-                    <div className="font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 font-semibold text-[var(--text-primary)]">
                       <span>{univVerification.institutionName}</span>
                       {univVerification.isReal && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-900/80 border border-emerald-600 text-emerald-300 font-bold">
-                          ✓ Verified Institution
+                        <span className="inline-flex items-center gap-1 rounded-md border border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_14%,var(--bg-surface))] px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                          Verified Institution
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] opacity-90">{univVerification.message}</p>
+                    <p className="text-[11px] text-[var(--text-secondary)]">{univVerification.message}</p>
                     {univVerification.country && (
-                      <p className="text-[10px] text-slate-400">Location: {univVerification.country}</p>
+                      <p className="text-[10px] text-[var(--text-muted)]">Location: {univVerification.country}</p>
                     )}
                   </div>
                 </div>
@@ -431,11 +772,11 @@ export default function OnboardingPage() {
           )}
 
           {/* Major & Cohort Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
-                University Major <span className="text-rose-400">*</span>
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                <GraduationCap className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                University Major <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <SearchableSelect
                 value={major}
@@ -455,16 +796,16 @@ export default function OnboardingPage() {
                   placeholder="Enter your custom major name..."
                   value={customMajor}
                   onChange={(e) => setCustomMajor(e.target.value)}
-                  className="w-full text-sm p-2.5 mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40"
+                  className="mt-2 w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-2.5 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                   required
                 />
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-sky-400" />
-                Cohort Year <span className="text-rose-400">*</span>
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                <Calendar className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                Cohort Year <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <CustomSelect
                 value={String(cohortYear)}
@@ -482,12 +823,12 @@ export default function OnboardingPage() {
           {/* Skill Tags Selector */}
           <div className="space-y-2.5 pt-2">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--sf-action)]" />
-                Skill Tags <span className="text-rose-400">*</span>
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                Skill Tags <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <span className="text-xs text-[var(--text-muted)]">
-                Select your skills ({selectedSkills.length} selected).
+                Select your skills ({selectedSkills.length} selected)
               </span>
             </div>
 
@@ -502,8 +843,8 @@ export default function OnboardingPage() {
           {/* Bio & Portfolio URL */}
           <div className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-sky-400" />
+              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                <FileText className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
                 Short Bio
               </label>
               <textarea
@@ -511,14 +852,14 @@ export default function OnboardingPage() {
                 placeholder="A couple of sentences about what you study, your past project experiences, or your interests..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
+                className="w-full resize-none rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                  <LinkIcon className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <LinkIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                   Portfolio URL
                 </label>
                 <input
@@ -526,13 +867,13 @@ export default function OnboardingPage() {
                   placeholder="https://your-portfolio.com"
                   value={portfolioUrl}
                   onChange={(e) => setPortfolioUrl(e.target.value)}
-                  className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                  className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                  <LinkIcon className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <LinkIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                   GitHub URL
                 </label>
                 <input
@@ -540,13 +881,13 @@ export default function OnboardingPage() {
                   placeholder="https://github.com/username"
                   value={githubUrl}
                   onChange={(e) => setGithubUrl(e.target.value)}
-                  className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                  className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <FileText className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                   CV / Resume URL
                 </label>
                 <input
@@ -554,25 +895,25 @@ export default function OnboardingPage() {
                   placeholder="https://drive.google.com/..."
                   value={cvUrl}
                   onChange={(e) => setCvUrl(e.target.value)}
-                  className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                  className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                 />
               </div>
             </div>
           </div>
 
           {/* Submit Action */}
-          <div className="pt-4 border-t border-[var(--border-subtle)]">
+          <div className="border-t border-[var(--border-subtle)] pt-4">
             <button
               type="submit"
               disabled={isSaving}
-              className="sf-btn-primary w-full py-3.5 text-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="sf-btn-primary flex w-full cursor-pointer items-center justify-center gap-2 py-3.5 text-sm disabled:opacity-50"
             >
               {isSaving ? (
                 'Saving Profile...'
               ) : (
                 <>
-                  Save Profile & Go to Projects Board
-                  <ArrowRight className="w-4 h-4" />
+                  Save Profile &amp; Go to Projects Board
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}
             </button>
@@ -580,5 +921,20 @@ export default function OnboardingPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container mx-auto min-h-screen max-w-2xl space-y-6 bg-[var(--bg-canvas)] px-4 py-16 text-[var(--text-primary)]">
+          <div className="mx-auto h-10 w-1/3 rounded-2xl bg-[var(--bg-elevated)]" />
+          <div className="h-64 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]" />
+        </div>
+      }
+    >
+      <OnboardingContent />
+    </Suspense>
   );
 }

@@ -1,0 +1,194 @@
+'use client';
+
+import React, { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import type { Session } from '@supabase/supabase-js';
+import { Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { supabase, dataService } from '@/lib/supabaseClient';
+import { verifyCampusAccountEmail } from '@/lib/universities';
+import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
+import { HairlineCard } from '@/components/ui/hairline-primitives';
+
+function sanitizeRedirect(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
+    return '/dashboard';
+  }
+  return raw;
+}
+
+async function resolveCallbackSession(code: string | null): Promise<Session | null> {
+  const initial = await supabase.auth.getSession();
+  if (initial.data.session) return initial.data.session;
+
+  if (code) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error && data.session) {
+      return data.session;
+    }
+    // detectSessionInUrl may have already consumed the code concurrently.
+    const retry = await supabase.auth.getSession();
+    if (retry.data.session) return retry.data.session;
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (session: Session | null) => {
+      if (settled) return;
+      settled = true;
+      subscription.unsubscribe();
+      window.clearTimeout(timer);
+      resolve(session);
+    };
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) finish(session);
+    });
+
+    const timer = window.setTimeout(async () => {
+      const latest = await supabase.auth.getSession();
+      finish(latest.data.session ?? null);
+    }, 2500);
+  });
+}
+
+function OAuthCallbackContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [statusMessage, setStatusMessage] = useState('Verifying your university Google account...');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function completeOAuth() {
+      const oauthError = searchParams.get('error_description') || searchParams.get('error');
+      if (oauthError) {
+        if (!active) return;
+        setErrorMessage(oauthError);
+        router.replace(`/login?error=oauth_failed&message=${encodeURIComponent(oauthError)}`);
+        return;
+      }
+
+      const code = searchParams.get('code');
+      const nextPath = sanitizeRedirect(searchParams.get('next'));
+      const session = await resolveCallbackSession(code);
+
+      if (!active) return;
+      if (!session?.user) {
+        setErrorMessage('Could not establish your Google login session.');
+        router.replace('/login?error=oauth_failed');
+        return;
+      }
+
+      setStatusMessage('Checking university domain eligibility...');
+      const verification = await verifyCampusAccountEmail(session.user.email);
+      if (!active) return;
+
+      if (!verification.allowed) {
+        setStatusMessage('Non-university account detected. Signing out...');
+        try {
+          await fetch('/api/auth/reject-oauth', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          });
+        } catch {
+          // Best-effort server cleanup.
+        }
+        await supabase.auth.signOut();
+        const rejectedEmail = encodeURIComponent(session.user.email || '');
+        const reason = encodeURIComponent(
+          verification.error || 'Only university Google accounts are permitted on SkillForge.'
+        );
+        router.replace(`/login?error=campus_only&rejected_email=${rejectedEmail}&message=${reason}`);
+        return;
+      }
+
+      setStatusMessage('Preparing your campus workspace...');
+      const existingProfile = await dataService.getProfile(session.user.id);
+      if (!active) return;
+
+      const isComplete = Boolean(
+        verification.isAdmin ||
+          (existingProfile &&
+            existingProfile.full_name &&
+            existingProfile.university_id &&
+            existingProfile.skill_tags &&
+            existingProfile.skill_tags.length > 0)
+      );
+
+      if (isComplete) {
+        router.replace(nextPath);
+      } else {
+        const onboardingUrl =
+          nextPath !== '/dashboard'
+            ? `/onboarding?source=google&next=${encodeURIComponent(nextPath)}`
+            : '/onboarding?source=google';
+        router.replace(onboardingUrl);
+      }
+    }
+
+    void completeOAuth();
+    return () => {
+      active = false;
+    };
+  }, [router, searchParams]);
+
+  return (
+    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-[var(--bg-canvas)] px-4 py-12">
+      <div className="w-full max-w-md">
+        <HairlineCard innerClassName="p-8 text-center space-y-5">
+          <SkillForgeLogo size={44} className="mx-auto" />
+          <div className="space-y-2">
+            <h1 className="text-2xl font-medium tracking-tight text-[var(--text-primary)]">
+              {errorMessage ? 'Verification could not complete' : 'Campus account verification'}
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {errorMessage || statusMessage}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-3 text-xs font-medium text-[var(--text-secondary)]">
+            {errorMessage ? (
+              <>
+                <ShieldAlert className="h-4 w-4 text-[var(--sf-maroon)]" aria-hidden="true" />
+                <span>Redirecting back to sign in</span>
+              </>
+            ) : (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--sf-action)]" aria-hidden="true" />
+                <span>Enforcing university-only access</span>
+                <ShieldCheck className="h-4 w-4 text-[var(--sf-emerald)]" aria-hidden="true" />
+              </>
+            )}
+          </div>
+
+          {errorMessage && (
+            <Link href="/login" className="sf-btn-secondary w-full text-xs">
+              Return to sign in
+            </Link>
+          )}
+        </HairlineCard>
+      </div>
+    </div>
+  );
+}
+
+export default function OAuthCallbackPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-[var(--bg-canvas)] px-4 py-12">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center space-y-4">
+            <SkillForgeLogo size={44} className="mx-auto" />
+            <p className="text-sm text-[var(--text-secondary)]">Verifying your university Google account...</p>
+          </div>
+        </div>
+      }
+    >
+      <OAuthCallbackContent />
+    </Suspense>
+  );
+}
