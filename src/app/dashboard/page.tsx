@@ -729,8 +729,8 @@ export default function DashboardPage() {
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
                       <StatusBadge status={app.status} size="md" />
 
-                      {/* Instant WhatsApp Hand-off button once Shortlisted or Accepted */}
-                      {(app.status === 'Accepted' || app.status === 'Shortlisted') && app.applicant?.whatsapp_number && (
+                      {/* Instant WhatsApp Hand-off button once Shortlisted, Interviewing, or Accepted */}
+                      {(app.status === 'Accepted' || app.status === 'Shortlisted' || app.status === 'Interviewing') && app.applicant?.whatsapp_number && (
                         <a
                           href={getWhatsAppChatUrl(
                             app.applicant.whatsapp_number,
@@ -747,8 +747,8 @@ export default function DashboardPage() {
                         </a>
                       )}
 
-                      {/* In-app Message Drawer button if Shortlisted or Accepted */}
-                      {(app.status === 'Accepted' || app.status === 'Shortlisted') && (
+                      {/* In-app Message Drawer button if Shortlisted, Interviewing, or Accepted */}
+                      {(app.status === 'Accepted' || app.status === 'Shortlisted' || app.status === 'Interviewing') && (
                         <button
                           type="button"
                           onClick={() => {
@@ -1063,12 +1063,18 @@ export default function DashboardPage() {
                         &ldquo;{app.message}&rdquo;
                       </p>
 
-                      {/* Privacy-Safe Contact Channel & In-App Message Thread for Accepted/Shortlisted Candidate */}
-                      {(isAccepted || app.status === 'Shortlisted') && (
+                      {/* Privacy-Safe Contact Channel & In-App Message Thread for Accepted/Shortlisted/Interviewing Candidate */}
+                      {(isAccepted || app.status === 'Shortlisted' || app.status === 'Interviewing') && (
                         <div className="mt-3 p-3 rounded-xl bg-sf-inset border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs">
                           <div className="flex items-center gap-2 text-sky-300 font-bold">
                             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                            <span>{isAccepted ? 'Accepted · coordinate with your project lead:' : 'Shortlisted · open candidate thread:'}</span>
+                            <span>
+                              {isAccepted
+                                ? 'Accepted · coordinate with your project lead:'
+                                : app.status === 'Interviewing'
+                                ? 'Interviewing · open candidate thread:'
+                                : 'Shortlisted · open candidate thread:'}
+                            </span>
                           </div>
                           <div className="flex items-center gap-2">
                             {creatorWhatsApp && (

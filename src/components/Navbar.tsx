@@ -154,29 +154,48 @@ export function Navbar() {
         }).length;
         const decidedSubmitted = submitted.filter((app) => {
           const ts = new Date(app.updated_at || app.created_at).getTime();
-          return (app.status === 'Shortlisted' || app.status === 'Accepted') && ts > lastDashSeen;
+          return (
+            (app.status === 'Shortlisted' ||
+              app.status === 'Interviewing' ||
+              app.status === 'Accepted') &&
+            ts > lastDashSeen
+          );
         }).length;
 
         if (pathname !== '/dashboard') {
           setUnreadDashboard(pendingIncoming + decidedSubmitted);
         }
 
-        const activeThreads = [...incoming, ...submitted].filter(
-          (app) => app.status === 'Shortlisted' || app.status === 'Accepted'
-        );
-        const uniqueThreadIds = Array.from(new Set(activeThreads.map((a) => a.id))).slice(0, 12);
-        if (uniqueThreadIds.length > 0 && pathname !== '/messages') {
-          const threadMessages = await Promise.all(
-            uniqueThreadIds.map((id) => dataService.getApplicationMessages(id).catch(() => []))
-          );
-          if (!active) return;
-          const unreadCount = threadMessages.reduce((total, msgs) => {
-            const unseen = msgs.filter(
-              (m) => m.sender_id !== user.id && new Date(m.created_at).getTime() > lastMsgSeen
-            ).length;
-            return total + unseen;
-          }, 0);
-          setUnreadMessages(unreadCount);
+        if (pathname !== '/messages') {
+          try {
+            const { chatClient } = await import('@/lib/chatClient');
+            const convs = await chatClient.listConversations();
+            if (!active) return;
+            const totalUnread = convs.reduce((sum, c) => sum + (c.unread_count || 0), 0);
+            setUnreadMessages(totalUnread);
+          } catch {
+            // Fallback to legacy count if chat API is not yet migrated
+            const activeThreads = [...incoming, ...submitted].filter(
+              (app) =>
+                app.status === 'Shortlisted' ||
+                app.status === 'Interviewing' ||
+                app.status === 'Accepted'
+            );
+            const uniqueThreadIds = Array.from(new Set(activeThreads.map((a) => a.id))).slice(0, 12);
+            if (uniqueThreadIds.length > 0) {
+              const threadMessages = await Promise.all(
+                uniqueThreadIds.map((id) => dataService.getApplicationMessages(id).catch(() => []))
+              );
+              if (!active) return;
+              const unreadCount = threadMessages.reduce((total, msgs) => {
+                const unseen = msgs.filter(
+                  (m) => m.sender_id !== user.id && new Date(m.created_at).getTime() > lastMsgSeen
+                ).length;
+                return total + unseen;
+              }, 0);
+              setUnreadMessages(unreadCount);
+            }
+          }
         }
       } catch {
         // Unread badges are best-effort.

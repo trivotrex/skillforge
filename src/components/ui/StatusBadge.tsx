@@ -9,6 +9,7 @@ export type AnyStatus =
   | 'Filled'
   | 'Pending'
   | 'Shortlisted'
+  | 'Interviewing'
   | 'Accepted'
   | 'Declined'
   | 'Rejected'
@@ -35,6 +36,8 @@ export function normalizeStatus(raw: string): string {
       return 'Pending';
     case 'shortlisted':
       return 'Shortlisted';
+    case 'interviewing':
+      return 'Interviewing';
     case 'accepted':
       return 'Accepted';
     case 'declined':
@@ -78,6 +81,11 @@ export function StatusBadge({
       ? 'bg-sky-950/80 text-sky-300 border-sky-700/60'
       : 'bg-blue-50 text-blue-800 border-blue-300';
     dotColor = isDark ? 'bg-sky-400' : 'bg-blue-600';
+  } else if (normalized === 'Interviewing') {
+    styleClasses = isDark
+      ? 'bg-indigo-950/80 text-indigo-300 border-indigo-700/60'
+      : 'bg-indigo-50 text-indigo-800 border-indigo-300';
+    dotColor = isDark ? 'bg-indigo-400' : 'bg-indigo-600';
   } else if (normalized === 'Pending') {
     styleClasses = isDark
       ? 'bg-amber-950/70 text-amber-300 border-amber-700/60'
