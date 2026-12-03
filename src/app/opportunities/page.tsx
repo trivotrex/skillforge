@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Search, SlidersHorizontal, X } from 'lucide-react';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import type { ProjectWithRoles } from '@/types/database';
@@ -248,24 +248,14 @@ function OpportunitiesContent() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <section className="relative isolate overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0"
-          style={{
-            backgroundImage:
-              'radial-gradient(ellipse 68% 90% at 88% 10%, color-mix(in srgb, var(--sf-action) 12%, transparent), transparent 68%), radial-gradient(color-mix(in srgb, var(--text-primary) 9%, transparent) 1px, transparent 1px)',
-            backgroundSize: '100% 100%, 24px 24px',
-          }}
-        />
-        <div className="relative z-10 container mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-7 sm:pt-8">
+      <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+        <div className="container mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-7 sm:pt-8">
           <div className="flex flex-wrap items-end justify-between gap-5 sm:gap-6">
             <div>
-              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
-                <span>Live campus opportunities</span>
+              <div className="mb-2.5 inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
+                <span>Campus opportunities</span>
               </div>
-              <h1 className="max-w-[22ch] text-balance text-[clamp(1.9rem,7.5vw,3.6rem)] font-medium leading-[1.05] tracking-[-0.03em] text-[var(--text-primary)] sm:leading-[1.02]">
+              <h1 className="sf-hero-heading max-w-[22ch] text-[clamp(1.9rem,7.5vw,3.4rem)] leading-[1.05] text-[var(--text-primary)] sm:leading-[1.02]">
                 Open roles hiring across campuses
               </h1>
               <p className="mt-2.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-3">
@@ -454,10 +444,7 @@ function OpportunitiesContent() {
                     : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
                 }`}
               >
-                <span
-                  className={`h-2 w-2 rounded-full ${openOnly ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--text-muted)]'}`}
-                  aria-hidden="true"
-                />
+                {openOnly && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                 Open roles
               </button>
 
@@ -640,10 +627,7 @@ function OpportunitiesContent() {
                   : 'border-sf-border bg-sf-inset text-sf-muted'
               }`}
             >
-              <span
-                className={`h-2 w-2 rounded-full ${openOnly ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--text-muted)]'}`}
-                aria-hidden="true"
-              />
+              {openOnly && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               Open roles only
             </button>
 

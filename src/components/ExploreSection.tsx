@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   Calendar,
@@ -33,10 +32,14 @@ import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
-import { PROJECT_CATEGORIES, matchesCategoryFilter } from '@/lib/taxonomy';
+import {
+  HERO_OPPORTUNITY_TRACKS,
+  PROJECT_CATEGORIES,
+  matchesCategoryFilter,
+  matchesHeroTrack,
+  type HeroOpportunityTrack,
+} from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
-
-const MotionSpan = motion.span as any;
 
 const SORT_OPTIONS: SelectOption[] = [
   { value: 'recommended', label: 'Pro & Recommended' },
@@ -69,6 +72,11 @@ interface ExploreSectionProps {
   campusName?: string | null;
   campusId?: string;
   campusOptions?: ExploreCampusOption[];
+  externalSearch?: {
+    query: string;
+    track: HeroOpportunityTrack;
+    nonce: number;
+  } | null;
   onSelectCampus?: (universityId: string) => void;
   onClearCampus?: () => void;
   onRefresh?: () => void;
@@ -104,16 +112,17 @@ export function ExploreSection({
   campusName,
   campusId = 'all',
   campusOptions = [],
+  externalSearch = null,
   onSelectCampus,
   onClearCampus,
   onRefresh,
 }: ExploreSectionProps) {
   const { profile: viewerProfile } = useAuth();
-  const reduced = useReducedMotion();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
+  const [heroTrack, setHeroTrack] = useState<HeroOpportunityTrack>('all');
   const [quickFilter, setQuickFilter] = useState<string | null>(null);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [sort, setSort] = useState<'recommended' | 'match' | 'newest'>('recommended');
@@ -123,6 +132,16 @@ export function ExploreSection({
     project: ProjectWithRoles;
     role: RoleNeeded;
   } | null>(null);
+
+  useEffect(() => {
+    if (!externalSearch) return;
+    setSearchInput(externalSearch.query);
+    setQuery(externalSearch.query.trim().toLowerCase());
+    setHeroTrack(externalSearch.track);
+    if (externalSearch.track !== 'all') {
+      setCategory('All');
+    }
+  }, [externalSearch]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(searchInput.trim().toLowerCase()), 150);
@@ -158,6 +177,7 @@ export function ExploreSection({
 
   const filtered = useMemo(() => {
     const list = projects.filter((project) => {
+      if (heroTrack !== 'all' && !matchesHeroTrack(project.category, heroTrack)) return false;
       if (category !== 'All' && !matchesCategoryFilter(project.category, category)) return false;
       if (quickFilter) {
         const filter = QUICK_FILTERS.find((item) => item.id === quickFilter);
@@ -220,7 +240,7 @@ export function ExploreSection({
       if (proDiff !== 0) return proDiff;
       return projectMatch(b, matchSkills) - projectMatch(a, matchSkills);
     });
-  }, [category, matchSkills, projects, query, quickFilter, selectedSkills, sort]);
+  }, [category, heroTrack, matchSkills, projects, query, quickFilter, selectedSkills, sort]);
 
   useEffect(() => {
     if (filtered.length === 0) {
@@ -251,6 +271,7 @@ export function ExploreSection({
   }, [projects]);
 
   const activeFilterCount =
+    (heroTrack !== 'all' ? 1 : 0) +
     (category !== 'All' ? 1 : 0) +
     (quickFilter ? 1 : 0) +
     (selectedSkills.length > 0 ? 1 : 0) +
@@ -258,6 +279,7 @@ export function ExploreSection({
     (query ? 1 : 0);
 
   const mobileSheetFilterCount =
+    (heroTrack !== 'all' ? 1 : 0) +
     (category !== 'All' ? 1 : 0) +
     (selectedSkills.length > 0 ? 1 : 0) +
     (campusName ? 1 : 0) +
@@ -275,9 +297,18 @@ export function ExploreSection({
     )[0];
   }, [matchSkills, selectedProject]);
 
+  const activeHeroTrackLabel = useMemo(
+    () =>
+      heroTrack === 'all'
+        ? null
+        : HERO_OPPORTUNITY_TRACKS.find((item) => item.value === heroTrack)?.label ?? null,
+    [heroTrack]
+  );
+
   const resetFilters = () => {
     setSearchInput('');
     setQuery('');
+    setHeroTrack('all');
     setCategory('All');
     setQuickFilter(null);
     setSelectedSkills([]);
@@ -399,6 +430,16 @@ export function ExploreSection({
                   {filter.id}
                 </TactileCheckPill>
               ))}
+              {activeHeroTrackLabel && (
+                <button
+                  type="button"
+                  onClick={() => setHeroTrack('all')}
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1.5 rounded-xl border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-3 text-xs font-medium text-[var(--text-primary)]"
+                >
+                  <span>{activeHeroTrackLabel}</span>
+                  <X className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                </button>
+              )}
               {activeFilterCount > 0 && (
                 <button
                   type="button"
@@ -437,7 +478,10 @@ export function ExploreSection({
               <SearchableSelect
                 size="sm"
                 value={category}
-                onChange={setCategory}
+                onChange={(next) => {
+                  setCategory(next);
+                  setHeroTrack('all');
+                }}
                 options={categoryOptions}
                 searchPlaceholder="Search categories..."
                 ariaLabel="Filter by category"
@@ -486,6 +530,16 @@ export function ExploreSection({
                 ariaLabel="Filter projects by skills"
                 className="w-full sm:w-72"
               />
+              {activeHeroTrackLabel && (
+                <button
+                  type="button"
+                  onClick={() => setHeroTrack('all')}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--sf-action)]/16"
+                >
+                  <span>{activeHeroTrackLabel}</span>
+                  <X className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -518,17 +572,16 @@ export function ExploreSection({
           </div>
         ) : (
           <div className="mt-6 grid gap-5 lg:grid-cols-12 lg:items-start">
-            {/* Left Pane: Crisp Studio Index List */}
+            {/* Left Pane: Clean Opportunity List */}
             <div className="lg:col-span-7">
               <HairlineCard innerClassName="overflow-hidden rounded-[calc(1rem-1px)]">
-                <div className="hidden grid-cols-[40px_minmax(0,1fr)_88px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-2.5 text-xs font-medium text-[var(--text-muted)] sm:grid sm:px-5">
-                  <span className="font-mono">#</span>
+                <div className="hidden grid-cols-[minmax(0,1fr)_88px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-2.5 text-xs font-medium text-[var(--text-muted)] sm:grid sm:px-5">
                   <span>Project &amp; open roles</span>
                   <span className="text-right">Fit</span>
                 </div>
 
                 <div className="divide-y divide-[var(--border-subtle)]">
-                  {filtered.map((project, index) => {
+                  {filtered.map((project) => {
                     const university = campusFor(project);
                     const roles = openRoles(project);
                     const match = projectMatch(project, matchSkills);
@@ -550,8 +603,8 @@ export function ExploreSection({
                         className={`group relative flex w-full items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 ${
                           boosted
                             ? isSelected
-                              ? 'border-l-2 border-amber-500/50 bg-amber-500/[0.08]'
-                              : 'border-l-2 border-amber-500/50 bg-amber-500/[0.04] hover:bg-amber-500/[0.08]'
+                              ? 'bg-amber-500/[0.09]'
+                              : 'bg-amber-500/[0.04] hover:bg-amber-500/[0.08]'
                             : isSelected
                               ? 'bg-[var(--bg-elevated)]/80'
                               : pro
@@ -559,20 +612,6 @@ export function ExploreSection({
                                 : 'hover:bg-[var(--bg-elevated)]/45'
                         }`}
                       >
-                        {isSelected && (
-                          <MotionSpan
-                            layoutId="explore-active-bar"
-                            transition={{
-                              duration: reduced ? 0 : 0.18,
-                              ease: [0.22, 1, 0.36, 1],
-                            }}
-                            className="absolute inset-y-0 left-0 w-[3px] bg-[var(--sf-action)]"
-                          />
-                        )}
-
-                        <span className="hidden w-7 shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)] sm:inline-block">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
 
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-2">
@@ -834,7 +873,10 @@ export function ExploreSection({
             <SearchableSelect
               size="md"
               value={category}
-              onChange={setCategory}
+              onChange={(next) => {
+                setCategory(next);
+                setHeroTrack('all');
+              }}
               options={categoryOptions}
               searchPlaceholder="Search categories..."
               ariaLabel="Filter by category"

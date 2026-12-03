@@ -82,10 +82,7 @@ export function HowItWorksScrollytelling() {
                     : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
                 }`}
               >
-                <span className="font-mono text-[10px] font-semibold tabular-nums text-[var(--sf-action)]">
-                  0{index + 1}
-                </span>
-                <span className="mt-0.5 line-clamp-1 text-xs font-semibold">
+                <span className="line-clamp-1 text-xs font-semibold">
                   {index === 0 ? 'Verify' : index === 1 ? 'Profile' : 'Apply'}
                 </span>
               </button>
@@ -121,14 +118,9 @@ export function HowItWorksScrollytelling() {
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                          {step.title}
-                        </h3>
-                        <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-muted)]">
-                          0{index + 1}
-                        </span>
-                      </div>
+                      <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                        {step.title}
+                      </h3>
                       <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                         {step.body}
                       </p>

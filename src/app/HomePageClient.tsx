@@ -11,12 +11,11 @@ import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedR
 import { ExploreSection, type ExploreCampusOption } from '@/components/ExploreSection';
 import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
-import { computeOpenBoardCounts, type OpenBoardCounts } from '@/lib/boardCounts';
+import type { OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
 import { isProjectPro } from '@/lib/subscription';
+import type { HeroOpportunityTrack } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
-
-const QUIZ_STORAGE_KEY = 'skillforge_quiz_skills';
 
 export default function BountyBoardPage({
   initialCounts,
@@ -25,29 +24,16 @@ export default function BountyBoardPage({
   initialCounts: OpenBoardCounts | null;
   initialProjects?: ProjectWithRoles[] | null;
 }) {
+  void initialCounts;
   const { profile } = useAuth();
   const [projects, setProjects] = useState<ProjectWithRoles[] | null>(initialProjects);
   const [isLoading, setIsLoading] = useState(!initialProjects);
   const [campusFilter, setCampusFilter] = useState('all');
-  const [quizSkills, setQuizSkills] = useState<string[] | null>(null);
-
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
-      if (raw) setQuizSkills(JSON.parse(raw));
-    } catch {
-      // Storage is optional.
-    }
-  }, []);
-
-  const handleQuizChange = useCallback((skills: string[]) => {
-    setQuizSkills(skills);
-    try {
-      window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(skills));
-    } catch {
-      // Storage is optional.
-    }
-  }, []);
+  const [heroSearchRequest, setHeroSearchRequest] = useState<{
+    query: string;
+    track: HeroOpportunityTrack;
+    nonce: number;
+  } | null>(null);
 
   const loadProjects = useCallback(async () => {
     try {
@@ -76,7 +62,7 @@ export default function BountyBoardPage({
   }, [projects]);
 
   const profileSkills = useMemo(() => profile?.skill_tags ?? [], [profile?.skill_tags]);
-  const matchSkills = quizSkills ?? profileSkills;
+  const matchSkills = profileSkills;
 
   const featuredRoles = useMemo<FeaturedRoleCard[]>(() => {
     if (!projects) return [];
@@ -137,8 +123,6 @@ export default function BountyBoardPage({
     );
   }, [projects]);
 
-  const boardCounts = useMemo(() => (projects ? computeOpenBoardCounts(projects) : null), [projects]);
-  const heroCounts = boardCounts ?? initialCounts;
   const campusFilterUniversity =
     campusFilter === 'all'
       ? null
@@ -151,15 +135,25 @@ export default function BountyBoardPage({
     });
   }, []);
 
+  const handleHeroSearch = useCallback(
+    ({ query, track }: { query: string; track: HeroOpportunityTrack }) => {
+      setHeroSearchRequest((prev) => ({
+        query,
+        track,
+        nonce: (prev?.nonce ?? 0) + 1,
+      }));
+      window.requestAnimationFrame(() => {
+        document.getElementById('opportunities-board')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    },
+    []
+  );
+
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <RevolvingHero
-        projects={projects}
-        counts={heroCounts}
         onSelectCampus={handleSelectCampus}
-        quizSkills={quizSkills ?? profileSkills}
-        onSkillsChange={handleQuizChange}
-        onApplied={loadProjects}
+        onSearchBoard={handleHeroSearch}
       />
 
       {!isLoading && featuredRoles.length > 0 && (
@@ -177,6 +171,7 @@ export default function BountyBoardPage({
         campusName={campusFilterUniversity?.short_name ?? null}
         campusId={campusFilter}
         campusOptions={campusOptions}
+        externalSearch={heroSearchRequest}
         onSelectCampus={handleSelectCampus}
         onClearCampus={() => setCampusFilter('all')}
         onRefresh={loadProjects}

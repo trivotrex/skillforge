@@ -61,6 +61,61 @@ export function matchesCategoryFilter(projectCategory: string, selectedCategory:
   return canonicalizeCategory(projectTrimmed) === canonicalizeCategory(selectedTrimmed);
 }
 
+export type HeroOpportunityTrack = 'all' | 'committees' | 'organizations' | 'competitions' | 'startups';
+
+export const HERO_OPPORTUNITY_TRACKS: ReadonlyArray<{
+  value: HeroOpportunityTrack;
+  label: string;
+  categories: readonly string[];
+}> = [
+  { value: 'all', label: 'All opportunities', categories: [] },
+  {
+    value: 'committees',
+    label: 'Committees & Events',
+    categories: ['Campus Event / UKM Tech', 'Campus Event', 'Content & Media Production', 'Social Impact / NGO'],
+  },
+  {
+    value: 'organizations',
+    label: 'Organizations & UKM',
+    categories: ['Campus Event / UKM Tech', 'Club/UKM', 'Social Impact / NGO', 'Open Source'],
+  },
+  {
+    value: 'competitions',
+    label: 'Competitions & Hackathons',
+    categories: [
+      'Hackathon',
+      'Hackathon Team',
+      'Competition / Lomba',
+      'Business Case / Plan',
+      'PKM / Research Paper',
+      'Cybersecurity / CTF',
+    ],
+  },
+  {
+    value: 'startups',
+    label: 'Startups & Projects',
+    categories: [
+      'Startup / MVP',
+      'Campus Startup',
+      'Web App',
+      'Mobile App',
+      'AI & Data Science',
+      'UI/UX & Product Design',
+      'Game Development',
+      'IoT & Hardware',
+      'Capstone / Skripsi',
+      'Student Project',
+    ],
+  },
+];
+
+export function matchesHeroTrack(projectCategory: string, track: HeroOpportunityTrack): boolean {
+  if (track === 'all') return true;
+  const def = HERO_OPPORTUNITY_TRACKS.find((item) => item.value === track);
+  if (!def) return true;
+  return def.categories.some((cat) => matchesCategoryFilter(projectCategory, cat));
+}
+
 export const SKILL_TRACKS: Record<string, readonly string[]> = {
   'Frontend & Web': [
     'React',

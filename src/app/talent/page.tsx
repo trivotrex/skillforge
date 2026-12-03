@@ -258,24 +258,14 @@ function TalentDirectoryContent() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <section className="relative isolate overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0"
-          style={{
-            backgroundImage:
-              'radial-gradient(ellipse 68% 90% at 88% 10%, color-mix(in srgb, var(--sf-emerald) 11%, transparent), transparent 68%), radial-gradient(color-mix(in srgb, var(--text-primary) 9%, transparent) 1px, transparent 1px)',
-            backgroundSize: '100% 100%, 24px 24px',
-          }}
-        />
-        <div className="relative z-10 container mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-7 sm:pt-8">
+      <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+        <div className="container mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-7 sm:pt-8">
           <div className="flex flex-wrap items-end justify-between gap-5 sm:gap-6">
             <div>
-              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-3 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
-                <span>Verified student network</span>
+              <div className="mb-2.5 inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
+                <span>Campus directory</span>
               </div>
-              <h1 className="max-w-[20ch] text-balance text-[clamp(1.9rem,7.5vw,3.6rem)] font-medium leading-[1.05] tracking-[-0.03em] text-[var(--text-primary)] sm:leading-[1.02]">
+              <h1 className="sf-hero-heading max-w-[20ch] text-[clamp(1.9rem,7.5vw,3.4rem)] leading-[1.05] text-[var(--text-primary)] sm:leading-[1.02]">
                 Students ready to join a project
               </h1>
               <p className="mt-2.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-3">
@@ -569,12 +559,9 @@ function TalentDirectoryContent() {
             }`}
           >
             <span>Available for workmates only</span>
-            <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                availableOnly ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--border-strong)]'
-              }`}
-              aria-hidden="true"
-            />
+            <span className="text-[11px] font-semibold">
+              {availableOnly ? 'On' : 'Off'}
+            </span>
           </button>
 
           <div className="space-y-1.5">

@@ -456,7 +456,7 @@ export function Navbar() {
                             onClick={() => switchDemoUser(p.id)}
                             className={`flex w-full flex-col px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)] ${
                               profile?.id === p.id
-                                ? 'border-l-2 border-[var(--sf-action)] bg-[var(--sf-action)]/10 font-semibold text-[var(--text-primary)]'
+                                ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--text-primary)]'
                                 : 'text-[var(--text-secondary)]'
                             }`}
                           >

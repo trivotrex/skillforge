@@ -334,7 +334,7 @@ export default function MessagesPage() {
                     onClick={() => setSelectedId(t.id)}
                     className={`w-full text-left p-3.5 transition-colors cursor-pointer flex items-start gap-3 ${
                       isSelected
-                        ? 'bg-[var(--bg-elevated)] border-l-2 border-l-[var(--sf-action)]'
+                        ? 'bg-[var(--bg-elevated)]'
                         : 'hover:bg-[var(--bg-inset)]'
                     }`}
                   >

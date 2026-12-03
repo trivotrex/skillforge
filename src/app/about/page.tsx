@@ -109,12 +109,9 @@ export default function AboutPage() {
             <ol className="mt-8 grid gap-5 md:grid-cols-3">
               {STAGES.map(({ icon: Icon, title, body }, index) => (
                 <li key={title} className="relative rounded-2xl border border-[var(--border-subtle)] bg-sf-surface p-6">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 text-[var(--sf-action)]">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">{String(index + 1).padStart(2, '0')}</span>
-                  </div>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 text-[var(--sf-action)]">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   <h3 className="mt-4 text-base font-semibold text-[var(--text-primary)]">{title}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{body}</p>
                   {index < STAGES.length - 1 && (

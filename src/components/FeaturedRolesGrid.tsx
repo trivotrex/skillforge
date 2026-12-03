@@ -78,7 +78,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
           onScroll={handleMobileScroll}
           className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2"
         >
-          {cards.map(({ project, role }, idx) => {
+          {cards.map(({ project, role }) => {
             const university =
               project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
             const match = calculateSkillMatch(matchSkills, role.required_skills);
@@ -92,15 +92,10 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 }`}
               >
                 <div className="min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <CampusStamp code={university?.short_name} />
-                      <CategoryPill category={project.category} />
-                      {isProjectPro(project) && <ProProjectPill compact />}
-                    </div>
-                    <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                      0{idx + 1}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <CampusStamp code={university?.short_name} />
+                    <CategoryPill category={project.category} />
+                    {isProjectPro(project) && <ProProjectPill compact />}
                   </div>
 
                   <h3 className="mt-3 text-balance text-lg font-semibold leading-snug tracking-tight text-[var(--text-primary)]">
@@ -193,15 +188,10 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 }`}
               >
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CampusStamp code={university?.short_name} />
-                      <CategoryPill category={project.category} />
-                      {isProjectPro(project) && <ProProjectPill compact />}
-                    </div>
-                    <span className="font-mono text-xs font-medium tabular-nums text-[var(--text-muted)]">
-                      01 / Lead spotlight
-                    </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CampusStamp code={university?.short_name} />
+                    <CategoryPill category={project.category} />
+                    {isProjectPro(project) && <ProProjectPill compact />}
                   </div>
 
                   <h3 className="mt-6 max-w-[18ch] text-balance text-3xl font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--text-primary)] sm:text-4xl">
@@ -286,7 +276,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
         })}
 
         <div className="lg:col-span-5 flex flex-col divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sf-surface overflow-hidden">
-          {cards.slice(1).map(({ project, role }, idx) => {
+          {cards.slice(1).map(({ project, role }) => {
             const university =
               project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
             const match = calculateSkillMatch(matchSkills, role.required_skills);
@@ -296,15 +286,10 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 className="flex flex-1 flex-col justify-between p-5 sm:p-6 transition-colors hover:bg-[var(--bg-elevated)]/60"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CampusStamp code={university?.short_name} />
-                      <CategoryPill category={project.category} />
-                      {isProjectPro(project) && <ProProjectPill compact />}
-                    </div>
-                    <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                      0{idx + 2}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CampusStamp code={university?.short_name} />
+                    <CategoryPill category={project.category} />
+                    {isProjectPro(project) && <ProProjectPill compact />}
                   </div>
 
                   <h3 className="mt-3 text-balance text-lg font-semibold leading-snug tracking-tight text-[var(--text-primary)]">

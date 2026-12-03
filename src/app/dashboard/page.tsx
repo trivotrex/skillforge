@@ -331,7 +331,6 @@ export default function DashboardPage() {
               title={proj.status === 'Open' ? 'Close this project to new applications' : 'Reopen this project for applications'}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--text-muted)]'}`} />
               {proj.status === 'Open' ? 'Close' : 'Reopen'}
             </button>
             <button

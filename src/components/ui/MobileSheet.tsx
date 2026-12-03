@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
+
+const openSheetStack: string[] = [];
 
 interface MobileSheetProps {
   open: boolean;
@@ -30,17 +32,27 @@ export function MobileSheet({
   children,
   zIndexClass = 'z-[70]',
 }: MobileSheetProps) {
+  const sheetId = useId();
   const { reduced } = useMotionPreference();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
+
+    if (!openSheetStack.includes(sheetId)) {
+      openSheetStack.push(sheetId);
+    }
+
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (openSheetStack[openSheetStack.length - 1] !== sheetId) {
+          return;
+        }
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }
     };
@@ -53,9 +65,15 @@ export function MobileSheet({
     return () => {
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      const idx = openSheetStack.lastIndexOf(sheetId);
+      if (idx !== -1) {
+        openSheetStack.splice(idx, 1);
+      }
+      if (openSheetStack.length === 0) {
+        document.body.style.overflow = previousOverflow;
+      }
     };
-  }, [open, onClose]);
+  }, [open, onClose, sheetId]);
 
   if (!open || typeof document === 'undefined') return null;
 
