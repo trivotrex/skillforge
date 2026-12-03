@@ -134,35 +134,35 @@ html.dark {
   --color-sf-lavender: var(--sf-lavender);
   --color-sf-cyan: var(--sf-cyan);
   --color-sf-coral: var(--sf-coral);
-  --font-sans: var(--font-instrument-sans), "Segoe UI", system-ui, sans-serif;
-  --font-display: var(--font-display), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jakarta), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-jakarta), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), "SFMono-Regular", Consolas, monospace;
 }
 
-/* Shared semantic patterns — Editorial Press typography (weights 400–500 display, upright). */
+/* Student-friendly display & UI typography (Bricolage Grotesque + Plus Jakarta Sans). */
 h1,
 h2 {
-  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+  font-family: var(--font-bricolage), var(--font-jakarta), system-ui, sans-serif;
   font-style: normal;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 .sf-hero-heading {
-  font-family: var(--font-instrument-sans), "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-bricolage), var(--font-jakarta), system-ui, sans-serif;
   font-style: normal;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
 h3,
 h4 {
-  font-family: var(--font-instrument-sans), "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-bricolage), var(--font-jakarta), system-ui, sans-serif;
   font-style: normal;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
@@ -172,8 +172,17 @@ p {
 
 .sf-serif-italic,
 .font-serif {
-  font-family: var(--font-instrument-sans), "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-jakarta), "Segoe UI", system-ui, sans-serif;
   font-style: normal;
+}
+
+.sf-hero-backdrop-img {
+  opacity: 0.5;
+}
+
+html[data-theme='dark'] .sf-hero-backdrop-img,
+html.dark .sf-hero-backdrop-img {
+  opacity: 0.62;
 }
 
 svg.lucide {

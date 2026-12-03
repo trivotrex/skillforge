@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { Instrument_Sans, Newsreader, JetBrains_Mono } from 'next/font/google';
+import { Plus_Jakarta_Sans, Bricolage_Grotesque, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import '@/components/ui/SwipeToast.css';
 import '@/components/ui/BranchedMenu.css';
@@ -8,18 +8,17 @@ import './light-theme.css';
 import { Providers } from '@/components/Providers';
 import { CANONICAL_SITE_URL, buildSocialMetadata } from '@/lib/seo';
 
-const instrumentSans = Instrument_Sans({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-instrument-sans',
+  variable: '--font-jakarta',
   display: 'swap',
 });
 
-const newsreader = Newsreader({
+const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  style: ['normal'],
-  variable: '--font-display',
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-bricolage',
   display: 'swap',
 });
 
@@ -70,7 +69,7 @@ export default function RootLayout({
       lang="en"
       data-theme="light"
       suppressHydrationWarning
-      className={`${instrumentSans.variable} ${newsreader.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${plusJakarta.variable} ${bricolage.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
         <script

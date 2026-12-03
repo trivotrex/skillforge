@@ -152,6 +152,8 @@ export default function BountyBoardPage({
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <RevolvingHero
+        projects={projects}
+        isLoading={isLoading}
         onSelectCampus={handleSelectCampus}
         onSearchBoard={handleHeroSearch}
       />

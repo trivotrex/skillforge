@@ -556,19 +556,36 @@ export function ExploreSection({
           </div>
         ) : filtered.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
-            <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              No projects match those filters
-            </h3>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Try another category, campus, or clear your search query.
-            </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="sf-btn-secondary mt-5 h-9 text-xs"
-            >
-              Reset filters
-            </button>
+            {projects.length === 0 && activeFilterCount === 0 ? (
+              <>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  No open roles yet
+                </h3>
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                  Post the first opening for your campus committee, organization, or team.
+                </p>
+                <Link href="/projects/create" className="sf-btn-primary mt-5 h-10 px-4 text-xs">
+                  Post an Opening
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  No projects match those filters
+                </h3>
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                  Try another category, campus, or clear your search query.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="sf-btn-secondary mt-5 h-9 text-xs"
+                >
+                  Reset filters
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <div className="mt-6 grid gap-5 lg:grid-cols-12 lg:items-start">

@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Building2, Clock, Globe, Search } from 'lucide-react';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import { HERO_OPPORTUNITY_TRACKS, type HeroOpportunityTrack } from '@/lib/taxonomy';
+import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 
 const HERO_CAMPUSES = [
   { id: 'univ-ui', code: 'UI' },
@@ -15,58 +18,53 @@ const HERO_CAMPUSES = [
   { id: 'univ-its', code: 'ITS' },
 ] as const;
 
-interface HeroPreviewOpening {
-  id: string;
-  category: 'Committee' | 'Organization' | 'Competition';
-  track: HeroOpportunityTrack;
-  role: string;
-  org: string;
-  scope: string;
-  scopeType: 'campus' | 'national';
-  deadline: string;
+function formatHeroDeadline(iso?: string): string {
+  if (!iso) return 'Rolling';
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return 'Rolling';
+  return `Closes ${new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(parsed)}`;
 }
 
-const HERO_PREVIEW_OPENINGS: readonly HeroPreviewOpening[] = [
-  {
-    id: 'preview-committee',
-    category: 'Committee',
-    track: 'committees',
-    role: 'Event Division',
-    org: 'Annual Tech Expo',
-    scope: 'UI',
-    scopeType: 'campus',
-    deadline: 'Closes in 5 days',
-  },
-  {
-    id: 'preview-org',
-    category: 'Organization',
-    track: 'organizations',
-    role: 'Public Relations Staff',
-    org: 'Student Entrepreneur Association',
-    scope: 'ITB',
-    scopeType: 'campus',
-    deadline: 'Closes in 9 days',
-  },
-  {
-    id: 'preview-comp',
-    category: 'Competition',
-    track: 'competitions',
-    role: 'UI/UX Designer',
-    org: 'National Business Case Team',
-    scope: 'Open National',
-    scopeType: 'national',
-    deadline: 'Closes in 14 days',
-  },
-];
-
 interface RevolvingHeroProps {
+  projects: ProjectWithRoles[] | null;
+  isLoading?: boolean;
   onSelectCampus: (universityId: string) => void;
   onSearchBoard: (params: { query: string; track: HeroOpportunityTrack }) => void;
 }
 
-export function RevolvingHero({ onSelectCampus, onSearchBoard }: RevolvingHeroProps) {
+export function RevolvingHero({
+  projects,
+  isLoading = false,
+  onSelectCampus,
+  onSearchBoard,
+}: RevolvingHeroProps) {
   const [heroQuery, setHeroQuery] = useState('');
   const [heroTrack, setHeroTrack] = useState<HeroOpportunityTrack>('all');
+
+  const realOpenings = useMemo<Array<{ project: ProjectWithRoles; role: RoleNeeded }>>(() => {
+    if (!projects || projects.length === 0) return [];
+    const candidates: Array<{ project: ProjectWithRoles; role: RoleNeeded }> = [];
+    for (const project of projects) {
+      if (project.status !== 'Open') continue;
+      for (const role of project.roles) {
+        if (role.status === 'Open') {
+          candidates.push({ project, role });
+        }
+      }
+    }
+    candidates.sort((a, b) => {
+      const boostDiff = Number(isProjectBoosted(b.project)) - Number(isProjectBoosted(a.project));
+      if (boostDiff !== 0) return boostDiff;
+      const proDiff = Number(isProjectPro(b.project)) - Number(isProjectPro(a.project));
+      if (proDiff !== 0) return proDiff;
+      return new Date(b.project.created_at).getTime() - new Date(a.project.created_at).getTime();
+    });
+    return candidates.slice(0, 3);
+  }, [projects]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -76,17 +74,38 @@ export function RevolvingHero({ onSelectCampus, onSearchBoard }: RevolvingHeroPr
   return (
     <section
       id="hero"
-      className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+      className="relative isolate overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
     >
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-12 lg:py-16">
+      {/* Campus workspace backdrop blended cleanly into the canvas */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/hero-campus-studio.jpg"
+          alt=""
+          width={1920}
+          height={1080}
+          fetchPriority="high"
+          className="sf-hero-backdrop-img h-full w-full object-cover object-center sm:object-right"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, var(--bg-canvas) 0%, color-mix(in srgb, var(--bg-canvas) 95%, transparent) 44%, color-mix(in srgb, var(--bg-canvas) 40%, transparent) 100%), linear-gradient(180deg, color-mix(in srgb, var(--bg-canvas) 20%, transparent) 0%, transparent 32%, var(--bg-canvas) 100%)',
+          }}
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12 lg:py-16">
         <div className="grid items-center gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-12">
-          {/* Left column: clear headline, smaller subline, search + filter bar, CTAs, campus row */}
+          {/* Left column: standout headline, supporting subline, search + filter bar, CTAs, campus row */}
           <div className="min-w-0 lg:col-span-6">
-            <h1 className="sf-hero-heading max-w-[16ch] text-[2rem] leading-[1.08] text-[var(--text-primary)] sm:text-[2.75rem] sm:leading-[1.06] lg:text-[3.25rem] lg:leading-[1.05]">
-              Behind every great campus event is its crew.
+            <h1 className="sf-hero-heading max-w-[15ch] text-[2.25rem] leading-[1.06] text-[var(--text-primary)] sm:text-[3rem] sm:leading-[1.04] lg:text-[3.65rem] lg:leading-[1.02]">
+              Behind every great campus event is{' '}
+              <span className="text-[var(--sf-action)]">its crew.</span>
             </h1>
 
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-4 sm:text-[15px]">
+            <p className="mt-3.5 max-w-lg text-[15px] font-medium leading-relaxed text-[var(--text-primary)]/80 sm:mt-4 sm:text-base">
               Build with verified campus teammates across committees, organizations, and
               competition teams.
             </p>
@@ -94,7 +113,7 @@ export function RevolvingHero({ onSelectCampus, onSearchBoard }: RevolvingHeroPr
             {/* Compact Search & Filter Bar */}
             <form
               onSubmit={handleSubmit}
-              className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 transition-colors focus-within:border-[var(--border-strong)] sm:mt-6"
+              className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 p-1.5 backdrop-blur-md transition-colors focus-within:border-[var(--border-strong)] sm:mt-6"
             >
               <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
                 <div className="relative flex min-w-0 flex-1 items-center">
@@ -156,7 +175,7 @@ export function RevolvingHero({ onSelectCampus, onSearchBoard }: RevolvingHeroPr
               </span>
               <Link
                 href="/projects/create"
-                className="sf-btn-secondary h-9 rounded-lg px-3.5 text-xs"
+                className="sf-btn-secondary h-9 rounded-lg bg-[var(--bg-surface)]/85 px-3.5 text-xs backdrop-blur-sm"
               >
                 Post an Opening
               </Link>
@@ -180,51 +199,98 @@ export function RevolvingHero({ onSelectCampus, onSearchBoard }: RevolvingHeroPr
             </p>
           </div>
 
-          {/* Right column: scannable open recruitment preview cards */}
+          {/* Right column: real live open roles or clean empty state */}
           <div className="min-w-0 lg:col-span-6">
-            <div className="flex flex-col gap-2.5 sm:gap-3">
-              {HERO_PREVIEW_OPENINGS.map((item) => {
-                const ScopeIcon = item.scopeType === 'national' ? Globe : Building2;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSearchBoard({ query: '', track: item.track })}
-                    className="group block w-full cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)] sm:p-4"
+            {isLoading && projects === null ? (
+              <div className="flex flex-col gap-2.5 sm:gap-3" aria-busy="true" aria-label="Loading open roles">
+                {[0, 1, 2].map((slot) => (
+                  <div
+                    key={slot}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 p-3.5 backdrop-blur-md sm:p-4"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
-                        {item.category}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-[var(--text-muted)]">
-                        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        {item.deadline}
-                      </span>
+                      <div className="h-5 w-24 animate-pulse rounded-md bg-[var(--bg-elevated)]" />
+                      <div className="h-4 w-20 animate-pulse rounded bg-[var(--bg-elevated)]" />
                     </div>
-
-                    <p className="mt-2 text-[15px] font-semibold leading-snug text-[var(--text-primary)] sm:mt-2.5 sm:text-base">
-                      {item.role}{' '}
-                      <span className="font-normal text-[var(--text-muted)]">—</span>{' '}
-                      <span className="font-medium text-[var(--text-secondary)]">{item.org}</span>
-                    </p>
-
-                    <div className="mt-2 flex items-center justify-between gap-3 text-xs sm:mt-2.5">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
-                        <ScopeIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                        {item.scope}
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-medium text-[var(--text-muted)] transition-colors group-hover:text-[var(--sf-action)]">
-                        Apply
-                        <ArrowRight
-                          className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                          aria-hidden="true"
-                        />
-                      </span>
+                    <div className="mt-2.5 h-5 w-3/4 animate-pulse rounded bg-[var(--bg-elevated)]" />
+                    <div className="mt-2.5 flex items-center justify-between">
+                      <div className="h-4 w-16 animate-pulse rounded bg-[var(--bg-elevated)]" />
+                      <div className="h-4 w-16 animate-pulse rounded bg-[var(--bg-elevated)]" />
                     </div>
-                  </button>
-                );
-              })}
-            </div>
+                  </div>
+                ))}
+              </div>
+            ) : realOpenings.length > 0 ? (
+              <div className="flex flex-col gap-2.5 sm:gap-3">
+                {realOpenings.map(({ project, role }) => {
+                  const university =
+                    project.university ||
+                    PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
+                  const isCrossCampus = Boolean(project.is_cross_campus);
+                  const scopeLabel = isCrossCampus
+                    ? university?.short_name
+                      ? `${university.short_name} · Open`
+                      : 'Open National'
+                    : university?.short_name || 'Campus';
+                  const ScopeIcon = isCrossCampus ? Globe : Building2;
+
+                  return (
+                    <Link
+                      key={role.id}
+                      href={`/projects/${project.id}`}
+                      className="group block rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 p-3.5 backdrop-blur-md transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)] sm:p-4"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                          {project.category}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-[var(--text-muted)]">
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          {formatHeroDeadline(project.application_deadline)}
+                        </span>
+                      </div>
+
+                      <p className="mt-2 truncate text-[15px] font-semibold leading-snug text-[var(--text-primary)] sm:mt-2.5 sm:text-base">
+                        {role.role_title}{' '}
+                        <span className="font-normal text-[var(--text-muted)]">—</span>{' '}
+                        <span className="font-medium text-[var(--text-secondary)]">{project.title}</span>
+                      </p>
+
+                      <div className="mt-2 flex items-center justify-between gap-3 text-xs sm:mt-2.5">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                          <ScopeIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                          {scopeLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-medium text-[var(--text-muted)] transition-colors group-hover:text-[var(--sf-action)]">
+                          View role
+                          <ArrowRight
+                            className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 p-6 backdrop-blur-md sm:p-7">
+                <p className="text-base font-semibold text-[var(--text-primary)]">
+                  No open roles yet
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  Be the first to post an opening for your campus committee, organization, or
+                  competition team.
+                </p>
+                <Link
+                  href="/projects/create"
+                  className="sf-btn-primary mt-4 h-10 px-4 text-xs sm:text-sm"
+                >
+                  Post an Opening
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </div>
