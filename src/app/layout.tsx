@@ -30,12 +30,12 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const DEFAULT_SOCIAL_METADATA = buildSocialMetadata({
-  title: 'SkillForge — Build Your Campus Squad by Real Skill Match',
+  title: 'SkillForge — Find Campus Committees, Organizations & Competition Teams',
   description:
-    'Discover hackathons, student startups, and UKM teams across 41+ universities with live skill-compatibility scores.',
+    'Behind every great campus event is its crew. Discover kepanitiaan, UKM/organizations, hackathons, and student projects across Indonesian universities by real skill match.',
   path: '/',
-  imagePath: '/og-preview.png?v=2',
-  imageAlt: 'SkillForge — Build your campus squad by real skill match',
+  imagePath: '/og-preview.png?v=3',
+  imageAlt: 'SkillForge — Behind every great campus event is its crew',
 });
 
 export const metadata: Metadata = {

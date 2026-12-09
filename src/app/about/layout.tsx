@@ -6,7 +6,7 @@ export const metadata: Metadata = buildSocialMetadata({
   description:
     'Verified .ac.id and .edu campus identity, transparent skill-overlap scoring, and direct E2EE team coordination.',
   path: '/about',
-  imagePath: '/og/about.png',
+  imagePath: '/og/about.png?v=3',
   imageAlt: 'How SkillForge Works — From campus email to shipped student teams',
 });
 

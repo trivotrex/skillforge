@@ -6,7 +6,7 @@ export const metadata: Metadata = buildSocialMetadata({
   description:
     'Campus-only access for .ac.id and .edu students via Google OAuth or OTP, with optional smart profile autofill.',
   path: '/login',
-  imagePath: '/og/login.png',
+  imagePath: '/og/login.png?v=3',
   imageAlt: 'SkillForge University Portal — Sign in with your university Google account',
 });
 

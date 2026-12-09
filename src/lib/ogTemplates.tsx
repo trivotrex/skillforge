@@ -10,142 +10,216 @@ export type StaticOgTopic =
   | 'about'
   | 'login';
 
+export interface OgRoleCardItem {
+  category: string;
+  metaRight: string;
+  metaRightHighlight?: boolean;
+  roleTitle: string;
+  projectTitle: string;
+  scope: string;
+  ctaLabel?: string;
+}
+
+export interface OgDetailCard {
+  header: string;
+  title: string;
+  meta: string;
+  accentBadge: string;
+  accentTone?: 'terracotta' | 'emerald' | 'amber';
+  rows: Array<{ label: string; value: string }>;
+  tags: string[];
+  cta: string;
+}
+
 export interface StaticOgPreset {
   topic: StaticOgTopic;
   badge: string;
-  headline: string;
+  headlineLines: string[];
+  headlineAccent?: string;
   subtitle: string;
+  primaryCta?: string;
+  secondaryCta?: string;
   footerChips: string[];
-  cardHeader: string;
-  cardTitle: string;
-  cardMeta: string;
-  cardAccentBadge: string;
-  cardAccentColor: string;
-  cardRows: Array<{ label: string; value: string; dotColor: string }>;
-  cardTags: string[];
-  cardCta: string;
+  footerNote: string;
+  roleCards?: OgRoleCardItem[];
+  detailCard?: OgDetailCard;
 }
 
 export const STATIC_OG_PRESETS: Record<StaticOgTopic, StaticOgPreset> = {
   home: {
     topic: 'home',
     badge: 'VERIFIED CAMPUS NETWORK',
-    headline: 'Build your campus squad by real skill match.',
+    headlineLines: ['Behind every great', 'campus event is'],
+    headlineAccent: 'its crew.',
     subtitle:
-      'Discover hackathons, student startups, and UKM teams across 41+ universities with live compatibility scores.',
-    footerChips: ['UI', 'ITB', 'UGM', 'BINUS', 'UC', 'ITS'],
-    cardHeader: 'SMART MATCH ENGINE',
-    cardTitle: 'Campus Autonomous Drone',
-    cardMeta: 'ITS · Hardware & Web Squad',
-    cardAccentBadge: '94% Match',
-    cardAccentColor: '#4cc38a',
-    cardRows: [
-      { label: 'Frontend & Telemetry UI', value: 'Open', dotColor: '#4cc38a' },
-      { label: 'Embedded Flight Control', value: 'Open', dotColor: '#ff5e3a' },
-      { label: 'Product & Pitch Lead', value: 'Filled', dotColor: '#8a847a' },
+      'Find verified teammates across campus committees, organizations, competitions, and student projects.',
+    primaryCta: 'Browse Open Roles ->',
+    secondaryCta: 'Post an Opening',
+    footerChips: ['UI', 'ITB', 'UGM', 'BINUS', 'UB', 'ITS'],
+    footerNote: 'Committees · Organizations · Competitions',
+    roleCards: [
+      {
+        category: 'Campus Event',
+        metaRight: 'Rolling',
+        roleTitle: 'Event Ops Lead',
+        projectTitle: 'National Tech Summit',
+        scope: 'UI · Open',
+        ctaLabel: 'View role ->',
+      },
+      {
+        category: 'Competition / Lomba',
+        metaRight: 'Closes Dec 24',
+        roleTitle: 'UI/UX & Pitch Lead',
+        projectTitle: 'Business Case Squad',
+        scope: 'ITB · Open',
+        ctaLabel: 'View role ->',
+      },
+      {
+        category: 'Organization / UKM',
+        metaRight: 'Open Now',
+        roleTitle: 'Frontend Developer',
+        projectTitle: 'UKM Robotics & AI',
+        scope: 'UGM · Open',
+        ctaLabel: 'View role ->',
+      },
     ],
-    cardTags: ['Next.js', 'TypeScript', 'Python', 'Figma'],
-    cardCta: 'Pitch Your Role ->',
   },
   opportunities: {
     topic: 'opportunities',
     badge: 'OPEN ROLES BOARD',
-    headline: 'Browse open campus roles built for your stack.',
+    headlineLines: ['Browse campus roles', 'built for your'],
+    headlineAccent: 'skills.',
     subtitle:
-      'Filter student projects, hackathons, and UKM oprec by campus, category, and real skill overlap.',
-    footerChips: ['Hackathon', 'Startup / MVP', 'UKM Tech', 'Capstone'],
-    cardHeader: 'LIVE RECRUITMENT FEED',
-    cardTitle: 'Cross-Campus Opportunities',
-    cardMeta: 'Sorted by Best Skill Fit',
-    cardAccentBadge: 'Open Now',
-    cardAccentColor: '#ff5e3a',
-    cardRows: [
-      { label: 'Full-Stack Web Developer', value: '96% Fit', dotColor: '#4cc38a' },
-      { label: 'UI/UX Product Designer', value: '88% Fit', dotColor: '#38bdf8' },
-      { label: 'Growth & Sponsorship', value: '75% Fit', dotColor: '#f59e0b' },
+      'Filter kepanitiaan, UKM oprec, competition teams, and student startups by campus and real skill overlap.',
+    primaryCta: 'Explore Open Roles ->',
+    secondaryCta: 'Match My Skills',
+    footerChips: ['Kepanitiaan', 'UKM / Org', 'Lomba / Hackathon', 'Startup / MVP'],
+    footerNote: 'Sorted by Real Skill Match',
+    roleCards: [
+      {
+        category: 'Hackathon',
+        metaRight: '96% Match',
+        metaRightHighlight: true,
+        roleTitle: 'Full-Stack Developer',
+        projectTitle: 'Garuda Civic AI',
+        scope: 'UI · Open',
+        ctaLabel: 'Apply role ->',
+      },
+      {
+        category: 'Campus Event',
+        metaRight: '88% Match',
+        metaRightHighlight: true,
+        roleTitle: 'Creative & Stage Lead',
+        projectTitle: 'Technofest 2026',
+        scope: 'ITB · Open',
+        ctaLabel: 'Apply role ->',
+      },
+      {
+        category: 'Club / UKM',
+        metaRight: '82% Match',
+        metaRightHighlight: true,
+        roleTitle: 'Product Designer',
+        projectTitle: 'BEM Digital Lab',
+        scope: 'UGM · Open',
+        ctaLabel: 'Apply role ->',
+      },
     ],
-    cardTags: ['React', 'Supabase', 'UI/UX Design', 'Pitching'],
-    cardCta: 'Explore Open Roles ->',
   },
   talent: {
     topic: 'talent',
     badge: 'VERIFIED CAMPUS BUILDERS',
-    headline: 'Recruit verified student builders across campuses.',
+    headlineLines: ['Recruit verified', 'student builders'],
+    headlineAccent: 'across campuses.',
     subtitle:
       'Search portfolios, peer vouches, and majors across .ac.id and .edu students ready to join squads.',
     footerChips: ['41+ Campuses', 'Peer Vouches', 'Direct Invites'],
-    cardHeader: 'TALENT DIRECTORY',
-    cardTitle: 'Adrian Pratama',
-    cardMeta: 'Universitas Indonesia · CS 2024',
-    cardAccentBadge: '4.9 Trust',
-    cardAccentColor: '#f59e0b',
-    cardRows: [
-      { label: 'Availability', value: 'Open to Squads', dotColor: '#4cc38a' },
-      { label: 'Verified Skills', value: '5 Endorsed', dotColor: '#38bdf8' },
-      { label: 'Campus Status', value: '.ac.id Verified', dotColor: '#ff5e3a' },
-    ],
-    cardTags: ['Next.js', 'TypeScript', 'PostgreSQL', 'Figma'],
-    cardCta: 'Invite to Squad ->',
+    footerNote: 'Campus Talent Directory',
+    detailCard: {
+      header: 'TALENT DIRECTORY',
+      title: 'Adrian Pratama',
+      meta: 'Universitas Indonesia · CS 2024',
+      accentBadge: '4.9 Trust',
+      accentTone: 'amber',
+      rows: [
+        { label: 'Availability', value: 'Open to Squads' },
+        { label: 'Verified Skills', value: '5 Endorsed' },
+        { label: 'Campus Status', value: '.ac.id Verified' },
+      ],
+      tags: ['Next.js', 'TypeScript', 'PostgreSQL', 'Figma'],
+      cta: 'Invite to Squad ->',
+    },
   },
   pricing: {
     topic: 'pricing',
     badge: 'PLANS & CARD FX',
-    headline: 'Boost recruitment & customize your project card.',
+    headlineLines: ['Boost recruitment &', 'customize your'],
+    headlineAccent: 'project card.',
     subtitle:
-      'Start free as a student explorer, or unlock Pro priority placement, unlimited invites, and holographic card styles.',
+      'Start free as a student explorer, or unlock Pro priority placement, unlimited invites, and card styles.',
     footerChips: ['Explorer Free', 'Plus Tier', 'Pro Builder', 'QRIS Instant'],
-    cardHeader: 'CAMPUS TIERS & BOOSTS',
-    cardTitle: 'Pro Builder & Card Studio',
-    cardMeta: 'Instant QRIS Activation',
-    cardAccentBadge: 'Pro Highlight',
-    cardAccentColor: '#f59e0b',
-    cardRows: [
-      { label: 'Featured Board Priority', value: 'Included', dotColor: '#f59e0b' },
-      { label: 'Unlimited Squad Invites', value: 'Included', dotColor: '#4cc38a' },
-      { label: 'Custom Foil & Glow FX', value: 'Add-on Ready', dotColor: '#38bdf8' },
-    ],
-    cardTags: ['Pro Tier', 'Project Boost', 'Card Themes'],
-    cardCta: 'View Campus Plans ->',
+    footerNote: 'Campus Tiers & Boosts',
+    detailCard: {
+      header: 'CAMPUS TIERS & BOOSTS',
+      title: 'Pro Builder & Card Studio',
+      meta: 'Instant QRIS Activation',
+      accentBadge: 'Pro Highlight',
+      accentTone: 'amber',
+      rows: [
+        { label: 'Featured Board Priority', value: 'Included' },
+        { label: 'Unlimited Squad Invites', value: 'Included' },
+        { label: 'Custom Card Themes', value: 'Add-on Ready' },
+      ],
+      tags: ['Pro Tier', 'Project Boost', 'Card Themes'],
+      cta: 'View Campus Plans ->',
+    },
   },
   about: {
     topic: 'about',
     badge: 'HOW SKILLFORGE WORKS',
-    headline: 'From campus email to shipped student teams.',
+    headlineLines: ['From campus email', 'to shipped'],
+    headlineAccent: 'student teams.',
     subtitle:
       'Verified university identity, transparent skill-gap scoring, and direct E2EE squad messaging in one console.',
     footerChips: ['Verify .ac.id', 'Skill Match', 'Ship Together'],
-    cardHeader: '3-STEP WORKFLOW',
-    cardTitle: 'Campus Squad Assembly',
-    cardMeta: 'Zero Spam · Student-Only',
-    cardAccentBadge: 'Verified',
-    cardAccentColor: '#4cc38a',
-    cardRows: [
-      { label: '01 · University Verification', value: '.ac.id / .edu', dotColor: '#ff5e3a' },
-      { label: '02 · Transparent Match %', value: 'Matched vs Missing', dotColor: '#38bdf8' },
-      { label: '03 · Direct Coordination', value: 'E2EE & WhatsApp', dotColor: '#4cc38a' },
-    ],
-    cardTags: ['Hackathons', 'UKM Oprec', 'Research', 'MVPs'],
-    cardCta: 'Start Building ->',
+    footerNote: 'Campus Squad Assembly',
+    detailCard: {
+      header: '3-STEP WORKFLOW',
+      title: 'Campus Squad Assembly',
+      meta: 'Zero Spam · Student-Only',
+      accentBadge: 'Verified',
+      accentTone: 'emerald',
+      rows: [
+        { label: '01 · University Verification', value: '.ac.id / .edu' },
+        { label: '02 · Transparent Match %', value: 'Matched vs Missing' },
+        { label: '03 · Direct Coordination', value: 'E2EE & WhatsApp' },
+      ],
+      tags: ['Kepanitiaan', 'UKM Oprec', 'Lomba', 'MVPs'],
+      cta: 'Start Building ->',
+    },
   },
   login: {
     topic: 'login',
     badge: 'UNIVERSITY PORTAL',
-    headline: 'Sign in with your university Google account.',
+    headlineLines: ['Sign in with your', 'university'],
+    headlineAccent: 'Google account.',
     subtitle:
       'Campus-only verification (.ac.id & .edu) with smart email autofill suggestions you can accept or decline.',
     footerChips: ['Google OAuth', 'Email OTP', 'Auto-Detect Campus'],
-    cardHeader: 'CAMPUS GATE',
-    cardTitle: 'Student-Only Access',
-    cardMeta: 'Instant Campus Detection',
-    cardAccentBadge: '.ac.id / .edu',
-    cardAccentColor: '#4cc38a',
-    cardRows: [
-      { label: 'Google University Login', value: 'Verified', dotColor: '#4cc38a' },
-      { label: 'Personal @gmail.com', value: 'Blocked', dotColor: '#ff5e3a' },
-      { label: 'Profile Email Autofill', value: 'Optional', dotColor: '#f59e0b' },
-    ],
-    cardTags: ['Google OAuth', 'Password', '6-Digit OTP'],
-    cardCta: 'Enter SkillForge ->',
+    footerNote: 'Student-Only Access',
+    detailCard: {
+      header: 'CAMPUS GATE',
+      title: 'Student-Only Access',
+      meta: 'Instant Campus Detection',
+      accentBadge: '.ac.id / .edu',
+      accentTone: 'emerald',
+      rows: [
+        { label: 'Google University Login', value: 'Verified' },
+        { label: 'Personal @gmail.com', value: 'Blocked' },
+        { label: 'Profile Email Autofill', value: 'Optional' },
+      ],
+      tags: ['Google OAuth', 'Password', '6-Digit OTP'],
+      cta: 'Enter SkillForge ->',
+    },
   },
 };
 
@@ -180,390 +254,619 @@ function truncateText(text: string, maxLen: number): string {
   return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
+function getAccentPalette(tone: OgDetailCard['accentTone']) {
+  if (tone === 'emerald') {
+    return {
+      bg: '#dcfce7',
+      border: 'rgba(22, 163, 74, 0.28)',
+      text: '#15803d',
+    };
+  }
+  if (tone === 'amber') {
+    return {
+      bg: '#fef3c7',
+      border: 'rgba(180, 83, 9, 0.28)',
+      text: '#b45309',
+    };
+  }
+  return {
+    bg: '#fbe7df',
+    border: 'rgba(217, 72, 38, 0.30)',
+    text: '#b93a1d',
+  };
+}
+
 function SkillForgeKeystoneSvg() {
   return (
-    <svg width="38" height="38" viewBox="0 0 32 32" fill="none">
+    <svg width="36" height="36" viewBox="0 0 32 32" fill="none">
       <path
         d="M6 4H18A1 1 0 0 1 19 5V9A1 1 0 0 1 18 10H11.5A1.5 1.5 0 0 0 10 11.5V18A1 1 0 0 1 9 19H5A1 1 0 0 1 4 18V6A2 2 0 0 1 6 4Z"
-        fill="#F7F4EE"
+        fill="#1f1b16"
       />
       <path
         d="M26 28H14A1 1 0 0 1 13 27V23A1 1 0 0 1 14 22H20.5A1.5 1.5 0 0 0 22 20.5V14A1 1 0 0 1 23 13H27A1 1 0 0 1 28 14V26A2 2 0 0 1 26 28Z"
-        fill="#F7F4EE"
+        fill="#1f1b16"
       />
-      <rect x="13" y="13" width="6" height="6" rx="1.5" fill="#FF5E3A" />
+      <rect x="13" y="13" width="6" height="6" rx="1.5" fill="#d94826" />
     </svg>
   );
 }
 
 interface OgShellProps {
   badge: string;
-  headline: string;
+  headlineLines: string[];
+  headlineAccent?: string;
   subtitle: string;
+  primaryCta?: string;
+  secondaryCta?: string;
   footerChips: string[];
-  cardHeader: string;
-  cardTitle: string;
-  cardMeta: string;
-  cardAccentBadge: string;
-  cardAccentColor: string;
-  cardRows: Array<{ label: string; value: string; dotColor: string }>;
-  cardTags: string[];
-  cardCta: string;
+  footerNote: string;
+  roleCards?: OgRoleCardItem[];
+  detailCard?: OgDetailCard;
+  backdropDataUrl?: string;
 }
 
 function OgEditorialShell({
   badge,
-  headline,
+  headlineLines,
+  headlineAccent,
   subtitle,
+  primaryCta,
+  secondaryCta,
   footerChips,
-  cardHeader,
-  cardTitle,
-  cardMeta,
-  cardAccentBadge,
-  cardAccentColor,
-  cardRows,
-  cardTags,
-  cardCta,
+  footerNote,
+  roleCards,
+  detailCard,
+  backdropDataUrl,
 }: OgShellProps) {
+  const accentPalette = getAccentPalette(detailCard?.accentTone);
+  const totalChars =
+    headlineLines.join(' ').length + (headlineAccent ? headlineAccent.length + 1 : 0);
+  const headlineFontSize = totalChars > 46 ? 44 : 50;
+
   return (
     <div
       style={{
-        width: '100%',
-        height: '100%',
+        width: '1200px',
+        height: '630px',
         display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
         position: 'relative',
         overflow: 'hidden',
-        backgroundImage: 'linear-gradient(135deg, #100f0e 0%, #171513 55%, #231814 100%)',
-        color: '#f7f4ee',
-        padding: '44px 52px',
-        fontFamily: 'sans-serif',
+        backgroundColor: '#f7f4ee',
+        color: '#1f1b16',
+        fontFamily: 'Plus Jakarta Sans, sans-serif',
       }}
     >
-      {/* Atmospheric Ember & Gold Glows */}
+      {/* Hero Campus Studio Backdrop (matches RevolvingHero.tsx) */}
+      {backdropDataUrl ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={backdropDataUrl}
+          alt=""
+          width={1200}
+          height={630}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '1200px',
+            height: '630px',
+            objectFit: 'cover',
+            objectPosition: 'right center',
+          }}
+        />
+      ) : null}
+
+      {/* Horizontal + Vertical Warm Paper Scrims */}
       <div
         style={{
           position: 'absolute',
-          top: '-140px',
-          right: '-100px',
-          width: '560px',
-          height: '560px',
-          borderRadius: '9999px',
-          backgroundImage:
-            'radial-gradient(circle, rgba(255,94,58,0.34) 0%, rgba(255,94,58,0.08) 45%, rgba(255,94,58,0) 72%)',
+          top: 0,
+          left: 0,
+          width: '1200px',
+          height: '630px',
+          backgroundImage: backdropDataUrl
+            ? 'linear-gradient(90deg, #f7f4ee 0%, rgba(247,244,238,0.96) 44%, rgba(247,244,238,0.38) 100%)'
+            : 'linear-gradient(135deg, #f7f4ee 0%, #f3efe7 60%, #efe9df 100%)',
         }}
       />
       <div
         style={{
           position: 'absolute',
-          bottom: '-180px',
-          left: '-120px',
-          width: '480px',
-          height: '480px',
-          borderRadius: '9999px',
+          top: 0,
+          left: 0,
+          width: '1200px',
+          height: '630px',
           backgroundImage:
-            'radial-gradient(circle, rgba(245,158,11,0.22) 0%, rgba(245,158,11,0) 70%)',
+            'linear-gradient(180deg, rgba(247,244,238,0.28) 0%, rgba(247,244,238,0) 34%, rgba(247,244,238,0.94) 100%)',
         }}
       />
 
-      {/* Top Brand + Topic Bar */}
+      {/* Foreground Layout Container */}
       <div
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          position: 'relative',
           width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '40px 52px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <SkillForgeKeystoneSvg />
-          <div style={{ display: 'flex', alignItems: 'baseline', fontSize: '30px', fontWeight: 700, letterSpacing: '-0.02em' }}>
-            <span style={{ color: '#f7f4ee' }}>Skill</span>
-            <span style={{ color: '#ff5e3a' }}>Forge</span>
+        {/* Top Brand + Topic Bar */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            width: '100%',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <SkillForgeKeystoneSvg />
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'baseline',
+                fontSize: '28px',
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              <span style={{ color: '#1f1b16' }}>Skill</span>
+              <span style={{ color: '#d94826' }}>Forge</span>
+            </div>
+            <div
+              style={{
+                marginLeft: '10px',
+                padding: '6px 14px',
+                borderRadius: '9999px',
+                backgroundColor: '#fbe7df',
+                border: '1px solid rgba(217, 72, 38, 0.28)',
+                color: '#b93a1d',
+                fontSize: '12px',
+                fontWeight: 700,
+                letterSpacing: '0.07em',
+              }}
+            >
+              {badge}
+            </div>
           </div>
+
           <div
             style={{
-              marginLeft: '10px',
               padding: '6px 14px',
               borderRadius: '9999px',
-              backgroundColor: 'rgba(255, 94, 58, 0.16)',
-              border: '1px solid rgba(255, 94, 58, 0.45)',
-              color: '#ff9b82',
+              backgroundColor: 'rgba(253, 251, 247, 0.85)',
+              border: '1px solid rgba(31, 27, 22, 0.10)',
               fontSize: '14px',
-              fontWeight: 700,
-              letterSpacing: '0.06em',
+              fontWeight: 600,
+              color: '#5e554a',
             }}
           >
-            {badge}
+            skillforge.my.id
           </div>
         </div>
 
-        <div
-          style={{
-            fontSize: '16px',
-            fontWeight: 600,
-            color: '#b8b0a4',
-          }}
-        >
-          skillforge.my.id
-        </div>
-      </div>
-
-      {/* Main Two-Column Showcase */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '38px',
-          width: '100%',
-        }}
-      >
-        {/* Left Story Column */}
+        {/* Main Two-Column Showcase */}
         <div
           style={{
             display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            gap: '18px',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '40px',
+            width: '100%',
           }}
         >
-          <div
-            style={{
-              fontSize: headline.length > 52 ? '42px' : '48px',
-              fontWeight: 700,
-              lineHeight: 1.08,
-              letterSpacing: '-0.03em',
-              color: '#fdfbf7',
-            }}
-          >
-            {headline}
-          </div>
-          <div
-            style={{
-              fontSize: '21px',
-              lineHeight: 1.42,
-              color: '#c7bfb3',
-            }}
-          >
-            {subtitle}
-          </div>
-        </div>
-
-        {/* Right Floating UI Card */}
-        <div
-          style={{
-            width: '440px',
-            display: 'flex',
-            flexDirection: 'column',
-            borderRadius: '22px',
-            backgroundColor: '#1b1917',
-            border: '1px solid rgba(255, 255, 255, 0.14)',
-            boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65)',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Top Gradient Accent Rule */}
-          <div
-            style={{
-              width: '100%',
-              height: '5px',
-              backgroundImage: 'linear-gradient(90deg, #ff5e3a 0%, #f59e0b 55%, #38bdf8 100%)',
-            }}
-          />
-
+          {/* Left Story Column */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
-              padding: '22px 24px',
-              gap: '14px',
+              flex: 1,
+              gap: '16px',
             }}
           >
-            {/* Card Header Row */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  color: '#9e9589',
-                }}
-              >
-                {cardHeader}
-              </span>
-              <span
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '9999px',
-                  backgroundColor: 'rgba(255,255,255,0.06)',
-                  border: `1px solid ${cardAccentColor}`,
-                  color: cardAccentColor,
-                  fontSize: '13px',
-                  fontWeight: 700,
-                }}
-              >
-                {cardAccentBadge}
-              </span>
-            </div>
-
-            {/* Card Title & Meta */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div
-                style={{
-                  fontSize: '22px',
-                  fontWeight: 700,
-                  color: '#fdfbf7',
-                  lineHeight: 1.2,
-                }}
-              >
-                {cardTitle}
-              </div>
-              <div style={{ fontSize: '14px', color: '#aaa398', fontWeight: 500 }}>
-                {cardMeta}
-              </div>
-            </div>
-
-            {/* Card Detail Rows */}
             <div
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '8px',
-                padding: '12px',
-                borderRadius: '14px',
-                backgroundColor: '#131210',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                fontFamily: 'Bricolage Grotesque, Plus Jakarta Sans, sans-serif',
+                fontSize: `${headlineFontSize}px`,
+                fontWeight: 700,
+                lineHeight: 1.05,
+                letterSpacing: '-0.03em',
+                color: '#1f1b16',
               }}
             >
-              {cardRows.slice(0, 3).map((row) => (
+              {headlineLines.map((line, index) => {
+                const isLast = index === headlineLines.length - 1;
+                if (isLast && headlineAccent && line.length + headlineAccent.length <= 22) {
+                  return (
+                    <div
+                      key={line}
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '12px',
+                      }}
+                    >
+                      <span>{line}</span>
+                      <span style={{ color: '#d94826' }}>{headlineAccent}</span>
+                    </div>
+                  );
+                }
+                return <div key={line}>{line}</div>;
+              })}
+              {headlineAccent &&
+              headlineLines[headlineLines.length - 1].length + headlineAccent.length > 22 ? (
+                <div style={{ color: '#d94826' }}>{headlineAccent}</div>
+              ) : null}
+            </div>
+
+            <div
+              style={{
+                fontSize: '19px',
+                lineHeight: 1.45,
+                fontWeight: 500,
+                color: '#5e554a',
+                maxWidth: '520px',
+              }}
+            >
+              {subtitle}
+            </div>
+
+            {primaryCta ? (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  marginTop: '6px',
+                }}
+              >
                 <div
-                  key={row.label}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
+                    padding: '10px 18px',
+                    borderRadius: '12px',
+                    backgroundColor: '#d94826',
+                    color: '#ffffff',
                     fontSize: '14px',
+                    fontWeight: 700,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#efe9de' }}>
-                    <div
-                      style={{
-                        width: '8px',
-                        height: '8px',
-                        borderRadius: '9999px',
-                        backgroundColor: row.dotColor,
-                      }}
-                    />
-                    <span>{truncateText(row.label, 28)}</span>
+                  {primaryCta}
+                </div>
+                {secondaryCta ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: '10px 16px',
+                      borderRadius: '12px',
+                      backgroundColor: 'rgba(253, 251, 247, 0.92)',
+                      border: '1px solid rgba(31, 27, 22, 0.14)',
+                      color: '#1f1b16',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {secondaryCta}
                   </div>
-                  <span style={{ color: '#b8b0a4', fontWeight: 600, fontSize: '13px' }}>
-                    {row.value}
-                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Right Column: Live Stacked Role Cards OR Editorial Detail Card */}
+          {roleCards && roleCards.length > 0 ? (
+            <div
+              style={{
+                width: '470px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+              }}
+            >
+              {roleCards.slice(0, 3).map((card, index) => (
+                <div
+                  key={`${card.roleTitle}-${index}`}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '9px',
+                    padding: '16px 20px',
+                    borderRadius: '16px',
+                    backgroundColor: 'rgba(253, 251, 247, 0.95)',
+                    border: '1px solid rgba(31, 27, 22, 0.10)',
+                    boxShadow: '0 8px 24px rgba(31, 27, 22, 0.06)',
+                  }}
+                >
+                  {/* Top Meta Row */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '8px',
+                        backgroundColor: '#f3efe7',
+                        border: '1px solid rgba(31, 27, 22, 0.09)',
+                        color: '#5e554a',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {card.category}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: card.metaRightHighlight ? 700 : 500,
+                        color: card.metaRightHighlight ? '#15803d' : '#7b7266',
+                      }}
+                    >
+                      {card.metaRight}
+                    </span>
+                  </div>
+
+                  {/* Role & Project Title */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'baseline',
+                      gap: '6px',
+                      fontSize: '16px',
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    <span style={{ fontWeight: 700, color: '#1f1b16' }}>
+                      {truncateText(card.roleTitle, 24)}
+                    </span>
+                    <span style={{ color: '#7b7266', fontWeight: 400 }}>—</span>
+                    <span style={{ fontWeight: 500, color: '#5e554a' }}>
+                      {truncateText(card.projectTitle, 22)}
+                    </span>
+                  </div>
+
+                  {/* Scope & Action Link */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      fontSize: '13px',
+                    }}
+                  >
+                    <span style={{ fontWeight: 600, color: '#5e554a' }}>{card.scope}</span>
+                    <span
+                      style={{
+                        fontWeight: 600,
+                        color: index === 0 ? '#d94826' : '#7b7266',
+                      }}
+                    >
+                      {card.ctaLabel || 'View role ->'}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
-
-            {/* Skill / Topic Chips */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-              {cardTags.slice(0, 4).map((tag) => (
-                <span
-                  key={tag}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: '8px',
-                    backgroundColor: '#262320',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    color: '#e5dfd5',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                  }}
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-
-            {/* Card CTA Pill */}
+          ) : detailCard ? (
             <div
               style={{
+                width: '450px',
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: '12px',
-                backgroundImage: 'linear-gradient(90deg, #e04826 0%, #ff5e3a 100%)',
-                color: '#ffffff',
-                fontSize: '14px',
-                fontWeight: 700,
+                flexDirection: 'column',
+                padding: '24px 26px',
+                gap: '14px',
+                borderRadius: '20px',
+                backgroundColor: 'rgba(253, 251, 247, 0.96)',
+                border: '1px solid rgba(31, 27, 22, 0.12)',
+                boxShadow: '0 16px 36px rgba(31, 27, 22, 0.08)',
               }}
             >
-              {cardCta}
-            </div>
-          </div>
-        </div>
-      </div>
+              {/* Card Header Row */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    color: '#7b7266',
+                  }}
+                >
+                  {detailCard.header}
+                </span>
+                <span
+                  style={{
+                    padding: '4px 11px',
+                    borderRadius: '9999px',
+                    backgroundColor: accentPalette.bg,
+                    border: `1px solid ${accentPalette.border}`,
+                    color: accentPalette.text,
+                    fontSize: '12px',
+                    fontWeight: 700,
+                  }}
+                >
+                  {detailCard.accentBadge}
+                </span>
+              </div>
 
-      {/* Bottom Chips Strip */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          borderTop: '1px solid rgba(255,255,255,0.1)',
-          paddingTop: '18px',
-          width: '100%',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {footerChips.slice(0, 6).map((chip) => (
-            <span
-              key={chip}
-              style={{
-                padding: '5px 12px',
-                borderRadius: '9999px',
-                backgroundColor: 'rgba(255,255,255,0.06)',
-                border: '1px solid rgba(255,255,255,0.12)',
-                color: '#dfd8cc',
-                fontSize: '14px',
-                fontWeight: 600,
-              }}
-            >
-              {chip}
-            </span>
-          ))}
+              {/* Card Title & Meta */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div
+                  style={{
+                    fontFamily: 'Bricolage Grotesque, Plus Jakarta Sans, sans-serif',
+                    fontSize: '23px',
+                    fontWeight: 700,
+                    color: '#1f1b16',
+                    lineHeight: 1.18,
+                  }}
+                >
+                  {detailCard.title}
+                </div>
+                <div style={{ fontSize: '14px', color: '#5e554a', fontWeight: 500 }}>
+                  {detailCard.meta}
+                </div>
+              </div>
+
+              {/* Card Detail Rows */}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '9px',
+                  padding: '13px 15px',
+                  borderRadius: '14px',
+                  backgroundColor: '#f3efe7',
+                  border: '1px solid rgba(31, 27, 22, 0.08)',
+                }}
+              >
+                {detailCard.rows.slice(0, 3).map((row) => (
+                  <div
+                    key={row.label}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      fontSize: '14px',
+                    }}
+                  >
+                    <span style={{ color: '#1f1b16', fontWeight: 600 }}>
+                      {truncateText(row.label, 28)}
+                    </span>
+                    <span style={{ color: '#5e554a', fontWeight: 600, fontSize: '13px' }}>
+                      {row.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Skill / Topic Chips */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {detailCard.tags.slice(0, 4).map((tag) => (
+                  <span
+                    key={tag}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '8px',
+                      backgroundColor: '#efe9df',
+                      border: '1px solid rgba(31, 27, 22, 0.09)',
+                      color: '#1f1b16',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              {/* Card CTA Pill */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '100%',
+                  padding: '11px 14px',
+                  borderRadius: '12px',
+                  backgroundColor: '#d94826',
+                  color: '#ffffff',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                }}
+              >
+                {detailCard.cta}
+              </div>
+            </div>
+          ) : null}
         </div>
-        <span style={{ fontSize: '14px', color: '#9e9589', fontWeight: 600 }}>
-          Campus Project &amp; Squad Matching
-        </span>
+
+        {/* Bottom Chips Strip */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            borderTop: '1px solid rgba(31, 27, 22, 0.10)',
+            paddingTop: '16px',
+            width: '100%',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {footerChips.slice(0, 6).map((chip) => (
+              <span
+                key={chip}
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: '9999px',
+                  backgroundColor: 'rgba(253, 251, 247, 0.88)',
+                  border: '1px solid rgba(31, 27, 22, 0.10)',
+                  color: '#5e554a',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                }}
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+          <span style={{ fontSize: '13px', color: '#5e554a', fontWeight: 600 }}>
+            {footerNote}
+          </span>
+        </div>
       </div>
     </div>
   );
 }
 
-export function renderStaticOgTemplate(topic: StaticOgTopic) {
+function splitHeadline(text: string): { lines: string[]; accent?: string } {
+  const words = text.trim().split(/\s+/);
+  if (words.length <= 3) {
+    return { lines: [words.join(' ')] };
+  }
+  const mid = Math.ceil(words.length / 2);
+  const first = words.slice(0, mid).join(' ');
+  const rest = words.slice(mid);
+  const accent = rest.pop();
+  const second = rest.join(' ');
+  return {
+    lines: second ? [first, second] : [first],
+    accent,
+  };
+}
+
+export function renderStaticOgTemplate(topic: StaticOgTopic, backdropDataUrl?: string) {
   const preset = STATIC_OG_PRESETS[topic] ?? STATIC_OG_PRESETS.home;
   return (
     <OgEditorialShell
       badge={preset.badge}
-      headline={preset.headline}
+      headlineLines={preset.headlineLines}
+      headlineAccent={preset.headlineAccent}
       subtitle={preset.subtitle}
+      primaryCta={preset.primaryCta}
+      secondaryCta={preset.secondaryCta}
       footerChips={preset.footerChips}
-      cardHeader={preset.cardHeader}
-      cardTitle={preset.cardTitle}
-      cardMeta={preset.cardMeta}
-      cardAccentBadge={preset.cardAccentBadge}
-      cardAccentColor={preset.cardAccentColor}
-      cardRows={preset.cardRows}
-      cardTags={preset.cardTags}
-      cardCta={preset.cardCta}
+      footerNote={preset.footerNote}
+      roleCards={preset.roleCards}
+      detailCard={preset.detailCard}
+      backdropDataUrl={backdropDataUrl}
     />
   );
 }
 
-export function renderProjectOgTemplate(project: DynamicProjectOgData) {
+export function renderProjectOgTemplate(
+  project: DynamicProjectOgData,
+  backdropDataUrl?: string
+) {
   const openRoles = project.roles.filter((r) => r.status === 'Open');
   const allSkills = Array.from(new Set(project.roles.flatMap((r) => r.skills))).slice(0, 4);
   const roleRows = (openRoles.length > 0 ? openRoles : project.roles)
@@ -571,14 +874,12 @@ export function renderProjectOgTemplate(project: DynamicProjectOgData) {
     .map((r) => ({
       label: r.roleTitle,
       value: r.status,
-      dotColor: r.status === 'Open' ? '#4cc38a' : '#8a847a',
     }));
 
   if (roleRows.length === 0) {
     roleRows.push({
       label: 'General Contributors',
       value: project.status,
-      dotColor: '#4cc38a',
     });
   }
 
@@ -589,47 +890,54 @@ export function renderProjectOgTemplate(project: DynamicProjectOgData) {
     `${openRoles.length} Open Role${openRoles.length === 1 ? '' : 's'}`,
   ];
 
+  const headline = splitHeadline(truncateText(project.title, 54));
+
   return (
     <OgEditorialShell
-      badge={project.isPro ? 'PRO FEATURED PROJECT' : 'CAMPUS PROJECT RECRUITMENT'}
-      headline={truncateText(project.title, 62)}
+      badge={project.isPro ? 'PRO FEATURED OPPORTUNITY' : 'CAMPUS RECRUITMENT'}
+      headlineLines={headline.lines}
+      headlineAccent={headline.accent}
       subtitle={truncateText(project.description, 128)}
       footerChips={footerChips}
-      cardHeader={`${project.universityShort} · ${project.category.toUpperCase()}`}
-      cardTitle={truncateText(project.title, 34)}
-      cardMeta={project.universityName}
-      cardAccentBadge={project.status === 'Open' ? `${openRoles.length} Open` : 'Closed'}
-      cardAccentColor={project.status === 'Open' ? '#4cc38a' : '#8a847a'}
-      cardRows={roleRows}
-      cardTags={allSkills.length > 0 ? allSkills : [project.category, project.universityShort]}
-      cardCta="View Roles & Apply ->"
+      footerNote="Apply via SkillForge"
+      detailCard={{
+        header: `${project.universityShort} · ${project.category.toUpperCase()}`,
+        title: truncateText(project.title, 34),
+        meta: project.universityName,
+        accentBadge: project.status === 'Open' ? `${openRoles.length} Open` : 'Closed',
+        accentTone: project.status === 'Open' ? 'emerald' : 'terracotta',
+        rows: roleRows,
+        tags: allSkills.length > 0 ? allSkills : [project.category, project.universityShort],
+        cta: 'View Roles & Apply ->',
+      }}
+      backdropDataUrl={backdropDataUrl}
     />
   );
 }
 
-export function renderProfileOgTemplate(profile: DynamicProfileOgData) {
-  const rows: Array<{ label: string; value: string; dotColor: string }> = [
+export function renderProfileOgTemplate(
+  profile: DynamicProfileOgData,
+  backdropDataUrl?: string
+) {
+  const rows: Array<{ label: string; value: string }> = [
     {
       label: profile.major || 'University Student',
       value: `Class of ${profile.cohortYear}`,
-      dotColor: '#38bdf8',
     },
     {
       label: 'Campus Affiliation',
       value: `${profile.universityShort} Verified`,
-      dotColor: '#ff5e3a',
     },
     {
       label: profile.vouchCount > 0 ? `${profile.vouchCount} Peer Vouches` : 'Squad Status',
       value: profile.isAvailable ? 'Available' : 'In Team',
-      dotColor: profile.isAvailable ? '#4cc38a' : '#f59e0b',
     },
   ];
 
   return (
     <OgEditorialShell
       badge="VERIFIED STUDENT BUILDER"
-      headline={truncateText(profile.fullName, 44)}
+      headlineLines={[truncateText(profile.fullName, 36)]}
       subtitle={
         profile.bio
           ? truncateText(profile.bio, 128)
@@ -640,18 +948,23 @@ export function renderProfileOgTemplate(profile: DynamicProfileOgData) {
         profile.major || 'Campus Builder',
         `Class of ${profile.cohortYear}`,
       ]}
-      cardHeader="STUDENT PROFILE"
-      cardTitle={truncateText(profile.fullName, 30)}
-      cardMeta={`${profile.universityName}`}
-      cardAccentBadge={
-        profile.trustScore ? `${profile.trustScore.toFixed(1)} Trust` : profile.universityShort
-      }
-      cardAccentColor={profile.isAvailable ? '#4cc38a' : '#f59e0b'}
-      cardRows={rows}
-      cardTags={
-        profile.skills.length > 0 ? profile.skills.slice(0, 4) : ['Campus Builder', profile.universityShort]
-      }
-      cardCta="View Profile & Invite ->"
+      footerNote="Verified Campus Profile"
+      detailCard={{
+        header: 'STUDENT PROFILE',
+        title: truncateText(profile.fullName, 30),
+        meta: profile.universityName,
+        accentBadge: profile.trustScore
+          ? `${profile.trustScore.toFixed(1)} Trust`
+          : profile.universityShort,
+        accentTone: profile.isAvailable ? 'emerald' : 'amber',
+        rows,
+        tags:
+          profile.skills.length > 0
+            ? profile.skills.slice(0, 4)
+            : ['Campus Builder', profile.universityShort],
+        cta: 'View Profile & Invite ->',
+      }}
+      backdropDataUrl={backdropDataUrl}
     />
   );
 }

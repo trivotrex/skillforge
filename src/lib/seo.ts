@@ -33,7 +33,7 @@ export function buildSocialMetadata({
   title,
   description,
   path = '/',
-  imagePath = '/og-preview.png?v=2',
+  imagePath = '/og-preview.png?v=3',
   imageAlt,
   type = 'website',
 }: SocialMetadataOptions): Metadata {
