@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight, Lock, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface GateBenefit {
   icon: LucideIcon;
@@ -34,9 +35,12 @@ export function AuthTeaserGate({
   preview,
   signInHref = '/login',
   secondaryHref = '/',
-  secondaryLabel = 'Explore Open Projects',
+  secondaryLabel,
 }: AuthTeaserGateProps) {
+  const { isId } = useLanguage();
   const pathname = usePathname();
+  const resolvedSecondaryLabel =
+    secondaryLabel ?? (isId ? 'Jelajahi Proyek Terbuka' : 'Explore Open Projects');
   const resolvedSignInHref =
     signInHref === '/login'
       ? `/login?redirect=${encodeURIComponent(pathname || '/dashboard')}`
@@ -48,7 +52,7 @@ export function AuthTeaserGate({
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-sf-border bg-sf-surface px-3 py-1.5 text-xs font-medium tracking-tight text-sf-foreground">
             <Lock className="h-3.5 w-3.5 text-sf-action" aria-hidden="true" />
-            Verified Campus Member Feature
+            {isId ? 'Fitur Anggota Kampus Terverifikasi' : 'Verified Campus Member Feature'}
           </span>
           <h1 className="mt-4 text-3xl font-medium leading-[1.05] tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
             {title}
@@ -78,15 +82,15 @@ export function AuthTeaserGate({
             href={resolvedSignInHref}
             className="relative z-20 pointer-events-auto sf-btn-primary text-sm"
           >
-            Sign In with Campus Account
+            {isId ? 'Masuk dengan Akun Kampus' : 'Sign In with Campus Account'}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link href={secondaryHref} className="sf-btn-secondary text-sm">
-            {secondaryLabel}
+            {resolvedSecondaryLabel}
           </Link>
           <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            .ac.id &amp; .edu verified only
+            {isId ? 'Khusus terverifikasi .ac.id & .edu' : '.ac.id & .edu verified only'}
           </span>
         </div>
 
@@ -99,7 +103,7 @@ export function AuthTeaserGate({
           <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
             <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-200 ${GLASS}`}>
               <Lock className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-              Unlocks after you sign in
+              {isId ? 'Terbuka setelah kamu masuk' : 'Unlocks after you sign in'}
             </span>
           </div>
         </div>
@@ -109,6 +113,7 @@ export function AuthTeaserGate({
 }
 
 function Preview({ kind }: { kind: PreviewKind }) {
+  const { isId } = useLanguage();
   const shell = 'rounded-[18px] border border-white/[0.1] bg-slate-900/[0.75] p-4';
 
   if (kind === 'dashboard') {
@@ -119,7 +124,7 @@ function Preview({ kind }: { kind: PreviewKind }) {
           <span className="h-7 w-24 rounded-lg bg-sky-500/25" />
         </div>
         <div className="grid grid-cols-3 gap-3">
-          {['Pending', 'Shortlisted', 'Accepted'].map((column) => (
+          {(isId ? ['Menunggu', 'Terpilih', 'Diterima'] : ['Pending', 'Shortlisted', 'Accepted']).map((column) => (
             <div key={column} className="space-y-2 rounded-xl bg-slate-950/50 p-2.5">
               <span className="text-[11px] font-medium text-[var(--text-muted)]">{column}</span>
               {[0, 1].map((card) => (

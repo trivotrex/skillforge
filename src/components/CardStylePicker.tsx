@@ -12,6 +12,13 @@ import {
 } from '@/lib/cardThemes';
 import { formatIdr } from '@/lib/pricing';
 import { CardStyleWrapper } from '@/components/CardStyleWrapper';
+import { useLanguage } from '@/context/LanguageContext';
+import {
+  translateCardEffect,
+  translateCardThemeName,
+  translateCardThemeTagline,
+  translateCategory,
+} from '@/lib/i18n';
 
 interface CardStylePickerProps {
   theme: CardThemeId;
@@ -28,15 +35,16 @@ interface CardStylePickerProps {
 
 const COMBO_PRESETS: Array<{
   label: string;
+  labelId: string;
   theme: CardThemeId;
   effects: CardEffectId[];
 }> = [
-  { label: 'Classic', theme: 'default', effects: [] },
-  { label: 'Ember + Sparks', theme: 'ember-forge', effects: ['glisten', 'floating-sparks'] },
-  { label: 'Royal Glisten', theme: 'gilded-royal', effects: ['glisten', 'neon-glow', 'starfield-twinkle'] },
-  { label: 'Cyber Beam 3D', theme: 'cyber-neon', effects: ['animated-border', 'tilt-3d'] },
-  { label: 'Prism Hologram', theme: 'hologram-prism', effects: ['shimmer-foil', 'glisten', 'starfield-twinkle'] },
-  { label: 'Aurora Dream', theme: 'aurora-veil', effects: ['aurora-wave', 'neon-glow'] },
+  { label: 'Classic', labelId: 'Klasik', theme: 'default', effects: [] },
+  { label: 'Ember + Sparks', labelId: 'Bara + Percikan', theme: 'ember-forge', effects: ['glisten', 'floating-sparks'] },
+  { label: 'Royal Glisten', labelId: 'Kilau Royal', theme: 'gilded-royal', effects: ['glisten', 'neon-glow', 'starfield-twinkle'] },
+  { label: 'Cyber Beam 3D', labelId: 'Sinar Siber 3D', theme: 'cyber-neon', effects: ['animated-border', 'tilt-3d'] },
+  { label: 'Prism Hologram', labelId: 'Hologram Prisma', theme: 'hologram-prism', effects: ['shimmer-foil', 'glisten', 'starfield-twinkle'] },
+  { label: 'Aurora Dream', labelId: 'Mimpi Aurora', theme: 'aurora-veil', effects: ['aurora-wave', 'neon-glow'] },
 ];
 
 export function CardStylePicker({
@@ -45,15 +53,23 @@ export function CardStylePicker({
   onChangeTheme,
   onChangeEffects,
   isAdmin = false,
-  previewTitle = 'Your Campus Project',
+  previewTitle,
   previewCategory = 'Startup / MVP',
   previewOfficial = false,
-  previewOfficialLabel = 'Official',
+  previewOfficialLabel,
   compact = false,
 }: CardStylePickerProps) {
+  const { language, isId } = useLanguage();
   const totalPrice = calculateCardStylePriceIdr(theme, effects, { isAdmin });
   const regularPrice = calculateCardStylePriceIdr(theme, effects, { isAdmin: false });
   const activeThemeSpec = getCardThemeSpec(theme);
+  const resolvedPreviewTitle = previewTitle || (isId ? 'Proyek Kampusmu' : 'Your Campus Project');
+  const resolvedOfficialLabel = previewOfficialLabel || (isId ? 'Resmi' : 'Official');
+  const localizedActiveThemeName = translateCardThemeName(
+    activeThemeSpec.id,
+    activeThemeSpec.name,
+    language
+  );
 
   const toggleEffect = (id: CardEffectId) => {
     if (effects.includes(id)) {
@@ -70,12 +86,12 @@ export function CardStylePicker({
         <div className="flex items-center gap-2">
           <Palette className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
           <span className="text-xs font-semibold text-[var(--text-primary)]">
-            Card Theme &amp; Animation Add-Ons
+            {isId ? 'Tema Kartu & Add-On Animasi' : 'Card Theme & Animation Add-Ons'}
           </span>
           {isAdmin && (
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
               <Crown className="h-2.5 w-2.5" aria-hidden="true" />
-              Free for Admin
+              {isId ? 'Gratis untuk Admin' : 'Free for Admin'}
             </span>
           )}
         </div>
@@ -87,10 +103,10 @@ export function CardStylePicker({
             </>
           ) : totalPrice > 0 ? (
             <span className="rounded-lg border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-2 py-0.5 font-semibold text-[var(--sf-action)]">
-              {formatIdr(totalPrice)} one-time
+              {formatIdr(totalPrice)} {isId ? 'sekali bayar' : 'one-time'}
             </span>
           ) : (
-            <span className="text-[var(--text-muted)]">Free</span>
+            <span className="text-[var(--text-muted)]">{isId ? 'Gratis' : 'Free'}</span>
           )}
         </div>
       </div>
@@ -99,7 +115,7 @@ export function CardStylePicker({
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-4">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-medium text-[var(--text-muted)]">
-            Live preview · {activeThemeSpec.name}
+            {isId ? 'Pratinjau langsung' : 'Live preview'} · {localizedActiveThemeName}
             {effects.length > 0 ? ` + ${effects.length} FX` : ''}
           </span>
           <div className="flex flex-wrap items-center gap-1">
@@ -113,7 +129,7 @@ export function CardStylePicker({
                 }}
                 className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                {preset.label}
+                {isId ? preset.labelId : preset.label}
               </button>
             ))}
           </div>
@@ -130,25 +146,29 @@ export function CardStylePicker({
                 SF
               </span>
               <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
-                {previewCategory}
+                {translateCategory(previewCategory, language)}
               </span>
             </div>
             {previewOfficial && (
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
                 <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-                {previewOfficialLabel || 'Official'}
+                {resolvedOfficialLabel}
               </span>
             )}
           </div>
           <p className="mt-2.5 text-sm font-semibold text-[var(--text-primary)]">
-            {previewTitle || 'Your Campus Project'}
+            {resolvedPreviewTitle}
           </p>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            Stand out on Opportunities &amp; Explore with custom surfaces, glowing rims, and animated FX.
+            {isId
+              ? 'Tampil menonjol di Peluang & Jelajahi dengan permukaan kustom, tepian bercahaya, dan FX animasi.'
+              : 'Stand out on Opportunities & Explore with custom surfaces, glowing rims, and animated FX.'}
           </p>
           <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 text-[11px] text-[var(--text-muted)]">
-            <span>2 open roles</span>
-            <span className="font-semibold text-[var(--sf-action)]">View roles &rarr;</span>
+            <span>{isId ? '2 peran terbuka' : '2 open roles'}</span>
+            <span className="font-semibold text-[var(--sf-action)]">
+              {isId ? 'Lihat peran →' : 'View roles →'}
+            </span>
           </div>
         </CardStyleWrapper>
       </div>
@@ -157,10 +177,10 @@ export function CardStylePicker({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
-            1. Choose Card Theme
+            {isId ? '1. Pilih Tema Kartu' : '1. Choose Card Theme'}
           </span>
           <span className="text-[10px] text-[var(--text-muted)]">
-            {CARD_THEMES.length} themes
+            {CARD_THEMES.length} {isId ? 'tema' : 'themes'}
           </span>
         </div>
         <div className={`grid gap-2 ${compact ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'}`}>
@@ -190,16 +210,20 @@ export function CardStylePicker({
                   )}
                 </div>
                 <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
-                  {item.name}
+                  {translateCardThemeName(item.id, item.name, language)}
                 </p>
                 <p className="mt-0.5 line-clamp-1 text-[10px] text-[var(--text-muted)]">
-                  {item.tagline}
+                  {translateCardThemeTagline(item.id, item.tagline, language)}
                 </p>
                 <span className="mt-1.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--text-secondary)]">
                   {item.priceIdr === 0
-                    ? 'Free'
+                    ? isId
+                      ? 'Gratis'
+                      : 'Free'
                     : isAdmin
-                      ? 'Free · Admin'
+                      ? isId
+                        ? 'Gratis · Admin'
+                        : 'Free · Admin'
                       : formatIdr(item.priceIdr)}
                 </span>
               </button>
@@ -213,7 +237,9 @@ export function CardStylePicker({
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)]">
             <Wand2 className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-            2. Stack Animation Add-Ons (pick any combo)
+            {isId
+              ? '2. Tumpuk Add-On Animasi (pilih kombinasi apa saja)'
+              : '2. Stack Animation Add-Ons (pick any combo)'}
           </span>
           {effects.length > 0 && (
             <button
@@ -221,13 +247,14 @@ export function CardStylePicker({
               onClick={() => onChangeEffects([])}
               className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--sf-action)] cursor-pointer"
             >
-              Clear FX ({effects.length})
+              {isId ? `Hapus FX (${effects.length})` : `Clear FX (${effects.length})`}
             </button>
           )}
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {CARD_EFFECTS.map((fx) => {
             const active = effects.includes(fx.id);
+            const localizedFx = translateCardEffect(fx, language);
             return (
               <button
                 key={fx.id}
@@ -249,14 +276,14 @@ export function CardStylePicker({
                       aria-hidden="true"
                     />
                     <span className="text-xs font-semibold text-[var(--text-primary)]">
-                      {fx.name}
+                      {localizedFx.name}
                     </span>
                     <span className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 text-[9px] font-medium text-[var(--text-muted)]">
-                      {fx.category}
+                      {localizedFx.category}
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] leading-snug text-[var(--text-secondary)]">
-                    {fx.description}
+                    {localizedFx.description}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
@@ -270,7 +297,7 @@ export function CardStylePicker({
                     {active && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
                   </span>
                   <span className="font-mono text-[10px] font-semibold tabular-nums text-[var(--text-muted)]">
-                    {isAdmin ? 'Free' : `+${formatIdr(fx.priceIdr)}`}
+                    {isAdmin ? (isId ? 'Gratis' : 'Free') : `+${formatIdr(fx.priceIdr)}`}
                   </span>
                 </div>
               </button>

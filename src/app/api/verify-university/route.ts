@@ -1,13 +1,9 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { verifyUniversityLive, PRESEEDED_UNIVERSITIES, isDisposableEmail } from '@/lib/universities';
+import { getRequestUser } from '@/lib/serverAuth';
+import { getSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin';
 
 export const runtime = 'nodejs';
-
-const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tcahgsqthimjpqwiyjan.supabase.co';
-const supabaseServiceKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 
 export async function GET(request: Request) {
   try {
@@ -36,7 +32,8 @@ export async function GET(request: Request) {
           institutionName: 'Blocked Disposable Email Provider',
           domain,
           confidence: 'unverified_commercial',
-          message: 'Disposable email providers (e.g., guerrillamail.com, sharklasers.com) are strictly prohibited on SkillForge. Please use your academic email.',
+          message:
+            'Disposable email providers (e.g., guerrillamail.com, sharklasers.com) are strictly prohibited on SkillForge. Please use your academic email.',
         },
         { status: 400 }
       );
@@ -45,11 +42,10 @@ export async function GET(request: Request) {
     // 1. Run live verification heuristic & directory lookup
     const result = await verifyUniversityLive(domain, name);
 
-    // 2. If valid institution, generate normalized University entity and ensure it's registered in DB
+    // 2. If valid institution, generate normalized University entity
     let universityEntity = null;
 
     if (result.isReal) {
-      // Find if already preseeded
       const existing = PRESEEDED_UNIVERSITIES.find((u) =>
         u.domains.some((d) => result.domain === d || result.domain.endsWith(`.${d}`))
       );
@@ -68,18 +64,20 @@ export async function GET(request: Request) {
           badge_color: 'bg-indigo-600 text-white border-indigo-700',
         };
 
-        // Upsert into Supabase database using service role so foreign keys pass
-        if (supabaseUrl && supabaseServiceKey) {
-          try {
-            const admin = createClient(supabaseUrl, supabaseServiceKey);
-            await admin.from('universities').upsert(universityEntity);
-          } catch (dbErr) {
-            console.warn('Failed to upsert custom university in DB:', dbErr);
+        // Only persist custom universities when called by an authenticated user
+        if (isSupabaseAdminConfigured()) {
+          const auth = await getRequestUser(request);
+          if (auth) {
+            try {
+              const admin = getSupabaseAdmin();
+              await admin.from('universities').upsert(universityEntity);
+            } catch (dbErr) {
+              console.warn('Failed to upsert custom university in DB:', dbErr);
+            }
           }
         }
       }
     } else {
-      // Fallback entity for independent / community students
       universityEntity = {
         id: 'univ-other',
         name: name || 'Independent / Community Campus',
@@ -94,14 +92,14 @@ export async function GET(request: Request) {
       ...result,
       university: universityEntity,
     });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
       {
         isReal: false,
         institutionName: 'Verification Error',
         domain: '',
         confidence: 'unverified_commercial',
-        message: error?.message || 'Error occurred while verifying university.',
+        message: error instanceof Error ? error.message : 'Error occurred while verifying university.',
       },
       { status: 500 }
     );

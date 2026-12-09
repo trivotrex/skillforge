@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Pin, ShieldCheck, Zap } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage, type AppLanguage } from '@/context/LanguageContext';
+import { getLocaleTag } from '@/lib/i18n';
 import { RoleApplyModal } from './RoleApplyModal';
 import { CardStyleWrapper } from './CardStyleWrapper';
 import { CategoryPill } from './ui/CategoryPill';
@@ -22,22 +24,27 @@ interface ProjectCardProps {
   matchSkills?: string[];
 }
 
-function formatStaticDate(iso: string): string {
+function formatStaticDate(iso: string, language: AppLanguage): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return date.toLocaleDateString(getLocaleTag(language), {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
-function formatRelativeTime(iso: string, nowMs: number): string {
+function formatRelativeTime(iso: string, nowMs: number, isId: boolean): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const minutes = Math.max(1, Math.round((nowMs - date.getTime()) / 60_000));
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return isId ? `${minutes} mnt lalu` : `${minutes}m ago`;
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return isId ? `${hours} jam lalu` : `${hours}h ago`;
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return `${Math.round(days / 30)}mo ago`;
+  if (days < 30) return isId ? `${days} hr lalu` : `${days}d ago`;
+  const months = Math.round(days / 30);
+  return isId ? `${months} bln lalu` : `${months}mo ago`;
 }
 
 function summarize(text: string): string {
@@ -48,6 +55,7 @@ function summarize(text: string): string {
 
 export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const { profile } = useAuth();
+  const { language, isId } = useLanguage();
   const userSkills = matchSkills ?? profile?.skill_tags ?? [];
   const hasMatchContext = userSkills.length > 0;
   const boostedProject = isProjectBoosted(project);
@@ -65,8 +73,8 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
   const postedLabel =
     nowMs === null
-      ? formatStaticDate(project.created_at)
-      : formatRelativeTime(project.created_at, nowMs);
+      ? formatStaticDate(project.created_at, language)
+      : formatRelativeTime(project.created_at, nowMs, isId);
   const roleDragRef = useRef<{ x: number; left: number } | null>(null);
   const roleMovedRef = useRef(false);
 
@@ -156,19 +164,19 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
             {project.is_pinned && (
               <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/12 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-action)]">
                 <Pin className="h-3 w-3" aria-hidden="true" />
-                Pinned
+                {isId ? 'Disematkan' : 'Pinned'}
               </span>
             )}
             {project.is_official && (
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-emerald-soft)]">
                 <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-                {project.official_label || 'Official'}
+                {project.official_label || (isId ? 'Resmi' : 'Official')}
               </span>
             )}
             {boostedProject && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
                 <Zap className="h-3 w-3" aria-hidden="true" />
-                Boosted
+                {isId ? 'Disorot' : 'Boosted'}
               </span>
             )}
             {proProject && <ProProjectPill compact />}
@@ -189,7 +197,9 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
       <div className="relative mt-4 min-w-0">
         {openRoles.length === 0 ? (
-          <p className="text-xs text-sf-quiet">No open roles right now.</p>
+          <p className="text-xs text-sf-quiet">
+            {isId ? 'Belum ada peran terbuka saat ini.' : 'No open roles right now.'}
+          </p>
         ) : (
           <>
             <div
@@ -236,7 +246,9 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                         </span>
                       )}
                       {role.required_skills.length === 0 && (
-                        <span className="text-[10px] text-sf-quiet">Open to all skill backgrounds</span>
+                        <span className="text-[10px] text-sf-quiet">
+                          {isId ? 'Terbuka untuk semua latar belakang skill' : 'Open to all skill backgrounds'}
+                        </span>
                       )}
                     </span>
                   </span>
@@ -251,7 +263,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               <button
                 type="button"
                 onClick={scrollRoles}
-                aria-label="Scroll roles"
+                aria-label={isId ? 'Geser peran' : 'Scroll roles'}
                 className="absolute right-0 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface text-sf-muted shadow-xs transition-colors hover:text-sf-foreground"
               >
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -260,7 +272,9 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
           </>
         )}
         {openRoles.length > 3 && (
-          <p className="mt-1 text-[11px] text-sf-quiet">+{openRoles.length - 3} more roles</p>
+          <p className="mt-1 text-[11px] text-sf-quiet">
+            {isId ? `+${openRoles.length - 3} peran lainnya` : `+${openRoles.length - 3} more roles`}
+          </p>
         )}
       </div>
 
@@ -281,7 +295,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               className="shrink-0 rounded-full"
             />
             <span className="min-w-0 truncate text-xs text-[var(--text-secondary)] transition-colors group-hover:text-[var(--sf-action)] group-hover:underline">
-              {project.creator?.full_name || 'Campus Student'}
+              {project.creator?.full_name || (isId ? 'Mahasiswa Kampus' : 'Campus Student')}
             </span>
           </Link>
           {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
@@ -299,7 +313,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
         <div className="flex shrink-0 items-center gap-2">
           {hasMatchContext && best && openRoles.length > 0 && (
             <span className="rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2 py-0.5 text-xs font-bold tabular-nums text-sf-emerald-soft">
-              {best.match.scorePercentage}% match
+              {isId ? `${best.match.scorePercentage}% cocok` : `${best.match.scorePercentage}% match`}
             </span>
           )}
           {quickRole ? (
@@ -308,11 +322,11 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               onClick={() => setSelectedRole(quickRole)}
               className="sf-btn-primary h-11 rounded-lg px-4 text-xs sm:h-9 sm:px-3.5"
             >
-              Apply
+              {isId ? 'Lamar' : 'Apply'}
             </button>
           ) : (
             <Link href={`/projects/${project.id}`} className="sf-btn-secondary h-11 rounded-lg px-4 text-xs sm:h-9 sm:px-3.5">
-              View
+              {isId ? 'Lihat' : 'View'}
             </Link>
           )}
         </div>

@@ -3,18 +3,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { MEDIA_SPECS, prepareImageForCrop, uploadProfileMedia } from '@/lib/mediaUpload';
 import { ImageCropper } from './ImageCropper';
 
 export const BANNER_PRESETS = [
-  { id: 'preset:banner:0', label: 'Warm Linen' },
-  { id: 'preset:banner:1', label: 'Terracotta Ledger' },
-  { id: 'preset:banner:2', label: 'Sage Study' },
-  { id: 'preset:banner:3', label: 'Charcoal Ink' },
-  { id: 'preset:banner:4', label: 'Ochre Sketch' },
-  { id: 'preset:banner:5', label: 'Stone Grid' },
+  { id: 'preset:banner:0', label: 'Warm Linen', labelId: 'Linen Hangat' },
+  { id: 'preset:banner:1', label: 'Terracotta Ledger', labelId: 'Jurnal Terakota' },
+  { id: 'preset:banner:2', label: 'Sage Study', labelId: 'Ruang Studi Sage' },
+  { id: 'preset:banner:3', label: 'Charcoal Ink', labelId: 'Tinta Arang' },
+  { id: 'preset:banner:4', label: 'Ochre Sketch', labelId: 'Sketsa Okra' },
+  { id: 'preset:banner:5', label: 'Stone Grid', labelId: 'Kisi Batu' },
 ];
 
 const PAPER_SWATCHES = [
@@ -78,6 +79,7 @@ function CampusPaperBanner({
   label?: string;
 }) {
   const { theme } = useTheme();
+  const { isId } = useLanguage();
   const isDark = theme === 'dark';
   const swatch = PAPER_SWATCHES[Math.abs(variant) % PAPER_SWATCHES.length];
   const rule = isDark ? swatch.darkRule : swatch.lightRule;
@@ -93,7 +95,7 @@ function CampusPaperBanner({
   return (
     <div
       role="img"
-      aria-label={label ?? 'Campus studio paper banner'}
+      aria-label={label ?? (isId ? 'Spanduk kertas studio kampus' : 'Campus studio paper banner')}
       className={`relative overflow-hidden ${className}`}
       style={{
         backgroundColor,
@@ -118,12 +120,12 @@ function CampusPaperBanner({
 }
 
 export const AVATAR_PRESETS = [
-  { id: 'preset:avatar:0', label: 'Ember', color: '#E04826' },
-  { id: 'preset:avatar:1', label: 'Indigo', color: '#4F46E5' },
-  { id: 'preset:avatar:2', label: 'Jade', color: '#047857' },
-  { id: 'preset:avatar:3', label: 'Gold', color: '#B45309' },
-  { id: 'preset:avatar:4', label: 'Violet', color: '#7C3AED' },
-  { id: 'preset:avatar:5', label: 'Rose', color: '#BE123C' },
+  { id: 'preset:avatar:0', label: 'Ember', labelId: 'Bara', color: '#E04826' },
+  { id: 'preset:avatar:1', label: 'Indigo', labelId: 'Nila', color: '#4F46E5' },
+  { id: 'preset:avatar:2', label: 'Jade', labelId: 'Giok', color: '#047857' },
+  { id: 'preset:avatar:3', label: 'Gold', labelId: 'Emas', color: '#B45309' },
+  { id: 'preset:avatar:4', label: 'Violet', labelId: 'Violet', color: '#7C3AED' },
+  { id: 'preset:avatar:5', label: 'Rose', labelId: 'Mawar', color: '#BE123C' },
 ];
 
 export function initialsFor(name?: string | null): string {
@@ -143,6 +145,7 @@ export function ProfileBanner({
   url?: string | null;
   className?: string;
 }) {
+  const { isId } = useLanguage();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -159,7 +162,7 @@ export function ProfileBanner({
       <CampusPaperBanner
         variant={index}
         className={className}
-        label="Campus banner preset"
+        label={isId ? 'Preset spanduk kampus' : 'Campus banner preset'}
       />
     );
   }
@@ -169,7 +172,7 @@ export function ProfileBanner({
       <CampusPaperBanner
         variant={0}
         className={className}
-        label="Campus banner fallback"
+        label={isId ? 'Cadangan spanduk kampus' : 'Campus banner fallback'}
       />
     );
   }
@@ -196,6 +199,7 @@ export function ProfileAvatar({
   size?: number;
   className?: string;
 }) {
+  const { isId } = useLanguage();
   const initials = initialsFor(name);
   const style = { width: size, height: size };
   const [failed, setFailed] = useState(false);
@@ -222,7 +226,15 @@ export function ProfileAvatar({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={url}
-        alt={name ? `${name}'s profile photo` : 'Profile photo'}
+        alt={
+          name
+            ? isId
+              ? `Foto profil ${name}`
+              : `${name}'s profile photo`
+            : isId
+              ? 'Foto profil'
+              : 'Profile photo'
+        }
         style={style}
         onError={() => setFailed(true)}
         className={`shrink-0 rounded-xl object-cover ${className}`}
@@ -242,6 +254,7 @@ export function ProfileAvatar({
 
 export function ProfileMediaEditor() {
   const { user, profile, updateProfile, refreshProfile } = useAuth();
+  const { isId } = useLanguage();
   const { notify } = useToast();
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || '');
   const [bannerUrl, setBannerUrl] = useState(profile?.banner_url || '');
@@ -270,11 +283,15 @@ export function ProfileMediaEditor() {
       });
       setAvatarUrl(nextAvatar);
       setBannerUrl(nextBanner);
-      notify({ title: 'Profile media updated', tone: 'success' });
+      notify({ title: isId ? 'Media profil diperbarui' : 'Profile media updated', tone: 'success' });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Please try again.';
+      const message = err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.';
       setError(message);
-      notify({ title: 'Could not save profile media', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal menyimpan media profil' : 'Could not save profile media',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsSavingMedia(false);
     }
@@ -297,14 +314,25 @@ export function ProfileMediaEditor() {
       }
       await refreshProfile();
       notify({
-        title: kind === 'avatar' ? 'Avatar updated' : 'Banner updated',
-        description: 'Saved to your campus profile.',
+        title:
+          kind === 'avatar'
+            ? isId
+              ? 'Avatar diperbarui'
+              : 'Avatar updated'
+            : isId
+              ? 'Spanduk diperbarui'
+              : 'Banner updated',
+        description: isId ? 'Disimpan ke profil kampusmu.' : 'Saved to your campus profile.',
         tone: 'success',
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Please try again.';
+      const message = err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.';
       setError(message);
-      notify({ title: 'Could not upload profile media', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal mengunggah media profil' : 'Could not upload profile media',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setUploadingKind(null);
       setIsSavingMedia(false);
@@ -320,7 +348,7 @@ export function ProfileMediaEditor() {
 
     if (!prepared.ok) {
       setError(prepared.error);
-      notify({ title: 'Upload blocked', description: prepared.error, tone: 'error' });
+      notify({ title: isId ? 'Unggahan diblokir' : 'Upload blocked', description: prepared.error, tone: 'error' });
       return;
     }
 
@@ -359,14 +387,17 @@ export function ProfileMediaEditor() {
     <section className="rounded-2xl border border-sf-border bg-sf-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-sf-foreground">Profile photos</h2>
+          <h2 className="text-sm font-semibold text-sf-foreground">
+            {isId ? 'Foto profil' : 'Profile photos'}
+          </h2>
           <p className="mt-0.5 text-xs text-sf-muted">
-            Banner ({MEDIA_SPECS.banner.requirementHint}) · Avatar ({MEDIA_SPECS.avatar.requirementHint}).
+            {isId ? 'Spanduk' : 'Banner'} ({MEDIA_SPECS.banner.requirementHint}) ·{' '}
+            {isId ? 'Avatar' : 'Avatar'} ({MEDIA_SPECS.avatar.requirementHint}).
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2.5 py-1 text-[11px] font-medium text-sf-emerald-soft">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Safety filter on
+          {isId ? 'Filter keamanan aktif' : 'Safety filter on'}
         </span>
       </div>
 
@@ -378,7 +409,13 @@ export function ProfileMediaEditor() {
           {(scanning === 'banner' || uploadingKind === 'banner') && (
             <div className="absolute inset-0 flex items-center justify-center gap-2 bg-sf-canvas/80 text-xs font-medium text-sf-foreground backdrop-blur-sm">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              {scanning === 'banner' ? 'Verifying campus safety standards...' : 'Uploading banner...'}
+              {scanning === 'banner'
+                ? isId
+                  ? 'Memeriksa standar keamanan kampus...'
+                  : 'Verifying campus safety standards...'
+                : isId
+                  ? 'Mengunggah spanduk...'
+                  : 'Uploading banner...'}
             </div>
           )}
         </div>
@@ -405,7 +442,13 @@ export function ProfileMediaEditor() {
             ) : (
               <ImagePlus className="h-3.5 w-3.5" />
             )}
-            {uploadingKind === 'banner' ? 'Uploading...' : 'Upload banner'}
+            {uploadingKind === 'banner'
+              ? isId
+                ? 'Mengunggah...'
+                : 'Uploading...'
+              : isId
+                ? 'Unggah spanduk'
+                : 'Upload banner'}
           </button>
           {bannerUrl && (
             <button
@@ -414,7 +457,7 @@ export function ProfileMediaEditor() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted transition-colors hover:text-rose-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Remove
+              {isId ? 'Hapus' : 'Remove'}
             </button>
           )}
         </div>
@@ -425,8 +468,8 @@ export function ProfileMediaEditor() {
               key={preset.id}
               type="button"
               onClick={() => choosePreset('banner', preset.id)}
-              title={preset.label}
-              aria-label={`Use ${preset.label} banner`}
+              title={isId ? preset.labelId : preset.label}
+              aria-label={isId ? `Gunakan spanduk ${preset.labelId}` : `Use ${preset.label} banner`}
               className={`h-10 overflow-hidden rounded-lg border transition-transform active:scale-[0.97] ${
                 bannerUrl === preset.id ? 'border-sf-action ring-1 ring-sf-action' : 'border-sf-border'
               }`}
@@ -467,7 +510,13 @@ export function ProfileMediaEditor() {
               ) : (
                 <ImagePlus className="h-3.5 w-3.5" />
               )}
-              {uploadingKind === 'avatar' ? 'Uploading...' : 'Upload avatar'}
+              {uploadingKind === 'avatar'
+                ? isId
+                  ? 'Mengunggah...'
+                  : 'Uploading...'
+                : isId
+                  ? 'Unggah avatar'
+                  : 'Upload avatar'}
             </button>
             {avatarUrl && (
               <button
@@ -476,7 +525,7 @@ export function ProfileMediaEditor() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted transition-colors hover:text-rose-400"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Remove
+                {isId ? 'Hapus' : 'Remove'}
               </button>
             )}
           </div>
@@ -488,8 +537,8 @@ export function ProfileMediaEditor() {
               key={preset.id}
               type="button"
               onClick={() => choosePreset('avatar', preset.id)}
-              title={preset.label}
-              aria-label={`Use ${preset.label} avatar style`}
+              title={isId ? preset.labelId : preset.label}
+              aria-label={isId ? `Gunakan gaya avatar ${preset.labelId}` : `Use ${preset.label} avatar style`}
               style={{ backgroundColor: preset.color }}
               className={`inline-flex h-9 w-9 items-center justify-center rounded-xl text-[11px] font-semibold text-white transition-transform active:scale-[0.95] ${
                 avatarUrl === preset.id ? 'ring-2 ring-sf-action ring-offset-2 ring-offset-sf-surface' : ''
@@ -502,7 +551,13 @@ export function ProfileMediaEditor() {
 
         {(scanning || isSavingMedia) && (
           <p className="text-xs font-medium text-sf-muted">
-            {scanning ? 'Verifying campus safety standards...' : 'Saving profile media...'}
+            {scanning
+              ? isId
+                ? 'Memeriksa standar keamanan kampus...'
+                : 'Verifying campus safety standards...'
+              : isId
+                ? 'Menyimpan media profil...'
+                : 'Saving profile media...'}
           </p>
         )}
         {error && (
@@ -516,7 +571,15 @@ export function ProfileMediaEditor() {
         <ImageCropper
           src={cropper.src}
           aspect={MEDIA_SPECS[cropper.kind].aspect}
-          title={cropper.kind === 'avatar' ? 'Crop your profile photo' : 'Crop your profile banner'}
+          title={
+            cropper.kind === 'avatar'
+              ? isId
+                ? 'Potong foto profilmu'
+                : 'Crop your profile photo'
+              : isId
+                ? 'Potong spanduk profilmu'
+                : 'Crop your profile banner'
+          }
           outputWidth={MEDIA_SPECS[cropper.kind].outputWidth}
           minWidth={MEDIA_SPECS[cropper.kind].minWidth}
           minHeight={MEDIA_SPECS[cropper.kind].minHeight}

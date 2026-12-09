@@ -93,6 +93,8 @@ export async function GET(request: Request) {
 
     const isProjectBoost =
       current.payment_type === 'project_boost' || current.plan_tier === 'boost';
+    const isCardStyle =
+      current.payment_type === 'card_style' || current.plan_tier === 'card_style';
 
     let boostedUntil: string | null = null;
     if (isProjectBoost && current.project_id) {
@@ -112,15 +114,19 @@ export async function GET(request: Request) {
 
     const receiptItem = isProjectBoost
       ? PRICING_CATALOG.projectBoost.itemName
-      : current.plan_tier === 'plus'
-        ? PRICING_CATALOG.plus.itemName
-        : PRICING_CATALOG.pro.itemName;
+      : isCardStyle
+        ? 'SkillForge Card Style & Visual FX Add-On'
+        : current.plan_tier === 'plus'
+          ? PRICING_CATALOG.plus.itemName
+          : PRICING_CATALOG.pro.itemName;
 
     return NextResponse.json({
       transaction: current,
       activated,
       status: current.status,
-      payment_type: current.payment_type ?? (isProjectBoost ? 'project_boost' : 'subscription'),
+      payment_type:
+        current.payment_type ??
+        (isProjectBoost ? 'project_boost' : isCardStyle ? 'card_style' : 'subscription'),
       project_id: current.project_id ?? null,
       boosted_until: boostedUntil,
       tier: profile?.subscription_tier || current.plan_tier,

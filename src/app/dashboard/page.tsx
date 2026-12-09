@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { getLocaleTag, translateCategory, translateStatus } from '@/lib/i18n';
 import { dataService, getWhatsAppChatUrl, supabase } from '@/lib/supabaseClient';
 import {
   ProjectWithRoles,
@@ -51,6 +53,7 @@ import {
 
 export default function DashboardPage() {
   const { user, profile, isAdmin, isLoading: isAuthLoading } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
   const { isPro, openUpgradeModal } = useSubscription();
   const [activeTab, setActiveTab] = useState<'running' | 'applied' | 'invitations'>('running');
@@ -128,7 +131,11 @@ export default function DashboardPage() {
         const {
           data: { session },
         } = await supabase.auth.getSession();
-        if (!session?.access_token) throw new Error('Admin session expired.');
+        if (!session?.access_token) {
+          throw new Error(
+            isId ? 'Sesi admin telah berakhir.' : 'Admin session expired.'
+          );
+        }
         const res = await fetch('/api/admin/manage', {
           method: 'POST',
           headers: {
@@ -139,23 +146,27 @@ export default function DashboardPage() {
         });
         if (!res.ok) {
           const data = await res.json().catch(() => null);
-          throw new Error(data?.error || 'Admin delete failed.');
+          throw new Error(data?.error || (isId ? 'Penghapusan admin gagal.' : 'Admin delete failed.'));
         }
       } else {
         await dataService.deleteProject(projectId);
       }
       setProjectToDelete(null);
       notify({
-        title: 'Project deleted',
-        description: title ? `${title} and its application history were removed.` : undefined,
+        title: isId ? 'Proyek dihapus' : 'Project deleted',
+        description: title
+          ? isId
+            ? `${title} dan riwayat lamarannya telah dihapus.`
+            : `${title} and its application history were removed.`
+          : undefined,
         tone: 'success',
       });
       await loadDashboardData();
     } catch (err) {
       console.error('Failed to delete project:', err);
       notify({
-        title: 'Could not delete project',
-        description: 'Please try again in a moment.',
+        title: isId ? 'Tidak dapat menghapus proyek' : 'Could not delete project',
+        description: isId ? 'Silakan coba lagi sebentar.' : 'Please try again in a moment.',
         tone: 'error',
       });
     } finally {
@@ -170,18 +181,22 @@ export default function DashboardPage() {
       await dataService.withdrawApplication(applicationId);
       setApplicationToWithdraw(null);
       notify({
-        title: 'Application withdrawn',
+        title: isId ? 'Lamaran ditarik' : 'Application withdrawn',
         description: roleTitle
-          ? `${roleTitle} is now in your withdrawn history.`
-          : 'It now lives in your withdrawn history.',
+          ? isId
+            ? `${roleTitle} kini tersimpan di riwayat penarikan Anda.`
+            : `${roleTitle} is now in your withdrawn history.`
+          : isId
+            ? 'Lamaran ini kini berada di riwayat penarikan Anda.'
+            : 'It now lives in your withdrawn history.',
         tone: 'success',
       });
       await loadDashboardData();
     } catch (err) {
       console.error('Failed to withdraw application:', err);
       notify({
-        title: 'Could not withdraw application',
-        description: 'Please try again in a moment.',
+        title: isId ? 'Tidak dapat menarik lamaran' : 'Could not withdraw application',
+        description: isId ? 'Silakan coba lagi sebentar.' : 'Please try again in a moment.',
         tone: 'error',
       });
     } finally {
@@ -194,17 +209,31 @@ export default function DashboardPage() {
     try {
       await dataService.updateProjectStatus(projectId, nextStatus);
       notify({
-        title: nextStatus === 'Closed' ? 'Project closed' : 'Project reopened',
+        title:
+          nextStatus === 'Closed'
+            ? isId
+              ? 'Proyek ditutup'
+              : 'Project closed'
+            : isId
+              ? 'Proyek dibuka kembali'
+              : 'Project reopened',
         description:
           nextStatus === 'Closed'
-            ? 'Its roles moved to the closed section and new applications are blocked.'
-            : 'Its open roles are accepting applications again.',
+            ? isId
+              ? 'Perannya dipindahkan ke bagian tertutup dan lamaran baru diblokir.'
+              : 'Its roles moved to the closed section and new applications are blocked.'
+            : isId
+              ? 'Peran yang terbuka kembali menerima lamaran.'
+              : 'Its open roles are accepting applications again.',
         tone: 'success',
       });
       loadDashboardData();
     } catch (err) {
       console.error('Failed to update project status', err);
-      notify({ title: 'Could not update the project', tone: 'error' });
+      notify({
+        title: isId ? 'Tidak dapat memperbarui proyek' : 'Could not update the project',
+        tone: 'error',
+      });
     }
   };
 
@@ -213,13 +242,23 @@ export default function DashboardPage() {
     try {
       await dataService.updateRoleStatus(roleId, nextStatus);
       notify({
-        title: nextStatus === 'Filled' ? 'Role closed' : 'Role reopened',
+        title:
+          nextStatus === 'Filled'
+            ? isId
+              ? 'Peran ditutup'
+              : 'Role closed'
+            : isId
+              ? 'Peran dibuka kembali'
+              : 'Role reopened',
         tone: 'success',
       });
       loadDashboardData();
     } catch (err) {
       console.error('Failed to update role status', err);
-      notify({ title: 'Could not update the role', tone: 'error' });
+      notify({
+        title: isId ? 'Tidak dapat memperbarui peran' : 'Could not update the role',
+        tone: 'error',
+      });
     }
   };
 
@@ -230,18 +269,22 @@ export default function DashboardPage() {
       await dataService.deleteApplication(applicationId);
       setApplicationToRemove(null);
       notify({
-        title: 'Applicant removed',
+        title: isId ? 'Pelamar dihapus' : 'Applicant removed',
         description: name
-          ? `${name} was removed from this role's applicant list.`
-          : 'The application record was removed.',
+          ? isId
+            ? `${name} dihapus dari daftar pelamar peran ini.`
+            : `${name} was removed from this role's applicant list.`
+          : isId
+            ? 'Catatan lamaran telah dihapus.'
+            : 'The application record was removed.',
         tone: 'success',
       });
       await loadDashboardData();
     } catch (err) {
       console.error('Failed to remove applicant:', err);
       notify({
-        title: 'Could not remove applicant',
-        description: 'Please try again in a moment.',
+        title: isId ? 'Tidak dapat menghapus pelamar' : 'Could not remove applicant',
+        description: isId ? 'Silakan coba lagi sebentar.' : 'Please try again in a moment.',
         tone: 'error',
       });
     } finally {
@@ -253,13 +296,23 @@ export default function DashboardPage() {
     try {
       await dataService.updateInvitationStatus(invId, status);
       notify({
-        title: status === 'Accepted' ? 'Invitation accepted' : 'Invitation declined',
+        title:
+          status === 'Accepted'
+            ? isId
+              ? 'Undangan diterima'
+              : 'Invitation accepted'
+            : isId
+              ? 'Undangan ditolak'
+              : 'Invitation declined',
         tone: status === 'Accepted' ? 'success' : 'info',
       });
       loadDashboardData();
     } catch (err) {
       console.error('Failed to update invitation status', err);
-      notify({ title: 'Could not update the invitation', tone: 'error' });
+      notify({
+        title: isId ? 'Tidak dapat memperbarui undangan' : 'Could not update the invitation',
+        tone: 'error',
+      });
     }
   };
 
@@ -287,7 +340,7 @@ export default function DashboardPage() {
     if (!iso) return null;
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return date.toLocaleDateString(getLocaleTag(language), { month: 'short', day: 'numeric' });
   };
 
   const renderOwnedProject = (proj: ProjectWithRoles) => {
@@ -309,18 +362,24 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-              {proj.category}
+              {translateCategory(proj.category, language)}
             </span>
             {boosted && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
                 <Zap className="h-3 w-3" aria-hidden="true" />
-                {boostExpiry ? `Boosted until ${boostExpiry}` : 'Boosted'}
+                {boostExpiry
+                  ? isId
+                    ? `Di-boost hingga ${boostExpiry}`
+                    : `Boosted until ${boostExpiry}`
+                  : isId
+                    ? 'Di-boost'
+                    : 'Boosted'}
               </span>
             )}
             {isProjectPro(proj) && <ProProjectPill compact />}
             {proj.status === 'Closed' && (
               <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
-                Closed
+                {translateStatus('Closed', language)}
               </span>
             )}
           </div>
@@ -328,15 +387,29 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => handleToggleProjectStatus(proj.id, proj.status)}
-              title={proj.status === 'Open' ? 'Close this project to new applications' : 'Reopen this project for applications'}
+              title={
+                proj.status === 'Open'
+                  ? isId
+                    ? 'Tutup proyek ini dari lamaran baru'
+                    : 'Close this project to new applications'
+                  : isId
+                    ? 'Buka kembali proyek ini untuk lamaran'
+                    : 'Reopen this project for applications'
+              }
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
-              {proj.status === 'Open' ? 'Close' : 'Reopen'}
+              {proj.status === 'Open'
+                ? isId
+                  ? 'Tutup'
+                  : 'Close'
+                : isId
+                  ? 'Buka Lagi'
+                  : 'Reopen'}
             </button>
             <button
               type="button"
               onClick={() => setEditingProject(proj)}
-              title="Edit project, roles, and slots"
+              title={isId ? 'Edit proyek, peran, dan slot' : 'Edit project, roles, and slots'}
               className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded-lg transition-colors cursor-pointer"
             >
               <Settings className="w-4 h-4" />
@@ -344,7 +417,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => setProjectToDelete(proj)}
-              title="Delete project"
+              title={isId ? 'Hapus proyek' : 'Delete project'}
               className="p-1.5 text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
@@ -379,7 +452,7 @@ export default function DashboardPage() {
                   : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
               }`}
             >
-              {r.status}
+              {translateStatus(r.status, language)}
             </button>
           </div>
         ))}
@@ -388,7 +461,13 @@ export default function DashboardPage() {
       {proj.status === 'Open' && (
         <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
           <span className="text-[11px] text-[var(--text-muted)]">
-            {boosted ? 'Pinned at top of board' : 'Pin at top for 7 days'}
+            {boosted
+              ? isId
+                ? 'Disematkan di atas papan'
+                : 'Pinned at top of board'
+              : isId
+                ? 'Sematkan di atas selama 7 hari'
+                : 'Pin at top for 7 days'}
           </span>
           <button
             type="button"
@@ -396,7 +475,13 @@ export default function DashboardPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-[var(--sf-gold)] transition-transform hover:bg-amber-500/20 active:scale-[0.98] cursor-pointer"
           >
             <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-            {boosted ? 'Extend Boost · Rp 20.000' : 'Boost Project · Rp 20.000'}
+            {boosted
+              ? isId
+                ? 'Perpanjang Boost · Rp 20.000'
+                : 'Extend Boost · Rp 20.000'
+              : isId
+                ? 'Boost Proyek · Rp 20.000'
+                : 'Boost Project · Rp 20.000'}
           </button>
         </div>
       )}
@@ -418,13 +503,35 @@ export default function DashboardPage() {
   if (!user) {
     return (
       <AuthTeaserGate
-        title="Your project command center"
-        subtitle="Track every applicant, shortlist the right teammates, and manage the projects you lead — all in one verified campus workspace."
+        title={isId ? 'Pusat kendali proyek Anda' : 'Your project command center'}
+        subtitle={
+          isId
+            ? 'Pantau setiap pelamar, pilih rekan tim yang tepat, dan kelola proyek yang Anda pimpin — semuanya dalam satu ruang kerja kampus terverifikasi.'
+            : 'Track every applicant, shortlist the right teammates, and manage the projects you lead — all in one verified campus workspace.'
+        }
         preview="dashboard"
         benefits={[
-          { icon: Send, title: 'Track role pitches in real time', body: 'See every application land with status, pitch, and skill overlap as it happens.' },
-          { icon: CheckCircle2, title: 'Review & shortlist in one click', body: 'Shortlist, accept, or decline from a single review panel with contact handoff.' },
-          { icon: Users, title: 'Manage your team roster', body: 'Keep roles, filled seats, and closed projects tidy from one dashboard.' },
+          {
+            icon: Send,
+            title: isId ? 'Pantau pitch peran secara real time' : 'Track role pitches in real time',
+            body: isId
+              ? 'Lihat setiap lamaran yang masuk beserta status, pitch, dan kecocokan keahlian secara langsung.'
+              : 'See every application land with status, pitch, and skill overlap as it happens.',
+          },
+          {
+            icon: CheckCircle2,
+            title: isId ? 'Tinjau & seleksi dalam satu klik' : 'Review & shortlist in one click',
+            body: isId
+              ? 'Masukkan ke daftar pendek, terima, atau tolak dari satu panel tinjauan dengan serah terima kontak.'
+              : 'Shortlist, accept, or decline from a single review panel with contact handoff.',
+          },
+          {
+            icon: Users,
+            title: isId ? 'Kelola daftar tim Anda' : 'Manage your team roster',
+            body: isId
+              ? 'Jaga peran, posisi terisi, dan proyek tertutup tetap rapi dari satu dasbor.'
+              : 'Keep roles, filled seats, and closed projects tidy from one dashboard.',
+          },
         ]}
       />
     );
@@ -460,11 +567,12 @@ export default function DashboardPage() {
               size={36}
               className="rounded-xl"
             />
-            Dashboard
+            {isId ? 'Dasbor' : 'Dashboard'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1 flex items-center gap-2">
             <span>
-              Logged in as <strong className="text-white font-semibold">{profile?.full_name || user.email}</strong>
+              {isId ? 'Masuk sebagai' : 'Logged in as'}{' '}
+              <strong className="text-white font-semibold">{profile?.full_name || user.email}</strong>
             </span>
             {profile?.university && (
               <span className="font-bold text-[10px] px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800">
@@ -480,21 +588,21 @@ export default function DashboardPage() {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-900/60 bg-blue-950/60 text-sky-300 hover:bg-blue-900/60 text-xs font-bold transition-colors"
           >
             <Users className="w-4 h-4" />
-            Find Workmates
+            {isId ? 'Cari Rekan Kerja' : 'Find Workmates'}
           </Link>
           <Link
             href="/projects/create"
             className="sf-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
           >
             <PlusCircle className="w-4 h-4" />
-            New Post
+            {isId ? 'Buat Proyek' : 'New Post'}
           </Link>
           <Link
             href="/profile"
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-300 hover:text-white hover:bg-[var(--bg-elevated)] text-xs font-semibold transition-colors"
           >
             <Settings className="w-4 h-4" />
-            Profile
+            {isId ? 'Profil' : 'Profile'}
           </Link>
         </div>
       </div>
@@ -504,7 +612,7 @@ export default function DashboardPage() {
         <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
-              Projects I am Leading
+              {isId ? 'Proyek yang Saya Pimpin' : 'Projects I am Leading'}
             </span>
             <span className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums mt-1 block">
               {activeProjects.length}
@@ -518,7 +626,7 @@ export default function DashboardPage() {
         <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
-              Applications for My Roles
+              {isId ? 'Pelamar untuk Peran Saya' : 'Applications for My Roles'}
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
@@ -526,7 +634,7 @@ export default function DashboardPage() {
               </span>
               {pendingIncoming > 0 && (
                 <span className="text-[11px] font-bold text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-800/60">
-                  {pendingIncoming} pending
+                  {pendingIncoming} {isId ? 'menunggu' : 'pending'}
                 </span>
               )}
             </div>
@@ -539,7 +647,7 @@ export default function DashboardPage() {
         <div className="sf-interactive-card flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div>
             <span className="text-xs font-semibold text-slate-400 block">
-              My Applications & Invites
+              {isId ? 'Lamaran & Undangan Saya' : 'My Applications & Invites'}
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
@@ -547,7 +655,9 @@ export default function DashboardPage() {
               </span>
               {pendingInvites > 0 && (
                 <span className="text-[11px] font-bold text-sky-300 bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-800/60">
-                  {pendingInvites} invite{pendingInvites > 1 ? 's' : ''}
+                  {isId
+                    ? `${pendingInvites} undangan`
+                    : `${pendingInvites} invite${pendingInvites > 1 ? 's' : ''}`}
                 </span>
               )}
             </div>
@@ -561,7 +671,7 @@ export default function DashboardPage() {
       {/* Navigation Tabs */}
       <div
         role="tablist"
-        aria-label="Dashboard sections"
+        aria-label={isId ? 'Bagian dasbor' : 'Dashboard sections'}
         className="flex w-full min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain whitespace-nowrap border-b border-[var(--border-subtle)] pb-px"
         data-lenis-prevent
       >
@@ -581,7 +691,7 @@ export default function DashboardPage() {
           }`}
         >
           <Briefcase className="w-4 h-4" />
-          Projects I&apos;m Running
+          {isId ? 'Proyek yang Saya Jalankan' : "Projects I'm Running"}
           <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold border border-[var(--border-strong)]">
             {activeProjects.length}
           </span>
@@ -603,7 +713,7 @@ export default function DashboardPage() {
           }`}
         >
           <Send className="w-4 h-4" />
-          Applications Submitted
+          {isId ? 'Lamaran Terkirim' : 'Applications Submitted'}
           <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold border border-[var(--border-strong)]">
             {activeSubmittedApplications.length}
           </span>
@@ -625,7 +735,7 @@ export default function DashboardPage() {
           }`}
         >
           <Users className="w-4 h-4" />
-          Workmate Invites Received
+          {isId ? 'Undangan Rekan Masuk' : 'Workmate Invites Received'}
           {pendingInvites > 0 ? (
             <span className="px-2 py-0.5 rounded-full text-[11px] bg-amber-500 text-black font-semibold">
               {pendingInvites}
@@ -647,14 +757,18 @@ export default function DashboardPage() {
               <div>
                   <h2 className="text-lg font-bold text-white flex items-center gap-2">
                     <User className="w-5 h-5 text-sky-400" />
-                    Applicant review ({incomingApplications.length})
+                    {isId
+                      ? `Tinjauan pelamar (${incomingApplications.length})`
+                      : `Applicant review (${incomingApplications.length})`}
                   </h2>
               </div>
             </div>
 
             {incomingApplications.length === 0 ? (
               <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-8 text-center text-xs text-slate-400">
-                No applicants have applied to your project roles yet.
+                {isId
+                  ? 'Belum ada pelamar yang melamar ke peran proyek Anda.'
+                  : 'No applicants have applied to your project roles yet.'}
               </div>
             ) : (
               <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] overflow-hidden divide-y divide-[var(--border-subtle)]">
@@ -672,12 +786,12 @@ export default function DashboardPage() {
                     <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-white text-sm">
-                          {app.applicant?.full_name || 'Anonymous Student'}
+                          {app.applicant?.full_name || (isId ? 'Mahasiswa Anonim' : 'Anonymous Student')}
                         </span>
                         <TierBadge tier={applicationTier(app)} />
                         {proApplicant && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
-                            Priority Pro applicant
+                            {isId ? 'Pelamar Prioritas Pro' : 'Priority Pro applicant'}
                           </span>
                         )}
                         {app.applicant?.university && (
@@ -686,8 +800,9 @@ export default function DashboardPage() {
                           </span>
                         )}
                         <span className="text-xs text-slate-400">
-                          applied for{' '}
-                          <strong className="text-slate-200">{app.role?.role_title}</strong> in{' '}
+                          {isId ? 'melamar untuk' : 'applied for'}{' '}
+                          <strong className="text-slate-200">{app.role?.role_title}</strong>{' '}
+                          {isId ? 'di' : 'in'}{' '}
                           <span className="text-sky-400 font-semibold">{app.project?.title}</span>
                         </span>
                       </div>
@@ -695,18 +810,22 @@ export default function DashboardPage() {
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                         <span className="flex items-center gap-1.5">
                           <GraduationCap className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                          <span>{app.applicant?.major || 'Undeclared'}</span>
+                          <span>{app.applicant?.major || (isId ? 'Belum ditentukan' : 'Undeclared')}</span>
                           {app.applicant?.cohort_year && (
                             <>
                               <span aria-hidden="true" className="text-slate-600">·</span>
-                              <span>Class of {app.applicant.cohort_year}</span>
+                              <span>
+                                {isId
+                                  ? `Angkatan ${app.applicant.cohort_year}`
+                                  : `Class of ${app.applicant.cohort_year}`}
+                              </span>
                             </>
                           )}
                         </span>
                         <span aria-hidden="true" className="text-slate-600">·</span>
                         <span className="flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                          <span>{new Date(app.created_at).toLocaleDateString()}</span>
+                          <span>{new Date(app.created_at).toLocaleDateString(getLocaleTag(language))}</span>
                         </span>
                       </div>
 
@@ -719,7 +838,7 @@ export default function DashboardPage() {
                         />
                         {proApplicant && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amber-300">
-                             Top Priority Match
+                            {isId ? 'Kecocokan Prioritas Utama' : 'Top Priority Match'}
                           </span>
                         )}
                       </div>
@@ -734,8 +853,12 @@ export default function DashboardPage() {
                           href={getWhatsAppChatUrl(
                             app.applicant.whatsapp_number,
                             app.status === 'Accepted'
-                              ? `Hi ${app.applicant.full_name}, we accepted your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge.`
-                              : `Hi ${app.applicant.full_name}! Your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge has been shortlisted.`
+                              ? isId
+                                ? `Halo ${app.applicant.full_name}, kami menerima lamaran Anda untuk ${app.role?.role_title} di ${app.project?.title} di SkillForge.`
+                                : `Hi ${app.applicant.full_name}, we accepted your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge.`
+                              : isId
+                                ? `Halo ${app.applicant.full_name}! Lamaran Anda untuk ${app.role?.role_title} di ${app.project?.title} di SkillForge telah masuk daftar pendek.`
+                                : `Hi ${app.applicant.full_name}! Your application for ${app.role?.role_title} in ${app.project?.title} on SkillForge has been shortlisted.`
                           )}
                           target="_blank"
                           rel="noreferrer"
@@ -757,7 +880,7 @@ export default function DashboardPage() {
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--sf-action)]/10 hover:bg-[var(--sf-action)] text-[var(--sf-action)] hover:text-white border border-[var(--sf-action)]/30 text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
-                          <span>Thread</span>
+                          <span>{isId ? 'Utas' : 'Thread'}</span>
                         </button>
                       )}
 
@@ -770,7 +893,7 @@ export default function DashboardPage() {
                         className="sf-btn-primary inline-flex items-center gap-1 px-3.5 py-2 text-xs cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        Review Pitch
+                        {isId ? 'Tinjau Pitch' : 'Review Pitch'}
                       </button>
 
                       {(app.status === 'Declined' ||
@@ -779,11 +902,11 @@ export default function DashboardPage() {
                         <button
                           type="button"
                           onClick={() => setApplicationToRemove(app)}
-                          title="Remove this applicant"
+                          title={isId ? 'Hapus pelamar ini' : 'Remove this applicant'}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-rose-900/60 bg-rose-950/30 text-rose-300 hover:bg-rose-900/40 text-xs font-bold transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          Remove
+                          {isId ? 'Hapus' : 'Remove'}
                         </button>
                       )}
                     </div>
@@ -798,7 +921,7 @@ export default function DashboardPage() {
           <div className="space-y-4">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-sky-400" />
-              My projects ({activeProjects.length})
+              {isId ? `Proyek saya (${activeProjects.length})` : `My projects (${activeProjects.length})`}
             </h2>
 
             {!isPro && (
@@ -809,11 +932,14 @@ export default function DashboardPage() {
                   </span>
                   <div>
                     <p className="text-sm font-bold text-white">
-                       Boost with Pro (Rp 25.000/bulan) to pin this project to Featured Roles
+                      {isId
+                        ? 'Boost dengan Pro (Rp 25.000/bulan) untuk menyematkan proyek ini ke Peran Unggulan'
+                        : 'Boost with Pro (Rp 25.000/bulan) to pin this project to Featured Roles'}
                     </p>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
-                      Get 3x more campus applicants: highlighted posts glow on the board, ride the Featured Roles
-                      track, and sort above standard projects.
+                      {isId
+                        ? 'Dapatkan 3x lebih banyak pelamar kampus: postingan unggulan bersinar di papan, tampil di jalur Peran Unggulan, dan diurutkan di atas proyek standar.'
+                        : 'Get 3x more campus applicants: highlighted posts glow on the board, ride the Featured Roles track, and sort above standard projects.'}
                     </p>
                   </div>
                 </div>
@@ -821,16 +947,17 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() =>
                     openUpgradeModal({
-                      feature: 'Highlighted Pro project',
-                      title: 'Give your project the Pro spotlight',
-                      description:
-                        'Pro (Rp 25.000/bulan) highlights every project you post, injects it into Featured Roles, and places it above standard projects. Your existing posts update instantly.',
+                      feature: isId ? 'Proyek Pro unggulan' : 'Highlighted Pro project',
+                      title: isId ? 'Berikan sorotan Pro untuk proyek Anda' : 'Give your project the Pro spotlight',
+                      description: isId
+                        ? 'Pro (Rp 25.000/bulan) menyorot setiap proyek yang Anda buat, memasukkannya ke Peran Unggulan, dan menempatkannya di atas proyek standar. Postingan Anda yang sudah ada langsung diperbarui.'
+                        : 'Pro (Rp 25.000/bulan) highlights every project you post, injects it into Featured Roles, and places it above standard projects. Your existing posts update instantly.',
                       recommendedTier: 'pro',
                     })
                   }
                   className="shrink-0 rounded-xl border border-sf-gold/45 bg-sf-gold/15 px-3.5 py-2 text-[11px] font-bold text-sf-gold transition-transform active:scale-[0.97]"
                 >
-                  Boost with Pro
+                  {isId ? 'Boost dengan Pro' : 'Boost with Pro'}
                 </button>
               </div>
             )}
@@ -839,8 +966,12 @@ export default function DashboardPage() {
               <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-8 text-center space-y-3">
                 <p className="text-xs text-slate-400">
                   {myProjects.length === 0
-                    ? "You haven't posted any project recruitment listings yet."
-                    : 'No active projects right now. Reopen a closed project below to accept applications again.'}
+                    ? isId
+                      ? 'Anda belum memublikasikan lowongan rekrutmen proyek apa pun.'
+                      : "You haven't posted any project recruitment listings yet."
+                    : isId
+                      ? 'Tidak ada proyek aktif saat ini. Buka kembali proyek tertutup di bawah untuk menerima lamaran lagi.'
+                      : 'No active projects right now. Reopen a closed project below to accept applications again.'}
                 </p>
                 {myProjects.length === 0 && (
                   <Link
@@ -848,7 +979,7 @@ export default function DashboardPage() {
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
                   >
                     <PlusCircle className="w-4 h-4" />
-                    Create Your First Post
+                    {isId ? 'Buat Postingan Pertama Anda' : 'Create Your First Post'}
                   </Link>
                 )}
               </div>
@@ -872,12 +1003,18 @@ export default function DashboardPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-slate-300 border border-[var(--border-strong)]">
-                            {proj.category}
+                            {translateCategory(proj.category, language)}
                           </span>
                           {boosted && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
                               <Zap className="h-3 w-3" aria-hidden="true" />
-                              {boostExpiry ? `Boosted until ${boostExpiry}` : 'Boosted'}
+                              {boostExpiry
+                                ? isId
+                                  ? `Di-boost hingga ${boostExpiry}`
+                                  : `Boosted until ${boostExpiry}`
+                                : isId
+                                  ? 'Di-boost'
+                                  : 'Boosted'}
                             </span>
                           )}
                           {isProjectPro(proj) && <ProProjectPill compact />}
@@ -886,7 +1023,15 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleProjectStatus(proj.id, proj.status)}
-                            title={proj.status === 'Open' ? 'Close this project to new applications' : 'Reopen this project for applications'}
+                            title={
+                              proj.status === 'Open'
+                                ? isId
+                                  ? 'Tutup proyek ini dari lamaran baru'
+                                  : 'Close this project to new applications'
+                                : isId
+                                  ? 'Buka kembali proyek ini untuk lamaran'
+                                  : 'Reopen this project for applications'
+                            }
                             className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
                               proj.status === 'Open'
                                 ? 'bg-[var(--bg-inset)] text-slate-300 border-[var(--border-subtle)] hover:border-emerald-800/60 hover:text-emerald-300'
@@ -894,12 +1039,18 @@ export default function DashboardPage() {
                             }`}
                           >
                             <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                            {proj.status === 'Open' ? 'Close project' : 'Reopen project'}
+                            {proj.status === 'Open'
+                              ? isId
+                                ? 'Tutup proyek'
+                                : 'Close project'
+                              : isId
+                                ? 'Buka kembali proyek'
+                                : 'Reopen project'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingProject(proj)}
-                            title="Edit project, roles, and slots"
+                            title={isId ? 'Edit proyek, peran, dan slot' : 'Edit project, roles, and slots'}
                             className="p-1 text-slate-400 hover:text-sky-300 hover:bg-sky-950/40 border border-transparent hover:border-sky-900/60 rounded-lg transition-colors cursor-pointer"
                           >
                             <Settings className="w-3.5 h-3.5" />
@@ -907,7 +1058,7 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => setProjectToDelete(proj)}
-                            title="Delete project"
+                            title={isId ? 'Hapus proyek' : 'Delete project'}
                             className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 border border-transparent hover:border-rose-900/60 rounded-lg transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -928,7 +1079,9 @@ export default function DashboardPage() {
                     {/* Roles under this project */}
                     <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
                       <span className="text-xs font-bold text-slate-300 block">
-                        Roles & Positions ({proj.roles.length}):
+                        {isId
+                          ? `Peran & Posisi (${proj.roles.length}):`
+                          : `Roles & Positions (${proj.roles.length}):`}
                       </span>
                       {proj.roles.map((r) => (
                         <div
@@ -945,7 +1098,7 @@ export default function DashboardPage() {
                                 : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700'
                             }`}
                           >
-                            {r.status}
+                            {translateStatus(r.status, language)}
                           </button>
                         </div>
                       ))}
@@ -955,8 +1108,12 @@ export default function DashboardPage() {
                       <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[11px] text-[var(--text-muted)]">
                           {boosted
-                            ? 'Pinned above Pro & standard posts'
-                            : 'Pin at top of Explore & Opportunities (7 days)'}
+                            ? isId
+                              ? 'Disematkan di atas postingan Pro & standar'
+                              : 'Pinned above Pro & standard posts'
+                            : isId
+                              ? 'Sematkan di atas Jelajah & Peluang (7 hari)'
+                              : 'Pin at top of Explore & Opportunities (7 days)'}
                         </span>
                         <button
                           type="button"
@@ -964,7 +1121,13 @@ export default function DashboardPage() {
                           className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-[var(--sf-gold)] transition-transform hover:bg-amber-500/20 active:scale-[0.98] cursor-pointer"
                         >
                           <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                          {boosted ? 'Extend Boost · Rp 20.000' : 'Boost Project · Rp 20.000'}
+                          {boosted
+                            ? isId
+                              ? 'Perpanjang Boost · Rp 20.000'
+                              : 'Extend Boost · Rp 20.000'
+                            : isId
+                              ? 'Boost Proyek · Rp 20.000'
+                              : 'Boost Project · Rp 20.000'}
                         </button>
                       </div>
                     )}
@@ -980,10 +1143,14 @@ export default function DashboardPage() {
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <Briefcase className="w-5 h-5 text-slate-500" />
-                  Closed Projects ({closedProjects.length})
+                  {isId
+                    ? `Proyek Tertutup (${closedProjects.length})`
+                    : `Closed Projects (${closedProjects.length})`}
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Closed to new applications. Applicant decisions and withdrawn history are preserved; reopen a project to accept applications again.
+                  {isId
+                    ? 'Ditutup untuk lamaran baru. Keputusan pelamar dan riwayat penarikan tetap tersimpan; buka kembali proyek untuk menerima lamaran lagi.'
+                    : 'Closed to new applications. Applicant decisions and withdrawn history are preserved; reopen a project to accept applications again.'}
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1000,21 +1167,29 @@ export default function DashboardPage() {
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Send className="w-5 h-5 text-sky-400" />
-              Applications submitted ({activeSubmittedApplications.length})
+              {isId
+                ? `Lamaran terkirim (${activeSubmittedApplications.length})`
+                : `Applications submitted (${activeSubmittedApplications.length})`}
             </h2>
             <p className="text-xs text-slate-400">
-              Track your application status. Contact and message threads unlock once a lead shortlists or accepts you. Withdrawn applications are kept below as history.
+              {isId
+                ? 'Pantau status lamaran Anda. Saluran kontak dan utas pesan terbuka setelah ketua menyeleksi atau menerima Anda. Lamaran yang ditarik tersimpan di bawah sebagai riwayat.'
+                : 'Track your application status. Contact and message threads unlock once a lead shortlists or accepts you. Withdrawn applications are kept below as history.'}
             </p>
           </div>
 
           {activeSubmittedApplications.length === 0 && withdrawnApplications.length === 0 ? (
             <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-12 text-center space-y-3">
-              <p className="text-xs text-slate-400">You haven&apos;t submitted any applications yet.</p>
+              <p className="text-xs text-slate-400">
+                {isId
+                  ? 'Anda belum mengirim lamaran apa pun.'
+                  : "You haven't submitted any applications yet."}
+              </p>
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
               >
-                Explore Projects Board
+                {isId ? 'Jelajahi Papan Proyek' : 'Explore Projects Board'}
               </Link>
             </div>
           ) : (
@@ -1028,8 +1203,12 @@ export default function DashboardPage() {
                   ? getWhatsAppChatUrl(
                       creator.whatsapp_number,
                       isAccepted
-                        ? `Hi ${creator.full_name}, my application for ${app.role?.role_title} was accepted on SkillForge. Excited to coordinate.`
-                        : `Hi ${creator.full_name}, my application for ${app.role?.role_title} was shortlisted on SkillForge. Happy to discuss next steps.`
+                        ? isId
+                          ? `Halo ${creator.full_name}, lamaran saya untuk peran ${app.role?.role_title} telah diterima di SkillForge. Siap berkoordinasi!`
+                          : `Hi ${creator.full_name}, my application for ${app.role?.role_title} was accepted on SkillForge. Excited to coordinate.`
+                        : isId
+                          ? `Halo ${creator.full_name}, lamaran saya untuk peran ${app.role?.role_title} masuk daftar pendek di SkillForge. Siap mendiskusikan langkah selanjutnya.`
+                          : `Hi ${creator.full_name}, my application for ${app.role?.role_title} was shortlisted on SkillForge. Happy to discuss next steps.`
                     )
                   : '';
 
@@ -1044,17 +1223,25 @@ export default function DashboardPage() {
                           href={`/projects/${app.project?.id}`}
                           className="font-semibold text-[var(--text-primary)] text-sm hover:text-[var(--sf-action)] transition-colors"
                         >
-                          {app.project?.title || 'Campus Project'}
+                          {app.project?.title || (isId ? 'Proyek Kampus' : 'Campus Project')}
                         </Link>
                         <span className="text-xs font-semibold text-sky-300 bg-blue-950 px-2 py-0.5 rounded-full border border-blue-800">
-                          Role: {app.role?.role_title}
+                          {isId ? 'Peran:' : 'Role:'} {app.role?.role_title}
                         </span>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                        <span>Lead: <strong className="text-slate-200 font-semibold">{creator?.full_name || 'Project Lead'}</strong></span>
+                        <span>
+                          {isId ? 'Ketua:' : 'Lead:'}{' '}
+                          <strong className="text-slate-200 font-semibold">
+                            {creator?.full_name || (isId ? 'Ketua Proyek' : 'Project Lead')}
+                          </strong>
+                        </span>
                         <span aria-hidden="true" className="text-slate-600">·</span>
-                        <span>Submitted {new Date(app.created_at).toLocaleDateString()}</span>
+                        <span>
+                          {isId ? 'Dikirim' : 'Submitted'}{' '}
+                          {new Date(app.created_at).toLocaleDateString(getLocaleTag(language))}
+                        </span>
                       </div>
 
                       {/* Pitch excerpt */}
@@ -1069,10 +1256,16 @@ export default function DashboardPage() {
                             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                             <span>
                               {isAccepted
-                                ? 'Accepted · coordinate with your project lead:'
+                                ? isId
+                                  ? 'Diterima · koordinasikan dengan ketua proyek Anda:'
+                                  : 'Accepted · coordinate with your project lead:'
                                 : app.status === 'Interviewing'
-                                ? 'Interviewing · open candidate thread:'
-                                : 'Shortlisted · open candidate thread:'}
+                                ? isId
+                                  ? 'Wawancara · buka utas kandidat:'
+                                  : 'Interviewing · open candidate thread:'
+                                : isId
+                                  ? 'Daftar pendek · buka utas kandidat:'
+                                  : 'Shortlisted · open candidate thread:'}
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
@@ -1096,7 +1289,7 @@ export default function DashboardPage() {
                               className="sf-btn-primary h-8 rounded-lg px-3 text-xs cursor-pointer"
                             >
                               <MessageSquare className="w-3.5 h-3.5" />
-                              Open Team Thread
+                              {isId ? 'Buka Utas Tim' : 'Open Team Thread'}
                             </button>
                             {isAccepted && app.project && creator && (
                               <button
@@ -1111,7 +1304,7 @@ export default function DashboardPage() {
                                 className="sf-btn-secondary h-8 rounded-lg px-3 text-xs cursor-pointer"
                               >
                                 <ShieldCheck className="w-3.5 h-3.5 text-[var(--sf-emerald-soft)]" />
-                                Vouch Lead
+                                {isId ? 'Rekomendasikan Ketua' : 'Vouch Lead'}
                               </button>
                             )}
                           </div>
@@ -1128,7 +1321,7 @@ export default function DashboardPage() {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-slate-700 hover:border-rose-800 bg-[var(--bg-inset)] hover:bg-rose-950/40 text-slate-400 hover:text-rose-300 text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <Undo2 className="w-3 h-3" />
-                          Withdraw
+                          {isId ? 'Tarik' : 'Withdraw'}
                         </button>
                       )}
                     </div>
@@ -1138,7 +1331,9 @@ export default function DashboardPage() {
             </div>
             ) : (
               <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-8 text-center text-xs text-slate-400">
-                No active applications right now. Live applications will appear here.
+                {isId
+                  ? 'Tidak ada lamaran aktif saat ini. Lamaran aktif akan muncul di sini.'
+                  : 'No active applications right now. Live applications will appear here.'}
               </div>
             )}
 
@@ -1148,10 +1343,14 @@ export default function DashboardPage() {
                   <div>
                     <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
                       <Undo2 className="w-4 h-4 text-slate-500" />
-                      Withdrawn / Past Applications ({withdrawnApplications.length})
+                      {isId
+                        ? `Lamaran Ditarik / Lalu (${withdrawnApplications.length})`
+                        : `Withdrawn / Past Applications (${withdrawnApplications.length})`}
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Kept for your records and excluded from active counts. Re-apply while a role is still open to revive it.
+                      {isId
+                        ? 'Disimpan untuk catatan Anda dan tidak dihitung dalam jumlah aktif. Lamar ulang selama peran masih terbuka untuk mengaktifkannya lagi.'
+                        : 'Kept for your records and excluded from active counts. Re-apply while a role is still open to revive it.'}
                     </p>
                   </div>
                   <ChevronDown
@@ -1171,14 +1370,15 @@ export default function DashboardPage() {
                             href={`/projects/${app.project?.id}`}
                             className="font-bold text-slate-300 text-sm hover:text-sky-400 transition-colors"
                           >
-                            {app.project?.title || 'Campus Project'}
+                            {app.project?.title || (isId ? 'Proyek Kampus' : 'Campus Project')}
                           </Link>
                           <span className="text-xs font-semibold text-slate-400 bg-[var(--bg-inset)] px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
-                            Role: {app.role?.role_title}
+                            {isId ? 'Peran:' : 'Role:'} {app.role?.role_title}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500">
-                          Submitted {new Date(app.created_at).toLocaleDateString()}
+                          {isId ? 'Dikirim' : 'Submitted'}{' '}
+                          {new Date(app.created_at).toLocaleDateString(getLocaleTag(language))}
                         </p>
                         <p className="text-xs text-[var(--text-secondary)] bg-[var(--bg-inset)] p-2.5 rounded-xl border border-[var(--border-subtle)] mt-1">
                           &ldquo;{app.message}&rdquo;
@@ -1192,7 +1392,7 @@ export default function DashboardPage() {
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-sky-700/60 bg-sky-950/40 text-sky-300 hover:bg-sky-900/60 text-xs font-bold transition-colors cursor-pointer"
                           >
                             <Send className="w-3 h-3" />
-                            Re-apply
+                            {isId ? 'Lamar Ulang' : 'Re-apply'}
                           </button>
                         )}
                         <StatusBadge status="Withdrawn" size="md" />
@@ -1213,18 +1413,24 @@ export default function DashboardPage() {
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Users className="w-5 h-5 text-sky-400" />
-              Invitations ({myInvitations.length})
+              {isId ? `Undangan (${myInvitations.length})` : `Invitations (${myInvitations.length})`}
             </h2>
           </div>
 
           {myInvitations.length === 0 ? (
             <div className="bg-[var(--bg-surface)] rounded-3xl border border-dashed border-[var(--border-subtle)] p-12 text-center space-y-3">
-              <p className="text-xs text-slate-400">No pending workmate invitations at this time.</p>
+              <p className="text-xs text-slate-400">
+                {isId
+                  ? 'Belum ada undangan rekan kerja yang menunggu saat ini.'
+                  : 'No pending workmate invitations at this time.'}
+              </p>
               <Link
                 href="/profile"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
               >
-                Ensure &quot;Available for Workmates&quot; is turned on in your profile.
+                {isId
+                  ? 'Pastikan "Terbuka untuk Rekan Kerja" aktif di profil Anda.'
+                  : 'Ensure "Available for Workmates" is turned on in your profile.'}
               </Link>
             </div>
           ) : (
@@ -1237,7 +1443,7 @@ export default function DashboardPage() {
                   <div className="space-y-2 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-[var(--text-primary)] text-sm">
-                        {inv.inviter?.full_name || 'Project Lead'}
+                        {inv.inviter?.full_name || (isId ? 'Ketua Proyek' : 'Project Lead')}
                       </span>
                       {inv.inviter?.university && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800">
@@ -1245,7 +1451,9 @@ export default function DashboardPage() {
                         </span>
                       )}
                       <span className="text-xs text-slate-400">
-                        invited you to join <strong className="text-sky-400">{inv.project?.title}</strong> as{' '}
+                        {isId ? 'mengundang Anda bergabung ke' : 'invited you to join'}{' '}
+                        <strong className="text-sky-400">{inv.project?.title}</strong>{' '}
+                        {isId ? 'sebagai' : 'as'}{' '}
                         <strong className="text-slate-200">{inv.role?.role_title}</strong>
                       </span>
                     </div>
@@ -1257,7 +1465,8 @@ export default function DashboardPage() {
                     )}
 
                     <div className="text-[11px] text-slate-500">
-                      Received {new Date(inv.created_at).toLocaleDateString()}
+                      {isId ? 'Diterima' : 'Received'}{' '}
+                      {new Date(inv.created_at).toLocaleDateString(getLocaleTag(language))}
                     </div>
                   </div>
 
@@ -1269,7 +1478,7 @@ export default function DashboardPage() {
                           onClick={() => handleUpdateInvitation(inv.id, 'Declined')}
                           className="px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-xs font-semibold transition-colors cursor-pointer"
                         >
-                          Decline
+                          {isId ? 'Tolak' : 'Decline'}
                         </button>
                         <button
                           type="button"
@@ -1277,7 +1486,7 @@ export default function DashboardPage() {
                           className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
-                          Accept Invite
+                          {isId ? 'Terima Undangan' : 'Accept Invite'}
                         </button>
                       </>
                     ) : (
@@ -1302,14 +1511,22 @@ export default function DashboardPage() {
             notify({
               title:
                 newStatus === 'Accepted'
-                  ? 'Candidate accepted'
+                  ? isId
+                    ? 'Kandidat diterima'
+                    : 'Candidate accepted'
                   : newStatus === 'Shortlisted'
-                    ? 'Candidate shortlisted'
+                    ? isId
+                      ? 'Kandidat masuk daftar pendek'
+                      : 'Candidate shortlisted'
                     : newStatus === 'Declined' || newStatus === 'Rejected'
-                      ? 'Candidate declined'
-                      : `Application ${newStatus}`,
-              description: `${selectedApplication.applicant?.full_name ?? 'Candidate'} · ${
-                selectedApplication.role?.role_title ?? 'Role'
+                      ? isId
+                        ? 'Kandidat ditolak'
+                        : 'Candidate declined'
+                      : isId
+                        ? `Lamaran ${translateStatus(newStatus, language)}`
+                        : `Application ${newStatus}`,
+              description: `${selectedApplication.applicant?.full_name ?? (isId ? 'Kandidat' : 'Candidate')} · ${
+                selectedApplication.role?.role_title ?? (isId ? 'Peran' : 'Role')
               }`,
               tone: newStatus === 'Accepted' ? 'success' : 'info',
             });
@@ -1337,8 +1554,10 @@ export default function DashboardPage() {
         onSuccess={() => {
           setReapplyTarget(null);
           notify({
-            title: 'Re-application sent',
-            description: 'The project lead will review your updated pitch.',
+            title: isId ? 'Lamaran ulang terkirim' : 'Re-application sent',
+            description: isId
+              ? 'Ketua proyek akan meninjau pitch terbaru Anda.'
+              : 'The project lead will review your updated pitch.',
             tone: 'success',
           });
           loadDashboardData();
@@ -1354,15 +1573,35 @@ export default function DashboardPage() {
               <Trash2 className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Remove Applicant?</h3>
+              <h3 className="text-lg font-bold text-white">
+                {isId ? 'Hapus Pelamar?' : 'Remove Applicant?'}
+              </h3>
               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Permanently remove{' '}
-                <strong className="text-white">
-                  {applicationToRemove.applicant?.full_name || 'this applicant'}
-                </strong>
-                &apos;s application for{' '}
-                <strong className="text-white">{applicationToRemove.role?.role_title || 'this role'}</strong>?
-                The pitch and its message thread will be deleted. The role stays open, so they can apply again.
+                {isId ? (
+                  <>
+                    Hapus permanen lamaran{' '}
+                    <strong className="text-white">
+                      {applicationToRemove.applicant?.full_name || 'pelamar ini'}
+                    </strong>{' '}
+                    untuk peran{' '}
+                    <strong className="text-white">
+                      {applicationToRemove.role?.role_title || 'ini'}
+                    </strong>
+                    ? Pitch dan utas pesannya akan dihapus. Peran tetap terbuka sehingga ia bisa melamar lagi.
+                  </>
+                ) : (
+                  <>
+                    Permanently remove{' '}
+                    <strong className="text-white">
+                      {applicationToRemove.applicant?.full_name || 'this applicant'}
+                    </strong>
+                    &apos;s application for{' '}
+                    <strong className="text-white">
+                      {applicationToRemove.role?.role_title || 'this role'}
+                    </strong>
+                    ? The pitch and its message thread will be deleted. The role stays open, so they can apply again.
+                  </>
+                )}
               </p>
             </div>
             <div className="flex items-center justify-end gap-3 pt-2">
@@ -1372,7 +1611,7 @@ export default function DashboardPage() {
                 onClick={() => setApplicationToRemove(null)}
                 className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -1380,7 +1619,13 @@ export default function DashboardPage() {
                 onClick={() => handleRemoveApplication(applicationToRemove.id)}
                 className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
-                {isActionLoading ? 'Removing...' : 'Remove Applicant'}
+                {isActionLoading
+                  ? isId
+                    ? 'Menghapus...'
+                    : 'Removing...'
+                  : isId
+                    ? 'Hapus Pelamar'
+                    : 'Remove Applicant'}
               </button>
             </div>
           </div>
@@ -1397,9 +1642,21 @@ export default function DashboardPage() {
               <Trash2 className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Delete Project?</h3>
+              <h3 className="text-lg font-bold text-white">
+                {isId ? 'Hapus Proyek?' : 'Delete Project?'}
+              </h3>
               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Are you sure you want to delete <strong className="text-white">&ldquo;{projectToDelete.title}&rdquo;</strong>? This will permanently remove all positions and applicant history associated with this project.
+                {isId ? (
+                  <>
+                    Yakin ingin menghapus{' '}
+                    <strong className="text-white">&ldquo;{projectToDelete.title}&rdquo;</strong>? Ini akan menghapus permanen seluruh posisi dan riwayat pelamar yang terkait dengan proyek ini.
+                  </>
+                ) : (
+                  <>
+                    Are you sure you want to delete{' '}
+                    <strong className="text-white">&ldquo;{projectToDelete.title}&rdquo;</strong>? This will permanently remove all positions and applicant history associated with this project.
+                  </>
+                )}
               </p>
             </div>
             <div className="flex items-center justify-end gap-3 pt-2">
@@ -1409,7 +1666,7 @@ export default function DashboardPage() {
                 onClick={() => setProjectToDelete(null)}
                 className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -1417,7 +1674,13 @@ export default function DashboardPage() {
                 onClick={() => handleDeleteProject(projectToDelete.id)}
                 className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
-                {isActionLoading ? 'Deleting...' : 'Confirm Delete'}
+                {isActionLoading
+                  ? isId
+                    ? 'Menghapus...'
+                    : 'Deleting...'
+                  : isId
+                    ? 'Konfirmasi Hapus'
+                    : 'Confirm Delete'}
               </button>
             </div>
           </div>
@@ -1434,9 +1697,23 @@ export default function DashboardPage() {
               <Undo2 className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Withdraw Application?</h3>
+              <h3 className="text-lg font-bold text-white">
+                {isId ? 'Tarik Lamaran?' : 'Withdraw Application?'}
+              </h3>
               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Withdraw your application for <strong className="text-white">&ldquo;{applicationToWithdraw.role?.role_title}&rdquo;</strong> in <strong className="text-white">{applicationToWithdraw.project?.title}</strong>? It moves to your Withdrawn history, and you can re-apply while the role is still open.
+                {isId ? (
+                  <>
+                    Tarik lamaran Anda untuk{' '}
+                    <strong className="text-white">&ldquo;{applicationToWithdraw.role?.role_title}&rdquo;</strong> di{' '}
+                    <strong className="text-white">{applicationToWithdraw.project?.title}</strong>? Lamaran ini akan dipindahkan ke riwayat Ditarik, dan Anda dapat melamar ulang selama peran masih terbuka.
+                  </>
+                ) : (
+                  <>
+                    Withdraw your application for{' '}
+                    <strong className="text-white">&ldquo;{applicationToWithdraw.role?.role_title}&rdquo;</strong> in{' '}
+                    <strong className="text-white">{applicationToWithdraw.project?.title}</strong>? It moves to your Withdrawn history, and you can re-apply while the role is still open.
+                  </>
+                )}
               </p>
             </div>
             <div className="flex items-center justify-end gap-3 pt-2">
@@ -1446,7 +1723,7 @@ export default function DashboardPage() {
                 onClick={() => setApplicationToWithdraw(null)}
                 className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -1454,7 +1731,13 @@ export default function DashboardPage() {
                 onClick={() => handleWithdrawApplication(applicationToWithdraw.id)}
                 className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-black text-xs font-semibold transition-colors cursor-pointer"
               >
-                {isActionLoading ? 'Withdrawing...' : 'Confirm Withdrawal'}
+                {isActionLoading
+                  ? isId
+                    ? 'Menarik...'
+                    : 'Withdrawing...'
+                  : isId
+                    ? 'Konfirmasi Penarikan'
+                    : 'Confirm Withdrawal'}
               </button>
             </div>
           </div>

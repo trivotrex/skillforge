@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Megaphone, Pin, X } from 'lucide-react';
 import type { AnnouncementTone, SiteAnnouncement } from '@/types/database';
+import { useLanguage } from '@/context/LanguageContext';
 
 const TONE_STYLES: Record<AnnouncementTone, string> = {
   info: 'border-sky-500/25 bg-sky-500/10 text-[var(--text-primary)]',
@@ -20,6 +21,7 @@ const TONE_ICON_COLORS: Record<AnnouncementTone, string> = {
 };
 
 export function SiteAnnouncementBanner() {
+  const { isId } = useLanguage();
   const [announcements, setAnnouncements] = useState<SiteAnnouncement[]>([]);
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
 
@@ -110,7 +112,7 @@ export function SiteAnnouncementBanner() {
                 <button
                   type="button"
                   onClick={() => dismiss(item.id)}
-                  aria-label="Dismiss announcement"
+                  aria-label={isId ? 'Tutup pengumuman' : 'Dismiss announcement'}
                   className="shrink-0 rounded-md p-1 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                 >
                   <X className="h-3.5 w-3.5" />

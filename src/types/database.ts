@@ -170,6 +170,7 @@ export interface PaymentTransaction {
   status: PaymentStatus;
   expires_at?: string | null;
   customer_consent_at?: string;
+  metadata?: Record<string, unknown> | null;
   raw_webhook_payload?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;

@@ -32,6 +32,7 @@ interface AuthContextType {
   signUp: (email: string, password?: string, fullName?: string) => Promise<{ success: boolean; error?: string; requiresVerification?: boolean; message?: string }>;
   sendOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
   verifyOtp: (email: string, token: string) => Promise<{ success: boolean; error?: string; profile?: Profile | null }>;
+  resetPasswordForEmail: (email: string) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
   updateProfile: (data: Partial<Profile>) => Promise<Profile>;
   switchDemoUser: (userId: string) => Promise<void>;
@@ -235,11 +236,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) {
         return { success: false, error: error.message };
       }
-      // Check if user already exists (Supabase returns empty identities array or null user)
-      if (!data.user || (data.user.identities && data.user.identities.length === 0)) {
+      if (!data.user) {
         return {
           success: false,
-          error: 'This email is already registered! Please switch to the Sign In tab and log in with your password.',
+          error: 'Could not find an account for those credentials.',
         };
       }
       if (data.user) {
@@ -477,6 +477,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   };
 
+  const resetPasswordForEmail = async (email: string) => {
+    const trimmed = email.trim();
+    if (!trimmed) {
+      return { success: false, error: 'Please enter your campus email address first.' };
+    }
+    if (!configured) {
+      return {
+        success: false,
+        error: 'Password reset requires Supabase configuration. Use a demo persona in prototype mode.',
+      };
+    }
+    const redirectTo =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/auth/reset-password`
+        : undefined;
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
+      redirectTo,
+    });
+    if (error) {
+      return { success: false, error: error.message };
+    }
+    return { success: true };
+  };
+
   const refreshProfile = async (): Promise<Profile | null> => {
     if (!user) return null;
     return loadUserProfile(user.id, user.email);
@@ -560,6 +584,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signUp,
         sendOtp,
         verifyOtp,
+        resetPasswordForEmail,
         signOut,
         updateProfile,
         switchDemoUser,

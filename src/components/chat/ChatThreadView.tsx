@@ -11,9 +11,11 @@ import {
   parseSafeMessageSegments,
 } from '@/lib/chatSecurity';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage, type AppLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { getLocaleTag, translateStatus } from '@/lib/i18n';
 import { ReportChatModal } from './ReportChatModal';
 import type {
   ApplicationStatus,
@@ -64,14 +66,15 @@ function dayKey(value: string) {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
-function formatMessageDay(value: string) {
+function formatMessageDay(value: string, language: AppLanguage) {
+  const isId = language === 'id';
   const date = new Date(value);
   const now = new Date();
-  if (dayKey(value) === dayKey(now.toISOString())) return 'Today';
+  if (dayKey(value) === dayKey(now.toISOString())) return isId ? 'Hari ini' : 'Today';
   const yesterday = new Date(now);
   yesterday.setDate(yesterday.getDate() - 1);
-  if (dayKey(value) === dayKey(yesterday.toISOString())) return 'Yesterday';
-  return date.toLocaleDateString(undefined, {
+  if (dayKey(value) === dayKey(yesterday.toISOString())) return isId ? 'Kemarin' : 'Yesterday';
+  return date.toLocaleDateString(getLocaleTag(language), {
     month: 'short',
     day: 'numeric',
     ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' as const } : {}),
@@ -108,8 +111,13 @@ export function ChatThreadView({
   onThreadUpdated,
 }: ChatThreadViewProps) {
   const { user } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
   const { reduced } = useMotionPreference();
+  const isIdRef = useRef(isId);
+  useEffect(() => {
+    isIdRef.current = isId;
+  }, [isId]);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
@@ -150,16 +158,19 @@ export function ChatThreadView({
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   // Legacy read-only E2EE context (only used to decode pre-migration `sf-e2ee:v1:` rows)
+  const applicationId = thread.application_id;
+  const applicantId = thread.application?.applicant_id;
+  const creatorId = thread.project?.creator_id;
   const legacyContext = useMemo<E2EEThreadContext | null>(() => {
-    if (!thread.application_id || !thread.application?.applicant_id || !thread.project?.creator_id) {
+    if (!applicationId || !applicantId || !creatorId) {
       return null;
     }
     return {
-      applicationId: thread.application_id,
-      creatorId: thread.project.creator_id,
-      applicantId: thread.application.applicant_id,
+      applicationId,
+      creatorId,
+      applicantId,
     };
-  }, [thread.application?.applicant_id, thread.application_id, thread.project?.creator_id]);
+  }, [applicationId, applicantId, creatorId]);
 
   const decodeMessage = useCallback(
     async (msg: ChatMessage): Promise<ChatMessage> => {
@@ -252,7 +263,13 @@ export function ChatThreadView({
         void markRead();
       } catch (err) {
         if (!active) return;
-        setLoadError(err instanceof Error ? err.message : 'Could not load messages.');
+        setLoadError(
+          err instanceof Error
+            ? err.message
+            : isIdRef.current
+              ? 'Gagal memuat pesan.'
+              : 'Could not load messages.'
+        );
         setIsLoadingInitial(false);
       }
     })();
@@ -293,8 +310,13 @@ export function ChatThreadView({
       });
     } catch (err) {
       notify({
-        title: 'Could not load earlier messages',
-        description: err instanceof Error ? err.message : 'Please try again.',
+        title: isIdRef.current ? 'Gagal memuat pesan sebelumnya' : 'Could not load earlier messages',
+        description:
+          err instanceof Error
+            ? err.message
+            : isIdRef.current
+              ? 'Silakan coba lagi.'
+              : 'Please try again.',
         tone: 'error',
       });
     } finally {
@@ -328,7 +350,11 @@ export function ChatThreadView({
             last_message_at: decoded.created_at,
             last_message_preview:
               decoded.content ||
-              (decoded.attachment_name ? `Attachment: ${decoded.attachment_name}` : 'Attachment'),
+              (decoded.attachment_name
+                ? `${isIdRef.current ? 'Lampiran' : 'Attachment'}: ${decoded.attachment_name}`
+                : isIdRef.current
+                  ? 'Lampiran'
+                  : 'Attachment'),
           });
 
           if (decoded.sender_id !== user?.id) {
@@ -437,11 +463,16 @@ export function ChatThreadView({
         last_message_at: saved.created_at,
         last_message_preview:
           saved.content ||
-          (saved.attachment_name ? `Attachment: ${saved.attachment_name}` : 'Attachment'),
+          (saved.attachment_name
+            ? `${isId ? 'Lampiran' : 'Attachment'}: ${saved.attachment_name}`
+            : isId
+              ? 'Lampiran'
+              : 'Attachment'),
         unread_count: 0,
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to send message.';
+      const message =
+        err instanceof Error ? err.message : isId ? 'Gagal mengirim pesan.' : 'Failed to send message.';
       setMessages((prev) =>
         prev.map((m) =>
           m.client_temp_id === tempId
@@ -449,7 +480,7 @@ export function ChatThreadView({
             : m
         )
       );
-      notify({ title: 'Message not sent', description: message, tone: 'error' });
+      notify({ title: isId ? 'Pesan gagal dikirim' : 'Message not sent', description: message, tone: 'error' });
     }
   };
 
@@ -515,8 +546,10 @@ export function ChatThreadView({
 
     if (file.size > MAX_CHAT_ATTACHMENT_BYTES) {
       notify({
-        title: 'File too large',
-        description: `Maximum attachment size is 10 MB (${ALLOWED_CHAT_EXTENSIONS_LABEL}).`,
+        title: isId ? 'File terlalu besar' : 'File too large',
+        description: isId
+          ? `Ukuran lampiran maksimal 10 MB (${ALLOWED_CHAT_EXTENSIONS_LABEL}).`
+          : `Maximum attachment size is 10 MB (${ALLOWED_CHAT_EXTENSIONS_LABEL}).`,
         tone: 'error',
       });
       return;
@@ -527,14 +560,21 @@ export function ChatThreadView({
       const uploaded = await chatClient.uploadAttachment(thread.id, file);
       setPendingAttachment(uploaded);
       notify({
-        title: 'File attached',
-        description: `${uploaded.name} is ready to send privately.`,
+        title: isId ? 'File terlampir' : 'File attached',
+        description: isId
+          ? `${uploaded.name} siap dikirim secara privat.`
+          : `${uploaded.name} is ready to send privately.`,
         tone: 'success',
       });
     } catch (err) {
       notify({
-        title: 'Upload failed',
-        description: err instanceof Error ? err.message : 'Could not upload file.',
+        title: isId ? 'Unggahan gagal' : 'Upload failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Gagal mengunggah file.'
+              : 'Could not upload file.',
         tone: 'error',
       });
     } finally {
@@ -549,8 +589,8 @@ export function ChatThreadView({
       window.open(signedUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
       notify({
-        title: 'Could not open attachment',
-        description: err instanceof Error ? err.message : 'Please try again.',
+        title: isId ? 'Gagal membuka lampiran' : 'Could not open attachment',
+        description: err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.',
         tone: 'error',
       });
     } finally {
@@ -575,17 +615,23 @@ export function ChatThreadView({
           ? { ...thread.application, status: res.status }
           : null,
         last_message_at: res.systemMessage?.created_at || new Date().toISOString(),
-        last_message_preview: res.systemMessage?.content || `Status updated to ${res.status}`,
+        last_message_preview:
+          res.systemMessage?.content ||
+          (isId
+            ? `Status diperbarui ke ${translateStatus(res.status, language)}`
+            : `Status updated to ${res.status}`),
       });
       notify({
-        title: 'Status updated',
-        description: `Application moved to ${res.status}.`,
+        title: isId ? 'Status diperbarui' : 'Status updated',
+        description: isId
+          ? `Lamaran dipindahkan ke ${translateStatus(res.status, language)}.`
+          : `Application moved to ${res.status}.`,
         tone: 'success',
       });
     } catch (err) {
       notify({
-        title: 'Could not update status',
-        description: err instanceof Error ? err.message : 'Please try again.',
+        title: isId ? 'Gagal memperbarui status' : 'Could not update status',
+        description: err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.',
         tone: 'error',
       });
     } finally {
@@ -608,16 +654,31 @@ export function ChatThreadView({
         blocked_by_me: res.blocked,
       });
       notify({
-        title: res.blocked ? 'User blocked' : 'User unblocked',
+        title: res.blocked
+          ? isId
+            ? 'Pengguna diblokir'
+            : 'User blocked'
+          : isId
+            ? 'Blokir pengguna dibuka'
+            : 'User unblocked',
         description: res.blocked
-          ? 'Message delivery between you and this user has been stopped.'
-          : 'You can now exchange messages again.',
+          ? isId
+            ? 'Pengiriman pesan antara kamu dan pengguna ini telah dihentikan.'
+            : 'Message delivery between you and this user has been stopped.'
+          : isId
+            ? 'Kamu kini dapat berkirim pesan lagi.'
+            : 'You can now exchange messages again.',
         tone: res.blocked ? 'info' : 'success',
       });
     } catch (err) {
       notify({
-        title: 'Action failed',
-        description: err instanceof Error ? err.message : 'Could not update block status.',
+        title: isId ? 'Tindakan gagal' : 'Action failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Gagal memperbarui status blokir.'
+              : 'Could not update block status.',
         tone: 'error',
       });
     } finally {
@@ -625,7 +686,15 @@ export function ChatThreadView({
     }
   };
 
-  const otherName = thread.other_participant?.full_name || (thread.is_owner ? 'Applicant' : 'Project Lead');
+  const otherName =
+    thread.other_participant?.full_name ||
+    (thread.is_owner
+      ? isId
+        ? 'Pelamar'
+        : 'Applicant'
+      : isId
+        ? 'Pemimpin Proyek'
+        : 'Project Lead');
 
   const getDeliveryState = (msg: ChatMessage): 'sending' | 'sent' | 'seen' | 'failed' => {
     if (msg.delivery_state === 'sending' || msg.delivery_state === 'failed') {
@@ -650,7 +719,7 @@ export function ChatThreadView({
               <button
                 type="button"
                 onClick={onBack}
-                aria-label="Back to inbox"
+                aria-label={isId ? 'Kembali ke kotak masuk' : 'Back to inbox'}
                 className="p-1.5 -ml-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer md:hidden"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -668,7 +737,7 @@ export function ChatThreadView({
               </div>
               <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] truncate">
                 <span className="font-medium text-[var(--text-secondary)] truncate">
-                  {thread.role?.role_title || 'Project Role'}
+                  {thread.role?.role_title || (isId ? 'Peran Proyek' : 'Project Role')}
                 </span>
                 <span>·</span>
                 {thread.project?.id ? (
@@ -680,7 +749,7 @@ export function ChatThreadView({
                     <ExternalLink className="w-3 h-3 shrink-0" />
                   </Link>
                 ) : (
-                  <span className="truncate">{thread.project?.title || 'Project'}</span>
+                  <span className="truncate">{thread.project?.title || (isId ? 'Proyek' : 'Project')}</span>
                 )}
               </div>
             </div>
@@ -691,8 +760,8 @@ export function ChatThreadView({
             <button
               type="button"
               onClick={() => setReportTarget({ messageId: null, messagePreview: null })}
-              title="Report conversation"
-              aria-label="Report conversation"
+              title={isId ? 'Laporkan percakapan' : 'Report conversation'}
+              aria-label={isId ? 'Laporkan percakapan' : 'Report conversation'}
               className="p-2 rounded-xl text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
             >
               <Flag className="w-4 h-4" />
@@ -702,8 +771,8 @@ export function ChatThreadView({
                 type="button"
                 onClick={handleToggleBlock}
                 disabled={isTogglingBlock}
-                title={blockedByMe ? 'Unblock user' : 'Block user'}
-                aria-label={blockedByMe ? 'Unblock user' : 'Block user'}
+                title={blockedByMe ? (isId ? 'Buka blokir pengguna' : 'Unblock user') : isId ? 'Blokir pengguna' : 'Block user'}
+                aria-label={blockedByMe ? (isId ? 'Buka blokir pengguna' : 'Unblock user') : isId ? 'Blokir pengguna' : 'Block user'}
                 className={`p-2 rounded-xl transition-colors cursor-pointer ${
                   blockedByMe
                     ? 'text-rose-400 bg-rose-500/15 hover:bg-rose-500/25'
@@ -717,7 +786,7 @@ export function ChatThreadView({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close chat"
+                aria-label={isId ? 'Tutup obrolan' : 'Close chat'}
                 className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -730,7 +799,7 @@ export function ChatThreadView({
         {thread.is_owner && thread.application && (
           <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--border-subtle)]/70 flex-wrap">
             <span className="text-[11px] font-semibold text-[var(--text-muted)]">
-              Quick Status:
+              {isId ? 'Status Cepat:' : 'Quick Status:'}
             </span>
             <div className="flex items-center gap-1.5 flex-wrap">
               {QUICK_OWNER_STATUSES.map((statusOption) => {
@@ -747,7 +816,7 @@ export function ChatThreadView({
                         : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    {statusOption}
+                    {translateStatus(statusOption, language)}
                   </button>
                 );
               })}
@@ -762,15 +831,18 @@ export function ChatThreadView({
           <div className="flex items-start gap-2">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <p className="leading-snug text-[var(--text-secondary)]">
-              <strong className="text-[var(--text-primary)]">Safety tip:</strong> Keep recruitment
-              communication here and never share sensitive IDs, passwords, or off-platform payments
-              prematurely.
+              <strong className="text-[var(--text-primary)]">
+                {isId ? 'Tips keamanan:' : 'Safety tip:'}
+              </strong>{' '}
+              {isId
+                ? 'Jaga komunikasi rekrutmen tetap di sini dan jangan bagikan ID sensitif, kata sandi, atau pembayaran di luar platform.'
+                : 'Keep recruitment communication here and never share sensitive IDs, passwords, or off-platform payments prematurely.'}
             </p>
           </div>
           <button
             type="button"
             onClick={dismissSafetyBanner}
-            aria-label="Dismiss safety notice"
+            aria-label={isId ? 'Tutup catatan keamanan' : 'Dismiss safety notice'}
             className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
           >
             <X className="w-3.5 h-3.5" />
@@ -796,7 +868,13 @@ export function ChatThreadView({
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 {isLoadingOlder && <Loader2 className="w-3 h-3 animate-spin" />}
-                {isLoadingOlder ? 'Loading history...' : 'Load earlier messages'}
+                {isLoadingOlder
+                  ? isId
+                    ? 'Memuat riwayat...'
+                    : 'Loading history...'
+                  : isId
+                    ? 'Muat pesan sebelumnya'
+                    : 'Load earlier messages'}
               </button>
             </div>
           )}
@@ -807,9 +885,11 @@ export function ChatThreadView({
               <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--text-muted)]">
                 <span className="flex items-center gap-1.5 text-[var(--sf-action)]">
                   <MessageSquare className="w-3.5 h-3.5" />
-                  Original Application Pitch
+                  {isId ? 'Pitch Lamaran Awal' : 'Original Application Pitch'}
                 </span>
-                <span>{new Date(thread.application.created_at).toLocaleDateString()}</span>
+                <span>
+                  {new Date(thread.application.created_at).toLocaleDateString(getLocaleTag(language))}
+                </span>
               </div>
               <p className="text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">
                 &ldquo;{thread.application.message}&rdquo;
@@ -820,7 +900,7 @@ export function ChatThreadView({
           {isLoadingInitial ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
               <Loader2 className="w-5 h-5 animate-spin text-[var(--sf-action)]" />
-              <span>Loading conversation...</span>
+              <span>{isId ? 'Memuat percakapan...' : 'Loading conversation...'}</span>
             </div>
           ) : loadError ? (
             <div
@@ -829,17 +909,22 @@ export function ChatThreadView({
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold">Unable to load messages</p>
+                <p className="font-bold">
+                  {isId ? 'Gagal memuat pesan' : 'Unable to load messages'}
+                </p>
                 <p className="mt-0.5 text-amber-200/80">{loadError}</p>
               </div>
             </div>
           ) : messages.length === 0 ? (
             <div className="py-12 text-center text-xs text-[var(--text-muted)] space-y-2">
               <ShieldCheck className="w-8 h-8 mx-auto text-[var(--sf-emerald-soft)]" />
-              <p className="font-semibold text-[var(--text-primary)]">No messages yet</p>
+              <p className="font-semibold text-[var(--text-primary)]">
+                {isId ? 'Belum ada pesan' : 'No messages yet'}
+              </p>
               <p className="text-[11px] max-w-xs mx-auto">
-                Start the conversation about {thread.role?.role_title || 'this role'}. Private file
-                sharing (PDF, DOCX, images) is supported.
+                {isId
+                  ? `Mulai percakapan tentang ${thread.role?.role_title || 'peran ini'}. Berbagi file privat (PDF, DOCX, gambar) didukung.`
+                  : `Start the conversation about ${thread.role?.role_title || 'this role'}. Private file sharing (PDF, DOCX, images) is supported.`}
               </p>
             </div>
           ) : (
@@ -855,7 +940,7 @@ export function ChatThreadView({
                       <div className="flex items-center gap-3 py-1">
                         <span className="h-px flex-1 bg-[var(--border-subtle)]" />
                         <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                          {formatMessageDay(msg.created_at)}
+                          {formatMessageDay(msg.created_at, language)}
                         </span>
                         <span className="h-px flex-1 bg-[var(--border-subtle)]" />
                       </div>
@@ -880,7 +965,7 @@ export function ChatThreadView({
                     <div className="flex items-center gap-3 py-1">
                       <span className="h-px flex-1 bg-[var(--border-subtle)]" />
                       <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                        {formatMessageDay(msg.created_at)}
+                        {formatMessageDay(msg.created_at, language)}
                       </span>
                       <span className="h-px flex-1 bg-[var(--border-subtle)]" />
                     </div>
@@ -889,8 +974,8 @@ export function ChatThreadView({
                   <div className={`group flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
                     <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] mb-1 px-1">
                       <span>
-                        {isMine ? 'You' : msg.sender?.full_name || otherName} ·{' '}
-                        {new Date(msg.created_at).toLocaleTimeString([], {
+                        {isMine ? (isId ? 'Kamu' : 'You') : msg.sender?.full_name || otherName} ·{' '}
+                        {new Date(msg.created_at).toLocaleTimeString(getLocaleTag(language), {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
@@ -901,10 +986,11 @@ export function ChatThreadView({
                           onClick={() =>
                             setReportTarget({
                               messageId: msg.id,
-                              messagePreview: msg.content || msg.attachment_name || 'Attachment',
+                              messagePreview:
+                                msg.content || msg.attachment_name || (isId ? 'Lampiran' : 'Attachment'),
                             })
                           }
-                          title="Report this message"
+                          title={isId ? 'Laporkan pesan ini' : 'Report this message'}
                           className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 rounded text-[var(--text-muted)] hover:text-rose-400 transition-opacity cursor-pointer"
                         >
                           <Flag className="w-2.5 h-2.5" />
@@ -943,10 +1029,11 @@ export function ChatThreadView({
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-semibold truncate">
-                              {msg.attachment_name || 'Attachment'}
+                              {msg.attachment_name || (isId ? 'Lampiran' : 'Attachment')}
                             </p>
                             <p className="text-[10px] opacity-80">
-                              {formatFileSize(msg.attachment_size)} · Private signed link
+                              {formatFileSize(msg.attachment_size)} ·{' '}
+                              {isId ? 'Tautan bertanda tangan privat' : 'Private signed link'}
                             </p>
                           </div>
                           <Download className="w-3.5 h-3.5 shrink-0 opacity-80" />
@@ -962,19 +1049,19 @@ export function ChatThreadView({
                         {delivery === 'sending' && (
                           <span className="inline-flex items-center gap-1 text-[var(--text-muted)]">
                             <Clock className="w-2.5 h-2.5" />
-                            Sending...
+                            {isId ? 'Mengirim...' : 'Sending...'}
                           </span>
                         )}
                         {delivery === 'sent' && (
                           <span className="inline-flex items-center gap-1 text-[var(--text-muted)]">
                             <Check className="w-2.5 h-2.5" />
-                            Sent
+                            {isId ? 'Terkirim' : 'Sent'}
                           </span>
                         )}
                         {delivery === 'seen' && (
                           <span className="inline-flex items-center gap-1 text-[var(--sf-action)]">
                             <CheckCheck className="w-3 h-3" />
-                            Seen
+                            {isId ? 'Dibaca' : 'Seen'}
                           </span>
                         )}
                         {delivery === 'failed' && (
@@ -984,7 +1071,7 @@ export function ChatThreadView({
                             className="inline-flex items-center gap-1 font-semibold text-rose-400 hover:text-rose-300 cursor-pointer"
                           >
                             <RotateCcw className="w-2.5 h-2.5" />
-                            Failed — Tap to Retry
+                            {isId ? 'Gagal — Ketuk untuk Coba Lagi' : 'Failed — Tap to Retry'}
                           </button>
                         )}
                       </div>
@@ -1003,7 +1090,11 @@ export function ChatThreadView({
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action)] animate-bounce [animation-delay:120ms]" />
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action)] animate-bounce [animation-delay:240ms]" />
               </span>
-              <span>{otherName.split(' ')[0]} is typing...</span>
+              <span>
+                {isId
+                  ? `${otherName.split(' ')[0]} sedang mengetik...`
+                  : `${otherName.split(' ')[0]} is typing...`}
+              </span>
             </div>
           )}
         </div>
@@ -1020,7 +1111,13 @@ export function ChatThreadView({
           >
             <ArrowDown className="w-3.5 h-3.5" />
             <span>
-              {newMessagesBelow === 1 ? 'New message' : `${newMessagesBelow} new messages`}
+              {newMessagesBelow === 1
+                ? isId
+                  ? 'Pesan baru'
+                  : 'New message'
+                : isId
+                  ? `${newMessagesBelow} pesan baru`
+                  : `${newMessagesBelow} new messages`}
             </span>
           </button>
         )}
@@ -1034,8 +1131,12 @@ export function ChatThreadView({
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <span>
                 {blockedByMe
-                  ? 'You blocked this user. Messaging is paused.'
-                  : 'This conversation is unavailable because messaging was blocked.'}
+                  ? isId
+                    ? 'Kamu memblokir pengguna ini. Pengiriman pesan dijeda.'
+                    : 'You blocked this user. Messaging is paused.'
+                  : isId
+                    ? 'Percakapan tidak tersedia karena pengiriman pesan diblokir.'
+                    : 'This conversation is unavailable because messaging was blocked.'}
               </span>
             </div>
             {blockedByMe && (
@@ -1045,7 +1146,7 @@ export function ChatThreadView({
                 disabled={isTogglingBlock}
                 className="text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 px-3 py-1 rounded-lg cursor-pointer shrink-0"
               >
-                Unblock
+                {isId ? 'Buka blokir' : 'Unblock'}
               </button>
             )}
           </div>
@@ -1063,7 +1164,7 @@ export function ChatThreadView({
                 <button
                   type="button"
                   onClick={() => setPendingAttachment(null)}
-                  aria-label="Remove attachment"
+                  aria-label={isId ? 'Hapus lampiran' : 'Remove attachment'}
                   className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1083,8 +1184,12 @@ export function ChatThreadView({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploadingFile}
-                title={`Attach file (${ALLOWED_CHAT_EXTENSIONS_LABEL})`}
-                aria-label="Attach file"
+                title={
+                  isId
+                    ? `Lampirkan file (${ALLOWED_CHAT_EXTENSIONS_LABEL})`
+                    : `Attach file (${ALLOWED_CHAT_EXTENSIONS_LABEL})`
+                }
+                aria-label={isId ? 'Lampirkan file' : 'Attach file'}
                 className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {isUploadingFile ? (
@@ -1101,7 +1206,11 @@ export function ChatThreadView({
                   setInputText(e.target.value);
                   broadcastTyping();
                 }}
-                placeholder={`Message ${otherName.split(' ')[0]}...`}
+                placeholder={
+                  isId
+                    ? `Kirim pesan ke ${otherName.split(' ')[0]}...`
+                    : `Message ${otherName.split(' ')[0]}...`
+                }
                 maxLength={4000}
                 className="flex-1 min-w-0 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
               />
@@ -1109,7 +1218,7 @@ export function ChatThreadView({
               <button
                 type="submit"
                 disabled={(!inputText.trim() && !pendingAttachment) || isUploadingFile}
-                aria-label="Send message"
+                aria-label={isId ? 'Kirim pesan' : 'Send message'}
                 className="sf-btn-primary p-2.5 rounded-xl text-white disabled:opacity-50 transition-colors cursor-pointer shrink-0"
               >
                 <Send className="w-4 h-4" />
@@ -1117,13 +1226,17 @@ export function ChatThreadView({
             </div>
 
             <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)] px-1">
-              <span>Protected in transit (TLS) &amp; at rest · Private signed attachments</span>
+              <span>
+                {isId
+                  ? 'Dilindungi saat transit (TLS) & penyimpanan · Lampiran bertanda tangan privat'
+                  : 'Protected in transit (TLS) & at rest · Private signed attachments'}
+              </span>
               <button
                 type="button"
                 onClick={() => setReportTarget({ messageId: null, messagePreview: null })}
                 className="font-semibold text-[var(--sf-action)] hover:underline cursor-pointer shrink-0"
               >
-                Report issue
+                {isId ? 'Laporkan masalah' : 'Report issue'}
               </button>
             </div>
           </form>

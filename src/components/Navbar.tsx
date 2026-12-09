@@ -239,13 +239,15 @@ export function Navbar() {
           <div className="container mx-auto flex items-center justify-center gap-2 text-center">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              Your student profile is incomplete. Set your major and skill tags so project leaders can match with you.
+              {isId
+                ? 'Profil mahasiswa kamu belum lengkap. Atur jurusan dan tag skill agar pemimpin proyek bisa mencocokkanmu.'
+                : 'Your student profile is incomplete. Set your major and skill tags so project leaders can match with you.'}
             </span>
             <Link
               href="/onboarding"
               className="ml-2 font-semibold text-[var(--text-primary)] underline underline-offset-4 transition-colors hover:text-[var(--sf-action)]"
             >
-              Complete profile &rarr;
+              {isId ? 'Lengkapi profil →' : 'Complete profile →'}
             </Link>
           </div>
         </div>
@@ -286,7 +288,7 @@ export function Navbar() {
             </Link>
 
             {/* Main Nav Links */}
-            <nav aria-label="Primary" className="hidden items-center gap-0.5 whitespace-nowrap text-[13px] font-medium text-[var(--text-secondary)] lg:flex">
+            <nav aria-label={isId ? 'Navigasi utama' : 'Primary'} className="hidden items-center gap-0.5 whitespace-nowrap text-[13px] font-medium text-[var(--text-secondary)] lg:flex">
               <Link
                 href="/opportunities"
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
@@ -381,16 +383,16 @@ export function Navbar() {
                         ? 'border-[var(--sf-action)] bg-[var(--sf-action)] text-white'
                         : 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--sf-action)] hover:bg-[var(--sf-action)]/20'
                     }`}
-                    title="Open Admin Panel"
+                    title={isId ? 'Buka Panel Admin' : 'Open Admin Panel'}
                   >
                     Admin
                   </Link>
                 )}
                 <Link
                   href="/pricing"
-                  aria-label={`Current plan: ${tier}. Manage subscription`}
+                  aria-label={isId ? `Paket saat ini: ${tier}. Kelola langganan` : `Current plan: ${tier}. Manage subscription`}
                   className="hidden rounded-full transition-transform active:scale-[0.97] sm:inline-flex"
-                  title="Your SkillForge plan"
+                  title={isId ? 'Paket SkillForge kamu' : 'Your SkillForge plan'}
                 >
                   <TierBadge tier={tier} showFree variant="pill" />
                 </Link>
@@ -421,7 +423,7 @@ export function Navbar() {
                         {profile.full_name}
                       </span>
                       <span className="max-w-[132px] truncate whitespace-nowrap text-[10px] leading-none text-[var(--text-muted)]">
-                        {currentUniv?.short_name || 'Verified student'}
+                        {currentUniv?.short_name || (isId ? 'Mahasiswa terverifikasi' : 'Verified student')}
                       </span>
                     </div>
                   </Link>
@@ -434,7 +436,7 @@ export function Navbar() {
                       type="button"
                       onClick={() => setPersonaOpen(!personaOpen)}
                       className="flex items-center gap-1 rounded-lg border border-amber-700/40 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-[var(--sf-gold)] transition-colors hover:bg-amber-500/15"
-                      title="Switch between test student accounts across universities"
+                      title={isId ? 'Beralih antar akun mahasiswa uji lintas universitas' : 'Switch between test student accounts across universities'}
                     >
                       <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" />
                       <span>Demo</span>
@@ -447,7 +449,7 @@ export function Navbar() {
                         onClick={() => setPersonaOpen(false)}
                       >
                         <div className="border-b border-sf-border px-3.5 py-2 font-semibold text-[var(--text-secondary)]">
-                          Switch student persona
+                          {isId ? 'Ganti persona mahasiswa' : 'Switch student persona'}
                         </div>
                         {INITIAL_PROFILES.map((p) => (
                           <button
@@ -462,7 +464,7 @@ export function Navbar() {
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-semibold text-[var(--text-primary)]">{p.full_name}</span>
-                              <CampusStamp code={p.university?.short_name || 'Campus'} />
+                              <CampusStamp code={p.university?.short_name || (isId ? 'Kampus' : 'Campus')} />
                             </div>
                             <span className="text-[11px] text-[var(--text-muted)]">{p.college_email}</span>
                             <div className="mt-1 flex flex-wrap gap-1">
@@ -486,7 +488,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => signOut()}
                   className="hidden rounded-xl p-2 text-[var(--text-muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-500 lg:inline-flex"
-                  title="Sign out"
+                  title={isId ? 'Keluar' : 'Sign out'}
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -519,7 +521,11 @@ export function Navbar() {
               <Menu className="h-5 w-5" aria-hidden="true" />
               {unreadDashboard + unreadMessages > 0 && (
                 <span
-                  aria-label={`${unreadDashboard + unreadMessages} unread`}
+                  aria-label={
+                    isId
+                      ? `${unreadDashboard + unreadMessages} belum dibaca`
+                      : `${unreadDashboard + unreadMessages} unread`
+                  }
                   className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--sf-action)]"
                 />
               )}
@@ -550,7 +556,15 @@ export function Navbar() {
                     reduced: explicitReduced,
                   })
                 }
-                aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                aria-label={
+                  theme === 'light'
+                    ? isId
+                      ? 'Ubah ke mode gelap'
+                      : 'Switch to dark mode'
+                    : isId
+                      ? 'Ubah ke mode terang'
+                      : 'Switch to light mode'
+                }
                 className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] active:scale-[0.98]"
               >
                 {theme === 'light' ? (
@@ -569,7 +583,7 @@ export function Navbar() {
               {/* Language Switcher */}
               <div
                 role="group"
-                aria-label="Language"
+                aria-label={isId ? 'Bahasa' : 'Language'}
                 className="flex min-h-[44px] items-center justify-between gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 text-xs font-semibold"
               >
                 <Globe className="ml-1.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
@@ -636,7 +650,7 @@ export function Navbar() {
                   <TierBadge tier={tier} showFree variant="pill" />
                 </div>
                 <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-                  {currentUniv?.short_name || 'Verified student'}
+                  {currentUniv?.short_name || (isId ? 'Mahasiswa terverifikasi' : 'Verified student')}
                   {profile.college_email ? ` · ${profile.college_email}` : ''}
                 </p>
               </div>
@@ -661,7 +675,7 @@ export function Navbar() {
           ) : null}
 
           {/* Primary Routes */}
-          <nav aria-label="Mobile navigation" className="space-y-1.5">
+          <nav aria-label={isId ? 'Navigasi seluler' : 'Mobile navigation'} className="space-y-1.5">
             <Link
               href="/opportunities"
               onClick={() => setMobileMenuOpen(false)}
@@ -793,7 +807,7 @@ export function Navbar() {
               >
                 <span className="flex items-center gap-3">
                   <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  Admin Panel
+                  {isId ? 'Panel Admin' : 'Admin Panel'}
                 </span>
               </Link>
             )}

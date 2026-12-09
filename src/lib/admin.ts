@@ -1,4 +1,20 @@
-export const ADMIN_EMAILS = ['na.bonafena@gmail.com'] as const;
+const DEFAULT_ADMIN_EMAILS = ['na.bonafena@gmail.com'] as const;
+
+function parseAdminList(raw?: string): string[] {
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export const ADMIN_EMAILS: readonly string[] = Array.from(
+  new Set([
+    ...DEFAULT_ADMIN_EMAILS,
+    ...parseAdminList(process.env.NEXT_PUBLIC_ADMIN_EMAILS),
+    ...parseAdminList(typeof process !== 'undefined' ? process.env.ADMIN_EMAILS : undefined),
+  ])
+);
 
 /**
  * Returns true if the given email belongs to a platform super-admin.

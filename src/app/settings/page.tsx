@@ -14,8 +14,12 @@ import { AuthTeaserGate } from '@/components/ui/AuthTeaserGate';
 import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
-import { TIER_META } from '@/lib/subscription';
-import { PRICING_CATALOG } from '@/lib/pricing';
+import { useLanguage } from '@/context/LanguageContext';
+import {
+  getLocaleTag,
+  getLocalizedPricingItem,
+  getLocalizedTierMeta,
+} from '@/lib/i18n';
 import { ProfileAvatar, ProfileBanner, ProfileMediaEditor } from '@/components/profile/ProfileMedia';
 import { CommitteeAdmissionCard } from '@/components/CommitteeAdmissionCard';
 import { BillingReceipts } from '@/components/BillingReceipts';
@@ -33,13 +37,20 @@ import {
   ArrowRight,
   ImagePlus,
   Loader2,
+  Download,
 } from 'lucide-react';
 
 export default function SettingsPage() {
   const router = useRouter();
   const { user, profile, signOut, isLoading: isAuthLoading, refreshProfile } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
   const { tier, openUpgradeModal } = useSubscription();
+
+  const plusCatalog = getLocalizedPricingItem('plus', language);
+  const proCatalog = getLocalizedPricingItem('pro', language);
+  const plusToProCatalog = getLocalizedPricingItem('plusToProUpgrade', language);
+  const activeTierMeta = getLocalizedTierMeta(tier, language);
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
@@ -100,10 +111,12 @@ export default function SettingsPage() {
     };
   }, [user]);
 
-  // Account deletion modal
+  // Account deletion & data export state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isExportingData, setIsExportingData] = useState(false);
 
   if (isAuthLoading) {
     return (
@@ -119,14 +132,38 @@ export default function SettingsPage() {
   if (!user) {
     return (
       <AuthTeaserGate
-        title="Own your campus identity"
-        subtitle="Settings is where verified students manage their academic badge, matching skills, and account security."
+        title={isId ? 'Kendalikan identitas kampusmu' : 'Own your campus identity'}
+        subtitle={
+          isId
+            ? 'Pengaturan adalah tempat mahasiswa terverifikasi mengelola lencana akademik, skill pencocokan, dan keamanan akun.'
+            : 'Settings is where verified students manage their academic badge, matching skills, and account security.'
+        }
         preview="settings"
-        benefits={[
-          { icon: ShieldCheck, title: 'Verify your .ac.id campus badge', body: 'Keep a verified institutional badge on your profile and applications.' },
-          { icon: KeyRound, title: 'Customize match skill tags', body: 'Tune the skills that drive every match score across the board.' },
-          { icon: Bell, title: 'Manage notification alerts', body: 'Choose which application and invitation emails reach your inbox.' },
-        ]}
+        benefits={
+          isId
+            ? [
+                {
+                  icon: ShieldCheck,
+                  title: 'Verifikasi lencana kampus .ac.id kamu',
+                  body: 'Pertahankan lencana institusi terverifikasi di profil dan lamaranmu.',
+                },
+                {
+                  icon: KeyRound,
+                  title: 'Sesuaikan tag skill pencocokan',
+                  body: 'Atur keahlian yang menentukan setiap skor kecocokan di seluruh papan.',
+                },
+                {
+                  icon: Bell,
+                  title: 'Kelola peringatan notifikasi',
+                  body: 'Pilih email pembaruan lamaran dan undangan mana yang masuk ke kotak masukmu.',
+                },
+              ]
+            : [
+                { icon: ShieldCheck, title: 'Verify your .ac.id campus badge', body: 'Keep a verified institutional badge on your profile and applications.' },
+                { icon: KeyRound, title: 'Customize match skill tags', body: 'Tune the skills that drive every match score across the board.' },
+                { icon: Bell, title: 'Manage notification alerts', body: 'Choose which application and invitation emails reach your inbox.' },
+              ]
+        }
       />
     );
   }
@@ -136,11 +173,13 @@ export default function SettingsPage() {
     setPasswordStatus(null);
 
     if (newPassword.length < 6) {
-      setPasswordStatus({ error: 'Password must be at least 6 characters long.' });
+      setPasswordStatus({
+        error: isId ? 'Kata sandi minimal 6 karakter.' : 'Password must be at least 6 characters long.',
+      });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordStatus({ error: 'Passwords do not match.' });
+      setPasswordStatus({ error: isId ? 'Kata sandi tidak cocok.' : 'Passwords do not match.' });
       return;
     }
 
@@ -150,14 +189,19 @@ export default function SettingsPage() {
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) throw error;
       }
-      setPasswordStatus({ success: 'Password updated' });
-      notify({ title: 'Password updated', tone: 'success' });
+      setPasswordStatus({ success: isId ? 'Kata sandi diperbarui' : 'Password updated' });
+      notify({ title: isId ? 'Kata sandi diperbarui' : 'Password updated', tone: 'success' });
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
-      const message = err?.message || 'Failed to update password.';
+      const message =
+        err?.message || (isId ? 'Gagal memperbarui kata sandi.' : 'Failed to update password.');
       setPasswordStatus({ error: message });
-      notify({ title: 'Could not update password', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal memperbarui kata sandi' : 'Could not update password',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsUpdatingPassword(false);
     }
@@ -175,12 +219,15 @@ export default function SettingsPage() {
         email_weekly_digest: notifyDigest,
       });
       setPrefsSaved(true);
-      notify({ title: 'Notification preferences saved', tone: 'success' });
+      notify({
+        title: isId ? 'Preferensi notifikasi disimpan' : 'Notification preferences saved',
+        tone: 'success',
+      });
       window.setTimeout(() => setPrefsSaved(false), 3000);
     } catch (err) {
       notify({
-        title: 'Could not save preferences',
-        description: err instanceof Error ? err.message : 'Please try again.',
+        title: isId ? 'Gagal menyimpan preferensi' : 'Could not save preferences',
+        description: err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.',
         tone: 'error',
       });
     } finally {
@@ -188,26 +235,134 @@ export default function SettingsPage() {
     }
   };
 
+  const handleExportData = async () => {
+    if (!user) return;
+    try {
+      setIsExportingData(true);
+      let jsonText: string;
+
+      if (!isSupabaseConfigured()) {
+        jsonText = JSON.stringify(
+          {
+            exported_at: new Date().toISOString(),
+            mode: 'local-sandbox',
+            user,
+            profile,
+            transactions,
+          },
+          null,
+          2
+        );
+      } else {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          throw new Error(
+            isId
+              ? 'Silakan masuk kembali untuk mengekspor datamu.'
+              : 'Please sign in again to export your data.'
+          );
+        }
+        const res = await fetch('/api/account/export', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (!res.ok) {
+          const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(
+            payload?.error || (isId ? 'Gagal mengekspor datamu.' : 'Could not export your data.')
+          );
+        }
+        jsonText = await res.text();
+      }
+
+      const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'skillforge-data-export.json';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+
+      notify({
+        title: isId ? 'Data pribadi diekspor' : 'Personal data exported',
+        description: isId
+          ? 'Arsip JSON SkillForge kamu telah diunduh.'
+          : 'Your SkillForge JSON archive has been downloaded.',
+        tone: 'success',
+      });
+    } catch (err) {
+      notify({
+        title: isId ? 'Ekspor gagal' : 'Export failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Gagal mengekspor data pribadi.'
+              : 'Could not export personal data.',
+        tone: 'error',
+      });
+    } finally {
+      setIsExportingData(false);
+    }
+  };
+
   const handleDeleteAccount = async () => {
     if (!user) return;
+    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      setDeleteError(isId ? 'Harap ketik DELETE untuk mengonfirmasi.' : 'Please type DELETE to confirm.');
+      return;
+    }
+
     try {
       setIsDeletingAccount(true);
       setDeleteError(null);
 
       if (isSupabaseConfigured()) {
-        await supabase.from('profiles').delete().eq('id', user.id);
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          throw new Error(
+            isId
+              ? 'Silakan masuk kembali sebelum menghapus akunmu.'
+              : 'Please sign in again before deleting your account.'
+          );
+        }
+        const res = await fetch('/api/account/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ confirmation: 'DELETE' }),
+        });
+        const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+        if (!res.ok) {
+          throw new Error(payload?.error || (isId ? 'Gagal menghapus akun.' : 'Failed to delete account.'));
+        }
       }
+
       notify({
-        title: 'Account deleted',
-        description: 'Your profile and application history were removed.',
+        title: isId ? 'Akun dihapus' : 'Account deleted',
+        description: isId
+          ? 'Profil, akun autentikasi, dan riwayat lamaranmu telah dihapus.'
+          : 'Your profile, auth account, and application history were removed.',
         tone: 'success',
       });
       await signOut();
       router.push('/');
-    } catch (err: any) {
-      const message = err?.message || 'Failed to delete account.';
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : isId ? 'Gagal menghapus akun.' : 'Failed to delete account.';
       setDeleteError(message);
-      notify({ title: 'Could not delete account', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal menghapus akun' : 'Could not delete account',
+        description: message,
+        tone: 'error',
+      });
       setIsDeletingAccount(false);
     }
   };
@@ -226,26 +381,38 @@ export default function SettingsPage() {
         const {
           data: { session },
         } = await supabase.auth.getSession();
-        if (!session?.access_token) throw new Error('Please sign in again to cancel your membership.');
+        if (!session?.access_token) {
+          throw new Error(
+            isId
+              ? 'Silakan masuk kembali untuk membatalkan keanggotaanmu.'
+              : 'Please sign in again to cancel your membership.'
+          );
+        }
         const response = await fetch('/api/subscription/cancel', {
           method: 'POST',
           headers: { Authorization: `Bearer ${session.access_token}` },
         });
         const payload = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(payload?.error || 'Could not cancel membership.');
+        if (!response.ok) {
+          throw new Error(
+            payload?.error || (isId ? 'Gagal membatalkan keanggotaan.' : 'Could not cancel membership.')
+          );
+        }
       }
       await refreshProfile();
       setTransactions(await dataService.getPaymentTransactions(user.id));
       setCancelConfirm(false);
       notify({
-        title: 'Membership cancelled',
-        description: 'Your account returned to Campus Explorer. Past billing receipts remain archived.',
+        title: isId ? 'Keanggotaan dibatalkan' : 'Membership cancelled',
+        description: isId
+          ? 'Akunmu kembali ke Penjelajah Kampus. Bukti transaksi sebelumnya tetap tersimpan.'
+          : 'Your account returned to Campus Explorer. Past billing receipts remain archived.',
         tone: 'success',
       });
     } catch (err) {
       notify({
-        title: 'Could not cancel membership',
-        description: err instanceof Error ? err.message : 'Please try again.',
+        title: isId ? 'Gagal membatalkan keanggotaan' : 'Could not cancel membership',
+        description: err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.',
         tone: 'error',
       });
     } finally {
@@ -263,13 +430,22 @@ export default function SettingsPage() {
       await uploadProfileMedia(user.id, fileOrDataUrl, kind);
       await refreshProfile();
       notify({
-        title: kind === 'avatar' ? 'Profile avatar updated' : 'Profile banner updated',
+        title:
+          kind === 'avatar'
+            ? isId
+              ? 'Avatar profil diperbarui'
+              : 'Profile avatar updated'
+            : isId
+              ? 'Spanduk profil diperbarui'
+              : 'Profile banner updated',
         tone: 'success',
       });
     } catch (err) {
       notify({
-        title: `Could not upload ${kind}`,
-        description: err instanceof Error ? err.message : 'Please try again.',
+        title: isId
+          ? `Gagal mengunggah ${kind === 'avatar' ? 'avatar' : 'spanduk'}`
+          : `Could not upload ${kind}`,
+        description: err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.',
         tone: 'error',
       });
     } finally {
@@ -285,7 +461,7 @@ export default function SettingsPage() {
 
     if (!prepared.ok) {
       notify({
-        title: 'Upload blocked',
+        title: isId ? 'Unggahan diblokir' : 'Upload blocked',
         description: prepared.error,
         tone: 'error',
       });
@@ -308,13 +484,13 @@ export default function SettingsPage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sf-action)] transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
-          Back to Dashboard
+          {isId ? 'Kembali ke Dasbor' : 'Back to Dashboard'}
         </Link>
 
         <ScrollReveal>
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-              Settings
+              {isId ? 'Pengaturan' : 'Settings'}
             </h1>
           </div>
         </ScrollReveal>
@@ -326,7 +502,7 @@ export default function SettingsPage() {
             {uploadingMedia === 'banner' && (
               <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[var(--bg-canvas)]/75 text-xs font-medium text-[var(--text-primary)] backdrop-blur-sm">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Uploading banner...
+                {isId ? 'Mengunggah spanduk...' : 'Uploading banner...'}
               </div>
             )}
           </div>
@@ -347,7 +523,7 @@ export default function SettingsPage() {
               </div>
               <div>
                 <h3 className="font-bold text-[var(--text-primary)] text-base">
-                  {profile?.full_name || 'My Profile'}
+                  {profile?.full_name || (isId ? 'Profil Saya' : 'My Profile')}
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
                   <Mail className="w-3.5 h-3.5 text-[var(--sf-action)]" />
@@ -387,7 +563,7 @@ export default function SettingsPage() {
                 ) : (
                   <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                {uploadingMedia === 'avatar' ? 'Uploading...' : 'Avatar'}
+                {uploadingMedia === 'avatar' ? (isId ? 'Mengunggah...' : 'Uploading...') : 'Avatar'}
               </button>
               <button
                 type="button"
@@ -400,13 +576,19 @@ export default function SettingsPage() {
                 ) : (
                   <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                {uploadingMedia === 'banner' ? 'Uploading...' : 'Banner'}
+                {uploadingMedia === 'banner'
+                  ? isId
+                    ? 'Mengunggah...'
+                    : 'Uploading...'
+                  : isId
+                    ? 'Spanduk'
+                    : 'Banner'}
               </button>
               <Link
                 href="/onboarding"
                 className="sf-btn-secondary h-9 rounded-lg text-xs"
               >
-                Edit Profile
+                {isId ? 'Edit Profil' : 'Edit Profile'}
               </Link>
             </div>
           </div>
@@ -419,10 +601,12 @@ export default function SettingsPage() {
               <CreditCard className="w-5 h-5 text-[var(--sf-action)]" />
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                  Billing &amp; Membership
+                  {isId ? 'Tagihan & Keanggotaan' : 'Billing & Membership'}
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  30-day digital software membership. Activates automatically once QRIS payment is verified.
+                  {isId
+                    ? 'Keanggotaan perangkat lunak digital 30 hari. Aktif otomatis setelah pembayaran QRIS terverifikasi.'
+                    : '30-day digital software membership. Activates automatically once QRIS payment is verified.'}
                 </p>
               </div>
             </div>
@@ -432,31 +616,35 @@ export default function SettingsPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
               <p className="text-xs font-semibold text-[var(--text-muted)]">
-                Active plan
+                {isId ? 'Paket aktif' : 'Active plan'}
               </p>
-              <p className="mt-1 text-lg font-bold text-[var(--text-primary)]">{TIER_META[tier].name}</p>
+              <p className="mt-1 text-lg font-bold text-[var(--text-primary)]">{activeTierMeta.name}</p>
               <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
                 {tier === 'free'
-                  ? 'Rp 0 / mo · Free forever'
-                  : `${TIER_META[tier].priceLabel} / mo · ${TIER_META[tier].priceUsdLabel}`}
+                  ? isId
+                    ? 'Rp 0 / bln · Gratis selamanya'
+                    : 'Rp 0 / mo · Free forever'
+                  : `${activeTierMeta.priceLabel} ${isId ? '/ bln' : '/ mo'} · ${activeTierMeta.priceUsdLabel}`}
               </p>
               {tier !== 'free' && (
                 <p className="mt-2 text-xs text-[var(--text-muted)]">
-                  Active until:{' '}
+                  {isId ? 'Aktif hingga:' : 'Active until:'}{' '}
                   {profile?.subscription_expires_at
-                    ? new Date(profile.subscription_expires_at).toLocaleDateString('en-US', {
+                    ? new Date(profile.subscription_expires_at).toLocaleDateString(getLocaleTag(language), {
                         day: 'numeric',
                         month: 'long',
                         year: 'numeric',
                       })
-                    : '30 days from payment'}
+                    : isId
+                      ? '30 hari sejak pembayaran'
+                      : '30 days from payment'}
                 </p>
               )}
             </div>
 
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
               <p className="text-xs font-semibold text-[var(--text-muted)]">
-                Upgrade plan
+                {isId ? 'Upgrade paket' : 'Upgrade plan'}
               </p>
               <div className="mt-2 flex flex-col gap-2.5">
                 {tier === 'free' && (
@@ -464,33 +652,34 @@ export default function SettingsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
                         <span className="text-xs font-bold text-[var(--text-primary)]">
-                          {PRICING_CATALOG.plus.shortLabel} · {PRICING_CATALOG.plus.priceLabel}
+                          {plusCatalog.shortLabel} · {plusCatalog.priceLabel}
                         </span>
                         <span className="line-through text-[var(--text-muted)] tabular-nums text-xs">
-                          {PRICING_CATALOG.plus.originalPriceLabel}
+                          {plusCatalog.originalPriceLabel}
                         </span>
                         <span className="text-[11px] text-[var(--text-muted)]">
-                          {PRICING_CATALOG.plus.periodLabel}
+                          {plusCatalog.periodLabel}
                         </span>
                       </div>
                       <span className="rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
-                        {PRICING_CATALOG.plus.discountBadge}
+                        {plusCatalog.discountBadge}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() =>
                         openUpgradeModal({
-                          feature: 'Plus membership',
-                          title: 'Unlock unlimited applications',
-                          description:
-                            `Plus ${PRICING_CATALOG.plus.priceLabel} per 30 days: unlimited applications, 5 projects, skill-gap breakdown, and direct talent invites.`,
+                          feature: isId ? 'Keanggotaan Plus' : 'Plus membership',
+                          title: isId ? 'Buka lamaran tanpa batas' : 'Unlock unlimited applications',
+                          description: isId
+                            ? `Plus ${plusCatalog.priceLabel} per 30 hari: lamaran tanpa batas, 5 proyek aktif, rincian celah skill, dan undangan talenta langsung.`
+                            : `Plus ${plusCatalog.priceLabel} per 30 days: unlimited applications, 5 projects, skill-gap breakdown, and direct talent invites.`,
                           recommendedTier: 'plus',
                         })
                       }
                       className="sf-btn-primary h-9 w-full rounded-lg text-xs tabular-nums"
                     >
-                      {`${PRICING_CATALOG.plus.shortLabel} · ${PRICING_CATALOG.plus.priceLabel} ${PRICING_CATALOG.plus.periodLabel}`}
+                      {`${plusCatalog.shortLabel} · ${plusCatalog.priceLabel} ${plusCatalog.periodLabel}`}
                     </button>
                   </div>
                 )}
@@ -500,53 +689,67 @@ export default function SettingsPage() {
                       <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
                         <span className="text-xs font-bold text-[var(--text-primary)]">
                           {tier === 'plus'
-                            ? `${PRICING_CATALOG.plusToProUpgrade.shortLabel} · ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
-                            : `${PRICING_CATALOG.pro.shortLabel} · ${PRICING_CATALOG.pro.priceLabel}`}
+                            ? `${plusToProCatalog.shortLabel} · ${plusToProCatalog.priceLabel}`
+                            : `${proCatalog.shortLabel} · ${proCatalog.priceLabel}`}
                         </span>
                         <span className="line-through text-[var(--text-muted)] tabular-nums text-xs">
                           {tier === 'plus'
-                            ? PRICING_CATALOG.plusToProUpgrade.originalPriceLabel
-                            : PRICING_CATALOG.pro.originalPriceLabel}
+                            ? plusToProCatalog.originalPriceLabel
+                            : proCatalog.originalPriceLabel}
                         </span>
                         <span className="text-[11px] text-[var(--text-muted)]">
-                          {PRICING_CATALOG.pro.periodLabel}
+                          {proCatalog.periodLabel}
                         </span>
                       </div>
                       <span className="rounded-full border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
                         {tier === 'plus'
-                          ? PRICING_CATALOG.plusToProUpgrade.discountBadge
-                          : PRICING_CATALOG.pro.discountBadge}
+                          ? plusToProCatalog.discountBadge
+                          : proCatalog.discountBadge}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() =>
                         openUpgradeModal({
-                          feature: 'Pro membership',
+                          feature: isId ? 'Keanggotaan Pro' : 'Pro membership',
                           title:
                             tier === 'plus'
-                              ? `Upgrade from Plus to Pro for ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
-                              : 'Get maximum campus reach',
+                              ? isId
+                                ? `Upgrade dari Plus ke Pro seharga ${plusToProCatalog.priceLabel}`
+                                : `Upgrade from Plus to Pro for ${plusToProCatalog.priceLabel}`
+                              : isId
+                                ? 'Dapatkan jangkauan kampus maksimal'
+                                : 'Get maximum campus reach',
                           description:
                             tier === 'plus'
-                              ? `Upgrade your Plus membership to Pro for ${PRICING_CATALOG.plusToProUpgrade.priceLabel} (all fees included): highlighted projects, priority applications, and Pro Builder boost.`
-                              : `Pro ${PRICING_CATALOG.pro.priceLabel} per 30 days: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.`,
+                              ? isId
+                                ? `Upgrade keanggotaan Plus kamu ke Pro seharga ${plusToProCatalog.priceLabel} (termasuk semua biaya): proyek tersorot, lamaran prioritas, dan dorongan Pro Builder.`
+                                : `Upgrade your Plus membership to Pro for ${plusToProCatalog.priceLabel} (all fees included): highlighted projects, priority applications, and Pro Builder boost.`
+                              : isId
+                                ? `Pro ${proCatalog.priceLabel} per 30 hari: semua fitur Plus, proyek tersorot, lamaran prioritas, dan dorongan Pro Builder.`
+                                : `Pro ${proCatalog.priceLabel} per 30 days: everything in Plus, highlighted projects, priority applications, and Pro Builder boost.`,
                           recommendedTier: 'pro',
                         })
                       }
                       className="sf-btn-secondary h-9 w-full rounded-lg text-xs tabular-nums"
                     >
                       {tier === 'plus'
-                        ? `Upgrade to Pro · ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
-                        : `${PRICING_CATALOG.pro.shortLabel} · ${PRICING_CATALOG.pro.priceLabel} ${PRICING_CATALOG.pro.periodLabel}`}
+                        ? isId
+                          ? `Upgrade ke Pro · ${plusToProCatalog.priceLabel}`
+                          : `Upgrade to Pro · ${plusToProCatalog.priceLabel}`
+                        : `${proCatalog.shortLabel} · ${proCatalog.priceLabel} ${proCatalog.periodLabel}`}
                     </button>
                   </div>
                 )}
                 {tier === 'pro' && (
-                  <p className="text-xs text-[var(--text-secondary)]">You are on the highest tier.</p>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    {isId ? 'Kamu berada di paket tertinggi.' : 'You are on the highest tier.'}
+                  </p>
                 )}
                 <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  QRIS payments are processed securely. Prices include VAT with zero checkout surcharges.
+                  {isId
+                    ? 'Pembayaran QRIS diproses dengan aman. Harga sudah termasuk PPN tanpa biaya tambahan checkout.'
+                    : 'QRIS payments are processed securely. Prices include VAT with zero checkout surcharges.'}
                 </p>
               </div>
             </div>
@@ -557,7 +760,9 @@ export default function SettingsPage() {
               {cancelConfirm ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Cancel membership now? Plus/Pro access ends immediately. Billing receipts remain saved.
+                    {isId
+                      ? 'Batalkan keanggotaan sekarang? Akses Plus/Pro berakhir seketika. Bukti transaksi tetap tersimpan.'
+                      : 'Cancel membership now? Plus/Pro access ends immediately. Billing receipts remain saved.'}
                   </p>
                   <div className="flex gap-2">
                     <button
@@ -565,7 +770,7 @@ export default function SettingsPage() {
                       onClick={() => setCancelConfirm(false)}
                       className="sf-btn-secondary h-8 rounded-lg px-3 text-xs"
                     >
-                      Keep plan
+                      {isId ? 'Pertahankan paket' : 'Keep plan'}
                     </button>
                     <button
                       type="button"
@@ -576,8 +781,10 @@ export default function SettingsPage() {
                       {isCancelling ? (
                         <>
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                          Cancelling…
+                          {isId ? 'Membatalkan…' : 'Cancelling…'}
                         </>
+                      ) : isId ? (
+                        'Ya, batalkan'
                       ) : (
                         'Yes, cancel'
                       )}
@@ -587,14 +794,16 @@ export default function SettingsPage() {
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Memberships do not auto-renew. You can cancel anytime.
+                    {isId
+                      ? 'Keanggotaan tidak diperpanjang otomatis. Kamu bisa membatalkan kapan saja.'
+                      : 'Memberships do not auto-renew. You can cancel anytime.'}
                   </p>
                   <button
                     type="button"
                     onClick={() => setCancelConfirm(true)}
                     className="h-8 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 text-xs font-semibold text-rose-300"
                   >
-                    Cancel membership
+                    {isId ? 'Batalkan keanggotaan' : 'Cancel membership'}
                   </button>
                 </div>
               )}
@@ -602,7 +811,7 @@ export default function SettingsPage() {
           )}
 
           <Link href="/pricing" className="sf-link-inline text-xs">
-            Compare all plans on Pricing
+            {isId ? 'Bandingkan semua paket di Harga' : 'Compare all plans on Pricing'}
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -618,35 +827,35 @@ export default function SettingsPage() {
           <div className="flex items-center gap-2.5">
             <KeyRound className="w-5 h-5 text-[var(--sf-action)]" />
             <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-              Change Password
+              {isId ? 'Ubah Kata Sandi' : 'Change Password'}
             </h2>
           </div>
 
           <form onSubmit={handleUpdatePassword} className="space-y-4 max-w-md">
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-                New Password
+                {isId ? 'Kata Sandi Baru' : 'New Password'}
               </label>
               <input
                 type="password"
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Min. 6 characters"
+                placeholder={isId ? 'Min. 6 karakter' : 'Min. 6 characters'}
                 className="w-full text-xs p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)]"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-                Confirm New Password
+                {isId ? 'Konfirmasi Kata Sandi Baru' : 'Confirm New Password'}
               </label>
               <input
                 type="password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter password"
+                placeholder={isId ? 'Masukkan ulang kata sandi' : 'Re-enter password'}
                 className="w-full text-xs p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)]"
               />
             </div>
@@ -673,8 +882,10 @@ export default function SettingsPage() {
               {isUpdatingPassword ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  Updating password...
+                  {isId ? 'Memperbarui kata sandi...' : 'Updating password...'}
                 </>
+              ) : isId ? (
+                'Simpan Kata Sandi Baru'
               ) : (
                 'Save New Password'
               )}
@@ -687,7 +898,7 @@ export default function SettingsPage() {
           <div className="flex items-center gap-2.5">
             <Bell className="w-5 h-5 text-[var(--sf-action)]" />
             <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-              Email Notification Preferences
+              {isId ? 'Preferensi Notifikasi Email' : 'Email Notification Preferences'}
             </h2>
           </div>
 
@@ -700,9 +911,13 @@ export default function SettingsPage() {
                 className="mt-0.5 rounded w-4 h-4 accent-[var(--sf-action)]"
               />
               <div className="text-xs">
-                <span className="font-semibold text-[var(--text-primary)] block">Shortlist &amp; Application Decisions</span>
+                <span className="font-semibold text-[var(--text-primary)] block">
+                  {isId ? 'Keputusan Seleksi & Lamaran' : 'Shortlist & Application Decisions'}
+                </span>
                 <span className="text-[var(--text-secondary)]">
-                  Get notified when project leads shortlist, accept, or update your applications.
+                  {isId
+                    ? 'Dapatkan pemberitahuan saat pemimpin proyek menandai Terpilih, Menerima, atau memperbarui lamaranmu.'
+                    : 'Get notified when project leads shortlist, accept, or update your applications.'}
                 </span>
               </div>
             </label>
@@ -715,9 +930,13 @@ export default function SettingsPage() {
                 className="mt-0.5 rounded w-4 h-4 accent-[var(--sf-action)]"
               />
               <div className="text-xs">
-                <span className="font-semibold text-[var(--text-primary)] block">Squad Message Alerts</span>
+                <span className="font-semibold text-[var(--text-primary)] block">
+                  {isId ? 'Notifikasi Pesan Tim' : 'Squad Message Alerts'}
+                </span>
                 <span className="text-[var(--text-secondary)]">
-                  Receive email notices when a teammate or lead replies in an active thread.
+                  {isId
+                    ? 'Terima notifikasi email saat rekan tim atau pemimpin membalas di utas aktif.'
+                    : 'Receive email notices when a teammate or lead replies in an active thread.'}
                 </span>
               </div>
             </label>
@@ -730,9 +949,13 @@ export default function SettingsPage() {
                 className="mt-0.5 rounded w-4 h-4 accent-[var(--sf-action)]"
               />
               <div className="text-xs">
-                <span className="font-semibold text-[var(--text-primary)] block">Workmate Invitations</span>
+                <span className="font-semibold text-[var(--text-primary)] block">
+                  {isId ? 'Undangan Rekan Kerja' : 'Workmate Invitations'}
+                </span>
                 <span className="text-[var(--text-secondary)]">
-                  Receive alerts when campus project leads invite your profile directly to a role.
+                  {isId
+                    ? 'Terima peringatan saat pemimpin proyek kampus mengundang profilmu langsung ke suatu peran.'
+                    : 'Receive alerts when campus project leads invite your profile directly to a role.'}
                 </span>
               </div>
             </label>
@@ -745,9 +968,13 @@ export default function SettingsPage() {
                 className="mt-0.5 rounded w-4 h-4 accent-[var(--sf-action)]"
               />
               <div className="text-xs">
-                <span className="font-semibold text-[var(--text-primary)] block">Weekly Campus Digest</span>
+                <span className="font-semibold text-[var(--text-primary)] block">
+                  {isId ? 'Ringkasan Kampus Mingguan' : 'Weekly Campus Digest'}
+                </span>
                 <span className="text-[var(--text-secondary)]">
-                  A once-a-week roundup of new open roles matching your skill tags.
+                  {isId
+                    ? 'Rangkuman mingguan peran baru yang cocok dengan tag skill kamu.'
+                    : 'A once-a-week roundup of new open roles matching your skill tags.'}
                 </span>
               </div>
             </label>
@@ -761,36 +988,78 @@ export default function SettingsPage() {
                 {isSavingPrefs ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    Saving preferences...
+                    {isId ? 'Menyimpan preferensi...' : 'Saving preferences...'}
                   </>
+                ) : isId ? (
+                  'Simpan Preferensi'
                 ) : (
                   'Save Preferences'
                 )}
               </button>
               {prefsSaved && (
                 <span className="sf-check-pop text-xs font-semibold text-[var(--sf-emerald-soft)] flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4" /> Saved
+                  <CheckCircle2 className="w-4 h-4" /> {isId ? 'Tersimpan' : 'Saved'}
                 </span>
               )}
             </div>
           </form>
         </div>
 
-        {/* 4. Danger Zone: Delete Account */}
-        <div className="p-5 rounded-2xl bg-rose-950/15 border border-rose-500/30 space-y-4">
-          <div className="flex items-center gap-2.5 text-rose-400 font-bold">
-            <Trash2 className="w-5 h-5" />
-            <h2 className="text-base sm:text-lg text-[var(--text-primary)]">Danger Zone</h2>
+        {/* 4. Data Export (UU PDP) & Danger Zone */}
+        <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-4">
+          <div className="flex items-center gap-2.5">
+            <Download className="w-5 h-5 text-[var(--sf-action)]" />
+            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+              {isId ? 'Ekspor Data Pribadi (UU PDP)' : 'Personal Data Export (UU PDP)'}
+            </h2>
           </div>
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed max-w-xl">
-            Deleting your account permanently removes your student profile, skills portfolio, applications, and any project roles you created. This cannot be undone.
+            {isId
+              ? 'Unduh salinan portabel JSON berisi profil, proyek, lamaran, undangan, vouch, catatan transaksi, dan pesan terkirim milikmu.'
+              : 'Download a portable JSON copy of your profile, projects, applications, invitations, vouches, payment records, and sent messages.'}
           </p>
           <button
             type="button"
-            onClick={() => setShowDeleteModal(true)}
+            disabled={isExportingData}
+            onClick={handleExportData}
+            className="sf-btn-secondary h-9 rounded-lg text-xs inline-flex items-center gap-1.5"
+          >
+            {isExportingData ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                {isId ? 'Menyiapkan ekspor...' : 'Preparing export...'}
+              </>
+            ) : (
+              <>
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                {isId ? 'Unduh data pribadi saya (JSON)' : 'Download my personal data (JSON)'}
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="p-5 rounded-2xl bg-rose-950/15 border border-rose-500/30 space-y-4">
+          <div className="flex items-center gap-2.5 text-rose-400 font-bold">
+            <Trash2 className="w-5 h-5" />
+            <h2 className="text-base sm:text-lg text-[var(--text-primary)]">
+              {isId ? 'Zona Berbahaya' : 'Danger Zone'}
+            </h2>
+          </div>
+          <p className="text-xs text-[var(--text-secondary)] leading-relaxed max-w-xl">
+            {isId
+              ? 'Menghapus akun akan menghapus permanen profil mahasiswamu, kredensial masuk, media unggahan, lamaran, dan semua peran proyek yang kamu buat. Tindakan ini tidak dapat dibatalkan.'
+              : 'Deleting your account permanently removes your student profile, authentication credentials, uploaded media, applications, and any project roles you created. This cannot be undone.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteConfirmText('');
+              setDeleteError(null);
+              setShowDeleteModal(true);
+            }}
             className="px-4 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/35 text-xs font-semibold transition-colors cursor-pointer"
           >
-            Delete Account Permanently
+            {isId ? 'Hapus Akun Secara Permanen' : 'Delete Account Permanently'}
           </button>
         </div>
       </div>
@@ -804,10 +1073,28 @@ export default function SettingsPage() {
               <Trash2 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-[var(--text-primary)]">Delete Account?</h3>
+              <h3 className="text-lg font-bold text-[var(--text-primary)]">
+                {isId ? 'Hapus Akun?' : 'Delete Account?'}
+              </h3>
               <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
-                Are you sure you want to delete your SkillForge student profile? All your data and open project applications will be removed.
+                {isId
+                  ? 'Yakin ingin menghapus akun SkillForge milikmu secara permanen? Semua data profil, media, dan lamaran proyekmu akan dihapus.'
+                  : 'Are you sure you want to permanently delete your SkillForge account? All your profile data, media, and open project applications will be removed.'}
               </p>
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="delete-confirm-input" className="block text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Ketik' : 'Type'} <span className="font-mono font-bold text-rose-400">DELETE</span>{' '}
+                {isId ? 'untuk mengonfirmasi' : 'to confirm'}
+              </label>
+              <input
+                id="delete-confirm-input"
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="DELETE"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-rose-500/40"
+              />
             </div>
             {deleteError && (
               <div className="p-2.5 rounded-xl bg-rose-500/15 text-rose-300 text-xs">
@@ -821,19 +1108,21 @@ export default function SettingsPage() {
                 onClick={() => setShowDeleteModal(false)}
                 className="sf-btn-secondary h-9 rounded-lg text-xs"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="button"
-                disabled={isDeletingAccount}
+                disabled={isDeletingAccount || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
                 onClick={handleDeleteAccount}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 px-4 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 px-4 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isDeletingAccount ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    Deleting...
+                    {isId ? 'Menghapus...' : 'Deleting...'}
                   </>
+                ) : isId ? (
+                  'Konfirmasi Penghapusan Akun'
                 ) : (
                   'Confirm Account Deletion'
                 )}
@@ -847,7 +1136,15 @@ export default function SettingsPage() {
         <ImageCropper
           src={quickCrop.src}
           aspect={MEDIA_SPECS[quickCrop.kind].aspect}
-          title={quickCrop.kind === 'avatar' ? 'Crop your profile photo' : 'Crop your profile banner'}
+          title={
+            quickCrop.kind === 'avatar'
+              ? isId
+                ? 'Potong foto profilmu'
+                : 'Crop your profile photo'
+              : isId
+                ? 'Potong spanduk profilmu'
+                : 'Crop your profile banner'
+          }
           outputWidth={MEDIA_SPECS[quickCrop.kind].outputWidth}
           minWidth={MEDIA_SPECS[quickCrop.kind].minWidth}
           minHeight={MEDIA_SPECS[quickCrop.kind].minHeight}

@@ -5,6 +5,8 @@ import { AlertCircle, Check, ImagePlus, Loader2, Plus, Trash2, Users, X } from '
 import type { Profile, ProjectCategory, ProjectStatus, ProjectWithRoles, RoleNeeded, RoleStatus } from '@/types/database';
 import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateCategory } from '@/lib/i18n';
 import { MEDIA_SPECS, prepareImageForCrop, uploadProjectBanner } from '@/lib/mediaUpload';
 import { ImageCropper } from '@/components/profile/ImageCropper';
 import { CardStylePicker } from '@/components/CardStylePicker';
@@ -19,16 +21,6 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import { SkillCombobox } from '@/components/ui/SkillCombobox';
-
-const STATUS_OPTIONS: SelectOption[] = [
-  { value: 'Open', label: 'Open' },
-  { value: 'Closed', label: 'Closed' },
-];
-
-const ROLE_STATUS_OPTIONS: SelectOption[] = [
-  { value: 'Open', label: 'Open' },
-  { value: 'Filled', label: 'Filled' },
-];
 
 type EditableRole = RoleNeeded & { skillsText: string; isNew?: boolean };
 
@@ -46,7 +38,24 @@ export function ProjectEditorModal({
   onSaved,
 }: ProjectEditorModalProps) {
   const { user, isAdmin } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
+
+  const statusOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: 'Open', label: isId ? 'Terbuka' : 'Open' },
+      { value: 'Closed', label: isId ? 'Ditutup' : 'Closed' },
+    ],
+    [isId]
+  );
+
+  const roleStatusOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: 'Open', label: isId ? 'Terbuka' : 'Open' },
+      { value: 'Filled', label: isId ? 'Terisi' : 'Filled' },
+    ],
+    [isId]
+  );
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<ProjectCategory>('Student Project');
@@ -150,7 +159,7 @@ export function ProjectEditorModal({
   const categoryOptions = useMemo<SelectOption[]>(() => {
     const base: SelectOption[] = PROJECT_CATEGORIES.map((item) => ({
       value: item,
-      label: item,
+      label: translateCategory(item, language),
     }));
     const extras: SelectOption[] = [];
     const seen = new Set(PROJECT_CATEGORIES.map((item) => item.toLowerCase()));
@@ -158,19 +167,19 @@ export function ProjectEditorModal({
       const trimmed = candidate?.trim();
       if (trimmed && !seen.has(trimmed.toLowerCase())) {
         seen.add(trimmed.toLowerCase());
-        extras.push({ value: trimmed, label: trimmed });
+        extras.push({ value: trimmed, label: translateCategory(trimmed, language) });
       }
     }
     return [...extras, ...base];
-  }, [category, project?.category]);
+  }, [category, language, project?.category]);
 
   const transferOptions = useMemo<SelectOption[]>(
     () =>
       candidates.map((candidate) => ({
         value: candidate.id,
-        label: `${candidate.full_name} · ${candidate.major || 'Student'}`,
+        label: `${candidate.full_name} · ${candidate.major || (isId ? 'Mahasiswa' : 'Student')}`,
       })),
-    [candidates]
+    [candidates, isId]
   );
 
   if (!isOpen || !project) return null;
@@ -210,11 +219,20 @@ export function ProjectEditorModal({
     try {
       const publicUrl = await uploadProjectBanner(project.creator_id, fileOrDataUrl, project.id);
       setBannerUrl(publicUrl);
-      notify({ title: 'Project banner updated', tone: 'success' });
+      notify({ title: isId ? 'Banner proyek diperbarui' : 'Project banner updated', tone: 'success' });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not upload project banner.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal mengunggah banner proyek.'
+            : 'Could not upload project banner.';
       setError(message);
-      notify({ title: 'Banner upload failed', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal mengunggah banner' : 'Banner upload failed',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsUploadingBanner(false);
     }
@@ -229,7 +247,11 @@ export function ProjectEditorModal({
 
     if (!prepared.ok) {
       setError(prepared.error);
-      notify({ title: 'Banner upload blocked', description: prepared.error, tone: 'error' });
+      notify({
+        title: isId ? 'Unggahan banner diblokir' : 'Banner upload blocked',
+        description: prepared.error,
+        tone: 'error',
+      });
       return;
     }
 
@@ -247,16 +269,16 @@ export function ProjectEditorModal({
 
   const handleSave = async () => {
     if (isUploadingBanner) {
-      setError('Please wait for the banner upload to finish.');
+      setError(isId ? 'Tunggu unggahan banner selesai terlebih dahulu.' : 'Please wait for the banner upload to finish.');
       return;
     }
     if (!title.trim() || !description.trim()) {
-      setError('Project title and description are required.');
+      setError(isId ? 'Judul dan deskripsi proyek wajib diisi.' : 'Project title and description are required.');
       return;
     }
     const emptyRole = roles.find((role) => !role.role_title.trim());
     if (emptyRole) {
-      setError('Every role needs a title, or remove the empty row.');
+      setError(isId ? 'Setiap peran memerlukan judul, atau hapus baris yang kosong.' : 'Every role needs a title, or remove the empty row.');
       return;
     }
 
@@ -365,13 +387,22 @@ export function ProjectEditorModal({
         }
       }
 
-      notify({ title: 'Project updated', tone: 'success' });
+      notify({ title: isId ? 'Proyek diperbarui' : 'Project updated', tone: 'success' });
       onSaved();
       onClose();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not save this project.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal menyimpan proyek ini.'
+            : 'Could not save this project.';
       setError(message);
-      notify({ title: 'Could not update project', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal memperbarui proyek' : 'Could not update project',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -387,7 +418,7 @@ export function ProjectEditorModal({
           data: { session },
         } = await supabase.auth.getSession();
         if (!session?.access_token) {
-          throw new Error('Admin session expired. Please sign in again.');
+          throw new Error(isId ? 'Sesi admin berakhir. Silakan masuk kembali.' : 'Admin session expired. Please sign in again.');
         }
         const res = await fetch('/api/admin/manage', {
           method: 'POST',
@@ -402,17 +433,26 @@ export function ProjectEditorModal({
           }),
         });
         const data = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(data?.error || 'Admin transfer failed.');
+        if (!res.ok) throw new Error(data?.error || (isId ? 'Transfer admin gagal.' : 'Admin transfer failed.'));
       } else {
         await dataService.transferProjectOwnership(project.id, transferTarget);
       }
-      notify({ title: 'Ownership transferred', tone: 'success' });
+      notify({ title: isId ? 'Kepemilikan dipindahkan' : 'Ownership transferred', tone: 'success' });
       onSaved();
       onClose();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not transfer ownership.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal memindahkan kepemilikan.'
+            : 'Could not transfer ownership.';
       setError(message);
-      notify({ title: 'Transfer failed', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Transfer gagal' : 'Transfer failed',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsTransferring(false);
     }
@@ -431,16 +471,20 @@ export function ProjectEditorModal({
       <div className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-sf-border bg-sf-surface shadow-2xl">
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-sf-border px-5 py-4">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-sf-foreground">Edit project</h2>
+            <h2 className="text-lg font-bold tracking-tight text-sf-foreground">
+              {isId ? 'Edit proyek' : 'Edit project'}
+            </h2>
             <p className="mt-0.5 text-[11px] text-sf-muted">
-              Update details, roles, slots, and ownership.
+              {isId
+                ? 'Perbarui detail, peran, kuota, dan kepemilikan.'
+                : 'Update details, roles, slots, and ownership.'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground"
-            aria-label="Close project editor"
+            aria-label={isId ? 'Tutup editor proyek' : 'Close project editor'}
           >
             <X className="h-4 w-4" />
           </button>
@@ -458,7 +502,9 @@ export function ProjectEditorModal({
           )}
 
           <section className="space-y-3">
-            <h3 className="text-xs font-medium text-sf-muted">Project banner</h3>
+            <h3 className="text-xs font-medium text-sf-muted">
+              {isId ? 'Banner proyek' : 'Project banner'}
+            </h3>
             <div className="flex flex-col gap-3 rounded-2xl border border-sf-border bg-sf-inset p-3.5 sm:flex-row sm:items-center">
               <div className="relative aspect-[16/5] w-full shrink-0 overflow-hidden rounded-xl border border-sf-border bg-sf-surface sm:w-56">
                 {bannerUrl ? (
@@ -471,13 +517,15 @@ export function ProjectEditorModal({
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-1 text-sf-muted">
                     <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                    <span className="text-[11px] font-medium">No banner</span>
+                    <span className="text-[11px] font-medium">
+                      {isId ? 'Tanpa banner' : 'No banner'}
+                    </span>
                   </div>
                 )}
                 {isUploadingBanner && (
                   <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-sf-canvas/80 text-xs font-medium text-sf-foreground backdrop-blur-sm">
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Uploading...
+                    {isId ? 'Mengunggah...' : 'Uploading...'}
                   </div>
                 )}
               </div>
@@ -505,7 +553,13 @@ export function ProjectEditorModal({
                     ) : (
                       <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                    {isUploadingBanner ? 'Uploading...' : 'Upload banner'}
+                    {isUploadingBanner
+                      ? isId
+                        ? 'Mengunggah...'
+                        : 'Uploading...'
+                      : isId
+                        ? 'Unggah banner'
+                        : 'Upload banner'}
                   </button>
                   {bannerUrl && !isUploadingBanner && (
                     <button
@@ -515,22 +569,26 @@ export function ProjectEditorModal({
                       className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-muted transition-colors hover:text-rose-400 disabled:opacity-60"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Remove banner
+                      {isId ? 'Hapus banner' : 'Remove banner'}
                     </button>
                   )}
                 </div>
                 <p className="text-[11px] text-sf-muted">
-                  JPG, PNG, WebP, or GIF (max 5MB).
+                  {isId ? 'JPG, PNG, WebP, atau GIF (maks 5MB).' : 'JPG, PNG, WebP, or GIF (max 5MB).'}
                 </p>
               </div>
             </div>
           </section>
 
           <section className="space-y-3">
-            <h3 className="text-xs font-medium text-sf-muted">Project details</h3>
+            <h3 className="text-xs font-medium text-sf-muted">
+              {isId ? 'Detail proyek' : 'Project details'}
+            </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 sm:col-span-2">
-                <span className="text-[11px] font-semibold text-sf-muted">Title</span>
+                <span className="text-[11px] font-semibold text-sf-muted">
+                  {isId ? 'Judul' : 'Title'}
+                </span>
                 <input
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
@@ -538,7 +596,9 @@ export function ProjectEditorModal({
                 />
               </label>
               <label className="space-y-1 sm:col-span-2">
-                <span className="text-[11px] font-semibold text-sf-muted">Description</span>
+                <span className="text-[11px] font-semibold text-sf-muted">
+                  {isId ? 'Deskripsi' : 'Description'}
+                </span>
                 <textarea
                   rows={4}
                   value={description}
@@ -547,19 +607,25 @@ export function ProjectEditorModal({
                 />
               </label>
               <div className="space-y-1">
-                <span className="block text-[11px] font-semibold text-sf-muted">Category</span>
+                <span className="block text-[11px] font-semibold text-sf-muted">
+                  {isId ? 'Kategori' : 'Category'}
+                </span>
                 <SearchableSelect
                   value={category}
                   onChange={(val) => setCategory(val as ProjectCategory)}
                   options={categoryOptions}
                   allowCustom={true}
-                  customOptionLabel="Other (enter custom category)..."
+                  customOptionLabel={
+                    isId ? 'Lainnya (masukkan kategori kustom)...' : 'Other (enter custom category)...'
+                  }
                   variant="inset"
                   size="md"
                   className="w-full"
-                  placeholder="Select category..."
-                  searchPlaceholder="Search categories or type custom..."
-                  ariaLabel="Project category"
+                  placeholder={isId ? 'Pilih kategori...' : 'Select category...'}
+                  searchPlaceholder={
+                    isId ? 'Cari kategori atau ketik kustom...' : 'Search categories or type custom...'
+                  }
+                  ariaLabel={isId ? 'Kategori proyek' : 'Project category'}
                 />
               </div>
               <div className="space-y-1">
@@ -567,16 +633,18 @@ export function ProjectEditorModal({
                 <CustomSelect
                   value={status}
                   onChange={(val) => setStatus(val as ProjectStatus)}
-                  options={STATUS_OPTIONS}
+                  options={statusOptions}
                   searchable={false}
                   variant="inset"
                   size="md"
                   className="w-full"
-                  ariaLabel="Project status"
+                  ariaLabel={isId ? 'Status proyek' : 'Project status'}
                 />
               </div>
               <label className="space-y-1">
-                <span className="text-[11px] font-semibold text-sf-muted">Apply by</span>
+                <span className="text-[11px] font-semibold text-sf-muted">
+                  {isId ? 'Batas lamaran' : 'Apply by'}
+                </span>
                 <input
                   type="date"
                   value={deadline}
@@ -585,16 +653,20 @@ export function ProjectEditorModal({
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[11px] font-semibold text-sf-muted">Commitment</span>
+                <span className="text-[11px] font-semibold text-sf-muted">
+                  {isId ? 'Komitmen waktu' : 'Commitment'}
+                </span>
                 <input
                   value={commitment}
                   onChange={(event) => setCommitment(event.target.value)}
-                  placeholder="e.g. 8–10 hrs/week"
+                  placeholder={isId ? 'mis. 8–10 jam/minggu' : 'e.g. 8–10 hrs/week'}
                   className="h-10 w-full rounded-xl border border-sf-border bg-sf-inset px-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-sf-action focus:outline-none"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[11px] font-semibold text-sf-muted">Team size</span>
+                <span className="text-[11px] font-semibold text-sf-muted">
+                  {isId ? 'Ukuran tim' : 'Team size'}
+                </span>
                 <input
                   type="number"
                   min={1}
@@ -611,7 +683,7 @@ export function ProjectEditorModal({
                   className="h-4 w-4 accent-[var(--sf-action)]"
                 />
                 <span className="text-xs font-medium text-sf-foreground">
-                  Open this project to other campuses
+                  {isId ? 'Buka proyek ini untuk kampus lain' : 'Open this project to other campuses'}
                 </span>
               </label>
             </div>
@@ -621,10 +693,10 @@ export function ProjectEditorModal({
             <section className="space-y-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.05] p-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-[var(--sf-emerald-soft)]">
-                  Admin Controls · Official Post &amp; Pin
+                  {isId ? 'Kontrol Admin · Post Resmi & Sematkan' : 'Admin Controls · Official Post & Pin'}
                 </h3>
                 <span className="text-[10px] font-medium text-[var(--text-muted)]">
-                  Admin only
+                  {isId ? 'Khusus Admin' : 'Admin only'}
                 </span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -636,7 +708,7 @@ export function ProjectEditorModal({
                     className="h-4 w-4 accent-[var(--sf-action)]"
                   />
                   <span className="text-xs font-medium text-sf-foreground">
-                    Enable Official Post badge
+                    {isId ? 'Aktifkan lencana Post Resmi' : 'Enable Official Post badge'}
                   </span>
                 </label>
                 <label className="flex items-center gap-2 rounded-xl border border-sf-border bg-sf-surface px-3 py-2.5">
@@ -647,18 +719,18 @@ export function ProjectEditorModal({
                     className="h-4 w-4 accent-[var(--sf-action)]"
                   />
                   <span className="text-xs font-medium text-sf-foreground">
-                    Pin to top of Opportunities
+                    {isId ? 'Sematkan di atas daftar Peluang' : 'Pin to top of Opportunities'}
                   </span>
                 </label>
                 {isOfficial && (
                   <label className="space-y-1 sm:col-span-2">
                     <span className="text-[11px] font-semibold text-sf-muted">
-                      Official Badge Label
+                      {isId ? 'Label Lencana Resmi' : 'Official Badge Label'}
                     </span>
                     <input
                       value={officialLabel}
                       onChange={(event) => setOfficialLabel(event.target.value)}
-                      placeholder="e.g. Official, SkillForge Core, BEM UI"
+                      placeholder={isId ? 'mis. Resmi, SkillForge Core, BEM UI' : 'e.g. Official, SkillForge Core, BEM UI'}
                       className="h-9 w-full rounded-xl border border-sf-border bg-sf-surface px-3 text-xs text-sf-foreground focus:border-sf-action focus:outline-none"
                     />
                   </label>
@@ -685,17 +757,19 @@ export function ProjectEditorModal({
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-medium text-sf-muted">
-                Roles &amp; slots ({roles.length})
+                {isId ? `Peran & kuota (${roles.length})` : `Roles & slots (${roles.length})`}
               </h3>
               <button type="button" onClick={addRole} className="sf-btn-secondary h-9 text-xs">
                 <Plus className="h-3.5 w-3.5" />
-                Add role
+                {isId ? 'Tambah peran' : 'Add role'}
               </button>
             </div>
 
             {roles.length === 0 && (
               <p className="rounded-xl border border-dashed border-sf-border p-4 text-center text-xs text-sf-muted">
-                No roles yet. Add the first position to keep recruiting.
+                {isId
+                  ? 'Belum ada peran. Tambahkan posisi pertama untuk terus merekrut.'
+                  : 'No roles yet. Add the first position to keep recruiting.'}
               </p>
             )}
 
@@ -705,11 +779,11 @@ export function ProjectEditorModal({
                   <input
                     value={role.role_title}
                     onChange={(event) => updateRole(role.id, { role_title: event.target.value })}
-                    placeholder="Role title"
+                    placeholder={isId ? 'Judul peran' : 'Role title'}
                     className="h-9 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs text-sf-foreground placeholder:text-sf-quiet focus:border-sf-action focus:outline-none"
                   />
                   <label className="relative">
-                    <span className="sr-only">Open slots</span>
+                    <span className="sr-only">{isId ? 'Kuota terbuka' : 'Open slots'}</span>
                     <input
                       type="number"
                       min={1}
@@ -720,24 +794,24 @@ export function ProjectEditorModal({
                       className="h-9 w-full rounded-xl border border-sf-border bg-sf-surface px-2 text-xs text-sf-foreground focus:border-sf-action focus:outline-none"
                     />
                     <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-sf-quiet">
-                      slots
+                      {isId ? 'kuota' : 'slots'}
                     </span>
                   </label>
                   <CustomSelect
                     value={role.status}
                     onChange={(val) => updateRole(role.id, { status: val as RoleStatus })}
-                    options={ROLE_STATUS_OPTIONS}
+                    options={roleStatusOptions}
                     searchable={false}
                     variant="surface"
                     size="sm"
                     className="w-full"
-                    ariaLabel={`Status for ${role.role_title || 'role'}`}
+                    ariaLabel={isId ? `Status untuk ${role.role_title || 'peran'}` : `Status for ${role.role_title || 'role'}`}
                   />
                   <button
                     type="button"
                     onClick={() => removeRole(role)}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sf-border bg-sf-surface text-sf-muted transition-colors hover:border-rose-500/40 hover:text-rose-400"
-                    aria-label={`Delete ${role.role_title || 'role'}`}
+                    aria-label={isId ? `Hapus ${role.role_title || 'peran'}` : `Delete ${role.role_title || 'role'}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -749,9 +823,13 @@ export function ProjectEditorModal({
                         skillsText: next.join(', '),
                       })
                     }
-                    placeholder="Add required skills..."
+                    placeholder={isId ? 'Tambah skill yang dibutuhkan...' : 'Add required skills...'}
                     className="sm:col-span-4"
-                    ariaLabel={`Required skills for ${role.role_title || 'role'}`}
+                    ariaLabel={
+                      isId
+                        ? `Skill yang dibutuhkan untuk ${role.role_title || 'peran'}`
+                        : `Required skills for ${role.role_title || 'role'}`
+                    }
                   />
                 </div>
               </div>
@@ -763,17 +841,21 @@ export function ProjectEditorModal({
               <Users className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
               <div>
                 <h3 className="text-xs font-medium text-[var(--sf-gold)]">
-                  Transfer ownership
+                  {isId ? 'Pindahkan kepemilikan' : 'Transfer ownership'}
                 </h3>
                 <p className="mt-1 text-[11px] leading-relaxed text-sf-muted">
-                  The new owner gets full editing access. You will become a regular member.
+                  {isId
+                    ? 'Pemilik baru mendapat akses edit penuh. Kamu akan menjadi anggota biasa.'
+                    : 'The new owner gets full editing access. You will become a regular member.'}
                 </p>
               </div>
             </div>
 
             {candidates.length === 0 ? (
               <p className="text-[11px] text-sf-muted">
-                No teammates available yet. Shortlist or accept an applicant first.
+                {isId
+                  ? 'Belum ada rekan tim. Pilih atau terima pelamar terlebih dahulu.'
+                  : 'No teammates available yet. Shortlist or accept an applicant first.'}
               </p>
             ) : (
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -787,9 +869,9 @@ export function ProjectEditorModal({
                   variant="surface"
                   size="sm"
                   className="min-w-0 flex-1"
-                  placeholder="Choose a teammate"
-                  searchPlaceholder="Search teammates..."
-                  ariaLabel="Choose a teammate for ownership transfer"
+                  placeholder={isId ? 'Pilih rekan tim' : 'Choose a teammate'}
+                  searchPlaceholder={isId ? 'Cari rekan tim...' : 'Search teammates...'}
+                  ariaLabel={isId ? 'Pilih rekan tim untuk pemindahan kepemilikan' : 'Choose a teammate for ownership transfer'}
                 />
                 {confirmTransfer ? (
                   <div className="flex gap-2">
@@ -798,7 +880,7 @@ export function ProjectEditorModal({
                       onClick={() => setConfirmTransfer(false)}
                       className="h-9 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-semibold text-sf-muted"
                     >
-                      Cancel
+                      {isId ? 'Batal' : 'Cancel'}
                     </button>
                     <button
                       type="button"
@@ -806,7 +888,13 @@ export function ProjectEditorModal({
                       disabled={isTransferring}
                       className="h-9 rounded-xl bg-amber-500 px-3 text-xs font-bold disabled:opacity-60"
                     >
-                      {isTransferring ? 'Transferring...' : 'Confirm transfer'}
+                      {isTransferring
+                        ? isId
+                          ? 'Memindahkan...'
+                          : 'Transferring...'
+                        : isId
+                          ? 'Konfirmasi pemindahan'
+                          : 'Confirm transfer'}
                     </button>
                   </div>
                 ) : (
@@ -816,7 +904,7 @@ export function ProjectEditorModal({
                     onClick={() => setConfirmTransfer(true)}
                     className="h-9 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 text-xs font-bold text-amber-300 disabled:opacity-40"
                   >
-                    Transfer
+                    {isId ? 'Pindahkan' : 'Transfer'}
                   </button>
                 )}
               </div>
@@ -830,7 +918,7 @@ export function ProjectEditorModal({
             onClick={onClose}
             className="h-10 rounded-xl border border-sf-border bg-sf-inset px-4 text-xs font-semibold text-sf-muted transition-colors hover:text-sf-foreground"
           >
-            Cancel
+            {isId ? 'Batal' : 'Cancel'}
           </button>
           <button
             type="button"
@@ -839,7 +927,7 @@ export function ProjectEditorModal({
             className="sf-button-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold disabled:opacity-60"
           >
             <Check className="h-3.5 w-3.5" />
-            {isSaving ? 'Saving...' : 'Save project'}
+            {isSaving ? (isId ? 'Menyimpan...' : 'Saving...') : isId ? 'Simpan proyek' : 'Save project'}
           </button>
         </div>
       </div>
@@ -848,7 +936,7 @@ export function ProjectEditorModal({
       <ImageCropper
         src={bannerCropSrc}
         aspect={MEDIA_SPECS['project-banner'].aspect}
-        title="Crop project banner"
+        title={isId ? 'Potong banner proyek' : 'Crop project banner'}
         outputWidth={MEDIA_SPECS['project-banner'].outputWidth}
         minWidth={MEDIA_SPECS['project-banner'].minWidth}
         minHeight={MEDIA_SPECS['project-banner'].minHeight}

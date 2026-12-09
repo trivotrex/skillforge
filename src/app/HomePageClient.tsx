@@ -6,6 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import type { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { RevolvingHero } from '@/components/RevolvingHero';
 import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedRolesGrid';
 import { ExploreSection, type ExploreCampusOption } from '@/components/ExploreSection';
@@ -26,6 +27,7 @@ export default function BountyBoardPage({
 }) {
   void initialCounts;
   const { profile } = useAuth();
+  const { isId } = useLanguage();
   const [projects, setProjects] = useState<ProjectWithRoles[] | null>(initialProjects);
   const [isLoading, setIsLoading] = useState(!initialProjects);
   const [campusFilter, setCampusFilter] = useState('all');
@@ -187,22 +189,24 @@ export default function BountyBoardPage({
             <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-8">
               <div>
                 <h2 className="max-w-[16ch] text-balance text-[clamp(1.85rem,7vw,3.75rem)] font-medium leading-[1.04] tracking-[-0.03em] text-[var(--text-primary)]">
-                  Start your next campus build
+                  {isId ? 'Mulai proyek kampus berikutnya' : 'Start your next campus build'}
                 </h2>
                 <p className="mt-3 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-4">
-                  Verify your .ac.id or .edu email, scan open roles, and send your first pitch this week.
+                  {isId
+                    ? 'Verifikasi email .ac.id atau .edu kamu, telusuri peran terbuka, dan kirim pengajuan pertamamu minggu ini.'
+                    : 'Verify your .ac.id or .edu email, scan open roles, and send your first pitch this week.'}
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
                 <a href="#opportunities-board" className="sf-btn-primary h-11 pl-5 pr-4 text-sm">
-                  Browse open roles
+                  {isId ? 'Jelajahi peran terbuka' : 'Browse open roles'}
                   <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                 </a>
                 <Link
                   href="/login?mode=signup"
                   className="sf-btn-secondary h-11 px-5 text-sm"
                 >
-                  Create free account
+                  {isId ? 'Buat akun gratis' : 'Create free account'}
                 </Link>
               </div>
             </div>

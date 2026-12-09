@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import type { Profile, Project, RoleNeeded } from '@/types/database';
 
@@ -24,12 +25,20 @@ interface VouchModalProps {
   onVouched?: () => void;
 }
 
-const RATING_LABELS: Record<number, string> = {
+const RATING_LABELS_EN: Record<number, string> = {
   1: 'Needs work',
   2: 'Inconsistent',
   3: 'Dependable',
   4: 'Strong contributor',
   5: 'Exceptional teammate',
+};
+
+const RATING_LABELS_ID: Record<number, string> = {
+  1: 'Perlu peningkatan',
+  2: 'Kurang konsisten',
+  3: 'Dapat diandalkan',
+  4: 'Kontributor kuat',
+  5: 'Rekan tim luar biasa',
 };
 
 export function VouchModal({
@@ -41,6 +50,7 @@ export function VouchModal({
   onVouched,
 }: VouchModalProps) {
   const { user } = useAuth();
+  const { isId } = useLanguage();
   const { notify } = useToast();
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [rating, setRating] = useState(5);
@@ -85,11 +95,15 @@ export function VouchModal({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!user) {
-      setError('Sign in to submit a peer vouch.');
+      setError(isId ? 'Masuk untuk mengirim vouch rekan.' : 'Sign in to submit a peer vouch.');
       return;
     }
     if (selectedSkills.length === 0) {
-      setError('Select at least one skill you observed in this project.');
+      setError(
+        isId
+          ? 'Pilih minimal satu skill yang kamu amati dalam proyek ini.'
+          : 'Select at least one skill you observed in this project.'
+      );
       return;
     }
 
@@ -107,19 +121,27 @@ export function VouchModal({
       });
       setIsSubmitted(true);
       notify({
-        title: 'Peer vouch saved',
-        description: `${teammate.full_name}'s Trust Score has been updated.`,
+        title: isId ? 'Vouch rekan tersimpan' : 'Peer vouch saved',
+        description: isId
+          ? `Skor Kepercayaan ${teammate.full_name} telah diperbarui.`
+          : `${teammate.full_name}'s Trust Score has been updated.`,
         tone: 'success',
       });
       onVouched?.();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not save vouch.';
+      const msg = err instanceof Error ? err.message : isId ? 'Gagal menyimpan vouch.' : 'Could not save vouch.';
       setError(msg);
-      notify({ title: 'Could not save vouch', description: msg, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal menyimpan vouch' : 'Could not save vouch',
+        description: msg,
+        tone: 'error',
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const ratingLabel = (isId ? RATING_LABELS_ID : RATING_LABELS_EN)[rating];
 
   return (
     <ModalPortal>
@@ -144,7 +166,7 @@ export function VouchModal({
               id="vouch-modal-title"
               className="text-balance text-lg font-bold tracking-tight text-[var(--text-primary)]"
             >
-              Vouch for {teammate.full_name}
+              {isId ? `Beri vouch untuk ${teammate.full_name}` : `Vouch for ${teammate.full_name}`}
             </h2>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
               {project.title}
@@ -154,7 +176,7 @@ export function VouchModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close vouch dialog"
+            aria-label={isId ? 'Tutup dialog vouch' : 'Close vouch dialog'}
             className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1.5 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -167,17 +189,19 @@ export function VouchModal({
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </span>
             <h3 className="mt-3 text-base font-bold text-[var(--text-primary)]">
-              Vouch recorded
+              {isId ? 'Vouch tercatat' : 'Vouch recorded'}
             </h3>
             <p className="mt-1 max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
-              Your endorsement is now reflected on {teammate.full_name}&apos;s profile and Trust Score.
+              {isId
+                ? `Dukungan kamu kini tampil di profil dan Skor Kepercayaan ${teammate.full_name}.`
+                : `Your endorsement is now reflected on ${teammate.full_name}'s profile and Trust Score.`}
             </p>
             <button
               type="button"
               onClick={onClose}
               className="sf-btn-primary mt-5 h-9 rounded-lg px-5 text-xs"
             >
-              Done
+              {isId ? 'Selesai' : 'Done'}
             </button>
           </div>
         ) : (
@@ -185,7 +209,7 @@ export function VouchModal({
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  Skills demonstrated on this project
+                  {isId ? 'Skill yang ditunjukkan di proyek ini' : 'Skills demonstrated on this project'}
                 </span>
                 <span className="text-xs tabular-nums text-[var(--text-muted)]">
                   {selectedSkills.length}/6
@@ -217,10 +241,10 @@ export function VouchModal({
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  Reliability &amp; follow-through
+                  {isId ? 'Keandalan & ketuntasan kerja' : 'Reliability & follow-through'}
                 </span>
                 <span className="text-xs font-medium text-[var(--sf-emerald-soft)]">
-                  {RATING_LABELS[rating]}
+                  {ratingLabel}
                 </span>
               </div>
               <div className="mt-2 grid grid-cols-5 gap-2">
@@ -247,14 +271,18 @@ export function VouchModal({
                 htmlFor="vouch-comment"
                 className="block text-xs font-semibold text-[var(--text-primary)]"
               >
-                Short note (optional)
+                {isId ? 'Catatan singkat (opsional)' : 'Short note (optional)'}
               </label>
               <textarea
                 id="vouch-comment"
                 rows={3}
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}
-                placeholder="What did they ship or own well during the project?"
+                placeholder={
+                  isId
+                    ? 'Apa yang berhasil mereka selesaikan atau tangani dengan baik di proyek ini?'
+                    : 'What did they ship or own well during the project?'
+                }
                 className="mt-1.5 w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
               />
             </div>
@@ -275,7 +303,7 @@ export function VouchModal({
                 onClick={onClose}
                 className="sf-btn-secondary h-9 rounded-lg text-xs"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="submit"
@@ -285,12 +313,12 @@ export function VouchModal({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Saving vouch...
+                    {isId ? 'Menyimpan vouch...' : 'Saving vouch...'}
                   </>
                 ) : (
                   <>
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                    Submit Vouch
+                    {isId ? 'Kirim Vouch' : 'Submit Vouch'}
                   </>
                 )}
               </button>

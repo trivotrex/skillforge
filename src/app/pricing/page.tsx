@@ -22,15 +22,19 @@ import { BlurFade } from '@/components/ui/magic-primitives';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useLanguage } from '@/context/LanguageContext';
 import type { SubscriptionTier } from '@/types/database';
 import {
   PLAN_ORDER,
   TIER_LIMITS,
-  TIER_META,
   isTierAtLeast,
-  tierLabel,
 } from '@/lib/subscription';
 import { PRICING_CATALOG } from '@/lib/pricing';
+import {
+  getLocalizedPricingItem,
+  getLocalizedTierMeta,
+  translateTierLabel,
+} from '@/lib/i18n';
 
 const PLAN_FEATURES: Record<SubscriptionTier, string[]> = {
   free: [
@@ -58,74 +62,117 @@ const PLAN_FEATURES: Record<SubscriptionTier, string[]> = {
   ],
 };
 
+const PLAN_FEATURES_ID: Record<SubscriptionTier, string[]> = {
+  free: [
+    'Jelajahi semua proyek, kampus, dan profil talenta',
+    'Tautan portofolio, GitHub & CV di profilmu',
+    'Persentase kecocokan dasar di kartu proyek',
+    'Maksimal 2 lamaran peran aktif bersamaan',
+    '1 proyek aktif dengan hingga 2 peran',
+  ],
+  plus: [
+    'Lamaran peran tanpa batas di semua kampus',
+    'Kolaborasi lintas kampus, selalu terbuka',
+    'Hingga 5 proyek aktif dengan peran tanpa batas',
+    'Rincian lengkap celah skill & kecocokan peran',
+    'Fitur “Undang ke Tim” langsung di papan talenta',
+    'Lencana Anggota Plus di sebelah namamu',
+  ],
+  pro: [
+    'Semua fitur Plus, tanpa batas jumlah proyek',
+    'Postingan proyek Pro yang disorot',
+    'Tampil di Peran Unggulan + prioritas papan proyek',
+    'Lamaran unggulan disematkan di posisi #1',
+    'Dorongan visibilitas Pro Builder di direktori talenta',
+    'Undangan talenta tanpa batas',
+  ],
+};
+
 const COMPARISON: Array<{
   feature: string;
+  featureId: string;
   free: boolean | string;
+  freeId?: boolean | string;
   plus: boolean | string;
+  plusId?: boolean | string;
   pro: boolean | string;
+  proId?: boolean | string;
 }> = [
-  { feature: 'Browse all campuses & talent', free: true, plus: true, pro: true },
-  { feature: 'Role applications', free: '2 active', plus: 'Unlimited', pro: 'Unlimited' },
-  { feature: 'Active projects', free: '1', plus: '5', pro: 'Unlimited' },
-  { feature: 'Roles per project', free: '2', plus: 'Unlimited', pro: 'Unlimited' },
-  { feature: 'Basic match %', free: true, plus: true, pro: true },
-  { feature: 'Skill-gap & fit breakdown', free: false, plus: true, pro: true },
-  { feature: 'Invite to Squad (talent)', free: false, plus: true, pro: true },
-  { feature: 'Portfolio / GitHub / CV links', free: true, plus: true, pro: true },
-  { feature: 'Plus Member badge', free: false, plus: true, pro: true },
-  { feature: 'Highlighted Pro project posts', free: false, plus: false, pro: true },
-  { feature: 'Featured Roles + board priority', free: false, plus: false, pro: true },
-  { feature: 'Recommended application pinning', free: false, plus: false, pro: true },
-  { feature: 'Pro Builder directory boost', free: false, plus: false, pro: true },
+  { feature: 'Browse all campuses & talent', featureId: 'Jelajahi semua kampus & talenta', free: true, plus: true, pro: true },
+  { feature: 'Role applications', featureId: 'Lamaran peran', free: '2 active', freeId: '2 aktif', plus: 'Unlimited', plusId: 'Tanpa batas', pro: 'Unlimited', proId: 'Tanpa batas' },
+  { feature: 'Active projects', featureId: 'Proyek aktif', free: '1', plus: '5', pro: 'Unlimited', proId: 'Tanpa batas' },
+  { feature: 'Roles per project', featureId: 'Peran per proyek', free: '2', plus: 'Unlimited', plusId: 'Tanpa batas', pro: 'Unlimited', proId: 'Tanpa batas' },
+  { feature: 'Basic match %', featureId: 'Persentase cocok dasar', free: true, plus: true, pro: true },
+  { feature: 'Skill-gap & fit breakdown', featureId: 'Rincian celah skill & kecocokan', free: false, plus: true, pro: true },
+  { feature: 'Invite to Squad (talent)', featureId: 'Undang ke Tim (talenta)', free: false, plus: true, pro: true },
+  { feature: 'Portfolio / GitHub / CV links', featureId: 'Tautan Portofolio / GitHub / CV', free: true, plus: true, pro: true },
+  { feature: 'Plus Member badge', featureId: 'Lencana Anggota Plus', free: false, plus: true, pro: true },
+  { feature: 'Highlighted Pro project posts', featureId: 'Postingan proyek Pro tersorot', free: false, plus: false, pro: true },
+  { feature: 'Featured Roles + board priority', featureId: 'Peran Unggulan + prioritas papan', free: false, plus: false, pro: true },
+  { feature: 'Recommended application pinning', featureId: 'Sematkan lamaran direkomendasikan', free: false, plus: false, pro: true },
+  { feature: 'Pro Builder directory boost', featureId: 'Dorongan direktori Pro Builder', free: false, plus: false, pro: true },
 ];
 
 const FAQ = [
   {
     q: 'Is the Free plan genuinely free forever?',
+    qId: 'Apakah paket Gratis benar-benar gratis selamanya?',
     a: 'Yes. Campus Explorer is Rp 0 forever: browse every project, campus, and student profile, and keep up to 2 active applications at a time. No card required.',
+    aId: 'Ya. Penjelajah Kampus gratis Rp 0 selamanya: jelajahi semua proyek, kampus, dan profil mahasiswa, serta simpan hingga 2 lamaran aktif bersamaan. Tanpa perlu kartu.',
   },
   {
     q: `What do I get with Plus (${PRICING_CATALOG.plus.priceLabel}/mo)?`,
+    qId: `Apa yang didapat dengan Plus (${PRICING_CATALOG.plus.priceLabel}/bln)?`,
     a: 'A 30-day digital software membership: unlimited applications across campuses, up to 5 active projects, full skill-gap breakdowns, and direct talent invites. No physical shipping, wallet balance, or credit top-ups.',
+    aId: 'Keanggotaan perangkat lunak digital 30 hari: lamaran tanpa batas lintas kampus, hingga 5 proyek aktif, rincian lengkap celah skill, dan undangan talenta langsung. Bukan pengiriman fisik, saldo dompet, atau top-up kredit.',
   },
   {
     q: `What makes Pro (${PRICING_CATALOG.pro.priceLabel}/mo) different?`,
+    qId: `Apa kelebihan Pro (${PRICING_CATALOG.pro.priceLabel}/bln)?`,
     a: 'Pro is a 30-day digital membership with everything in Plus, unlimited active projects, highlighted Pro project posts, priority application pinning, and Pro Builder directory placement. Activates automatically once payment is verified.',
+    aId: 'Pro adalah keanggotaan digital 30 hari dengan seluruh fitur Plus, proyek aktif tanpa batas, postingan proyek Pro tersorot, penyematan lamaran prioritas, dan penempatan unggulan di direktori Pro Builder. Aktif otomatis setelah pembayaran terverifikasi.',
   },
   {
     q: 'Are there any gateway fees or hidden surcharges?',
+    qId: 'Apakah ada biaya gateway atau biaya tambahan tersembunyi?',
     a: `No. ${PRICING_CATALOG.plus.priceLabel} and ${PRICING_CATALOG.pro.priceLabel} include VAT (PPN). SkillForge adds zero admin fees or payment surcharges at checkout.`,
+    aId: `Tidak ada. ${PRICING_CATALOG.plus.priceLabel} dan ${PRICING_CATALOG.pro.priceLabel} sudah termasuk PPN. SkillForge tidak menambahkan biaya admin atau biaya tambahan pembayaran saat checkout.`,
   },
   {
     q: 'How do payments and receipts work?',
+    qId: 'Bagaimana cara pembayaran dan bukti transaksi bekerja?',
     a: 'Accept the Transaction Terms, scan the QRIS code at checkout, and your membership activates automatically once verified. Digital receipts are available in Settings and archived for at least 24 months.',
+    aId: 'Setujui Ketentuan Transaksi, pindai kode QRIS saat checkout, dan keanggotaanmu aktif otomatis setelah terverifikasi. Bukti transaksi digital tersedia di Pengaturan dan diarsipkan minimal 24 bulan.',
   },
   {
     q: 'Can I cancel my membership anytime?',
+    qId: 'Bisakah saya membatalkan keanggotaan kapan saja?',
     a: 'Yes. Memberships do not auto-renew, and you can cancel anytime from Settings. For duplicate charges or technical activation failures, email na.bonafena@gmail.com within 7 calendar days with your Order ID.',
+    aId: 'Ya. Keanggotaan tidak diperpanjang otomatis, dan kamu bisa membatalkannya kapan saja dari Pengaturan. Untuk penagihan ganda atau gagal aktivasi teknis, email ke na.bonafena@gmail.com dalam 7 hari kalender beserta Order ID kamu.',
   },
 ];
 
-function FeatureValue({ value }: { value: boolean | string }) {
+function FeatureValue({ value, isId }: { value: boolean | string; isId: boolean }) {
   if (typeof value === 'string') {
     return <span className="text-xs font-semibold tabular-nums text-[var(--text-primary)]">{value}</span>;
   }
   if (value) {
     return (
       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sf-emerald-soft">
-        <Check className="h-3.5 w-3.5" aria-hidden="true" /> Included
+        <Check className="h-3.5 w-3.5" aria-hidden="true" /> {isId ? 'Termasuk' : 'Included'}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sf-quiet">
-      <Lock className="h-3 w-3" aria-hidden="true" /> Locked
+      <Lock className="h-3 w-3" aria-hidden="true" /> {isId ? 'Terkunci' : 'Locked'}
     </span>
   );
 }
 
 export default function PricingPage() {
   const { tier, isAdmin, openUpgradeModal } = useSubscription();
+  const { language, isId } = useLanguage();
   const [donateOpen, setDonateOpen] = useState(false);
   const [mobilePlanTab, setMobilePlanTab] = useState<'free' | 'plus' | 'pro' | 'boost'>('plus');
   const [previewTheme, setPreviewTheme] = useState<CardThemeId>('gilded-royal');
@@ -135,31 +182,47 @@ export default function PricingPage() {
     'starfield-twinkle',
   ]);
 
+  const plusCatalog = getLocalizedPricingItem('plus', language);
+  const proCatalog = getLocalizedPricingItem('pro', language);
+  const plusToProCatalog = getLocalizedPricingItem('plusToProUpgrade', language);
+  const boostCatalog = getLocalizedPricingItem('projectBoost', language);
+
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <PageHeroHeader
         badge={
           isAdmin
-            ? 'Admin Account · All Plans & Boosts Complimentary (Rp 0)'
-            : `Student plans · ${PRICING_CATALOG.plus.priceLabel} & ${PRICING_CATALOG.pro.priceLabel} / mo`
+            ? isId
+              ? 'Akun Admin · Semua Paket & Boost Gratis (Rp 0)'
+              : 'Admin Account · All Plans & Boosts Complimentary (Rp 0)'
+            : isId
+              ? `Paket mahasiswa · ${plusCatalog.priceLabel} & ${proCatalog.priceLabel} / bln`
+              : `Student plans · ${plusCatalog.priceLabel} & ${proCatalog.priceLabel} / mo`
         }
         badgeIcon={CreditCard}
-        title="Simple student pricing"
+        title={isId ? 'Harga mahasiswa yang simpel' : 'Simple student pricing'}
         subtitle={
           isAdmin
-            ? 'Signed in as platform admin. Pro features, unlimited edits, and 7-day Project Boosts are unlocked at Rp 0.'
-            : `Free to browse. ${PRICING_CATALOG.plus.priceLabel} for unlimited applications. ${PRICING_CATALOG.pro.priceLabel} for priority reach.`
+            ? isId
+              ? 'Masuk sebagai admin platform. Fitur Pro, edit tanpa batas, dan Boost Proyek 7 hari terbuka dengan Rp 0.'
+              : 'Signed in as platform admin. Pro features, unlimited edits, and 7-day Project Boosts are unlocked at Rp 0.'
+            : isId
+              ? `Gratis untuk menjelajah. ${plusCatalog.priceLabel} untuk lamaran tanpa batas. ${proCatalog.priceLabel} untuk jangkauan prioritas.`
+              : `Free to browse. ${plusCatalog.priceLabel} for unlimited applications. ${proCatalog.priceLabel} for priority reach.`
         }
         accentVariant={0}
         stats={[
-          { label: 'Your current plan', value: isAdmin ? 'Pro (Admin Free)' : tierLabel(tier) },
-          { label: PRICING_CATALOG.plus.shortLabel, value: isAdmin ? 'Rp 0' : PRICING_CATALOG.plus.priceLabel },
-          { label: PRICING_CATALOG.pro.shortLabel, value: isAdmin ? 'Rp 0' : PRICING_CATALOG.pro.priceLabel },
+          {
+            label: isId ? 'Paketmu saat ini' : 'Your current plan',
+            value: isAdmin ? (isId ? 'Pro (Gratis Admin)' : 'Pro (Admin Free)') : translateTierLabel(tier, language),
+          },
+          { label: plusCatalog.shortLabel, value: isAdmin ? 'Rp 0' : plusCatalog.priceLabel },
+          { label: proCatalog.shortLabel, value: isAdmin ? 'Rp 0' : proCatalog.priceLabel },
         ]}
         actions={
           <>
             <span className="text-xs font-medium text-[var(--text-secondary)]">
-              No card required to start
+              {isId ? 'Mulai tanpa kartu kredit' : 'No card required to start'}
             </span>
             <button
               type="button"
@@ -167,10 +230,10 @@ export default function PricingPage() {
               className="sf-btn-secondary text-xs"
             >
               <Heart className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-              Donate
+              {isId ? 'Donasi' : 'Donate'}
             </button>
             <Link href="/settings" className="sf-btn-secondary text-xs">
-              Manage in Settings
+              {isId ? 'Kelola di Pengaturan' : 'Manage in Settings'}
             </Link>
           </>
         }
@@ -180,22 +243,24 @@ export default function PricingPage() {
         {/* Plan cards */}
         <div className="mb-5 sm:mb-6">
           <h2 className="max-w-[22ch] text-balance text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
-            Choose a plan
+            {isId ? 'Pilih paket' : 'Choose a plan'}
           </h2>
           <p className="mt-1.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-2">
-            Start free. Upgrade only when the board gives you more work than the free plan can hold.
+            {isId
+              ? 'Mulai gratis. Upgrade hanya ketika papan peluang memberimu lebih banyak proyek daripada batas paket gratis.'
+              : 'Start free. Upgrade only when the board gives you more work than the free plan can hold.'}
           </p>
         </div>
 
         {/* Mobile segmented plan switcher (< lg) */}
         <div
           role="tablist"
-          aria-label="Choose pricing tier"
+          aria-label={isId ? 'Pilih paket harga' : 'Choose pricing tier'}
           className="mb-4 grid grid-cols-4 gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 lg:hidden"
         >
           {(
             [
-              { id: 'free', label: 'Free' },
+              { id: 'free', label: isId ? 'Gratis' : 'Free' },
               { id: 'plus', label: 'Plus' },
               { id: 'pro', label: 'Pro' },
               { id: 'boost', label: 'Boost' },
@@ -223,19 +288,20 @@ export default function PricingPage() {
 
         <div className="grid gap-5 lg:grid-cols-3">
           {PLAN_ORDER.map((plan, index) => {
-            const meta = TIER_META[plan];
+            const meta = getLocalizedTierMeta(plan, language);
             const limits = TIER_LIMITS[plan];
             const isCurrent = tier === plan;
             const isPlus = plan === 'plus';
             const isPro = plan === 'pro';
             const isPlusToProUpgrade = isPro && tier === 'plus';
             const catalogEntry = isPlus
-              ? PRICING_CATALOG.plus
+              ? plusCatalog
               : isPro
                 ? isPlusToProUpgrade
-                  ? PRICING_CATALOG.plusToProUpgrade
-                  : PRICING_CATALOG.pro
+                  ? plusToProCatalog
+                  : proCatalog
                 : null;
+            const featuresList = isId ? PLAN_FEATURES_ID[plan] : PLAN_FEATURES[plan];
 
             const card = (
               <SpotlightCard
@@ -250,10 +316,20 @@ export default function PricingPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium text-sf-quiet">
-                      {plan === 'free' ? 'Campus Explorer' : plan === 'plus' ? 'Full Builder Access' : 'Maximum Reach'}
+                      {plan === 'free'
+                        ? isId
+                          ? 'Penjelajah Kampus'
+                          : 'Campus Explorer'
+                        : plan === 'plus'
+                          ? isId
+                            ? 'Akses Pembangun Penuh'
+                            : 'Full Builder Access'
+                          : isId
+                            ? 'Jangkauan Maksimal'
+                            : 'Maximum Reach'}
                     </p>
                     <h2 className="mt-1 text-lg font-medium tracking-[-0.02em] text-sf-foreground sm:text-xl">
-                      {plan === 'pro' ? 'Pro' : plan === 'plus' ? 'Plus' : 'Free'}
+                      {plan === 'pro' ? 'Pro' : plan === 'plus' ? 'Plus' : isId ? 'Gratis' : 'Free'}
                     </h2>
                   </div>
                   <TierBadge tier={plan} showFree variant="pill" />
@@ -286,33 +362,37 @@ export default function PricingPage() {
                       </span>
                     )}
                     <span className="text-xs font-semibold text-[var(--text-quiet)]">
-                      {catalogEntry ? catalogEntry.periodLabel : '/ mo'}
+                      {catalogEntry ? catalogEntry.periodLabel : isId ? '/ bln' : '/ mo'}
                     </span>
                   </p>
                   <p className="mt-1 text-[10px] font-medium text-[var(--text-quiet)]">
-                    {isPlusToProUpgrade ? 'Plus member upgrade price · all fees included' : meta.priceUsdLabel}
+                    {isPlusToProUpgrade
+                      ? isId
+                        ? 'Harga upgrade anggota Plus · sudah termasuk semua biaya'
+                        : 'Plus member upgrade price · all fees included'
+                      : meta.priceUsdLabel}
                   </p>
                 </div>
                 <p className="mt-1.5 min-h-[2.5rem] text-pretty text-xs leading-relaxed text-[var(--text-secondary)]">{meta.tagline}</p>
 
                 {isPlus && (
                   <span className="mt-3 inline-flex w-fit items-center gap-1 text-[10px] font-semibold text-[var(--sf-action)]">
-                    Most popular
+                    {isId ? 'Paling populer' : 'Most popular'}
                   </span>
                 )}
                 {isPro && (
                   <span className="mt-3 inline-flex w-fit items-center gap-1 text-[10px] font-semibold text-[var(--sf-gold)]">
-                    Max visibility and priority
+                    {isId ? 'Visibilitas & prioritas maksimal' : 'Max visibility and priority'}
                   </span>
                 )}
                 {plan === 'free' && (
                   <span className="mt-3 inline-flex w-fit items-center gap-1 text-[10px] font-semibold text-[var(--text-muted)]">
-                    Free forever, no card required
+                    {isId ? 'Gratis selamanya, tanpa kartu kredit' : 'Free forever, no card required'}
                   </span>
                 )}
 
                 <ul className="mt-4 flex-1 space-y-2">
-                  {PLAN_FEATURES[plan].map((feature) => (
+                  {featuresList.map((feature) => (
                     <li key={feature} className="flex gap-2 text-[11.5px] leading-snug text-sf-muted">
                       <Check
                         className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
@@ -329,11 +409,11 @@ export default function PricingPage() {
                   {isCurrent ? (
                     <span className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-sf-emerald/35 bg-sf-emerald/10 px-3 py-2.5 text-xs font-bold text-sf-emerald-soft">
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      Current plan
+                      {isId ? 'Paket saat ini' : 'Current plan'}
                     </span>
                   ) : plan === 'free' ? (
                     <Link href="/settings" className="sf-btn-secondary w-full text-xs">
-                      Manage membership
+                      {isId ? 'Kelola keanggotaan' : 'Manage membership'}
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   ) : (
@@ -341,27 +421,43 @@ export default function PricingPage() {
                       type="button"
                       onClick={() =>
                         openUpgradeModal({
-                          feature: `${meta.name} plan`,
+                          feature: isId ? `Paket ${meta.name}` : `${meta.name} plan`,
                           title:
                             plan === 'plus'
-                              ? 'Unlock unlimited applications with Plus'
+                              ? isId
+                                ? 'Buka lamaran tanpa batas dengan Plus'
+                                : 'Unlock unlimited applications with Plus'
                               : isPlusToProUpgrade
-                                ? `Upgrade from Plus to Pro for ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
-                                : 'Get maximum campus reach with Pro',
+                                ? isId
+                                  ? `Upgrade dari Plus ke Pro seharga ${plusToProCatalog.priceLabel}`
+                                  : `Upgrade from Plus to Pro for ${plusToProCatalog.priceLabel}`
+                                : isId
+                                  ? 'Dapatkan jangkauan kampus maksimal dengan Pro'
+                                  : 'Get maximum campus reach with Pro',
                           description:
                             plan === 'plus'
-                              ? `Plus ${PRICING_CATALOG.plus.priceLabel} per 30 days: unlimited applications, five active projects, skill breakdowns, and direct invites. Tax included, zero hidden fees.`
+                              ? isId
+                                ? `Plus ${plusCatalog.priceLabel} per 30 hari: lamaran tanpa batas, lima proyek aktif, rincian skill, dan undangan langsung. Sudah termasuk pajak, tanpa biaya tersembunyi.`
+                                : `Plus ${plusCatalog.priceLabel} per 30 days: unlimited applications, five active projects, skill breakdowns, and direct invites. Tax included, zero hidden fees.`
                               : isPlusToProUpgrade
-                                ? `Upgrade your Plus membership to Pro for ${PRICING_CATALOG.plusToProUpgrade.priceLabel}: highlighted posts, priority applications, and the Pro Builder directory boost. All fees included.`
-                                : `Pro ${PRICING_CATALOG.pro.priceLabel} per 30 days: highlighted posts, priority applications, and the Pro Builder directory boost. Tax included, zero hidden fees.`,
+                                ? isId
+                                  ? `Upgrade keanggotaan Plus kamu ke Pro seharga ${plusToProCatalog.priceLabel}: postingan tersorot, lamaran prioritas, dan dorongan direktori Pro Builder. Termasuk semua biaya.`
+                                  : `Upgrade your Plus membership to Pro for ${plusToProCatalog.priceLabel}: highlighted posts, priority applications, and the Pro Builder directory boost. All fees included.`
+                                : isId
+                                  ? `Pro ${proCatalog.priceLabel} per 30 hari: postingan tersorot, lamaran prioritas, dan dorongan direktori Pro Builder. Termasuk pajak, tanpa biaya tersembunyi.`
+                                  : `Pro ${proCatalog.priceLabel} per 30 days: highlighted posts, priority applications, and the Pro Builder directory boost. Tax included, zero hidden fees.`,
                           recommendedTier: plan,
                         })
                       }
                       className="sf-btn-primary w-full text-xs"
                     >
                       {isPlusToProUpgrade
-                        ? `Upgrade to Pro · ${PRICING_CATALOG.plusToProUpgrade.priceLabel}`
-                        : `Choose ${meta.shortLabel} · ${meta.priceLabel}`}
+                        ? isId
+                          ? `Upgrade ke Pro · ${plusToProCatalog.priceLabel}`
+                          : `Upgrade to Pro · ${plusToProCatalog.priceLabel}`
+                        : isId
+                          ? `Pilih ${meta.shortLabel} · ${meta.priceLabel}`
+                          : `Choose ${meta.shortLabel} · ${meta.priceLabel}`}
                       <ArrowRight className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
                     </button>
                   )}
@@ -369,12 +465,20 @@ export default function PricingPage() {
 
                 <p className="mt-2.5 text-center text-[11px] tabular-nums text-[var(--text-muted)]">
                   {limits.activeProjects === Number.POSITIVE_INFINITY
-                    ? 'Unlimited active projects'
-                    : `${limits.activeProjects} active project${limits.activeProjects === 1 ? '' : 's'}`}
+                    ? isId
+                      ? 'Proyek aktif tanpa batas'
+                      : 'Unlimited active projects'
+                    : isId
+                      ? `${limits.activeProjects} proyek aktif`
+                      : `${limits.activeProjects} active project${limits.activeProjects === 1 ? '' : 's'}`}
                   {' · '}
                   {limits.activeApplications === Number.POSITIVE_INFINITY
-                    ? 'unlimited applications'
-                    : `${limits.activeApplications} active applications`}
+                    ? isId
+                      ? 'lamaran tanpa batas'
+                      : 'unlimited applications'
+                    : isId
+                      ? `${limits.activeApplications} lamaran aktif`
+                      : `${limits.activeApplications} active applications`}
                 </p>
               </SpotlightCard>
             );
@@ -398,33 +502,35 @@ export default function PricingPage() {
           <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--sf-action)]/35 bg-[var(--bg-surface)] p-4 sm:p-6 lg:flex-row lg:items-center">
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-action)]">
-                {`${PRICING_CATALOG.projectBoost.discountBadge} · ${PRICING_CATALOG.projectBoost.promoLabel}`}
+                {`${boostCatalog.discountBadge} · ${boostCatalog.promoLabel}`}
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 <Rocket className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
                 <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                  {`${PRICING_CATALOG.projectBoost.shortLabel} · ${PRICING_CATALOG.projectBoost.priceLabel}`}
+                  {`${boostCatalog.shortLabel} · ${boostCatalog.priceLabel}`}
                 </h3>
               </div>
               <p className="max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)]">
-                Pin any open project to the top of Explore &amp; Opportunities for 7 days without a recurring subscription.
+                {isId
+                  ? 'Sematkan proyek terbuka mana pun di bagian atas Jelajahi & Peluang selama 7 hari tanpa langganan berulang.'
+                  : 'Pin any open project to the top of Explore & Opportunities for 7 days without a recurring subscription.'}
               </p>
             </div>
 
             <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:shrink-0">
               <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
                 <span className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-                  {PRICING_CATALOG.projectBoost.priceLabel}
+                  {boostCatalog.priceLabel}
                 </span>
                 <span className="line-through text-[var(--text-muted)] tabular-nums text-sm font-medium">
-                  {PRICING_CATALOG.projectBoost.originalPriceLabel}
+                  {boostCatalog.originalPriceLabel}
                 </span>
                 <span className="text-xs font-semibold text-[var(--text-quiet)]">
-                  {PRICING_CATALOG.projectBoost.periodLabel}
+                  {boostCatalog.periodLabel}
                 </span>
               </div>
               <Link href="/dashboard" className="sf-btn-primary text-xs">
-                Boost a project from Dashboard
+                {isId ? 'Boost proyek dari Dasbor' : 'Boost a project from Dashboard'}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -436,35 +542,49 @@ export default function PricingPage() {
           <div className="grid gap-4 rounded-[28px] border border-sf-gold/40 bg-sf-gold/[0.04] p-4 sm:p-6 lg:grid-cols-2">
             <div>
               <p className="text-xs font-medium text-sf-gold">
-                Live preview · how Pro looks
+                {isId ? 'Pratinjau langsung · tampilan Pro' : 'Live preview · how Pro looks'}
               </p>
               <h2 className="mt-2 text-xl font-medium tracking-[-0.03em] text-sf-foreground">
-                Your project sits at the top of the board
+                {isId
+                  ? 'Proyekmu tampil di posisi teratas papan peluang'
+                  : 'Your project sits at the top of the board'}
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-sf-muted">
-                Pro projects are pinned above standard projects with a gold border and priority placement.
+                {isId
+                  ? 'Proyek Pro disematkan di atas proyek standar dengan bingkai emas dan penempatan prioritas.'
+                  : 'Pro projects are pinned above standard projects with a gold border and priority placement.'}
               </p>
             </div>
             <div className="rounded-xl border border-[var(--sf-gold)]/45 bg-[var(--bg-surface)] p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[10px] font-bold text-sf-gold">
-                  Highlighted Pro Project
+                  {isId ? 'Proyek Pro Tersorot' : 'Highlighted Pro Project'}
                 </span>
                 <span className="rounded-full border border-sf-border bg-sf-raised px-2 py-0.5 text-[10px] font-semibold text-sf-muted">
-                  UI · Hackathon
+                  {isId ? 'UI · Lomba / Hackathon' : 'UI · Hackathon'}
                 </span>
               </div>
               <p className="mt-2 text-sm font-bold text-sf-foreground">Campus AI Study Buddy</p>
-              <p className="mt-1 text-xs text-sf-quiet">Frontend engineer · 3 roles open · featured first</p>
+              <p className="mt-1 text-xs text-sf-quiet">
+                {isId
+                  ? 'Frontend engineer · 3 peran terbuka · tampil pertama'
+                  : 'Frontend engineer · 3 roles open · featured first'}
+              </p>
               <div className="mt-3 rounded-lg border border-sf-gold/35 bg-sf-gold/[0.07] p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-sf-gold">Recommended Pro Candidate</span>
+                  <span className="text-[11px] font-bold text-sf-gold">
+                    {isId ? 'Kandidat Pro Direkomendasikan' : 'Recommended Pro Candidate'}
+                  </span>
                   <span className="text-xs font-bold tabular-nums text-sf-emerald-soft">96%</span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sf-raised">
                   <div className="h-full w-[96%] rounded-full bg-amber-500" />
                 </div>
-                <p className="mt-1 text-[10px] text-sf-muted">Pinned #1 in the creator&apos;s review inbox · Top Priority Match</p>
+                <p className="mt-1 text-[10px] text-sf-muted">
+                  {isId
+                    ? 'Disematkan #1 di kotak masuk pembuat proyek · Kecocokan Prioritas Utama'
+                    : "Pinned #1 in the creator's review inbox · Top Priority Match"}
+                </p>
               </div>
             </div>
           </div>
@@ -474,28 +594,50 @@ export default function PricingPage() {
         <ScrollReveal className="mt-10">
           <div className="overflow-hidden rounded-[24px] border border-sf-border bg-sf-surface">
             <div className="border-b border-sf-border p-4 sm:p-5">
-              <h2 className="text-lg font-medium text-sf-foreground">Compare every tier</h2>
-              <p className="mt-1 text-xs text-sf-muted">A plain-English matrix. No asterisks, no hidden caps.</p>
+              <h2 className="text-lg font-medium text-sf-foreground">
+                {isId ? 'Bandingkan setiap paket' : 'Compare every tier'}
+              </h2>
+              <p className="mt-1 text-xs text-sf-muted">
+                {isId
+                  ? 'Perbandingan langsung yang jelas. Tanpa syarat tersembunyi.'
+                  : 'A plain-English matrix. No asterisks, no hidden caps.'}
+              </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left">
                 <thead>
                   <tr className="border-b border-sf-border text-xs font-medium text-sf-quiet">
-                    <th scope="col" className="px-4 py-3 font-bold">Feature</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Free</th>
-                    <th scope="col" className="px-4 py-3 font-bold text-sf-action"> Plus</th>
-                    <th scope="col" className="px-4 py-3 font-bold text-sf-gold"> Pro</th>
+                    <th scope="col" className="px-4 py-3 font-bold">
+                      {isId ? 'Fitur' : 'Feature'}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold">
+                      {isId ? 'Gratis' : 'Free'}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-sf-action">
+                      {' '}
+                      Plus
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-bold text-sf-gold">
+                      {' '}
+                      Pro
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {COMPARISON.map((row) => (
                     <tr key={row.feature} className="border-b border-sf-border/70 last:border-b-0">
                       <th scope="row" className="px-4 py-2.5 text-[11.5px] font-medium text-sf-muted">
-                        {row.feature}
+                        {isId ? row.featureId : row.feature}
                       </th>
-                      <td className="px-4 py-2.5"><FeatureValue value={row.free} /></td>
-                      <td className="px-4 py-2.5"><FeatureValue value={row.plus} /></td>
-                      <td className="px-4 py-2.5"><FeatureValue value={row.pro} /></td>
+                      <td className="px-4 py-2.5">
+                        <FeatureValue value={isId && row.freeId !== undefined ? row.freeId : row.free} isId={isId} />
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <FeatureValue value={isId && row.plusId !== undefined ? row.plusId : row.plus} isId={isId} />
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <FeatureValue value={isId && row.proId !== undefined ? row.proId : row.pro} isId={isId} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -512,19 +654,39 @@ export default function PricingPage() {
               className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1"
             >
               <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[var(--text-primary)]">
-                <span>Transaction Terms (QRIS &amp; VAT)</span>
+                <span>{isId ? 'Ketentuan Transaksi (QRIS & PPN)' : 'Transaction Terms (QRIS & VAT)'}</span>
                 <span className="text-lg font-normal text-[var(--text-muted)] transition-transform group-open:rotate-45" aria-hidden="true">+</span>
               </summary>
               <div className="border-t border-[var(--border-subtle)] pb-4 pt-3">
                 <ol className="space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  <li>1. Choose Plus <strong className="tabular-nums text-[var(--text-primary)]">{PRICING_CATALOG.plus.priceLabel}/mo</strong> or Pro <strong className="tabular-nums text-[var(--text-primary)]">{PRICING_CATALOG.pro.priceLabel}/mo</strong>.</li>
-                  <li>2. Review the order summary and accept the transaction terms.</li>
-                  <li>3. Complete QRIS payment using any QRIS-compatible banking app or e-wallet.</li>
-                  <li>4. Your 30-day digital software membership activates automatically once verified. No physical shipping, wallet balance, or credit top-ups.</li>
-                  <li>5. Digital receipts remain available in Settings and email, archived for at least 24 months.</li>
+                  {isId ? (
+                    <>
+                      <li>
+                        1. Pilih Plus <strong className="tabular-nums text-[var(--text-primary)]">{plusCatalog.priceLabel}/bln</strong> atau Pro{' '}
+                        <strong className="tabular-nums text-[var(--text-primary)]">{proCatalog.priceLabel}/bln</strong>.
+                      </li>
+                      <li>2. Tinjau ringkasan pesanan dan setujui ketentuan transaksi.</li>
+                      <li>3. Selesaikan pembayaran QRIS menggunakan aplikasi m-banking atau e-wallet yang mendukung QRIS.</li>
+                      <li>4. Keanggotaan perangkat lunak digital 30 harimu aktif otomatis setelah terverifikasi. Tanpa pengiriman fisik, saldo dompet, atau top-up kredit.</li>
+                      <li>5. Bukti transaksi digital tetap tersedia di Pengaturan dan email, diarsipkan minimal 24 bulan.</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>
+                        1. Choose Plus <strong className="tabular-nums text-[var(--text-primary)]">{plusCatalog.priceLabel}/mo</strong> or Pro{' '}
+                        <strong className="tabular-nums text-[var(--text-primary)]">{proCatalog.priceLabel}/mo</strong>.
+                      </li>
+                      <li>2. Review the order summary and accept the transaction terms.</li>
+                      <li>3. Complete QRIS payment using any QRIS-compatible banking app or e-wallet.</li>
+                      <li>4. Your 30-day digital software membership activates automatically once verified. No physical shipping, wallet balance, or credit top-ups.</li>
+                      <li>5. Digital receipts remain available in Settings and email, archived for at least 24 months.</li>
+                    </>
+                  )}
                 </ol>
                 <p className="mt-3 rounded-xl border border-[var(--sf-emerald)]/25 bg-[var(--sf-emerald)]/[0.06] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or checkout surcharges above {PRICING_CATALOG.plus.priceLabel} and {PRICING_CATALOG.pro.priceLabel}.
+                  {isId
+                    ? `Harga sudah termasuk PPN. SkillForge tidak menambahkan biaya gateway, biaya admin, atau biaya tambahan checkout di atas ${plusCatalog.priceLabel} dan ${proCatalog.priceLabel}.`
+                    : `Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or checkout surcharges above ${plusCatalog.priceLabel} and ${proCatalog.priceLabel}.`}
                 </p>
               </div>
             </details>
@@ -534,22 +696,59 @@ export default function PricingPage() {
               className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1"
             >
               <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[var(--text-primary)]">
-                <span>Cancellation, Refund &amp; Dispute Policy</span>
+                <span>
+                  {isId ? 'Kebijakan Pembatalan, Refund & Sengketa' : 'Cancellation, Refund & Dispute Policy'}
+                </span>
                 <span className="text-lg font-normal text-[var(--text-muted)] transition-transform group-open:rotate-45" aria-hidden="true">+</span>
               </summary>
               <div className="space-y-2 border-t border-[var(--border-subtle)] pb-4 pt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                <p>
-                  If a duplicate charge occurs or a technical failure prevents your paid membership from activating within 24 hours, request a full manual refund within 7 calendar days.
-                </p>
-                <p>
-                  Email <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] hover:underline">na.bonafena@gmail.com</a> with your <strong className="text-[var(--text-primary)]">Order ID</strong> and payment proof.
-                </p>
-                <p>
-                  Approved refunds are processed within 5–14 business days depending on your issuing bank or e-wallet provider. You can also cancel your membership anytime from <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">/settings</Link>.
-                </p>
-                <p className="rounded-xl border border-[var(--sf-gold)]/25 bg-[var(--sf-gold)]/[0.06] p-3 text-xs text-[var(--text-secondary)]">
-                  Disputes and chargebacks are reviewed using stored transaction receipts. Memberships do not auto-renew.
-                </p>
+                {isId ? (
+                  <>
+                    <p>
+                      Jika terjadi penagihan ganda atau kendala teknis membuat keanggotaan berbayar gagal aktif dalam 24 jam, ajukan pengembalian dana penuh manual dalam 7 hari kalender.
+                    </p>
+                    <p>
+                      Email ke{' '}
+                      <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] hover:underline">
+                        na.bonafena@gmail.com
+                      </a>{' '}
+                      dengan <strong className="text-[var(--text-primary)]">Order ID</strong> dan bukti pembayaranmu.
+                    </p>
+                    <p>
+                      Refund yang disetujui diproses dalam 5–14 hari kerja tergantung bank penerbit atau penyedia e-wallet. Kamu juga bisa membatalkan keanggotaan kapan saja dari{' '}
+                      <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">
+                        /settings
+                      </Link>
+                      .
+                    </p>
+                    <p className="rounded-xl border border-[var(--sf-gold)]/25 bg-[var(--sf-gold)]/[0.06] p-3 text-xs text-[var(--text-secondary)]">
+                      Sengketa dan chargeback ditinjau menggunakan bukti transaksi tersimpan. Keanggotaan tidak diperpanjang otomatis.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      If a duplicate charge occurs or a technical failure prevents your paid membership from activating within 24 hours, request a full manual refund within 7 calendar days.
+                    </p>
+                    <p>
+                      Email{' '}
+                      <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] hover:underline">
+                        na.bonafena@gmail.com
+                      </a>{' '}
+                      with your <strong className="text-[var(--text-primary)]">Order ID</strong> and payment proof.
+                    </p>
+                    <p>
+                      Approved refunds are processed within 5–14 business days depending on your issuing bank or e-wallet provider. You can also cancel your membership anytime from{' '}
+                      <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">
+                        /settings
+                      </Link>
+                      .
+                    </p>
+                    <p className="rounded-xl border border-[var(--sf-gold)]/25 bg-[var(--sf-gold)]/[0.06] p-3 text-xs text-[var(--text-secondary)]">
+                      Disputes and chargebacks are reviewed using stored transaction receipts. Memberships do not auto-renew.
+                    </p>
+                  </>
+                )}
               </div>
             </details>
           </div>
@@ -560,17 +759,37 @@ export default function PricingPage() {
               className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
             >
               <h2 className="text-lg font-medium text-[var(--text-primary)]">
-                Transaction Terms
+                {isId ? 'Ketentuan Transaksi' : 'Transaction Terms'}
               </h2>
               <ol className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                <li>1. Choose Plus <strong className="tabular-nums text-[var(--text-primary)]">{PRICING_CATALOG.plus.priceLabel}/mo</strong> or Pro <strong className="tabular-nums text-[var(--text-primary)]">{PRICING_CATALOG.pro.priceLabel}/mo</strong>.</li>
-                <li>2. Review the order summary and accept the transaction terms.</li>
-                <li>3. Complete QRIS payment using any QRIS-compatible banking app or e-wallet.</li>
-                <li>4. Your 30-day digital software membership activates automatically once verified. No physical shipping, wallet balance, or credit top-ups.</li>
-                <li>5. Digital receipts remain available in Settings and email, archived for at least 24 months.</li>
+                {isId ? (
+                  <>
+                    <li>
+                      1. Pilih Plus <strong className="tabular-nums text-[var(--text-primary)]">{plusCatalog.priceLabel}/bln</strong> atau Pro{' '}
+                      <strong className="tabular-nums text-[var(--text-primary)]">{proCatalog.priceLabel}/bln</strong>.
+                    </li>
+                    <li>2. Tinjau ringkasan pesanan dan setujui ketentuan transaksi.</li>
+                    <li>3. Selesaikan pembayaran QRIS menggunakan aplikasi m-banking atau e-wallet yang mendukung QRIS.</li>
+                    <li>4. Keanggotaan perangkat lunak digital 30 harimu aktif otomatis setelah terverifikasi. Tanpa pengiriman fisik, saldo dompet, atau top-up kredit.</li>
+                    <li>5. Bukti transaksi digital tetap tersedia di Pengaturan dan email, diarsipkan minimal 24 bulan.</li>
+                  </>
+                ) : (
+                  <>
+                    <li>
+                      1. Choose Plus <strong className="tabular-nums text-[var(--text-primary)]">{plusCatalog.priceLabel}/mo</strong> or Pro{' '}
+                      <strong className="tabular-nums text-[var(--text-primary)]">{proCatalog.priceLabel}/mo</strong>.
+                    </li>
+                    <li>2. Review the order summary and accept the transaction terms.</li>
+                    <li>3. Complete QRIS payment using any QRIS-compatible banking app or e-wallet.</li>
+                    <li>4. Your 30-day digital software membership activates automatically once verified. No physical shipping, wallet balance, or credit top-ups.</li>
+                    <li>5. Digital receipts remain available in Settings and email, archived for at least 24 months.</li>
+                  </>
+                )}
               </ol>
               <p className="mt-3 rounded-xl border border-[var(--sf-emerald)]/25 bg-[var(--sf-emerald)]/[0.06] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or checkout surcharges above {PRICING_CATALOG.plus.priceLabel} and {PRICING_CATALOG.pro.priceLabel}.
+                {isId
+                  ? `Harga sudah termasuk PPN. SkillForge tidak menambahkan biaya gateway, biaya admin, atau biaya tambahan checkout di atas ${plusCatalog.priceLabel} dan ${proCatalog.priceLabel}.`
+                  : `Prices include VAT (PPN). SkillForge adds zero gateway fees, admin charges, or checkout surcharges above ${plusCatalog.priceLabel} and ${proCatalog.priceLabel}.`}
               </p>
             </section>
 
@@ -579,21 +798,56 @@ export default function PricingPage() {
               className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
             >
               <h2 className="text-lg font-medium text-[var(--text-primary)]">
-                Cancellation, Refund &amp; Dispute Policy
+                {isId ? 'Kebijakan Pembatalan, Refund & Sengketa' : 'Cancellation, Refund & Dispute Policy'}
               </h2>
               <div className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                <p>
-                  If a duplicate charge occurs or a technical failure prevents your paid membership from activating within 24 hours, request a full manual refund within 7 calendar days.
-                </p>
-                <p>
-                  Email <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] hover:underline">na.bonafena@gmail.com</a> with your <strong className="text-[var(--text-primary)]">Order ID</strong> and payment proof.
-                </p>
-                <p>
-                  Approved refunds are processed within 5–14 business days depending on your issuing bank or e-wallet provider. You can also cancel your membership anytime from <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">/settings</Link>.
-                </p>
-                <p className="rounded-xl border border-[var(--sf-gold)]/25 bg-[var(--sf-gold)]/[0.06] p-3 text-xs text-[var(--text-secondary)]">
-                  Disputes and chargebacks are reviewed using stored transaction receipts. Memberships do not auto-renew.
-                </p>
+                {isId ? (
+                  <>
+                    <p>
+                      Jika terjadi penagihan ganda atau kendala teknis membuat keanggotaan berbayar gagal aktif dalam 24 jam, ajukan pengembalian dana penuh manual dalam 7 hari kalender.
+                    </p>
+                    <p>
+                      Email ke{' '}
+                      <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] hover:underline">
+                        na.bonafena@gmail.com
+                      </a>{' '}
+                      dengan <strong className="text-[var(--text-primary)]">Order ID</strong> dan bukti pembayaranmu.
+                    </p>
+                    <p>
+                      Refund yang disetujui diproses dalam 5–14 hari kerja tergantung bank penerbit atau penyedia e-wallet. Kamu juga bisa membatalkan keanggotaan kapan saja dari{' '}
+                      <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">
+                        /settings
+                      </Link>
+                      .
+                    </p>
+                    <p className="rounded-xl border border-[var(--sf-gold)]/25 bg-[var(--sf-gold)]/[0.06] p-3 text-xs text-[var(--text-secondary)]">
+                      Sengketa dan chargeback ditinjau menggunakan bukti transaksi tersimpan. Keanggotaan tidak diperpanjang otomatis.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      If a duplicate charge occurs or a technical failure prevents your paid membership from activating within 24 hours, request a full manual refund within 7 calendar days.
+                    </p>
+                    <p>
+                      Email{' '}
+                      <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] hover:underline">
+                        na.bonafena@gmail.com
+                      </a>{' '}
+                      with your <strong className="text-[var(--text-primary)]">Order ID</strong> and payment proof.
+                    </p>
+                    <p>
+                      Approved refunds are processed within 5–14 business days depending on your issuing bank or e-wallet provider. You can also cancel your membership anytime from{' '}
+                      <Link href="/settings" className="font-semibold text-[var(--sf-action)] hover:underline">
+                        /settings
+                      </Link>
+                      .
+                    </p>
+                    <p className="rounded-xl border border-[var(--sf-gold)]/25 bg-[var(--sf-gold)]/[0.06] p-3 text-xs text-[var(--text-secondary)]">
+                      Disputes and chargebacks are reviewed using stored transaction receipts. Memberships do not auto-renew.
+                    </p>
+                  </>
+                )}
               </div>
             </section>
           </div>
@@ -604,16 +858,20 @@ export default function PricingPage() {
           <div className="rounded-[24px] border border-sf-border bg-sf-surface p-4 sm:p-7">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-sf-emerald-soft" aria-hidden="true" />
-              <h2 className="text-lg font-medium text-sf-foreground">Student FAQ</h2>
+              <h2 className="text-lg font-medium text-sf-foreground">
+                {isId ? 'FAQ Mahasiswa' : 'Student FAQ'}
+              </h2>
             </div>
             <div className="mt-3 divide-y divide-sf-border sm:mt-4">
               {FAQ.map((item) => (
                 <details key={item.q} className="group py-1 sm:py-2">
                   <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold text-sf-foreground">
-                    <span>{item.q}</span>
+                    <span>{isId ? item.qId : item.q}</span>
                     <span className="shrink-0 text-sf-quiet transition-transform group-open:rotate-45" aria-hidden="true">+</span>
                   </summary>
-                  <p className="pb-2.5 max-w-3xl text-xs leading-relaxed text-sf-muted">{item.a}</p>
+                  <p className="pb-2.5 max-w-3xl text-xs leading-relaxed text-sf-muted">
+                    {isId ? item.aId : item.a}
+                  </p>
                 </details>
               ))}
             </div>
@@ -629,14 +887,16 @@ export default function PricingPage() {
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="text-xl font-medium text-sf-foreground">
-                  Card Themes &amp; Animation Add-Ons
+                  {isId ? 'Tema Kartu & Add-On Animasi' : 'Card Themes & Animation Add-Ons'}
                 </h2>
                 <p className="mt-1 text-xs text-sf-muted">
-                  Customize any project card with unique themes and stackable glowing, glistening, conic-border, spark, starlight, aurora, and 3D tilt add-ons.
+                  {isId
+                    ? 'Sesuaikan kartu proyek apa saja dengan tema unik serta add-on kilau, tepian animasi, percikan, bintang, aurora, dan kemiringan 3D.'
+                    : 'Customize any project card with unique themes and stackable glowing, glistening, conic-border, spark, starlight, aurora, and 3D tilt add-ons.'}
                 </p>
               </div>
               <Link href="/projects/create" className="sf-btn-secondary h-9 text-xs">
-                Try on a new project &rarr;
+                {isId ? 'Coba di proyek baru →' : 'Try on a new project →'}
               </Link>
             </div>
             <CardStylePicker
@@ -648,7 +908,7 @@ export default function PricingPage() {
               previewTitle="SkillForge Campus Hackathon 2026"
               previewCategory="Hackathon"
               previewOfficial={isAdmin}
-              previewOfficialLabel="Official"
+              previewOfficialLabel={isId ? 'Resmi' : 'Official'}
             />
           </section>
         </ScrollReveal>
@@ -661,9 +921,13 @@ export default function PricingPage() {
                 {tier === 'pro' ? <Zap className="h-5 w-5" /> : tier === 'plus' ? <Rocket className="h-5 w-5" /> : <Users className="h-5 w-5" />}
               </span>
               <div>
-                <h2 className="text-lg font-medium text-sf-foreground">Ready to build with your campus?</h2>
+                <h2 className="text-lg font-medium text-sf-foreground">
+                  {isId ? 'Siap membangun bersama kampusmu?' : 'Ready to build with your campus?'}
+                </h2>
                 <p className="mt-1 text-xs text-sf-muted">
-                  Free to browse. {PRICING_CATALOG.plus.priceLabel} to unlock everything. {PRICING_CATALOG.pro.priceLabel} to be seen first.
+                  {isId
+                    ? `Gratis untuk menjelajah. ${plusCatalog.priceLabel} untuk membuka semuanya. ${proCatalog.priceLabel} untuk tampil paling depan.`
+                    : `Free to browse. ${plusCatalog.priceLabel} to unlock everything. ${proCatalog.priceLabel} to be seen first.`}
                 </p>
               </div>
             </div>
@@ -674,22 +938,26 @@ export default function PricingPage() {
                 className="sf-btn-secondary text-xs"
               >
                 <Heart className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                Donate custom amount
+                {isId ? 'Donasi nominal bebas' : 'Donate custom amount'}
               </button>
-              <Link href="/" className="sf-btn-secondary text-xs">Browse opportunities</Link>
+              <Link href="/" className="sf-btn-secondary text-xs">
+                {isId ? 'Jelajahi peluang' : 'Browse opportunities'}
+              </Link>
               <button
                 type="button"
                 onClick={() =>
                   openUpgradeModal({
-                    feature: 'Campus builder plans',
-                    title: 'Pick the plan that fits this semester',
-                    description: 'Plus unlocks the work. Pro unlocks the reach. Switch instantly, cancel any time.',
+                    feature: isId ? 'Paket pembangun kampus' : 'Campus builder plans',
+                    title: isId ? 'Pilih paket yang cocok untuk semester ini' : 'Pick the plan that fits this semester',
+                    description: isId
+                      ? 'Plus membuka semua aksi. Pro membuka jangkauan prioritas. Beralih instan, batalkan kapan saja.'
+                      : 'Plus unlocks the work. Pro unlocks the reach. Switch instantly, cancel any time.',
                     recommendedTier: isTierAtLeast(tier, 'plus') ? 'pro' : 'plus',
                   })
                 }
                 className="sf-btn-primary text-xs"
               >
-                Upgrade now
+                {isId ? 'Upgrade sekarang' : 'Upgrade now'}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface TocSection {
   id: string;
@@ -12,6 +13,7 @@ export interface TocSection {
  * Pass a module-level array so the effect does not resubscribe each render.
  */
 export function StickyToc({ sections }: { sections: TocSection[] }) {
+  const { isId } = useLanguage();
   const [active, setActive] = useState(sections[0]?.id ?? '');
 
   useEffect(() => {
@@ -32,9 +34,11 @@ export function StickyToc({ sections }: { sections: TocSection[] }) {
     return () => observer.disconnect();
   }, [sections]);
 
+  const tocLabel = isId ? 'Di halaman ini' : 'On this page';
+
   return (
-    <nav aria-label="On this page" className="sticky top-24 hidden self-start lg:block">
-      <p className="text-xs font-medium text-[var(--text-muted)]">On this page</p>
+    <nav aria-label={tocLabel} className="sticky top-24 hidden self-start lg:block">
+      <p className="text-xs font-medium text-[var(--text-muted)]">{tocLabel}</p>
       <ul className="mt-3 space-y-1">
         {sections.map((section) => (
           <li key={section.id}>

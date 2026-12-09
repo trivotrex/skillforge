@@ -484,7 +484,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                         viewBox="0 0 32 32"
                         fill="none"
                         role="img"
-                        aria-label="SkillForge mark geometry"
+                        aria-label={isId ? 'Geometri logo SkillForge' : 'SkillForge mark geometry'}
                         className="shrink-0 overflow-visible"
                       >
                         {/* Local specimen crosshair */}

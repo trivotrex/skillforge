@@ -1108,35 +1108,20 @@ export const dataService = {
         applicationRecord = data;
       }
 
-      // Bug #9b: Trigger email notification to project creator
+      // Trigger authenticated email notification to project creator
       try {
-        const { data: creatorData } = await supabase
-          .from('organizations_or_projects')
-          .select('title, creator:profiles(full_name, college_email)')
-          .eq('id', parentProject.id)
-          .single();
-
-        const { data: applicantProfile } = await supabase
-          .from('profiles')
-          .select('full_name, major, university:universities(name, short_name)')
-          .eq('id', applicantId)
-          .single();
-
-        const cProf = (creatorData?.creator as any);
-        if (cProf?.college_email) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (session?.access_token) {
           fetch('/api/notifications/application', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${session.access_token}`,
+            },
             body: JSON.stringify({
               type: 'application_submitted',
-              creatorEmail: cProf.college_email,
-              creatorName: cProf.full_name,
-              applicantName: applicantProfile?.full_name || 'A student',
-              applicantUniversity: (Array.isArray((applicantProfile as any)?.university) ? (applicantProfile as any)?.university[0]?.name : (applicantProfile as any)?.university?.name) || 'Campus Member',
-              applicantMajor: applicantProfile?.major || 'Undergraduate',
-              roleTitle: roleData.role_title,
-              projectTitle: creatorData?.title || 'Campus Project',
-              pitchPreview: message.slice(0, 150),
               applicationId: applicationRecord.id,
             }),
           }).catch((e) => console.warn('Notification dispatch error:', e));
@@ -1400,30 +1385,21 @@ export const dataService = {
         }
       }
 
-      // Bug #9b: Trigger email notification to applicant
+      // Trigger authenticated email notification to applicant
       try {
-        const { data: appDetails } = await supabase
-          .from('applications')
-          .select('applicant:profiles(full_name, college_email), role:roles_needed(role_title, project:organizations_or_projects(title, creator:profiles(full_name)))')
-          .eq('id', applicationId)
-          .single();
-
-        const applicant = (appDetails?.applicant as any);
-        const role = (appDetails?.role as any);
-        const project = role?.project;
-
-        if (applicant?.college_email) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (session?.access_token) {
           fetch('/api/notifications/application', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${session.access_token}`,
+            },
             body: JSON.stringify({
               type: 'status_updated',
-              applicantEmail: applicant.college_email,
-              applicantName: applicant.full_name,
-              roleTitle: role?.role_title || 'Project Role',
-              projectTitle: project?.title || 'Campus Project',
-              status,
-              projectLeadName: project?.creator?.full_name || 'Project Lead',
+              applicationId,
             }),
           }).catch((e) => console.warn('Status notification error:', e));
         }

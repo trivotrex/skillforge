@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { useTheme } from '@/components/theme/ThemeProvider';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateStatus } from '@/lib/i18n';
 
 export type AnyStatus =
   | 'Open'
@@ -59,6 +61,7 @@ export function StatusBadge({
   void showDot;
   const normalized = normalizeStatus(status);
   const { theme } = useTheme();
+  const { language } = useLanguage();
   const isDark = theme === 'dark';
 
   // Semantic campus palette with accessible ink-on-paper contrast.
@@ -111,7 +114,7 @@ export function StatusBadge({
     <span
       className={`inline-flex items-center font-bold tracking-tight rounded-full border transition-colors select-none ${sizeClasses} ${styleClasses} ${className}`}
     >
-      <span>{normalized}</span>
+      <span>{translateStatus(normalized, language)}</span>
     </span>
   );
 }

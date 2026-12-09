@@ -43,3 +43,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# remotion promo video
+promo-video/node_modules/
+promo-video/out/
+promo-video/.remotion/
+
+promo-video\out\bundle

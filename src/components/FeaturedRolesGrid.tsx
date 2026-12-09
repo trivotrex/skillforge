@@ -11,6 +11,7 @@ import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -29,6 +30,7 @@ interface FeaturedRolesGridProps {
 
 export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRolesGridProps) {
   const { profile: viewerProfile } = useAuth();
+  const { isId } = useLanguage();
   const [selected, setSelected] = useState<FeaturedRoleCard | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
@@ -59,14 +61,16 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="max-w-[22ch] text-balance text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
-            Open roles hiring this week
+            {isId ? 'Peran terbuka minggu ini' : 'Open roles hiring this week'}
           </h2>
           <p className="mt-1.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-2">
-            Active campus roles ordered by Pro priority and freshness.
+            {isId
+              ? 'Peran kampus aktif diurutkan berdasarkan prioritas Pro dan terbaru.'
+              : 'Active campus roles ordered by Pro priority and freshness.'}
           </p>
         </div>
         <Link href="/opportunities" className="sf-link-inline min-h-[44px] text-xs sm:min-h-0">
-          Browse all opportunities
+          {isId ? 'Jelajahi semua peluang' : 'Browse all opportunities'}
           <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
         </Link>
       </div>
@@ -128,17 +132,19 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3.5">
                   {matchSkills.length > 0 ? (
                     <span className="text-sm font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
-                      {match.scorePercentage}% match
+                      {isId ? `${match.scorePercentage}% cocok` : `${match.scorePercentage}% match`}
                     </span>
                   ) : (
-                    <span className="text-xs font-medium text-[var(--text-muted)]">Open role</span>
+                    <span className="text-xs font-medium text-[var(--text-muted)]">
+                      {isId ? 'Peran terbuka' : 'Open role'}
+                    </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setSelected({ project, role })}
                     className="sf-btn-primary h-11 rounded-lg px-4 text-xs"
                   >
-                    Apply
+                    {isId ? 'Lamar' : 'Apply'}
                     <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                   </button>
                 </div>
@@ -148,14 +154,14 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
         </div>
 
         {cards.length > 1 && (
-          <div className="mt-3 flex items-center justify-center gap-2" role="tablist" aria-label="Featured roles">
+          <div className="mt-3 flex items-center justify-center gap-2" role="tablist" aria-label={isId ? 'Peran unggulan' : 'Featured roles'}>
             {cards.map(({ role }, idx) => (
               <button
                 key={role.id}
                 type="button"
                 role="tab"
                 aria-selected={activeSlide === idx}
-                aria-label={`Show featured role ${idx + 1}`}
+                aria-label={isId ? `Tampilkan peran unggulan ${idx + 1}` : `Show featured role ${idx + 1}`}
                 onClick={() => scrollToSlide(idx)}
                 className="inline-flex h-7 items-center justify-center px-1"
               >
@@ -224,7 +230,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                     {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                         <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                        {project.creator.trust_score}% Trust
+                        {isId ? `${project.creator.trust_score}% Kepercayaan` : `${project.creator.trust_score}% Trust`}
                       </span>
                     )}
                   </div>
@@ -254,11 +260,11 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                   {matchSkills.length > 0 ? (
                     <span className="inline-flex items-baseline gap-1.5 tabular-nums text-[var(--sf-emerald-soft)]">
                       <strong className="text-xl font-semibold">{match.scorePercentage}%</strong>
-                      <span className="text-xs font-medium">skill match</span>
+                      <span className="text-xs font-medium">{isId ? 'kecocokan skill' : 'skill match'}</span>
                     </span>
                   ) : (
                     <span className="text-xs font-medium text-[var(--text-muted)]">
-                      Open role
+                      {isId ? 'Peran terbuka' : 'Open role'}
                     </span>
                   )}
                   <button
@@ -266,7 +272,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                     onClick={() => setSelected({ project, role })}
                     className="sf-btn-primary h-10 rounded-lg pl-4 pr-3 text-xs"
                   >
-                    Apply to role
+                    {isId ? 'Lamar ke peran' : 'Apply to role'}
                     <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                   </button>
                 </div>
@@ -314,17 +320,19 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 <div className="mt-5 flex items-center justify-between gap-3">
                   {matchSkills.length > 0 ? (
                     <span className="text-sm font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
-                      {match.scorePercentage}% match
+                      {isId ? `${match.scorePercentage}% cocok` : `${match.scorePercentage}% match`}
                     </span>
                   ) : (
-                    <span className="text-xs font-medium text-[var(--text-muted)]">Open</span>
+                    <span className="text-xs font-medium text-[var(--text-muted)]">
+                      {isId ? 'Terbuka' : 'Open'}
+                    </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setSelected({ project, role })}
                     className="sf-btn-secondary h-9 rounded-lg pl-3.5 pr-2.5 text-xs"
                   >
-                    Apply
+                    {isId ? 'Lamar' : 'Apply'}
                     <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                   </button>
                 </div>

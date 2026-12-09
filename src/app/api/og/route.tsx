@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { ReactElement } from 'react';
 import { ImageResponse } from 'next/og';
+import sharp from 'sharp';
 import {
   OG_IMAGE_SIZE,
   renderProfileOgTemplate,
@@ -89,6 +91,34 @@ function loadOgFonts(): Promise<OgFontConfig[] | undefined> {
   return fontsPromise;
 }
 
+async function toOptimizedOgResponse(
+  element: ReactElement,
+  fonts: OgFontConfig[] | undefined
+): Promise<Response> {
+  const pngRes = new ImageResponse(element, {
+    ...OG_IMAGE_SIZE,
+    fonts,
+    headers: CACHE_HEADERS,
+  });
+
+  try {
+    const pngBuffer = Buffer.from(await pngRes.arrayBuffer());
+    const jpegBuffer = await sharp(pngBuffer)
+      .jpeg({ quality: 86, mozjpeg: true, progressive: true })
+      .toBuffer();
+
+    return new Response(new Uint8Array(jpegBuffer), {
+      status: 200,
+      headers: {
+        'Content-Type': 'image/jpeg',
+        ...CACHE_HEADERS,
+      },
+    });
+  } catch {
+    return pngRes;
+  }
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const type = (searchParams.get('type') || 'home').toLowerCase();
@@ -100,7 +130,7 @@ export async function GET(request: Request) {
     if (type === 'project' && id) {
       const project = await getShareableProjectById(id);
       if (project) {
-        return new ImageResponse(
+        return await toOptimizedOgResponse(
           renderProjectOgTemplate(
             {
               title: project.title,
@@ -119,11 +149,7 @@ export async function GET(request: Request) {
             },
             backdropDataUrl
           ),
-          {
-            ...OG_IMAGE_SIZE,
-            fonts,
-            headers: CACHE_HEADERS,
-          }
+          fonts
         );
       }
     }
@@ -131,7 +157,7 @@ export async function GET(request: Request) {
     if (type === 'profile' && id) {
       const profile = await getShareableProfileById(id);
       if (profile) {
-        return new ImageResponse(
+        return await toOptimizedOgResponse(
           renderProfileOgTemplate(
             {
               fullName: profile.full_name || 'Verified Student',
@@ -147,11 +173,7 @@ export async function GET(request: Request) {
             },
             backdropDataUrl
           ),
-          {
-            ...OG_IMAGE_SIZE,
-            fonts,
-            headers: CACHE_HEADERS,
-          }
+          fonts
         );
       }
     }
@@ -160,17 +182,9 @@ export async function GET(request: Request) {
       ? (type as StaticOgTopic)
       : 'home';
 
-    return new ImageResponse(renderStaticOgTemplate(topic, backdropDataUrl), {
-      ...OG_IMAGE_SIZE,
-      fonts,
-      headers: CACHE_HEADERS,
-    });
+    return await toOptimizedOgResponse(renderStaticOgTemplate(topic, backdropDataUrl), fonts);
   } catch (err) {
     console.warn('Dynamic OG generation fallback:', err);
-    return new ImageResponse(renderStaticOgTemplate('home', backdropDataUrl), {
-      ...OG_IMAGE_SIZE,
-      fonts,
-      headers: CACHE_HEADERS,
-    });
+    return await toOptimizedOgResponse(renderStaticOgTemplate('home', backdropDataUrl), fonts);
   }
 }

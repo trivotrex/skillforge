@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateSkillTrack } from '@/lib/i18n';
 import { useToast } from '@/components/ui/ToastProvider';
 import { POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
 import {
@@ -59,52 +61,6 @@ const INTL_UNIV_IDS = new Set([
   'univ-cambridge', 'univ-tokyo', 'univ-tsinghua',
 ]);
 
-const UNIVERSITY_GROUPS: SelectOptionGroup[] = [
-  {
-    label: 'Indonesian Public Universities (PTN)',
-    options: PRESEEDED_UNIVERSITIES.filter((u) => PUBLIC_UNIV_IDS.has(u.id)).map((u) => ({
-      value: u.id,
-      label: `${u.name} (${u.short_name})`,
-      hint: u.city,
-    })),
-  },
-  {
-    label: 'Indonesian Private Universities (PTS)',
-    options: PRESEEDED_UNIVERSITIES.filter((u) => PRIVATE_UNIV_IDS.has(u.id)).map((u) => ({
-      value: u.id,
-      label: `${u.name} (${u.short_name})`,
-      hint: u.city,
-    })),
-  },
-  {
-    label: 'International Universities',
-    options: PRESEEDED_UNIVERSITIES.filter((u) => INTL_UNIV_IDS.has(u.id)).map((u) => ({
-      value: u.id,
-      label: `${u.name} (${u.short_name})`,
-      hint: u.city,
-    })),
-  },
-  {
-    label: 'Other / Unlisted',
-    options: [
-      {
-        value: '__other__',
-        label: 'Other / Unlisted Campus (Custom Verification)...',
-      },
-    ],
-  },
-];
-
-const MAJOR_OPTIONS: SelectOption[] = [
-  ...POPULAR_CAMPUS_MAJORS.map((m) => ({ value: m, label: m })),
-  { value: 'Other', label: 'Other / Not Listed' },
-];
-
-const COHORT_OPTIONS: SelectOption[] = [2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => ({
-  value: String(yr),
-  label: `Class of ${yr}`,
-}));
-
 function LinkedInIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -115,7 +71,66 @@ function LinkedInIcon({ className }: { className?: string }) {
 
 export default function ProfilePage() {
   const { user, profile, updateProfile } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
+
+  const universityGroups = useMemo<SelectOptionGroup[]>(
+    () => [
+      {
+        label: isId ? 'Universitas Negeri Indonesia (PTN)' : 'Indonesian Public Universities (PTN)',
+        options: PRESEEDED_UNIVERSITIES.filter((u) => PUBLIC_UNIV_IDS.has(u.id)).map((u) => ({
+          value: u.id,
+          label: `${u.name} (${u.short_name})`,
+          hint: u.city,
+        })),
+      },
+      {
+        label: isId ? 'Universitas Swasta Indonesia (PTS)' : 'Indonesian Private Universities (PTS)',
+        options: PRESEEDED_UNIVERSITIES.filter((u) => PRIVATE_UNIV_IDS.has(u.id)).map((u) => ({
+          value: u.id,
+          label: `${u.name} (${u.short_name})`,
+          hint: u.city,
+        })),
+      },
+      {
+        label: isId ? 'Universitas Internasional' : 'International Universities',
+        options: PRESEEDED_UNIVERSITIES.filter((u) => INTL_UNIV_IDS.has(u.id)).map((u) => ({
+          value: u.id,
+          label: `${u.name} (${u.short_name})`,
+          hint: u.city,
+        })),
+      },
+      {
+        label: isId ? 'Lainnya / Belum Terdaftar' : 'Other / Unlisted',
+        options: [
+          {
+            value: '__other__',
+            label: isId
+              ? 'Kampus Lainnya / Belum Terdaftar (Verifikasi Kustom)...'
+              : 'Other / Unlisted Campus (Custom Verification)...',
+          },
+        ],
+      },
+    ],
+    [isId]
+  );
+
+  const majorOptions = useMemo<SelectOption[]>(
+    () => [
+      ...POPULAR_CAMPUS_MAJORS.map((m) => ({ value: m, label: m })),
+      { value: 'Other', label: isId ? 'Lainnya / Tidak Terdaftar' : 'Other / Not Listed' },
+    ],
+    [isId]
+  );
+
+  const cohortOptions = useMemo<SelectOption[]>(
+    () =>
+      [2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => ({
+        value: String(yr),
+        label: isId ? `Angkatan ${yr}` : `Class of ${yr}`,
+      })),
+    [isId]
+  );
 
   const [fullName, setFullName] = useState('');
   const [collegeEmail, setCollegeEmail] = useState('');
@@ -197,10 +212,14 @@ export default function ProfilePage() {
     } catch (e: any) {
       setUnivVerification({
         isReal: false,
-        institutionName: customUnivName || 'Unverified Campus',
+        institutionName: customUnivName || (isId ? 'Kampus Belum Terverifikasi' : 'Unverified Campus'),
         domain: customUnivDomain,
         confidence: 'unverified_commercial',
-        message: e?.message || 'Could not verify campus against educational registry.',
+        message:
+          e?.message ||
+          (isId
+            ? 'Tidak dapat memverifikasi kampus di registri pendidikan.'
+            : 'Could not verify campus against educational registry.'),
       });
     } finally {
       setIsVerifyingUniv(false);
@@ -221,7 +240,11 @@ export default function ProfilePage() {
 
       if (selectedUnivId === '__other__') {
         if (!customUnivName.trim() && !customUnivDomain.trim()) {
-          setError('Please provide your custom university name or campus email domain.');
+          setError(
+            isId
+              ? 'Masukkan nama universitas kustom atau domain email kampusmu.'
+              : 'Please provide your custom university name or campus email domain.'
+          );
           setIsSaving(false);
           return;
         }
@@ -234,10 +257,12 @@ export default function ProfilePage() {
 
         matchedUniv = verifiedResult?.university || {
           id: 'univ-other',
-          name: customUnivName.trim() || 'Independent / Community Campus',
+          name:
+            customUnivName.trim() ||
+            (isId ? 'Kampus Independen / Komunitas' : 'Independent / Community Campus'),
           short_name: (customUnivName.trim().split(' ')[0] || 'UNIV').slice(0, 10),
           domains: customUnivDomain ? [customUnivDomain.trim()] : ['other.edu'],
-          city: verifiedResult?.country || 'Global / Other',
+          city: verifiedResult?.country || (isId ? 'Global / Lainnya' : 'Global / Other'),
           badge_color: 'bg-indigo-600 text-white border-indigo-700',
         };
         targetUnivId = matchedUniv.id;
@@ -264,15 +289,21 @@ export default function ProfilePage() {
 
       setSaveSuccess(true);
       notify({
-        title: 'Profile saved',
-        description: 'Your skills and contact preferences are up to date.',
+        title: isId ? 'Profil disimpan' : 'Profile saved',
+        description: isId
+          ? 'Daftar skill dan preferensi kontakmu sudah diperbarui.'
+          : 'Your skills and contact preferences are up to date.',
         tone: 'success',
       });
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err: any) {
-      const message = err?.message || 'Failed to update profile';
+      const message = err?.message || (isId ? 'Gagal memperbarui profil' : 'Failed to update profile');
       setError(message);
-      notify({ title: 'Could not save profile', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal menyimpan profil' : 'Could not save profile',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -281,12 +312,14 @@ export default function ProfilePage() {
   if (!user) {
     return (
       <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
-        <h2 className="text-xl font-bold text-white">Sign in to view your Profile</h2>
+        <h2 className="text-xl font-bold text-white">
+          {isId ? 'Masuk untuk melihat Profilmu' : 'Sign in to view your Profile'}
+        </h2>
         <Link
           href="/login"
           className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
         >
-          Sign In
+          {isId ? 'Masuk' : 'Sign In'}
         </Link>
       </div>
     );
@@ -302,7 +335,7 @@ export default function ProfilePage() {
         className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
-        Back to Dashboard
+        {isId ? 'Kembali ke Dasbor' : 'Back to Dashboard'}
       </Link>
 
       <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] shadow-xl overflow-hidden p-6 sm:p-8 space-y-6">
@@ -321,7 +354,7 @@ export default function ProfilePage() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-medium text-[var(--text-primary)]">
-                  {profile?.full_name || 'Student Profile'}
+                  {profile?.full_name || (isId ? 'Profil Mahasiswa' : 'Student Profile')}
                 </h1>
                 {currentUniv && (
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
@@ -331,7 +364,8 @@ export default function ProfilePage() {
               </div>
               <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
                 <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
-                {profile?.major || 'Major Not Set'} • Class of {profile?.cohort_year}
+                {profile?.major || (isId ? 'Jurusan Belum Diatur' : 'Major Not Set')} •{' '}
+                {isId ? `Angkatan ${profile?.cohort_year}` : `Class of ${profile?.cohort_year}`}
               </p>
               {profile?.college_email && (
                 <span className="text-xs text-slate-400 block mt-0.5 font-medium">
@@ -350,7 +384,7 @@ export default function ProfilePage() {
                 className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5 transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                Portfolio
+                {isId ? 'Portofolio' : 'Portfolio'}
               </a>
             )}
             {profile?.github_url && (
@@ -401,7 +435,7 @@ export default function ProfilePage() {
         {saveSuccess && (
           <div className="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-200 text-xs flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-            <span>Profile and skills saved</span>
+            <span>{isId ? 'Profil dan skill berhasil disimpan' : 'Profile and skills saved'}</span>
           </div>
         )}
 
@@ -412,10 +446,12 @@ export default function ProfilePage() {
             <div className="space-y-0.5">
               <span className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-1.5">
                 <SlidersHorizontal className="w-4 h-4 text-[var(--sf-action)]" />
-                Open for Workmates & Hackathon Teams
+                {isId ? 'Tersedia untuk Rekan Kerja & Tim Lomba' : 'Open for Workmates & Hackathon Teams'}
               </span>
               <p className="text-xs text-slate-400">
-                Show my profile in the Campus Talent Directory so project leads can discover and invite me.
+                {isId
+                  ? 'Tampilkan profil saya di Direktori Talenta Kampus agar pemimpin proyek bisa menemukan dan mengundang saya.'
+                  : 'Show my profile in the Campus Talent Directory so project leads can discover and invite me.'}
               </p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -433,7 +469,7 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Full Name
+                {isId ? 'Nama Lengkap' : 'Full Name'}
               </label>
               <input
                 type="text"
@@ -446,7 +482,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Campus Email Address
+                {isId ? 'Alamat Email Kampus' : 'Campus Email Address'}
               </label>
               <input
                 type="email"
@@ -462,28 +498,28 @@ export default function ProfilePage() {
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
                 <Building2 className="w-3.5 h-3.5 text-sky-400" />
-                Affiliated University
+                {isId ? 'Universitas Afiliasi' : 'Affiliated University'}
               </label>
               <SearchableSelect
                 value={selectedUnivId}
                 onChange={setSelectedUnivId}
-                groups={UNIVERSITY_GROUPS}
+                groups={universityGroups}
                 variant="inset"
                 size="md"
                 className="w-full"
-                placeholder="Select your university..."
-                searchPlaceholder="Search universities..."
-                ariaLabel="Affiliated University"
+                placeholder={isId ? 'Pilih universitasmu...' : 'Select your university...'}
+                searchPlaceholder={isId ? 'Cari universitas...' : 'Search universities...'}
+                ariaLabel={isId ? 'Universitas Afiliasi' : 'Affiliated University'}
               />
             </div>
 
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Faculty / School (Optional)
+                {isId ? 'Fakultas / Sekolah (Opsional)' : 'Faculty / School (Optional)'}
               </label>
               <input
                 type="text"
-                placeholder="e.g. Faculty of Computer Science"
+                placeholder={isId ? 'mis. Fakultas Ilmu Komputer' : 'e.g. Faculty of Computer Science'}
                 value={faculty}
                 onChange={(e) => setFaculty(e.target.value)}
                 className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
@@ -496,20 +532,28 @@ export default function ProfilePage() {
             <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-sky-900/60 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-sky-300">
                 <Globe className="w-4 h-4 text-sky-400" />
-                <span>Verify Unlisted or International Campus</span>
+                <span>
+                  {isId ? 'Verifikasi Kampus Belum Terdaftar atau Internasional' : 'Verify Unlisted or International Campus'}
+                </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                SkillForge verifies student affiliations against the global higher-education registry and accredited academic TLDs (.ac.id, .edu, etc.).
+                {isId
+                  ? 'SkillForge memverifikasi afiliasi mahasiswa terhadap registri pendidikan tinggi global dan TLD akademik terakreditasi (.ac.id, .edu, dll.).'
+                  : 'SkillForge verifies student affiliations against the global higher-education registry and accredited academic TLDs (.ac.id, .edu, etc.).'}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-slate-300">
-                    Institution / University Name
+                    {isId ? 'Nama Institusi / Universitas' : 'Institution / University Name'}
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Universitas Ciputra or Monash University"
+                    placeholder={
+                      isId
+                        ? 'mis. Universitas Ciputra atau Monash University'
+                        : 'e.g. Universitas Ciputra or Monash University'
+                    }
                     value={customUnivName}
                     onChange={(e) => setCustomUnivName(e.target.value)}
                     className="w-full text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -518,12 +562,16 @@ export default function ProfilePage() {
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-slate-300">
-                    Campus Email or Web Domain
+                    {isId ? 'Email Kampus atau Domain Web' : 'Campus Email or Web Domain'}
                   </label>
                   <div className="flex gap-1.5">
                     <input
                       type="text"
-                      placeholder="e.g. ciputra.ac.id or student@monash.edu"
+                      placeholder={
+                        isId
+                          ? 'mis. ciputra.ac.id atau student@monash.edu'
+                          : 'e.g. ciputra.ac.id or student@monash.edu'
+                      }
                       value={customUnivDomain}
                       onChange={(e) => setCustomUnivDomain(e.target.value)}
                       className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -535,11 +583,11 @@ export default function ProfilePage() {
                       className="px-3 py-2 rounded-xl bg-[var(--sf-action)] hover:opacity-90 text-[11px] font-semibold text-white shrink-0 cursor-pointer disabled:opacity-40 transition-colors flex items-center gap-1"
                     >
                       {isVerifyingUniv ? (
-                        'Checking...'
+                        isId ? 'Memeriksa...' : 'Checking...'
                       ) : (
                         <>
                           <Search className="w-3 h-3" />
-                          Verify
+                          {isId ? 'Verifikasi' : 'Verify'}
                         </>
                       )}
                     </button>
@@ -566,13 +614,15 @@ export default function ProfilePage() {
                       <span>{univVerification.institutionName}</span>
                       {univVerification.isReal && (
                         <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-900/80 border border-emerald-600 text-emerald-300 font-bold">
-                          ✓ Verified Institution
+                          {isId ? '✓ Institusi Terverifikasi' : '✓ Verified Institution'}
                         </span>
                       )}
                     </div>
                     <p className="text-[11px] opacity-90">{univVerification.message}</p>
                     {univVerification.country && (
-                      <p className="text-[10px] text-slate-400">Location: {univVerification.country}</p>
+                      <p className="text-[10px] text-slate-400">
+                        {isId ? 'Lokasi:' : 'Location:'} {univVerification.country}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -584,23 +634,23 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Major / Field of Study
+                {isId ? 'Jurusan / Bidang Studi' : 'Major / Field of Study'}
               </label>
               <SearchableSelect
                 value={major}
                 onChange={setMajor}
-                options={MAJOR_OPTIONS}
+                options={majorOptions}
                 variant="inset"
                 size="md"
                 className="w-full"
-                placeholder="Select your major..."
-                searchPlaceholder="Search majors..."
-                ariaLabel="Major / Field of Study"
+                placeholder={isId ? 'Pilih jurusanmu...' : 'Select your major...'}
+                searchPlaceholder={isId ? 'Cari jurusan...' : 'Search majors...'}
+                ariaLabel={isId ? 'Jurusan / Bidang Studi' : 'Major / Field of Study'}
               />
               {major === 'Other' && (
                 <input
                   type="text"
-                  placeholder="Specify your major"
+                  placeholder={isId ? 'Sebutkan jurusanmu' : 'Specify your major'}
                   value={customMajor}
                   onChange={(e) => setCustomMajor(e.target.value)}
                   className="w-full text-sm px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 mt-2"
@@ -610,17 +660,17 @@ export default function ProfilePage() {
 
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Class / Cohort Year
+                {isId ? 'Angkatan / Tahun Masuk' : 'Class / Cohort Year'}
               </label>
               <CustomSelect
                 value={String(cohortYear)}
                 onChange={(val) => setCohortYear(Number(val))}
-                options={COHORT_OPTIONS}
+                options={cohortOptions}
                 searchable={false}
                 variant="inset"
                 size="md"
                 className="w-full"
-                ariaLabel="Class / Cohort Year"
+                ariaLabel={isId ? 'Angkatan / Tahun Masuk' : 'Class / Cohort Year'}
               />
             </div>
           </div>
@@ -628,12 +678,14 @@ export default function ProfilePage() {
           {/* Contact Details (WhatsApp, Telegram, LinkedIn) */}
           <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
             <span className="text-xs font-medium text-[var(--text-secondary)] block">
-              Direct Contact & Socials (Unlocked on Shortlisted or Accepted Applications)
+              {isId
+                ? 'Kontak Langsung & Media Sosial (Terbuka saat Lamaran Terpilih atau Diterima)'
+                : 'Direct Contact & Socials (Unlocked on Shortlisted or Accepted Applications)'}
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">
                 <label className="block text-[11px] font-semibold text-slate-400">
-                  WhatsApp Number
+                  {isId ? 'Nomor WhatsApp' : 'WhatsApp Number'}
                 </label>
                 <div className="relative">
                   <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -649,7 +701,7 @@ export default function ProfilePage() {
 
               <div className="space-y-1">
                 <label className="block text-[11px] font-semibold text-slate-400">
-                  Telegram Username
+                  {isId ? 'Username Telegram' : 'Telegram Username'}
                 </label>
                 <div className="relative">
                   <MessageCircle className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -665,7 +717,7 @@ export default function ProfilePage() {
 
               <div className="space-y-1">
                 <label className="block text-[11px] font-semibold text-slate-400">
-                  LinkedIn URL
+                  {isId ? 'URL LinkedIn' : 'LinkedIn URL'}
                 </label>
                 <div className="relative">
                   <LinkedInIcon className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -685,11 +737,15 @@ export default function ProfilePage() {
           <div className="space-y-4 pt-2 border-t border-[var(--border-subtle)]">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Short Bio / Pitch
+                {isId ? 'Bio Singkat / Pitch' : 'Short Bio / Pitch'}
               </label>
               <textarea
                 rows={3}
-                placeholder="Introduce yourself, your academic interests, and past project or club experience..."
+                placeholder={
+                  isId
+                    ? 'Perkenalkan dirimu, minat akademikmu, dan pengalaman proyek atau organisasi sebelumnya...'
+                    : 'Introduce yourself, your academic interests, and past project or club experience...'
+                }
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
@@ -698,12 +754,14 @@ export default function ProfilePage() {
 
             <div className="space-y-2">
               <span className="block text-xs font-medium text-[var(--text-secondary)]">
-                Portfolio, GitHub &amp; CV Links (Available to all accounts)
+                {isId
+                  ? 'Tautan Portofolio, GitHub & CV (Tersedia untuk semua akun)'
+                  : 'Portfolio, GitHub & CV Links (Available to all accounts)'}
               </span>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="space-y-1">
                   <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
-                    Portfolio URL
+                    {isId ? 'URL Portofolio' : 'Portfolio URL'}
                   </label>
                   <div className="relative">
                     <Globe className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -719,7 +777,7 @@ export default function ProfilePage() {
 
                 <div className="space-y-1">
                   <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
-                    GitHub URL
+                    {isId ? 'URL GitHub' : 'GitHub URL'}
                   </label>
                   <div className="relative">
                     <Code2 className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -735,7 +793,7 @@ export default function ProfilePage() {
 
                 <div className="space-y-1">
                   <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
-                    CV / Resume URL
+                    {isId ? 'URL CV / Resume' : 'CV / Resume URL'}
                   </label>
                   <div className="relative">
                     <FileText className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -758,14 +816,16 @@ export default function ProfilePage() {
               <div>
                 <div className="flex items-center gap-2">
                   <label className="block text-sm font-semibold text-[var(--text-primary)]">
-                    My Skills &amp; Proficiencies
+                    {isId ? 'Skill & Keahlian Saya' : 'My Skills & Proficiencies'}
                   </label>
                   <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
-                    {selectedSkills.length} selected
+                    {selectedSkills.length} {isId ? 'dipilih' : 'selected'}
                   </span>
                 </div>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Search with autocomplete, add custom skills, or browse by track below.
+                  {isId
+                    ? 'Cari dengan autocomplete, tambahkan skill kustom, atau jelajahi menurut bidang di bawah.'
+                    : 'Search with autocomplete, add custom skills, or browse by track below.'}
                 </p>
               </div>
               {selectedSkills.length > 0 && (
@@ -774,7 +834,7 @@ export default function ProfilePage() {
                   onClick={() => setSelectedSkills([])}
                   className="text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--sf-action)] cursor-pointer"
                 >
-                  Clear all
+                  {isId ? 'Hapus semua' : 'Clear all'}
                 </button>
               )}
             </div>
@@ -783,25 +843,29 @@ export default function ProfilePage() {
             <SkillCombobox
               value={selectedSkills}
               onChange={setSelectedSkills}
-              placeholder="Search 80+ skills or type a custom skill and press Enter..."
-              ariaLabel="My Skills & Proficiencies"
+              placeholder={
+                isId
+                  ? 'Cari 80+ skill atau ketik skill kustom lalu tekan Enter...'
+                  : 'Search 80+ skills or type a custom skill and press Enter...'
+              }
+              ariaLabel={isId ? 'Skill & Keahlian Saya' : 'My Skills & Proficiencies'}
             />
 
             {/* Browsable Track Menu */}
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 sm:p-4 space-y-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-[var(--text-muted)]">
-                  Browse by track
+                  {isId ? 'Jelajahi menurut bidang' : 'Browse by track'}
                 </span>
                 <span className="text-[11px] text-[var(--text-muted)]">
-                  Click any skill to toggle
+                  {isId ? 'Klik skill mana saja untuk memilih/menghapus' : 'Click any skill to toggle'}
                 </span>
               </div>
 
               {/* Track Selector Tabs */}
               <div
                 role="tablist"
-                aria-label="Skill tracks"
+                aria-label={isId ? 'Bidang skill' : 'Skill tracks'}
                 className="flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-3"
               >
                 {SKILL_TRACK_NAMES.map((track) => {
@@ -824,7 +888,7 @@ export default function ProfilePage() {
                           : 'border-transparent bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      <span>{track}</span>
+                      <span>{translateSkillTrack(track, language)}</span>
                       {selectedInTrack > 0 && (
                         <span
                           className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums ${
@@ -879,7 +943,13 @@ export default function ProfilePage() {
               disabled={isSaving}
               className="sf-btn-primary px-6 py-3 text-xs sm:text-sm disabled:opacity-50 cursor-pointer"
             >
-              {isSaving ? 'Saving Changes...' : 'Save Profile & Skills'}
+              {isSaving
+                ? isId
+                  ? 'Menyimpan Perubahan...'
+                  : 'Saving Changes...'
+                : isId
+                  ? 'Simpan Profil & Skill'
+                  : 'Save Profile & Skills'}
             </button>
           </div>
         </form>

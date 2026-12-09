@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Plus, Search } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface SelectOption {
   value: string;
@@ -99,11 +100,11 @@ export function CustomSelect({
   onChange,
   options,
   groups,
-  placeholder = 'Select an option',
+  placeholder,
   searchable,
-  searchPlaceholder = 'Search options...',
+  searchPlaceholder,
   allowCustom = false,
-  customOptionLabel = 'Enter custom value...',
+  customOptionLabel,
   size = 'md',
   variant = 'surface',
   className = '',
@@ -112,6 +113,10 @@ export function CustomSelect({
   ariaLabel,
   id,
 }: CustomSelectProps) {
+  const { isId } = useLanguage();
+  const resolvedPlaceholder = placeholder ?? (isId ? 'Pilih opsi' : 'Select an option');
+  const resolvedSearchPlaceholder = searchPlaceholder ?? (isId ? 'Cari opsi...' : 'Search options...');
+  const resolvedCustomOptionLabel = customOptionLabel ?? (isId ? 'Masukkan nilai kustom...' : 'Enter custom value...');
   const listboxId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -158,8 +163,8 @@ export function CustomSelect({
   const displayLabel = useMemo(() => {
     if (selectedOption) return selectedOption.label;
     if (value && value.trim().length > 0) return value;
-    return placeholder;
-  }, [placeholder, selectedOption, value]);
+    return resolvedPlaceholder;
+  }, [resolvedPlaceholder, selectedOption, value]);
 
   const isPlaceholderShown = !selectedOption && (!value || value.trim().length === 0);
 
@@ -494,7 +499,7 @@ export function CustomSelect({
               <div className="space-y-2 p-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                    Custom value
+                    {isId ? 'Nilai kustom' : 'Custom value'}
                   </span>
                   <button
                     type="button"
@@ -506,7 +511,7 @@ export function CustomSelect({
                     }}
                     className="text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                   >
-                    Back to list
+                    {isId ? 'Kembali ke daftar' : 'Back to list'}
                   </button>
                 </div>
                 <input
@@ -525,7 +530,7 @@ export function CustomSelect({
                       closeMenu(false);
                     }
                   }}
-                  placeholder={customOptionLabel}
+                  placeholder={resolvedCustomOptionLabel}
                   className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#FF5E3A] focus:outline-none focus:ring-2 focus:ring-[#FF5E3A]/20"
                 />
                 <div className="flex items-center justify-end gap-1.5">
@@ -537,14 +542,14 @@ export function CustomSelect({
                     }}
                     className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]"
                   >
-                    Use &ldquo;Other&rdquo;
+                    {isId ? 'Gunakan "Lainnya"' : 'Use “Other”'}
                   </button>
                   <button
                     type="button"
                     onClick={commitCustomDraft}
                     className="rounded-lg bg-[#FF5E3A] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-95"
                   >
-                    Apply
+                    {isId ? 'Terapkan' : 'Apply'}
                   </button>
                 </div>
               </div>
@@ -566,8 +571,8 @@ export function CustomSelect({
                           setActiveIndex(0);
                         }}
                         onKeyDown={handleSearchKeyDown}
-                        placeholder={searchPlaceholder}
-                        aria-label={searchPlaceholder}
+                        placeholder={resolvedSearchPlaceholder}
+                        aria-label={resolvedSearchPlaceholder}
                         aria-controls={listboxId}
                         aria-activedescendant={activeOptionId}
                         className="h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] pl-8 pr-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#FF5E3A] focus:outline-none focus:ring-2 focus:ring-[#FF5E3A]/20"
@@ -579,12 +584,12 @@ export function CustomSelect({
                 <div
                   id={listboxId}
                   role="listbox"
-                  aria-label={ariaLabel || placeholder}
+                  aria-label={ariaLabel || resolvedPlaceholder}
                   className="max-h-64 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
                 >
                   {navItems.length === 0 ? (
                     <div className="px-2.5 py-4 text-center text-xs text-[var(--text-muted)]">
-                      No matching options
+                      {isId ? 'Tidak ada opsi yang cocok' : 'No matching options'}
                     </div>
                   ) : (
                     <>
@@ -674,7 +679,7 @@ export function CustomSelect({
                         >
                           <Plus className="h-3.5 w-3.5 shrink-0 text-[#FF5E3A]" aria-hidden="true" />
                           <span className="truncate">
-                            Use &ldquo;{trimmedQuery}&rdquo;
+                            {isId ? `Gunakan "${trimmedQuery}"` : `Use “${trimmedQuery}”`}
                           </span>
                         </button>
                       )}

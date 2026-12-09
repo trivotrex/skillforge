@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { ProjectWithRoles, RoleNeeded, Application } from '@/types/database';
 import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { getLocaleTag } from '@/lib/i18n';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProjectEditorModal } from '@/components/ProjectEditorModal';
 import { ModalPortal } from '@/components/ui/ModalPortal';
@@ -52,6 +54,7 @@ function ProjectDetailContent() {
 
   const router = useRouter();
   const { user, profile, isAdmin } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
   const { isPlusOrHigher, openUpgradeModal } = useSubscription();
   const cachedProject = getCachedProject(id);
@@ -122,7 +125,11 @@ function ProjectDetailContent() {
           data: { session },
         } = await supabase.auth.getSession();
         if (!session?.access_token) {
-          throw new Error('Admin session expired. Please sign in again.');
+          throw new Error(
+            isId
+              ? 'Sesi admin berakhir. Silakan masuk kembali.'
+              : 'Admin session expired. Please sign in again.'
+          );
         }
         const res = await fetch('/api/admin/manage', {
           method: 'POST',
@@ -137,22 +144,24 @@ function ProjectDetailContent() {
         });
         if (!res.ok) {
           const data = await res.json().catch(() => null);
-          throw new Error(data?.error || 'Admin delete failed.');
+          throw new Error(data?.error || (isId ? 'Penghapusan admin gagal.' : 'Admin delete failed.'));
         }
       } else {
         await dataService.deleteProject(project.id);
       }
       notify({
-        title: 'Project deleted',
-        description: `${project.title} and its application history were removed.`,
+        title: isId ? 'Proyek dihapus' : 'Project deleted',
+        description: isId
+          ? `${project.title} dan riwayat lamarannya telah dihapus.`
+          : `${project.title} and its application history were removed.`,
         tone: 'success',
       });
       router.push('/dashboard');
     } catch (err) {
       console.error('Failed to delete project', err);
       notify({
-        title: 'Could not delete project',
-        description: 'Please try again in a moment.',
+        title: isId ? 'Gagal menghapus proyek' : 'Could not delete project',
+        description: isId ? 'Silakan coba lagi sebentar lagi.' : 'Please try again in a moment.',
         tone: 'error',
       });
       setIsDeleting(false);
@@ -177,16 +186,20 @@ function ProjectDetailContent() {
           <div className="w-12 h-12 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center mx-auto border border-[var(--border-subtle)]">
             <AlertCircle className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-bold text-[var(--text-primary)]">Project Not Found</h2>
+          <h2 className="text-xl font-bold text-[var(--text-primary)]">
+            {isId ? 'Proyek Tidak Ditemukan' : 'Project Not Found'}
+          </h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            The requested recruitment post may have been removed or does not exist.
+            {isId
+              ? 'Postingan rekrutmen yang diminta mungkin telah dihapus atau tidak ada.'
+              : 'The requested recruitment post may have been removed or does not exist.'}
           </p>
           <Link
             href="/opportunities"
             className="sf-btn-primary h-10 text-xs"
           >
             <ChevronLeft className="w-4 h-4" />
-            Back to Projects Board
+            {isId ? 'Kembali ke Papan Proyek' : 'Back to Projects Board'}
           </Link>
         </div>
       </div>
@@ -204,9 +217,10 @@ function ProjectDetailContent() {
   const univ = project.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === project.university_id);
   const boostedProject = isProjectBoosted(project);
   const proProject = isProjectPro(project);
+  const localeTag = getLocaleTag(language);
   const boostExpiryLabel =
     boostedProject && project.boosted_until
-      ? new Date(project.boosted_until).toLocaleDateString('en-US', {
+      ? new Date(project.boosted_until).toLocaleDateString(localeTag, {
           month: 'short',
           day: 'numeric',
           year: 'numeric',
@@ -214,8 +228,10 @@ function ProjectDetailContent() {
       : null;
   const creatorTier = project.owner_tier ?? project.creator?.subscription_tier ?? 'free';
   const deadlineLabel = project.application_deadline
-    ? new Date(project.application_deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    : 'Open rolling';
+    ? new Date(project.application_deadline).toLocaleDateString(localeTag, { month: 'short', day: 'numeric' })
+    : isId
+      ? 'Terbuka bergulir'
+      : 'Open rolling';
 
   return (
     <div className="sf-project-settle container mx-auto px-4 max-w-4xl py-8 space-y-8 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
@@ -225,7 +241,7 @@ function ProjectDetailContent() {
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sf-action)] transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
-        Back to Projects Board
+        {isId ? 'Kembali ke Papan Proyek' : 'Back to Projects Board'}
       </Link>
 
       {/* Project Overview Card */}
@@ -244,26 +260,30 @@ function ProjectDetailContent() {
             {project.is_pinned && (
               <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/12 px-2.5 py-1 text-xs font-semibold text-[var(--sf-action)]">
                 <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-                Pinned
+                {isId ? 'Disematkan' : 'Pinned'}
               </span>
             )}
             {project.is_official && (
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-1 text-xs font-semibold text-[var(--sf-emerald-soft)]">
                 <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                {project.official_label || 'Official'}
+                {project.official_label || (isId ? 'Resmi' : 'Official')}
               </span>
             )}
             {boostedProject && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-[var(--sf-gold)]">
                 <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                Boosted
+                {isId ? 'Di-boost' : 'Boosted'}
               </span>
             )}
             {proProject && <ProProjectPill />}
             <span className="text-[11px] text-sf-muted">
               {boostedProject
-                ? `Pinned at the top of Explore & Opportunities${boostExpiryLabel ? ` until ${boostExpiryLabel}` : ''}.`
-                : 'Boosted into Featured Roles and pinned above standard projects.'}
+                ? isId
+                  ? `Disematkan di bagian atas Jelajahi & Peluang${boostExpiryLabel ? ` hingga ${boostExpiryLabel}` : ''}.`
+                  : `Pinned at the top of Explore & Opportunities${boostExpiryLabel ? ` until ${boostExpiryLabel}` : ''}.`
+                : isId
+                  ? 'Didorong ke Peran Unggulan dan disematkan di atas proyek standar.'
+                  : 'Boosted into Featured Roles and pinned above standard projects.'}
             </span>
           </div>
         )}
@@ -288,7 +308,7 @@ function ProjectDetailContent() {
             {project.is_cross_campus && (
               <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--sf-action)]/10 text-[var(--sf-action)] border border-[var(--sf-action)]/30 flex items-center gap-1">
                 <Globe2 className="w-3.5 h-3.5 text-sky-400" />
-                Inter-University Scope
+                {isId ? 'Cakupan Antar-Universitas' : 'Inter-University Scope'}
               </span>
             )}
             <CategoryPill category={project.category} />
@@ -297,7 +317,7 @@ function ProjectDetailContent() {
 
           <span className="text-xs text-slate-400 flex items-center gap-1.5">
             <Calendar className="w-4 h-4" />
-            Posted {new Date(project.created_at).toLocaleDateString()}
+            {isId ? 'Diposting' : 'Posted'} {new Date(project.created_at).toLocaleDateString(localeTag)}
           </span>
         </div>
 
@@ -310,7 +330,11 @@ function ProjectDetailContent() {
           <div className="mt-4 flex items-center gap-3 p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] max-w-md">
             <Link
               href={`/profile/${project.creator_id}`}
-              aria-label={`View ${project.creator?.full_name || 'creator'}'s profile`}
+              aria-label={
+                isId
+                  ? `Lihat profil ${project.creator?.full_name || 'pembuat'}`
+                  : `View ${project.creator?.full_name || 'creator'}'s profile`
+              }
               className="shrink-0 transition-opacity hover:opacity-90"
             >
               <ProfileAvatar
@@ -330,16 +354,18 @@ function ProjectDetailContent() {
                   href={`/profile/${project.creator_id}`}
                   className="font-bold text-[var(--text-primary)] transition-colors hover:text-[var(--sf-action)] hover:underline"
                 >
-                  {project.creator?.full_name || 'Campus Student'}
+                  {project.creator?.full_name || (isId ? 'Mahasiswa Kampus' : 'Campus Student')}
                 </Link>
                 <TierBadge tier={creatorTier} />
               </span>
               <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-secondary)] mt-0.5">
-                <span>{project.creator?.major || 'University Student'}</span>
+                <span>{project.creator?.major || (isId ? 'Mahasiswa Universitas' : 'University Student')}</span>
                 {project.creator?.cohort_year && (
                   <>
                     <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                    <span>Class of {project.creator.cohort_year}</span>
+                    <span>
+                      {isId ? `Angkatan ${project.creator.cohort_year}` : `Class of ${project.creator.cohort_year}`}
+                    </span>
                   </>
                 )}
               </div>
@@ -351,7 +377,7 @@ function ProjectDetailContent() {
                   className="inline-flex items-center gap-1 text-[11px] text-[var(--sf-action)] hover:underline font-medium mt-0.5"
                 >
                   <ExternalLink className="w-3 h-3" />
-                  Portfolio
+                  {isId ? 'Portofolio' : 'Portfolio'}
                 </a>
               )}
             </div>
@@ -369,22 +395,30 @@ function ProjectDetailContent() {
         <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-3">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
             <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-              <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Apply by
+              <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> {isId ? 'Daftar sebelum' : 'Apply by'}
             </span>
             <span className="mt-1 block text-sm font-semibold text-[var(--text-primary)]">{deadlineLabel}</span>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
             <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Commitment
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" /> {isId ? 'Komitmen' : 'Commitment'}
             </span>
-            <span className="mt-1 block text-sm font-semibold text-[var(--text-primary)]">{project.time_commitment ?? 'Flexible'}</span>
+            <span className="mt-1 block text-sm font-semibold text-[var(--text-primary)]">
+              {project.time_commitment ?? (isId ? 'Fleksibel' : 'Flexible')}
+            </span>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
             <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" /> Team
+              <Users className="h-3.5 w-3.5" aria-hidden="true" /> {isId ? 'Tim' : 'Team'}
             </span>
             <span className="mt-1 block text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-              {project.team_size ? `${project.team_size} students` : 'Small team'}
+              {project.team_size
+                ? isId
+                  ? `${project.team_size} mahasiswa`
+                  : `${project.team_size} students`
+                : isId
+                  ? 'Tim kecil'
+                  : 'Small team'}
             </span>
           </div>
         </div>
@@ -396,8 +430,18 @@ function ProjectDetailContent() {
               <Briefcase className="w-4 h-4 text-[var(--sf-action)] shrink-0" />
               <span>
                 {isCreator ? (
+                  isId ? (
+                    <>
+                      <strong>Kamu adalah pemimpin proyek ini.</strong> Kelola lamaran kandidat masuk di dasbormu.
+                    </>
+                  ) : (
+                    <>
+                      <strong>You are the project leader.</strong> Manage incoming candidate applications in your dashboard.
+                    </>
+                  )
+                ) : isId ? (
                   <>
-                    <strong>You are the project leader.</strong> Manage incoming candidate applications in your dashboard.
+                    <strong>Akses Override Admin aktif.</strong> Kamu dapat mengedit, mem-boost gratis, atau menghapus proyek ini.
                   </>
                 ) : (
                   <>
@@ -408,7 +452,13 @@ function ProjectDetailContent() {
               {boostedProject && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
                   <Zap className="h-3 w-3" aria-hidden="true" />
-                  {boostExpiryLabel ? `Boosted until ${boostExpiryLabel}` : 'Boosted'}
+                  {boostExpiryLabel
+                    ? isId
+                      ? `Di-boost hingga ${boostExpiryLabel}`
+                      : `Boosted until ${boostExpiryLabel}`
+                    : isId
+                      ? 'Di-boost'
+                      : 'Boosted'}
                 </span>
               )}
             </div>
@@ -422,11 +472,19 @@ function ProjectDetailContent() {
                   <Zap className="w-3.5 h-3.5" aria-hidden="true" />
                   {isAdmin
                     ? boostedProject
-                      ? 'Extend Boost · Free (Admin)'
-                      : 'Boost Project · Free (Admin)'
+                      ? isId
+                        ? 'Perpanjang Boost · Gratis (Admin)'
+                        : 'Extend Boost · Free (Admin)'
+                      : isId
+                        ? 'Boost Proyek · Gratis (Admin)'
+                        : 'Boost Project · Free (Admin)'
                     : boostedProject
-                      ? 'Extend Boost · Rp 20.000'
-                      : 'Boost Project · Rp 20.000'}
+                      ? isId
+                        ? 'Perpanjang Boost · Rp 20.000'
+                        : 'Extend Boost · Rp 20.000'
+                      : isId
+                        ? 'Boost Proyek · Rp 20.000'
+                        : 'Boost Project · Rp 20.000'}
                 </button>
               )}
               <button
@@ -435,7 +493,7 @@ function ProjectDetailContent() {
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-950/60 hover:bg-sky-900 text-sky-300 border border-sky-800/80 font-bold text-xs transition-colors cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5" />
-                Edit Project
+                {isId ? 'Edit Proyek' : 'Edit Project'}
               </button>
               <button
                 type="button"
@@ -443,13 +501,13 @@ function ProjectDetailContent() {
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/80 font-bold text-xs transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Delete Project
+                {isId ? 'Hapus Proyek' : 'Delete Project'}
               </button>
               <Link
                 href="/dashboard"
                 className="inline-flex items-center gap-1 font-bold text-sky-400 hover:text-sky-300 underline"
               >
-                Go to Leader Dashboard <ArrowRight className="w-3.5 h-3.5" />
+                {isId ? 'Buka Dasbor Pemimpin' : 'Go to Leader Dashboard'} <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
@@ -463,11 +521,12 @@ function ProjectDetailContent() {
           <div>
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-sky-400" />
-              Open roles
+              {isId ? 'Peran terbuka' : 'Open roles'}
             </h2>
           </div>
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-strong)]">
-            {project.roles.length} Position{project.roles.length === 1 ? '' : 's'}
+            {project.roles.length}{' '}
+            {isId ? 'Posisi' : `Position${project.roles.length === 1 ? '' : 's'}`}
           </span>
         </div>
 
@@ -491,7 +550,7 @@ function ProjectDetailContent() {
                   {/* Required Skills & Breakdown */}
                   <div>
                     <span className="text-xs font-semibold text-slate-400 block mb-1.5">
-                      Required Skills:
+                      {isId ? 'Skill Wajib:' : 'Required Skills:'}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {role.required_skills.map((skill) => (
@@ -509,7 +568,7 @@ function ProjectDetailContent() {
                   {user && (
                     <div className="pt-2">
                       <span className="text-xs font-semibold text-slate-400 block mb-1">
-                        Your Compatibility:
+                        {isId ? 'Kecocokanmu:' : 'Your Compatibility:'}
                       </span>
                       {isPlusOrHigher ? (
                         <SmartMatchBadge
@@ -528,17 +587,18 @@ function ProjectDetailContent() {
                             type="button"
                             onClick={() =>
                               openUpgradeModal({
-                                feature: 'Skill-gap & role-fit breakdown',
-                                title: 'See exactly what this role needs',
-                                description:
-                                  'Plus (Rp 15.000/bulan) unlocks matched skills, missing skills to learn, pitch tips, and the full breakdown on every role.',
+                                feature: isId ? 'Rincian celah skill & kecocokan peran' : 'Skill-gap & role-fit breakdown',
+                                title: isId ? 'Lihat persis apa yang dibutuhkan peran ini' : 'See exactly what this role needs',
+                                description: isId
+                                  ? 'Plus (Rp 15.000/bulan) membuka skill yang cocok, skill yang perlu dipelajari, tips pitch, dan rincian lengkap di setiap peran.'
+                                  : 'Plus (Rp 15.000/bulan) unlocks matched skills, missing skills to learn, pitch tips, and the full breakdown on every role.',
                                 recommendedTier: 'plus',
                               })
                             }
                             className="inline-flex items-center gap-1 rounded-lg border border-sf-border bg-sf-inset px-2 py-1 text-[10.5px] font-bold text-sf-muted transition-colors hover:text-sf-foreground"
                           >
                             <Lock className="h-3 w-3" aria-hidden="true" />
-                            See full skill-gap breakdown · Plus
+                            {isId ? 'Lihat rincian celah skill lengkap · Plus' : 'See full skill-gap breakdown · Plus'}
                           </button>
                         </div>
                       )}
@@ -552,18 +612,19 @@ function ProjectDetailContent() {
                     <div className="flex flex-col items-start sm:items-end gap-1">
                       <div className="flex items-center gap-1.5 text-xs font-bold">
                         <CheckCircle className="w-4 h-4 text-emerald-400" />
-                        <span className="text-slate-200">Applied</span>
+                        <span className="text-slate-200">{isId ? 'Dilamar' : 'Applied'}</span>
 <StatusBadge status={existingApplication.status} size="sm" />
                       </div>
                       <span className="text-[11px] text-slate-400">
-                        Submitted {new Date(existingApplication.created_at).toLocaleDateString()}
+                        {isId ? 'Dikirim' : 'Submitted'}{' '}
+                        {new Date(existingApplication.created_at).toLocaleDateString(localeTag)}
                       </span>
                     </div>
                   ) : existingApplication?.status === 'Withdrawn' ? (
                     <div className="flex flex-col items-start sm:items-end gap-2">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
                         <Undo2 className="w-4 h-4 text-slate-500" />
-                        <span>Withdrawn</span>
+                        <span>{isId ? 'Ditarik' : 'Withdrawn'}</span>
                         <StatusBadge status="Withdrawn" size="sm" />
                       </div>
                       {isRoleOpen ? (
@@ -576,21 +637,33 @@ function ProjectDetailContent() {
                           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-sky-700/60 bg-sky-950/40 text-sky-300 hover:bg-sky-900/60 text-xs font-bold transition-colors cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" />
-                          Re-apply for this Role
+                          {isId ? 'Lamar Ulang untuk Peran Ini' : 'Re-apply for this Role'}
                         </button>
                       ) : (
                         <span className="text-xs font-medium text-slate-400 bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl">
-                          {!isProjectOpen ? 'Project Closed' : 'Position Filled'}
+                          {!isProjectOpen
+                            ? isId
+                              ? 'Proyek Ditutup'
+                              : 'Project Closed'
+                            : isId
+                              ? 'Posisi Terisi'
+                              : 'Position Filled'}
                         </span>
                       )}
                     </div>
                   ) : isCreator ? (
                     <span className="text-xs font-medium text-slate-400 bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl">
-                      Your Project Role
+                      {isId ? 'Peran Proyekmu' : 'Your Project Role'}
                     </span>
                   ) : !isRoleOpen ? (
                     <span className="text-xs font-medium text-slate-400 bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl">
-                      {!project || project.status !== 'Open' ? 'Project Closed' : 'Position Filled'}
+                      {!project || project.status !== 'Open'
+                        ? isId
+                          ? 'Proyek Ditutup'
+                          : 'Project Closed'
+                        : isId
+                          ? 'Posisi Terisi'
+                          : 'Position Filled'}
                     </span>
                   ) : (
                     <button
@@ -602,7 +675,7 @@ function ProjectDetailContent() {
                       className="sf-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      Apply for this Role
+                      {isId ? 'Lamar untuk Peran Ini' : 'Apply for this Role'}
                     </button>
                   )}
                 </div>
@@ -622,9 +695,19 @@ function ProjectDetailContent() {
               <Trash2 className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Delete Project?</h3>
+              <h3 className="text-lg font-bold text-white">
+                {isId ? 'Hapus Proyek?' : 'Delete Project?'}
+              </h3>
               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Are you sure you want to delete <strong className="text-white">&ldquo;{project.title}&rdquo;</strong>? This action will permanently remove all associated roles and applicant records.
+                {isId ? (
+                  <>
+                    Yakin ingin menghapus <strong className="text-white">&ldquo;{project.title}&rdquo;</strong>? Tindakan ini akan menghapus permanen seluruh peran terkait dan catatan pelamar.
+                  </>
+                ) : (
+                  <>
+                    Are you sure you want to delete <strong className="text-white">&ldquo;{project.title}&rdquo;</strong>? This action will permanently remove all associated roles and applicant records.
+                  </>
+                )}
               </p>
             </div>
             <div className="flex items-center justify-end gap-3 pt-2">
@@ -634,7 +717,7 @@ function ProjectDetailContent() {
                 onClick={() => setShowDeleteConfirm(false)}
                 className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -642,7 +725,13 @@ function ProjectDetailContent() {
                 onClick={handleDeleteProject}
                 className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
-                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+                {isDeleting
+                  ? isId
+                    ? 'Menghapus...'
+                    : 'Deleting...'
+                  : isId
+                    ? 'Konfirmasi Hapus'
+                    : 'Confirm Delete'}
               </button>
             </div>
           </div>

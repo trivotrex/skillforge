@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { ApplicationWithDetails, ConversationThreadSummary } from '@/types/database';
 import { chatClient } from '@/lib/chatClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { ChatThreadView } from '@/components/chat/ChatThreadView';
 import { X, AlertCircle, Loader2 } from 'lucide-react';
@@ -20,6 +21,7 @@ export function ApplicationMessageDrawer({
   application,
 }: ApplicationMessageDrawerProps) {
   const { user } = useAuth();
+  const { isId } = useLanguage();
   const [thread, setThread] = useState<ConversationThreadSummary | null>(null);
   const [isInitializing, setIsInitializing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +113,13 @@ export function ApplicationMessageDrawer({
         setThread(summary);
       } catch (err) {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'Could not open message thread.');
+        setError(
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Gagal membuka utas pesan.'
+              : 'Could not open message thread.'
+        );
       } finally {
         if (active) setIsInitializing(false);
       }
@@ -120,7 +128,7 @@ export function ApplicationMessageDrawer({
     return () => {
       active = false;
     };
-  }, [isOpen, application, user, isThreadAllowed]);
+  }, [isId, isOpen, application, user, isThreadAllowed]);
 
   if (!isOpen || !application) return null;
 
@@ -134,11 +142,13 @@ export function ApplicationMessageDrawer({
           {!isThreadAllowed ? (
             <div className="flex flex-col h-full">
               <div className="p-4 bg-[var(--bg-inset)] border-b border-[var(--border-subtle)] flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">Application Thread</h3>
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                  {isId ? 'Utas Lamaran' : 'Application Thread'}
+                </h3>
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Close drawer"
+                  aria-label={isId ? 'Tutup laci' : 'Close drawer'}
                   className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
@@ -147,10 +157,13 @@ export function ApplicationMessageDrawer({
               <div className="flex-1 flex items-center justify-center p-6">
                 <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-[var(--sf-gold)] text-xs text-center space-y-2 max-w-sm">
                   <AlertCircle className="w-6 h-6 mx-auto" />
-                  <p className="font-bold">Messaging Unlocks Once Shortlisted or Accepted</p>
+                  <p className="font-bold">
+                    {isId ? 'Pesan Terbuka Setelah Terpilih atau Diterima' : 'Messaging Unlocks Once Shortlisted or Accepted'}
+                  </p>
                   <p className="text-[var(--text-secondary)] text-[11px]">
-                    To protect student privacy and prevent spam, private threads activate once the
-                    project lead moves this application to Shortlisted, Interviewing, or Accepted.
+                    {isId
+                      ? 'Untuk melindungi privasi mahasiswa dan mencegah spam, utas privat aktif setelah pemimpin proyek memindahkan lamaran ke Terpilih, Wawancara, atau Diterima.'
+                      : 'To protect student privacy and prevent spam, private threads activate once the project lead moves this application to Shortlisted, Interviewing, or Accepted.'}
                   </p>
                 </div>
               </div>
@@ -158,11 +171,13 @@ export function ApplicationMessageDrawer({
           ) : isInitializing ? (
             <div className="flex flex-col h-full">
               <div className="p-4 bg-[var(--bg-inset)] border-b border-[var(--border-subtle)] flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">Opening Thread...</h3>
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                  {isId ? 'Membuka Utas...' : 'Opening Thread...'}
+                </h3>
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Close drawer"
+                  aria-label={isId ? 'Tutup laci' : 'Close drawer'}
                   className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
@@ -170,17 +185,19 @@ export function ApplicationMessageDrawer({
               </div>
               <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
                 <Loader2 className="w-5 h-5 animate-spin text-[var(--sf-action)]" />
-                <span>Verifying thread permissions...</span>
+                <span>{isId ? 'Memverifikasi izin utas...' : 'Verifying thread permissions...'}</span>
               </div>
             </div>
           ) : error || !thread ? (
             <div className="flex flex-col h-full">
               <div className="p-4 bg-[var(--bg-inset)] border-b border-[var(--border-subtle)] flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">Application Thread</h3>
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                  {isId ? 'Utas Lamaran' : 'Application Thread'}
+                </h3>
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Close drawer"
+                  aria-label={isId ? 'Tutup laci' : 'Close drawer'}
                   className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
@@ -189,8 +206,8 @@ export function ApplicationMessageDrawer({
               <div className="flex-1 flex items-center justify-center p-6">
                 <div className="p-5 rounded-2xl bg-rose-950/35 border border-rose-800/60 text-rose-200 text-xs text-center space-y-2 max-w-sm">
                   <AlertCircle className="w-6 h-6 mx-auto" />
-                  <p className="font-bold">Unable to open thread</p>
-                  <p className="text-rose-200/80">{error || 'Conversation unavailable.'}</p>
+                  <p className="font-bold">{isId ? 'Tidak dapat membuka utas' : 'Unable to open thread'}</p>
+                  <p className="text-rose-200/80">{error || (isId ? 'Percakapan tidak tersedia.' : 'Conversation unavailable.')}</p>
                 </div>
               </div>
             </div>

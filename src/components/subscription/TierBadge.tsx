@@ -2,7 +2,8 @@
 
 import React from 'react';
 import type { SubscriptionTier } from '@/types/database';
-import { tierBadgeLabel } from '@/lib/subscription';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateTierBadgeLabel } from '@/lib/i18n';
 
 interface TierBadgeProps {
   tier: SubscriptionTier;
@@ -21,6 +22,7 @@ export function TierBadge({
   proAsBuilder = false,
   className = '',
 }: TierBadgeProps) {
+  const { language, isId } = useLanguage();
   if (tier === 'free' && !showFree) return null;
 
   const size =
@@ -31,10 +33,14 @@ export function TierBadge({
   if (tier === 'pro') {
     return (
       <span
-        title="Pro member — priority visibility across SkillForge"
+        title={
+          isId
+            ? 'Anggota Pro — visibilitas prioritas di seluruh SkillForge'
+            : 'Pro member — priority visibility across SkillForge'
+        }
         className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 font-medium tracking-tight text-[var(--sf-gold)] ${size} ${className}`}
       >
-        {tierBadgeLabel('pro', proAsBuilder)}
+        {translateTierBadgeLabel('pro', language, proAsBuilder)}
       </span>
     );
   }
@@ -42,10 +48,14 @@ export function TierBadge({
   if (tier === 'plus') {
     return (
       <span
-        title="Plus member — full builder access"
+        title={
+          isId
+            ? 'Anggota Plus — akses builder penuh'
+            : 'Plus member — full builder access'
+        }
         className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 font-medium tracking-tight text-[var(--sf-action)] ${size} ${className}`}
       >
-        {tierBadgeLabel('plus')}
+        {translateTierBadgeLabel('plus', language)}
       </span>
     );
   }
@@ -54,7 +64,7 @@ export function TierBadge({
     <span
       className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-sf-border bg-sf-raised font-medium tracking-tight text-sf-muted ${size} ${className}`}
     >
-      {tierBadgeLabel('free')}
+      {translateTierBadgeLabel('free', language)}
     </span>
   );
 }

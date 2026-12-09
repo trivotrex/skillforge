@@ -6,7 +6,7 @@ export const metadata: Metadata = buildSocialMetadata({
   description:
     'Browse open roles across campus committees (kepanitiaan), UKM/organizations, competitions, hackathons, and student projects — ranked by your real skill compatibility.',
   path: '/opportunities',
-  imagePath: '/og/opportunities.png?v=3',
+  imagePath: '/og/opportunities-v4.jpg',
   imageAlt: 'SkillForge Open Roles Board — Browse open campus roles built for your skills',
 });
 

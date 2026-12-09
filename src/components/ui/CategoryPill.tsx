@@ -1,4 +1,8 @@
+'use client';
+
 import React from 'react';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateCategory } from '@/lib/i18n';
 
 const CATEGORY_CLASSES: Record<string, string> = {
   // Canonical taxonomy (19 categories)
@@ -35,6 +39,7 @@ const LOWERCASE_CATEGORY_CLASSES: Record<string, string> = Object.fromEntries(
 );
 
 export function CategoryPill({ category }: { category: string }) {
+  const { language } = useLanguage();
   const className =
     CATEGORY_CLASSES[category] ??
     LOWERCASE_CATEGORY_CLASSES[category.trim().toLowerCase()] ??
@@ -44,7 +49,7 @@ export function CategoryPill({ category }: { category: string }) {
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium tracking-tight ${className}`}
     >
-      {category}
+      {translateCategory(category, language)}
     </span>
   );
 }

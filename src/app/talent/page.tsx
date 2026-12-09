@@ -7,7 +7,9 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useSubscription } from '@/hooks/useSubscription';
+import { translateRoleFilter } from '@/lib/i18n';
 import { InviteWorkmateModal } from '@/components/InviteWorkmateModal';
 import { TalentCard } from '@/components/TalentCard';
 import { CommandSearchBar } from '@/components/ui/designeer-controls';
@@ -21,12 +23,6 @@ import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 
 type TalentSort = 'recommended' | 'overlap' | 'newest';
-
-const TALENT_SORT_OPTIONS: SelectOption[] = [
-  { value: 'recommended', label: 'Recommended' },
-  { value: 'overlap', label: 'Best skill overlap' },
-  { value: 'newest', label: 'Newest' },
-];
 
 function normalizeSkillToken(value: string): string {
   return value.toLowerCase().trim().replace(/[.\s_-]/g, '');
@@ -43,7 +39,24 @@ function TalentDirectoryContent() {
   const roleParam = searchParams.get('role');
 
   const { user, profile } = useAuth();
+  const { language, isId } = useLanguage();
   const { isPlusOrHigher, openUpgradeModal } = useSubscription();
+
+  const talentSortOptions = useMemo<SelectOption[]>(
+    () =>
+      isId
+        ? [
+            { value: 'recommended', label: 'Direkomendasikan' },
+            { value: 'overlap', label: 'Kecocokan skill terbaik' },
+            { value: 'newest', label: 'Terbaru' },
+          ]
+        : [
+            { value: 'recommended', label: 'Recommended' },
+            { value: 'overlap', label: 'Best skill overlap' },
+            { value: 'newest', label: 'Newest' },
+          ],
+    [isId]
+  );
   const [talents, setTalents] = useState<Profile[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
@@ -116,14 +129,14 @@ function TalentDirectoryContent() {
 
   const campusSelectOptions = useMemo<SelectOption[]>(
     () => [
-      { value: 'all', label: 'All campuses' },
-      ...(userUniversityId ? [{ value: 'my-campus', label: 'My campus' }] : []),
+      { value: 'all', label: isId ? 'Semua kampus' : 'All campuses' },
+      ...(userUniversityId ? [{ value: 'my-campus', label: isId ? 'Kampus saya' : 'My campus' }] : []),
       ...campusOptions.map(({ university, count }) => ({
         value: university.id,
         label: `${university.short_name} (${count})`,
       })),
     ],
-    [campusOptions, userUniversityId]
+    [campusOptions, userUniversityId, isId]
   );
 
   const filteredTalents = useMemo(() => {
@@ -222,10 +235,11 @@ function TalentDirectoryContent() {
     }
     if (!isPlusOrHigher) {
       openUpgradeModal({
-        feature: 'Direct Invite to Squad',
-        title: 'Invite workmates with Plus',
-        description:
-          'Plus (Rp 15.000/mo) unlocks direct Invite to role on every talent card. Pick one of your open roles and send the invite.',
+        feature: isId ? 'Undang Langsung ke Tim' : 'Direct Invite to Squad',
+        title: isId ? 'Undang rekan kerja dengan Plus' : 'Invite workmates with Plus',
+        description: isId
+          ? 'Plus (Rp 15.000/bln) membuka fitur Undang ke peran langsung di setiap kartu talenta. Pilih salah satu peran terbukamu dan kirim undangan.'
+          : 'Plus (Rp 15.000/mo) unlocks direct Invite to role on every talent card. Pick one of your open roles and send the invite.',
         recommendedTier: 'plus',
       });
       return;
@@ -263,14 +277,15 @@ function TalentDirectoryContent() {
           <div className="flex flex-wrap items-end justify-between gap-5 sm:gap-6">
             <div>
               <div className="mb-2.5 inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
-                <span>Campus directory</span>
+                <span>{isId ? 'Direktori kampus' : 'Campus directory'}</span>
               </div>
               <h1 className="sf-hero-heading max-w-[20ch] text-[clamp(1.9rem,7.5vw,3.4rem)] leading-[1.05] text-[var(--text-primary)] sm:leading-[1.02]">
-                Students ready to join a project
+                {isId ? 'Mahasiswa siap bergabung di proyek' : 'Students ready to join a project'}
               </h1>
               <p className="mt-2.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-3">
-                Verified students across campuses, filterable by the skills your project actually
-                needs.
+                {isId
+                  ? 'Mahasiswa terverifikasi lintas kampus, bisa difilter berdasarkan skill yang benar-benar dibutuhkan proyekmu.'
+                  : 'Verified students across campuses, filterable by the skills your project actually needs.'}
             </p>
           </div>
 
@@ -281,7 +296,7 @@ function TalentDirectoryContent() {
                 className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Students
+                {isId ? 'Mahasiswa' : 'Students'}
               </p>
             </div>
             <div>
@@ -290,7 +305,7 @@ function TalentDirectoryContent() {
                 className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Campuses
+                {isId ? 'Kampus' : 'Campuses'}
               </p>
             </div>
             <div>
@@ -299,11 +314,11 @@ function TalentDirectoryContent() {
                 className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
               />
               <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Available now
+                {isId ? 'Tersedia sekarang' : 'Available now'}
               </p>
             </div>
             <Link href="/projects/create" className="sf-btn-primary h-11 text-xs sm:h-10">
-              Post a project
+              {isId ? 'Buat proyek' : 'Post a project'}
             </Link>
           </div>
         </div>
@@ -321,15 +336,15 @@ function TalentDirectoryContent() {
                   type="search"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search students, majors, skills"
-                  aria-label="Search students, majors, or skills"
+                  placeholder={isId ? 'Cari mahasiswa, jurusan, skill' : 'Search students, majors, skills'}
+                  aria-label={isId ? 'Cari mahasiswa, jurusan, atau skill' : 'Search students, majors, or skills'}
                   className="h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-9 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={() => setSearchInput('')}
-                    aria-label="Clear search"
+                    aria-label={isId ? 'Hapus pencarian' : 'Clear search'}
                     className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
@@ -346,7 +361,7 @@ function TalentDirectoryContent() {
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-                <span>Filters</span>
+                <span>{isId ? 'Filter' : 'Filters'}</span>
                 {mobileSheetFilterCount > 0 && (
                   <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums text-white">
                     {mobileSheetFilterCount}
@@ -363,7 +378,7 @@ function TalentDirectoryContent() {
                   onClick={() => setRoleFilter(filter.label)}
                   className="h-10 snap-start"
                 >
-                  {filter.label}
+                  {translateRoleFilter(filter.label, language)}
                 </TactileCheckPill>
               ))}
               {activeFilterCount > 0 && (
@@ -373,7 +388,7 @@ function TalentDirectoryContent() {
                   className="inline-flex h-10 shrink-0 snap-start items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-secondary)]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reset ({activeFilterCount})
+                  {isId ? 'Atur ulang' : 'Reset'} ({activeFilterCount})
                 </button>
               )}
             </div>
@@ -386,7 +401,7 @@ function TalentDirectoryContent() {
               value={searchInput}
               onChange={setSearchInput}
               onClear={() => setSearchInput('')}
-              placeholder="Search students, majors, or skills"
+              placeholder={isId ? 'Cari mahasiswa, jurusan, atau skill' : 'Search students, majors, or skills'}
               activeFilterCount={activeFilterCount}
             >
               <SearchableSelect
@@ -394,12 +409,12 @@ function TalentDirectoryContent() {
                 value={campusFilter}
                 onChange={setCampusFilter}
                 options={campusSelectOptions}
-                searchPlaceholder="Search campuses..."
-                ariaLabel="Filter by campus"
+                searchPlaceholder={isId ? 'Cari kampus...' : 'Search campuses...'}
+                ariaLabel={isId ? 'Filter berdasarkan kampus' : 'Filter by campus'}
               />
 
               <TactileCheckPill selected={availableOnly} onClick={() => setAvailableOnly((value) => !value)}>
-                Available only
+                {isId ? 'Hanya yang tersedia' : 'Available only'}
               </TactileCheckPill>
 
               <CustomSelect
@@ -407,8 +422,8 @@ function TalentDirectoryContent() {
                 searchable={false}
                 value={sortBy}
                 onChange={(val) => setSortBy(val as TalentSort)}
-                options={TALENT_SORT_OPTIONS}
-                ariaLabel="Sort students"
+                options={talentSortOptions}
+                ariaLabel={isId ? 'Urutkan mahasiswa' : 'Sort students'}
               />
             </CommandSearchBar>
 
@@ -419,7 +434,7 @@ function TalentDirectoryContent() {
                   selected={roleFilter === filter.label}
                   onClick={() => setRoleFilter(filter.label)}
                 >
-                  {filter.label}
+                  {translateRoleFilter(filter.label, language)}
                 </TactileCheckPill>
               ))}
 
@@ -428,8 +443,8 @@ function TalentDirectoryContent() {
                 maxChipsPreview={2}
                 value={selectedSkills}
                 onChange={setSelectedSkills}
-                placeholder="Filter by skills..."
-                ariaLabel="Filter students by skills"
+                placeholder={isId ? 'Filter berdasarkan skill...' : 'Filter by skills...'}
+                ariaLabel={isId ? 'Filter mahasiswa berdasarkan skill' : 'Filter students by skills'}
                 className="w-full sm:w-72"
               />
 
@@ -440,7 +455,7 @@ function TalentDirectoryContent() {
                   className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reset ({activeFilterCount})
+                  {isId ? 'Atur ulang' : 'Reset'} ({activeFilterCount})
                 </button>
               )}
             </div>
@@ -457,10 +472,14 @@ function TalentDirectoryContent() {
           </div>
         ) : filteredTalents.length === 0 ? (
           <div className="rounded-2xl border border-sf-border bg-sf-surface p-10 text-center">
-            <h2 className="text-base font-semibold text-sf-foreground">No students match these filters</h2>
-            <p className="mt-1 text-sm text-sf-muted">Reset the filters or search a different skill.</p>
+            <h2 className="text-base font-semibold text-sf-foreground">
+              {isId ? 'Tidak ada mahasiswa yang cocok dengan filter ini' : 'No students match these filters'}
+            </h2>
+            <p className="mt-1 text-sm text-sf-muted">
+              {isId ? 'Atur ulang filter atau cari skill yang berbeda.' : 'Reset the filters or search a different skill.'}
+            </p>
             <button type="button" onClick={resetFilters} className="sf-btn-secondary mt-5 h-9 text-xs">
-              Reset filters
+              {isId ? 'Atur ulang filter' : 'Reset filters'}
             </button>
           </div>
         ) : (
@@ -469,7 +488,9 @@ function TalentDirectoryContent() {
               <section className="mb-8">
                 <div className="mb-3 flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
-                  <h2 className="text-sm font-semibold text-[var(--sf-gold)]">Featured Pro builders</h2>
+                  <h2 className="text-sm font-semibold text-[var(--sf-gold)]">
+                    {isId ? 'Pembangun Pro Unggulan' : 'Featured Pro builders'}
+                  </h2>
                 </div>
                 {renderGrid(proTalents)}
               </section>
@@ -479,7 +500,9 @@ function TalentDirectoryContent() {
               <section>
                 {proTalents.length > 0 && (
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-sf-muted">All students</h2>
+                    <h2 className="text-sm font-semibold text-sf-muted">
+                      {isId ? 'Semua mahasiswa' : 'All students'}
+                    </h2>
                     <span className="font-mono text-xs tabular-nums text-sf-quiet">{standardTalents.length}</span>
                   </div>
                 )}
@@ -500,8 +523,12 @@ function TalentDirectoryContent() {
         open={mobileFiltersOpen}
         onClose={() => setMobileFiltersOpen(false)}
         variant="bottom"
-        title="Filter students"
-        subtitle={`${filteredTalents.length} matching ${filteredTalents.length === 1 ? 'student' : 'students'}`}
+        title={isId ? 'Filter mahasiswa' : 'Filter students'}
+        subtitle={
+          isId
+            ? `${filteredTalents.length} mahasiswa cocok`
+            : `${filteredTalents.length} matching ${filteredTalents.length === 1 ? 'student' : 'students'}`
+        }
         footer={
           <div className="grid grid-cols-[auto_1fr] gap-2.5">
             <button
@@ -509,41 +536,47 @@ function TalentDirectoryContent() {
               onClick={resetFilters}
               className="sf-btn-secondary h-11 px-4 text-xs"
             >
-              Reset
+              {isId ? 'Atur ulang' : 'Reset'}
             </button>
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(false)}
               className="sf-btn-primary h-11 w-full text-xs"
             >
-              Show {filteredTalents.length} {filteredTalents.length === 1 ? 'student' : 'students'}
+              {isId
+                ? `Tampilkan ${filteredTalents.length} mahasiswa`
+                : `Show ${filteredTalents.length} ${filteredTalents.length === 1 ? 'student' : 'students'}`}
             </button>
           </div>
         }
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">Campus</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Kampus' : 'Campus'}
+            </label>
             <SearchableSelect
               size="md"
               value={campusFilter}
               onChange={setCampusFilter}
               options={campusSelectOptions}
-              searchPlaceholder="Search campuses..."
-              ariaLabel="Filter by campus"
+              searchPlaceholder={isId ? 'Cari kampus...' : 'Search campuses...'}
+              ariaLabel={isId ? 'Filter berdasarkan kampus' : 'Filter by campus'}
               className="w-full"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">Sort by</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Urutkan' : 'Sort by'}
+            </label>
             <CustomSelect
               size="md"
               searchable={false}
               value={sortBy}
               onChange={(val) => setSortBy(val as TalentSort)}
-              options={TALENT_SORT_OPTIONS}
-              ariaLabel="Sort students"
+              options={talentSortOptions}
+              ariaLabel={isId ? 'Urutkan mahasiswa' : 'Sort students'}
               className="w-full"
             />
           </div>
@@ -558,21 +591,23 @@ function TalentDirectoryContent() {
                 : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)]'
             }`}
           >
-            <span>Available for workmates only</span>
+            <span>{isId ? 'Hanya yang tersedia untuk tim' : 'Available for workmates only'}</span>
             <span className="text-[11px] font-semibold">
-              {availableOnly ? 'On' : 'Off'}
+              {availableOnly ? (isId ? 'Aktif' : 'On') : isId ? 'Mati' : 'Off'}
             </span>
           </button>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[var(--text-secondary)]">Skills</label>
+            <label className="text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Skill' : 'Skills'}
+            </label>
             <SkillCombobox
               compact
               maxChipsPreview={3}
               value={selectedSkills}
               onChange={setSelectedSkills}
-              placeholder="Filter by skills..."
-              ariaLabel="Filter students by skills"
+              placeholder={isId ? 'Filter berdasarkan skill...' : 'Filter by skills...'}
+              ariaLabel={isId ? 'Filter mahasiswa berdasarkan skill' : 'Filter students by skills'}
               className="w-full"
             />
           </div>

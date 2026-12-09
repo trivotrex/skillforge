@@ -14,8 +14,8 @@ import type { PaymentTransaction } from '@/types/database';
 export const runtime = 'nodejs';
 
 function verifySignature(rawBody: string, request: Request): boolean {
-  const secret = process.env.BAYARGG_WEBHOOK_SECRET;
-  if (!secret) return true;
+  const secret = process.env.BAYARGG_WEBHOOK_SECRET?.trim();
+  if (!secret) return false;
 
   const received = (
     request.headers.get('x-webhook-signature') ||
@@ -46,6 +46,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    if (!process.env.BAYARGG_WEBHOOK_SECRET?.trim()) {
+      console.error('BAYARGG_WEBHOOK_SECRET is not configured; rejecting webhook.');
+      return NextResponse.json(
+        { error: 'Webhook secret is not configured.' },
+        { status: 503 }
+      );
+    }
+
     const rawBody = await request.text();
 
     if (!verifySignature(rawBody, request)) {

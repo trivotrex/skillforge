@@ -13,6 +13,8 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import { ALL_SKILLS, SKILL_TRACKS } from '@/lib/taxonomy';
 import { MobileSheet } from '@/components/ui/MobileSheet';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateSkillTrack } from '@/lib/i18n';
 
 export interface SkillComboboxProps {
   value: string[];
@@ -84,12 +86,15 @@ function renderHighlightedSkill(text: string, query: string): React.ReactNode {
 export function SkillCombobox({
   value,
   onChange,
-  placeholder = 'Search or add skills...',
+  placeholder,
   compact = false,
   maxChipsPreview,
   className = '',
-  ariaLabel = 'Select skills',
+  ariaLabel,
 }: SkillComboboxProps) {
+  const { language, isId } = useLanguage();
+  const resolvedPlaceholder = placeholder ?? (isId ? 'Cari atau tambah skill...' : 'Search or add skills...');
+  const resolvedAriaLabel = ariaLabel ?? (isId ? 'Pilih skill' : 'Select skills');
   const listboxId = useId();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -424,7 +429,7 @@ export function SkillCombobox({
                   <strong className="font-semibold tabular-nums text-[var(--text-primary)]">
                     {value.length}
                   </strong>{' '}
-                  {value.length === 1 ? 'skill selected' : 'skills selected'}
+                  {isId ? 'skill dipilih' : value.length === 1 ? 'skill selected' : 'skills selected'}
                 </span>
                 <button
                   type="button"
@@ -432,7 +437,7 @@ export function SkillCombobox({
                   onClick={() => onChange([])}
                   className="font-semibold text-[var(--sf-action)] transition-opacity hover:opacity-80"
                 >
-                  Clear all
+                  {isId ? 'Hapus semua' : 'Clear all'}
                 </button>
               </div>
             )}
@@ -442,12 +447,12 @@ export function SkillCombobox({
               id={listboxId}
               role="listbox"
               aria-multiselectable="true"
-              aria-label={ariaLabel}
+              aria-label={resolvedAriaLabel}
               className="relative max-h-64 overflow-y-auto p-1.5 [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
             >
               {navItems.length === 0 ? (
                 <div className="px-3 py-5 text-center text-xs text-[var(--text-muted)]">
-                  No skills matching &ldquo;{trimmedQuery}&rdquo;
+                  {isId ? `Tidak ada skill yang cocok dengan "${trimmedQuery}"` : `No skills matching “${trimmedQuery}”`}
                 </div>
               ) : (
                 <>
@@ -459,7 +464,7 @@ export function SkillCombobox({
                       }
                     >
                       <div className="sticky top-0 z-10 rounded-md bg-[var(--bg-elevated)]/95 px-2.5 py-1 text-[10.5px] font-semibold tracking-wide text-[var(--text-muted)] backdrop-blur-xs">
-                        {group.track}
+                        {translateSkillTrack(group.track, language)}
                       </div>
                       <div className="mt-0.5 space-y-0.5">
                         {group.skills.map(({ skill, index: itemIndex }) => {
@@ -524,7 +529,7 @@ export function SkillCombobox({
                     >
                       <Plus className="h-3.5 w-3.5 shrink-0 text-[#FF5E3A]" aria-hidden="true" />
                       <span className="truncate">
-                        Add custom skill &ldquo;{trimmedQuery}&rdquo;
+                        {isId ? `Tambah skill kustom "${trimmedQuery}"` : `Add custom skill “${trimmedQuery}”`}
                       </span>
                     </button>
                   )}
@@ -533,8 +538,8 @@ export function SkillCombobox({
             </div>
 
             <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-inset)]/60 px-3 py-1.5 text-[10px] text-[var(--text-muted)]">
-              <span>↑↓ navigate · Enter select</span>
-              <span>Esc close</span>
+              <span>{isId ? '↑↓ navigasi · Enter pilih' : '↑↓ navigate · Enter select'}</span>
+              <span>{isId ? 'Esc tutup' : 'Esc close'}</span>
             </div>
           </div>,
           document.body
@@ -547,11 +552,15 @@ export function SkillCombobox({
       onClose={closeMenu}
       variant="bottom"
       zIndexClass="z-[95]"
-      title={ariaLabel}
+      title={resolvedAriaLabel}
       subtitle={
         value.length > 0
-          ? `${value.length} ${value.length === 1 ? 'skill' : 'skills'} selected`
-          : 'Search or browse by track'
+          ? isId
+            ? `${value.length} skill dipilih`
+            : `${value.length} ${value.length === 1 ? 'skill' : 'skills'} selected`
+          : isId
+            ? 'Cari atau jelajahi per kategori'
+            : 'Search or browse by track'
       }
       footer={
         <div className="flex items-center gap-2.5">
@@ -561,7 +570,7 @@ export function SkillCombobox({
               onClick={() => onChange([])}
               className="sf-btn-secondary h-11 shrink-0 px-4 text-xs"
             >
-              Clear
+              {isId ? 'Hapus' : 'Clear'}
             </button>
           )}
           <button
@@ -569,7 +578,13 @@ export function SkillCombobox({
             onClick={closeMenu}
             className="sf-btn-primary h-11 w-full text-sm"
           >
-            {value.length > 0 ? `Done (${value.length})` : 'Done'}
+            {value.length > 0
+              ? isId
+                ? `Selesai (${value.length})`
+                : `Done (${value.length})`
+              : isId
+                ? 'Selesai'
+                : 'Done'}
           </button>
         </div>
       }
@@ -592,14 +607,14 @@ export function SkillCombobox({
                 addCustomSkill(trimmedQuery);
               }
             }}
-            placeholder="Search 80+ skills or add custom..."
-            aria-label="Search skills"
+            placeholder={isId ? 'Cari 80+ skill atau tambah kustom...' : 'Search 80+ skills or add custom...'}
+            aria-label={isId ? 'Cari skill' : 'Search skills'}
             className="h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] pl-9 pr-9 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
-              aria-label="Clear search query"
+              aria-label={isId ? 'Hapus kata pencarian' : 'Clear search query'}
               onClick={() => {
                 setQuery('');
                 mobileSearchRef.current?.focus();
@@ -621,7 +636,7 @@ export function SkillCombobox({
                 <span>{skill}</span>
                 <button
                   type="button"
-                  aria-label={`Remove ${skill}`}
+                  aria-label={isId ? `Hapus ${skill}` : `Remove ${skill}`}
                   onClick={() => removeSkill(skill)}
                   className="inline-flex h-4 w-4 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
@@ -636,10 +651,16 @@ export function SkillCombobox({
           <div
             className="sf-no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4"
             role="tablist"
-            aria-label="Skill tracks"
+            aria-label={isId ? 'Kategori skill' : 'Skill tracks'}
           >
             {(['All', ...TRACK_ENTRIES.map(([track]) => track)] as const).map((trackName) => {
               const active = mobileTrack === trackName;
+              const displayTrackName =
+                trackName === 'All'
+                  ? isId
+                    ? 'Semua'
+                    : 'All'
+                  : translateSkillTrack(trackName, language);
               return (
                 <button
                   key={trackName}
@@ -653,7 +674,7 @@ export function SkillCombobox({
                       : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)]'
                   }`}
                 >
-                  {trackName}
+                  {displayTrackName}
                 </button>
               );
             })}
@@ -670,19 +691,21 @@ export function SkillCombobox({
             className="flex min-h-[44px] w-full items-center gap-2 rounded-xl border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-3 py-2.5 text-left text-sm font-medium text-[var(--text-primary)]"
           >
             <Plus className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
-            <span className="truncate">Add custom skill &ldquo;{trimmedQuery}&rdquo;</span>
+            <span className="truncate">
+              {isId ? `Tambah skill kustom "${trimmedQuery}"` : `Add custom skill “${trimmedQuery}”`}
+            </span>
           </button>
         )}
 
         {mobileTracks.length === 0 && !showCustomAdd ? (
           <div className="px-3 py-8 text-center text-sm text-[var(--text-muted)]">
-            No skills matching &ldquo;{trimmedQuery}&rdquo;
+            {isId ? `Tidak ada skill yang cocok dengan "${trimmedQuery}"` : `No skills matching “${trimmedQuery}”`}
           </div>
         ) : (
           mobileTracks.map((group) => (
             <div key={group.track} className="space-y-1.5">
               <p className="px-1 text-xs font-semibold text-[var(--text-muted)]">
-                {group.track}
+                {translateSkillTrack(group.track, language)}
               </p>
               <div className="space-y-1">
                 {group.skills.map((skill) => {
@@ -731,7 +754,7 @@ export function SkillCombobox({
         tabIndex={isMobile ? 0 : undefined}
         aria-haspopup={isMobile ? 'dialog' : undefined}
         aria-expanded={isMobile ? isOpen : undefined}
-        aria-label={isMobile ? ariaLabel : undefined}
+        aria-label={isMobile ? resolvedAriaLabel : undefined}
         onClick={() => {
           if (isMobile) {
             openMenu();
@@ -759,7 +782,7 @@ export function SkillCombobox({
               <span className="truncate">{skill}</span>
               <button
                 type="button"
-                aria-label={`Remove ${skill}`}
+                aria-label={isId ? `Hapus ${skill}` : `Remove ${skill}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   removeSkill(skill);
@@ -783,7 +806,11 @@ export function SkillCombobox({
                 <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               )}
               <span className="truncate">
-                {value.length === 0 ? placeholder : 'Tap to pick skills...'}
+                {value.length === 0
+                  ? resolvedPlaceholder
+                  : isId
+                    ? 'Ketuk untuk pilih skill...'
+                    : 'Tap to pick skills...'}
               </span>
             </span>
           ) : (
@@ -802,7 +829,7 @@ export function SkillCombobox({
                 aria-haspopup="listbox"
                 aria-controls={isOpen ? listboxId : undefined}
                 aria-activedescendant={activeOptionId}
-                aria-label={ariaLabel}
+                aria-label={resolvedAriaLabel}
                 value={query}
                 onFocus={() => {
                   if (!isOpen) openMenu();
@@ -813,7 +840,13 @@ export function SkillCombobox({
                   setActiveIndex(0);
                 }}
                 onKeyDown={handleInputKeyDown}
-                placeholder={value.length === 0 ? placeholder : 'Add skill...'}
+                placeholder={
+                  value.length === 0
+                    ? resolvedPlaceholder
+                    : isId
+                      ? 'Tambah skill...'
+                      : 'Add skill...'
+                }
                 className="sf-input-plain w-full min-w-0 bg-transparent py-0.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
               />
             </div>
@@ -825,7 +858,7 @@ export function SkillCombobox({
             <button
               type="button"
               tabIndex={-1}
-              aria-label="Clear search query"
+              aria-label={isId ? 'Hapus kata pencarian' : 'Clear search query'}
               onClick={(e) => {
                 e.stopPropagation();
                 setQuery('');
@@ -839,7 +872,15 @@ export function SkillCombobox({
           <button
             type="button"
             tabIndex={isMobile ? -1 : 0}
-            aria-label={isOpen ? 'Close skills menu' : 'Open skills menu'}
+            aria-label={
+              isOpen
+                ? isId
+                  ? 'Tutup menu skill'
+                  : 'Close skills menu'
+                : isId
+                  ? 'Buka menu skill'
+                  : 'Open skills menu'
+            }
             onClick={(e) => {
               e.stopPropagation();
               if (isMobile) {

@@ -10,6 +10,7 @@ import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProfileAvatar, ProfileBanner } from '@/components/profile/ProfileMedia';
 import { BlurFade } from '@/components/ui/magic-primitives';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface TalentCardProps {
   profile: Profile;
@@ -32,6 +33,7 @@ export function TalentCard({
   onInvite,
   onPortfolio,
 }: TalentCardProps) {
+  const { isId } = useLanguage();
   const tier = profile.subscription_tier ?? 'free';
   const pro = tier === 'pro';
   const university =
@@ -55,7 +57,7 @@ export function TalentCard({
       <div className="flex items-start gap-3">
         <Link
           href={`/profile/${profile.id}`}
-          aria-label={`View ${profile.full_name}'s profile`}
+          aria-label={isId ? `Lihat profil ${profile.full_name}` : `View ${profile.full_name}'s profile`}
           className={`shrink-0 rounded-2xl transition-opacity hover:opacity-90 ${avatarRing(tier)}`}
         >
           <ProfileAvatar
@@ -77,13 +79,13 @@ export function TalentCard({
             <TierBadge tier={tier} proAsBuilder />
             {isViewer && (
               <span className="rounded-full border border-sf-border bg-sf-raised px-1.5 py-0.5 text-[10px] font-medium text-sf-muted">
-                You
+                {isId ? 'Kamu' : 'You'}
               </span>
             )}
           </div>
           <p className="mt-0.5 truncate text-xs text-sf-muted">
-            {profile.major || 'Undergraduate'}
-            {profile.cohort_year ? ` · Class of ${profile.cohort_year}` : ''}
+            {profile.major || (isId ? 'Mahasiswa S1' : 'Undergraduate')}
+            {profile.cohort_year ? (isId ? ` · Angkatan ${profile.cohort_year}` : ` · Class of ${profile.cohort_year}`) : ''}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
             <CampusStamp code={university?.short_name} />
@@ -94,12 +96,12 @@ export function TalentCard({
               </span>
             ) : (
               <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                New builder
+                {isId ? 'Builder baru' : 'New builder'}
               </span>
             )}
             {profile.is_available_for_workmates !== false && (
               <span className="font-medium text-sf-emerald-soft">
-                Available
+                {isId ? 'Tersedia' : 'Available'}
               </span>
             )}
           </div>
@@ -107,7 +109,7 @@ export function TalentCard({
       </div>
 
       <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-sf-muted">
-        {profile.bio || 'Verified campus builder.'}
+        {profile.bio || (isId ? 'Builder kampus terverifikasi.' : 'Verified campus builder.')}
       </p>
 
       <div className="mt-3 flex items-center gap-1.5 overflow-hidden">
@@ -142,14 +144,14 @@ export function TalentCard({
           >
             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
-              {profile.portfolio_url ? 'Portfolio' : profile.github_url ? 'GitHub' : 'CV'}
+              {profile.portfolio_url ? (isId ? 'Portofolio' : 'Portfolio') : profile.github_url ? 'GitHub' : 'CV'}
             </span>
           </button>
         )}
 
         {isViewer ? (
           <Link href="/profile" className="sf-btn-secondary h-11 w-full text-xs sm:h-9 sm:w-auto">
-            Your profile
+            {isId ? 'Profil kamu' : 'Your profile'}
           </Link>
         ) : (
           <button
@@ -159,7 +161,13 @@ export function TalentCard({
               isPlusOrHigher ? 'sf-btn-primary' : 'sf-btn-secondary'
             }`}
           >
-            {isPlusOrHigher ? 'Invite to role' : 'Invite · Plus'}
+            {isPlusOrHigher
+              ? isId
+                ? 'Undang ke peran'
+                : 'Invite to role'
+              : isId
+                ? 'Undang · Plus'
+                : 'Invite · Plus'}
           </button>
         )}
       </div>

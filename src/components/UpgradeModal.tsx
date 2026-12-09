@@ -15,8 +15,9 @@ import {
   X,
 } from 'lucide-react';
 import type { SubscriptionTier } from '@/types/database';
-import { TIER_META, tierLabel } from '@/lib/subscription';
-import { PRICING_CATALOG, formatIdr } from '@/lib/pricing';
+import { formatIdr } from '@/lib/pricing';
+import { getLocalizedPricingItem, getLocalizedTierMeta, translateTierLabel } from '@/lib/i18n';
+import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
@@ -49,7 +50,7 @@ interface StatusResponse {
 
 const PAID_PLAN_ORDER: PaidTier[] = ['plus', 'pro'];
 
-const PLAN_BULLETS: Record<PaidTier, string[]> = {
+const PLAN_BULLETS_EN: Record<PaidTier, string[]> = {
   plus: [
     'Unlimited applications + cross-campus',
     'Up to 5 active projects, unlimited roles',
@@ -59,6 +60,19 @@ const PLAN_BULLETS: Record<PaidTier, string[]> = {
     'Everything in Plus, with no project limits',
     'Highlighted project posts + Featured Roles boost',
     'Recommended applications + Pro Builder directory boost',
+  ],
+};
+
+const PLAN_BULLETS_ID: Record<PaidTier, string[]> = {
+  plus: [
+    'Lamaran tanpa batas + lintas kampus',
+    'Hingga 5 proyek aktif, peran tanpa batas',
+    'Rincian celah skill lengkap + undang talenta langsung',
+  ],
+  pro: [
+    'Semua fitur Plus, tanpa batas jumlah proyek',
+    'Sorotan postingan proyek + Boost Peran Unggulan',
+    'Lamaran Direkomendasikan + sorotan direktori Builder Pro',
   ],
 };
 
@@ -82,6 +96,7 @@ function directQrImageUrl(qrString: string | null): string | null {
 
 export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
   const { subscriptionTier, isAdmin, refreshProfile } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
   const [selectedTier, setSelectedTier] = useState<PaidTier>('plus');
   const [consentAccepted, setConsentAccepted] = useState(false);
@@ -182,11 +197,19 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
     };
   }, [step, checkout?.qr_string]);
 
-  const selectedMeta = useMemo(() => TIER_META[selectedTier], [selectedTier]);
+  const selectedMeta = useMemo(
+    () => getLocalizedTierMeta(selectedTier, language),
+    [language, selectedTier]
+  );
   const isPlusToProUpgrade = subscriptionTier === 'plus' && selectedTier === 'pro';
-  const selectedCatalog = isPlusToProUpgrade
-    ? PRICING_CATALOG.plusToProUpgrade
-    : PRICING_CATALOG[selectedTier];
+  const selectedCatalog = useMemo(
+    () =>
+      getLocalizedPricingItem(
+        isPlusToProUpgrade ? 'plusToProUpgrade' : selectedTier,
+        language
+      ),
+    [isPlusToProUpgrade, language, selectedTier]
+  );
   const effectivePriceIdr = selectedCatalog.priceIdr;
   const effectivePriceLabel = selectedCatalog.priceLabel;
   const secondsLeft = checkout
@@ -202,7 +225,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session?.access_token) {
-        setError('Your session expired. Please sign in again.');
+        setError(isId ? 'Sesi kamu berakhir. Silakan masuk kembali.' : 'Your session expired. Please sign in again.');
         return;
       }
 
@@ -218,7 +241,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
       if (!response.ok) {
         throw new Error(
           (data as { error?: string } | null)?.error ||
-            'Could not verify payment status yet.'
+            (isId ? 'Belum dapat memverifikasi status pembayaran.' : 'Could not verify payment status yet.')
         );
       }
 
@@ -227,11 +250,15 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
         setStep('paid');
         await refreshProfile().catch(() => undefined);
         window.dispatchEvent(new Event('skillforge:payment-updated'));
+        const activeTierName = getLocalizedTierMeta(
+          (data.tier || selectedTier) as PaidTier,
+          language
+        ).name;
         notifyRef.current({
-          title: 'Payment confirmed',
-          description: `${
-            TIER_META[(data.tier || selectedTier) as PaidTier].name
-          } is now active for 30 days.`,
+          title: isId ? 'Pembayaran dikonfirmasi' : 'Payment confirmed',
+          description: isId
+            ? `${activeTierName} kini aktif selama 30 hari.`
+            : `${activeTierName} is now active for 30 days.`,
           tone: 'success',
         });
         return;
@@ -241,7 +268,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
         setPaymentStatus(data.status);
       }
     };
-  }, [checkout, selectedTier, refreshProfile]);
+  }, [checkout, isId, language, selectedTier, refreshProfile]);
 
   useEffect(() => {
     if (step !== 'qris' || !checkout) return;
@@ -270,7 +297,11 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
   const startCheckout = async () => {
     if (!isAdmin && !consentAccepted) {
-      setError('Please accept the transaction terms before continuing.');
+      setError(
+        isId
+          ? 'Harap setujui ketentuan transaksi sebelum melanjutkan.'
+          : 'Please accept the transaction terms before continuing.'
+      );
       return;
     }
 
@@ -282,7 +313,9 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session?.access_token) {
-        throw new Error('Please sign in to your SkillForge account first.');
+        throw new Error(
+          isId ? 'Silakan masuk ke akun SkillForge kamu terlebih dahulu.' : 'Please sign in to your SkillForge account first.'
+        );
       }
 
       const response = await fetch('/api/payments/checkout', {
@@ -299,7 +332,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.order_id) {
-        throw new Error(data?.error || 'Could not create QRIS checkout.');
+        throw new Error(data?.error || (isId ? 'Gagal membuat checkout QRIS.' : 'Could not create QRIS checkout.'));
       }
 
       if (data.status === 'paid' || data.admin_complimentary) {
@@ -317,15 +350,17 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
         await refreshProfile().catch(() => undefined);
         window.dispatchEvent(new Event('skillforge:payment-updated'));
         notifyRef.current({
-          title: 'Admin Complimentary Plan Active',
-          description: 'All Pro features are unlocked at Rp 0 on your admin account.',
+          title: isId ? 'Paket Gratis Admin Aktif' : 'Admin Complimentary Plan Active',
+          description: isId
+            ? 'Semua fitur Pro terbuka dengan Rp 0 pada akun admin kamu.'
+            : 'All Pro features are unlocked at Rp 0 on your admin account.',
           tone: 'success',
         });
         return;
       }
 
       if (!data?.invoice) {
-        throw new Error(data?.error || 'Could not create QRIS checkout.');
+        throw new Error(data?.error || (isId ? 'Gagal membuat checkout QRIS.' : 'Could not create QRIS checkout.'));
       }
 
       setCheckout({
@@ -343,7 +378,13 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
       setNow(Date.now());
       setStep('qris');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Checkout could not be processed.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Checkout tidak dapat diproses.'
+            : 'Checkout could not be processed.'
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -355,7 +396,13 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
       setError(null);
       await refreshRef.current();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Payment verification failed.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Verifikasi pembayaran gagal.'
+            : 'Payment verification failed.'
+      );
     } finally {
       setIsChecking(false);
     }
@@ -395,23 +442,31 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 className="text-balance text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl"
               >
                 {step === 'qris'
-                  ? 'Scan QRIS to activate your membership'
+                  ? isId
+                    ? 'Pindai QRIS untuk mengaktifkan keanggotaan'
+                    : 'Scan QRIS to activate your membership'
                   : step === 'paid'
-                    ? 'Your membership is now active'
+                    ? isId
+                      ? 'Keanggotaan kamu kini aktif'
+                      : 'Your membership is now active'
                     : prompt.title}
               </h2>
               <p className="mt-1.5 max-w-xl text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
                 {step === 'qris'
-                  ? 'Pay with any Indonesian banking app or e-wallet that supports QRIS. Status updates automatically.'
+                  ? isId
+                    ? 'Bayar lewat aplikasi bank Indonesia atau e-wallet yang mendukung QRIS. Status diperbarui otomatis.'
+                    : 'Pay with any Indonesian banking app or e-wallet that supports QRIS. Status updates automatically.'
                   : step === 'paid'
-                    ? `${selectedMeta.name} is active for 30 days. Your ${selectedTier === 'pro' ? 'PRO' : 'PLUS'} badge is live across your account.`
+                    ? isId
+                      ? `${selectedMeta.name} aktif selama 30 hari. Lencana ${selectedTier === 'pro' ? 'PRO' : 'PLUS'} kamu sudah tampil di akun.`
+                      : `${selectedMeta.name} is active for 30 days. Your ${selectedTier === 'pro' ? 'PRO' : 'PLUS'} badge is live across your account.`
                     : prompt.description}
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close upgrade dialog"
+              aria-label={isId ? 'Tutup dialog upgrade' : 'Close upgrade dialog'}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] active:scale-[0.98] sm:h-9 sm:w-9 sm:rounded-lg"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -422,16 +477,15 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
             <>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {PAID_PLAN_ORDER.map((tier) => {
-                  const meta = TIER_META[tier];
+                  const meta = getLocalizedTierMeta(tier, language);
                   const isSelected = selectedTier === tier;
                   const isCurrent = subscriptionTier === tier;
                   const isUpgradeCard = tier === 'pro' && subscriptionTier === 'plus';
-                  const catalogEntry =
-                    tier === 'plus'
-                      ? PRICING_CATALOG.plus
-                      : isUpgradeCard
-                        ? PRICING_CATALOG.plusToProUpgrade
-                        : PRICING_CATALOG.pro;
+                  const catalogEntry = getLocalizedPricingItem(
+                    tier === 'plus' ? 'plus' : isUpgradeCard ? 'plusToProUpgrade' : 'pro',
+                    language
+                  );
+                  const bullets = isId ? PLAN_BULLETS_ID[tier] : PLAN_BULLETS_EN[tier];
                   return (
                     <button
                       key={tier}
@@ -464,7 +518,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                           </span>
                           {isCurrent && (
                             <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[10px] font-semibold text-sf-emerald-soft">
-                              Active plan
+                              {isId ? 'Paket aktif' : 'Active plan'}
                             </span>
                           )}
                         </div>
@@ -484,7 +538,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                         )}
                       </div>
                       <ul className="mt-2.5 space-y-1.5">
-                        {PLAN_BULLETS[tier].map((bullet) => (
+                        {bullets.map((bullet) => (
                           <li key={bullet} className="flex gap-1.5 text-xs leading-snug text-[var(--text-secondary)]">
                             <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                             <span>{bullet}</span>
@@ -500,14 +554,19 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-bold text-[var(--text-primary)]">
                     {isPlusToProUpgrade
-                      ? `${selectedMeta.name} (Upgrade from Plus) · 30 days · QRIS`
-                      : `${selectedMeta.name} · 30 days · QRIS`}
+                      ? isId
+                        ? `${selectedMeta.name} (Upgrade dari Plus) · 30 hari · QRIS`
+                        : `${selectedMeta.name} (Upgrade from Plus) · 30 days · QRIS`
+                      : isId
+                        ? `${selectedMeta.name} · 30 hari · QRIS`
+                        : `${selectedMeta.name} · 30 days · QRIS`}
                   </p>
                   <p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">{effectivePriceLabel}</p>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  30-day digital software membership, activated automatically once QRIS payment is verified.
-                  All fees included — you pay exactly {effectivePriceLabel} via QRIS.
+                  {isId
+                    ? `Keanggotaan perangkat lunak digital 30 hari, aktif otomatis setelah pembayaran QRIS terverifikasi. Semua biaya sudah termasuk — kamu membayar tepat ${effectivePriceLabel} via QRIS.`
+                    : `30-day digital software membership, activated automatically once QRIS payment is verified. All fees included — you pay exactly ${effectivePriceLabel} via QRIS.`}
                 </p>
 
                 <label className="mt-3 flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
@@ -518,15 +577,15 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                     className="mt-0.5 h-4 w-4 accent-[var(--sf-action)]"
                   />
                   <span className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                    I agree to the{' '}
+                    {isId ? 'Saya menyetujui ' : 'I agree to the '}
                     <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
-                      Transaction Terms
+                      {isId ? 'Ketentuan Transaksi' : 'Transaction Terms'}
                     </Link>
                     ,{' '}
                     <Link href="/terms#refund" className="font-semibold text-[var(--sf-action)] hover:underline">
-                      Refund Policy
+                      {isId ? 'Kebijakan Pengembalian Dana' : 'Refund Policy'}
                     </Link>
-                    , and QRIS payment processing.
+                    {isId ? ', serta pemrosesan pembayaran QRIS.' : ', and QRIS payment processing.'}
                   </span>
                 </label>
 
@@ -545,17 +604,21 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                   {isProcessing ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Generating QRIS…
+                      {isId ? 'Membuat QRIS…' : 'Generating QRIS…'}
                     </>
                   ) : (
                     isPlusToProUpgrade
-                      ? `Upgrade to Pro via QRIS · ${effectivePriceLabel}`
-                      : `Pay via QRIS · ${effectivePriceLabel}`
+                      ? isId
+                        ? `Upgrade ke Pro via QRIS · ${effectivePriceLabel}`
+                        : `Upgrade to Pro via QRIS · ${effectivePriceLabel}`
+                      : isId
+                        ? `Bayar via QRIS · ${effectivePriceLabel}`
+                        : `Pay via QRIS · ${effectivePriceLabel}`
                   )}
                 </button>
                 <p className="mt-2.5 flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                  Instant QRIS checkout · automatic verification
+                  {isId ? 'Checkout QRIS instan · verifikasi otomatis' : 'Instant QRIS checkout · automatic verification'}
                 </p>
               </div>
             </>
@@ -567,7 +630,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white p-3">
                   {isRenderingQr ? (
                     <div
-                      aria-label="Rendering QRIS code"
+                      aria-label={isId ? 'Membuat kode QRIS' : 'Rendering QRIS code'}
                       className="flex h-[220px] w-[220px] items-center justify-center rounded-lg bg-slate-100 animate-pulse"
                     >
                       <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden="true" />
@@ -576,7 +639,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={qrSrc}
-                      alt="QRIS payment code"
+                      alt={isId ? 'Kode pembayaran QRIS' : 'QRIS payment code'}
                       width={240}
                       height={240}
                       className="h-[220px] w-[220px] rounded-lg object-contain"
@@ -585,32 +648,42 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                     <div className="flex h-[220px] w-[220px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
                       <QrCode className="h-8 w-8 text-slate-500" aria-hidden="true" />
                       <p className="text-xs font-semibold text-slate-600">
-                        Open the payment page below to view your QRIS code
+                        {isId
+                          ? 'Buka halaman pembayaran di bawah untuk melihat kode QRIS kamu'
+                          : 'Open the payment page below to view your QRIS code'}
                       </p>
                     </div>
                   )}
                   <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
-                    QRIS checkout
+                    {isId ? 'Pembayaran QRIS' : 'QRIS checkout'}
                   </p>
                 </div>
 
                 <div className="min-w-0 space-y-3">
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                     <p className="text-xs font-semibold text-[var(--text-muted)]">
-                      Transfer amount
+                      {isId ? 'Nominal transfer' : 'Transfer amount'}
                     </p>
                     <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
                       {formatIdr(checkout.final_amount_idr)}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      All fees included — you pay exactly {formatIdr(checkout.final_amount_idr)} via QRIS. Verification completes automatically once paid.
+                      {isId
+                        ? `Semua biaya sudah termasuk — bayar tepat ${formatIdr(checkout.final_amount_idr)} via QRIS. Verifikasi selesai otomatis setelah dibayar.`
+                        : `All fees included — you pay exactly ${formatIdr(checkout.final_amount_idr)} via QRIS. Verification completes automatically once paid.`}
                     </p>
                   </div>
 
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
                     <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                       <LivePulseDot tone={isExpired ? 'amber' : 'emerald'} pulse={!isExpired} />
-                      {isExpired ? 'QRIS expired' : 'Waiting for QRIS payment...'}
+                      {isExpired
+                        ? isId
+                          ? 'QRIS kedaluwarsa'
+                          : 'QRIS expired'
+                        : isId
+                          ? 'Menunggu pembayaran QRIS...'
+                          : 'Waiting for QRIS payment...'}
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
                       <Clock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
@@ -623,7 +696,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                       {checkout.order_id}
                     </p>
                     <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
-                      Invoice: {checkout.invoice}
+                      {isId ? 'Faktur:' : 'Invoice:'} {checkout.invoice}
                     </p>
                   </div>
 
@@ -635,7 +708,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                         rel="noopener noreferrer"
                         className="sf-btn-secondary h-10 w-full rounded-lg text-xs"
                       >
-                        Open payment page
+                        {isId ? 'Buka halaman pembayaran' : 'Open payment page'}
                         <ExternalLink className="h-4 w-4" aria-hidden="true" />
                       </a>
                     )}
@@ -648,8 +721,10 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                       {isChecking ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          Checking status…
+                          {isId ? 'Memeriksa status…' : 'Checking status…'}
                         </>
+                      ) : isId ? (
+                        'Saya Sudah Bayar / Cek Status'
                       ) : (
                         'I Have Paid / Check Status'
                       )}
@@ -659,7 +734,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                       onClick={resetCheckout}
                       className="text-xs font-semibold text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
                     >
-                      Change plan or start a new QRIS
+                      {isId ? 'Ganti paket atau buat QRIS baru' : 'Change plan or start a new QRIS'}
                     </button>
                   </div>
                 </div>
@@ -667,7 +742,9 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
               {paymentStatus !== 'pending' && paymentStatus !== 'paid' && (
                 <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-                  QRIS status: {paymentStatus}. Generate a fresh code if this invoice has expired.
+                  {isId
+                    ? `Status QRIS: ${paymentStatus}. Buat kode baru jika faktur ini sudah kedaluwarsa.`
+                    : `QRIS status: ${paymentStatus}. Generate a fresh code if this invoice has expired.`}
                 </p>
               )}
 
@@ -679,7 +756,9 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
 
               <p className="flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                SkillForge never stores card details or banking credentials.
+                {isId
+                  ? 'SkillForge tidak pernah menyimpan detail kartu atau kredensial perbankan.'
+                  : 'SkillForge never stores card details or banking credentials.'}
               </p>
             </div>
           )}
@@ -690,15 +769,16 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
               </span>
               <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">
-                QRIS payment verified
+                {isId ? 'Pembayaran QRIS terverifikasi' : 'QRIS payment verified'}
               </h3>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
-                {selectedTier === 'pro' ? 'Pro' : 'Plus'} is now active on your account for 30 days.
-                Your badge is live on your profile, projects, and applications.
+                {isId
+                  ? `${selectedTier === 'pro' ? 'Pro' : 'Plus'} kini aktif di akun kamu selama 30 hari. Lencana kamu sudah tampil di profil, proyek, dan lamaran.`
+                  : `${selectedTier === 'pro' ? 'Pro' : 'Plus'} is now active on your account for 30 days. Your badge is live on your profile, projects, and applications.`}
               </p>
               <div className="mt-4 grid w-full max-w-sm gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-left text-xs">
                 <div className="flex justify-between gap-3">
-                  <span className="text-[var(--text-muted)]">Order ID</span>
+                  <span className="text-[var(--text-muted)]">{isId ? 'ID Pesanan' : 'Order ID'}</span>
                   <span className="truncate font-mono text-[var(--text-primary)]">{checkout?.order_id || '-'}</span>
                 </div>
                 <div className="flex justify-between gap-3">
@@ -708,7 +788,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                   </span>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-[var(--text-muted)]">Method</span>
+                  <span className="text-[var(--text-muted)]">{isId ? 'Metode' : 'Method'}</span>
                   <span className="font-semibold text-[var(--text-primary)]">QRIS</span>
                 </div>
               </div>
@@ -717,15 +797,17 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 onClick={onClose}
                 className="sf-btn-primary mt-5 h-10 min-w-40 rounded-lg text-xs"
               >
-                Done
+                {isId ? 'Selesai' : 'Done'}
               </button>
             </div>
           )}
 
           <div className="mt-5 flex items-center justify-between gap-3 pt-2">
-            <p className="text-xs text-[var(--text-muted)]">Active plan: {tierLabel(subscriptionTier)}</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              {isId ? 'Paket aktif:' : 'Active plan:'} {translateTierLabel(subscriptionTier, language)}
+            </p>
             <Link href="/contact" className="text-xs font-semibold text-[var(--sf-action)] hover:underline">
-              Need payment help?
+              {isId ? 'Butuh bantuan pembayaran?' : 'Need payment help?'}
             </Link>
           </div>
         </SpotlightCard>

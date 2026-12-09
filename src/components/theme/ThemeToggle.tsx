@@ -5,6 +5,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useTheme } from './ThemeProvider';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { runAnimatedThemeToggle } from './themeTransition';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface ThemeToggleProps {
   variant?: 'navbar' | 'mobile';
@@ -14,7 +15,11 @@ interface ThemeToggleProps {
 export function ThemeToggle({ variant = 'navbar', className = '' }: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme();
   const { explicitReduced } = useMotionPreference();
+  const { isId } = useLanguage();
   const nextTheme = theme === 'light' ? 'dark' : 'light';
+  const modeLabel = isId
+    ? `Ubah ke mode ${nextTheme === 'dark' ? 'gelap' : 'terang'}`
+    : `Switch to ${nextTheme} mode`;
   const Icon = theme === 'light' ? Moon : Sun;
   const [isAnimating, setIsAnimating] = React.useState(false);
 
@@ -35,9 +40,9 @@ export function ThemeToggle({ variant = 'navbar', className = '' }: ThemeToggleP
     <button
       type="button"
       onClick={handleToggle}
-      aria-label={`Switch to ${nextTheme} mode`}
+      aria-label={modeLabel}
       aria-pressed={theme === 'dark'}
-      title={`Switch to ${nextTheme} mode`}
+      title={modeLabel}
       className={
         variant === 'mobile'
           ? `flex flex-col items-center gap-1 text-xs font-medium text-sf-muted transition-colors hover:text-sf-foreground ${className}`
@@ -58,7 +63,7 @@ export function ThemeToggle({ variant = 'navbar', className = '' }: ThemeToggleP
           </span>
         )}
       </span>
-      {variant === 'mobile' && <span>Theme</span>}
+      {variant === 'mobile' && <span>{isId ? 'Tema' : 'Theme'}</span>}
     </button>
   );
 }

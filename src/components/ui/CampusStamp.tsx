@@ -1,4 +1,7 @@
+'use client';
+
 import React from 'react';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface CampusStampProps {
   code?: string | null;
@@ -17,7 +20,8 @@ export function CampusStamp({
   size = 'sm',
   className = '',
 }: CampusStampProps) {
-  const label = (code || 'CAMPUS').trim().toUpperCase();
+  const { isId } = useLanguage();
+  const label = (code || (isId ? 'KAMPUS' : 'CAMPUS')).trim().toUpperCase();
   const sizing =
     size === 'md'
       ? 'px-2.5 py-1 text-[11px]'

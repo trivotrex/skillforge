@@ -3,6 +3,7 @@
 import React from 'react';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface SmartMatchBadgeProps {
   userSkills?: string[];
@@ -17,10 +18,12 @@ export function SmartMatchBadge({
   compact = false,
   showBreakdown = false,
 }: SmartMatchBadgeProps) {
+  const { isId } = useLanguage();
+
   if (!userSkills || userSkills.length === 0) {
     return (
       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sf-raised text-sf-muted border border-sf-border">
-        Sign in to view match
+        {isId ? 'Masuk untuk melihat kecocokan' : 'Sign in to view match'}
       </span>
     );
   }
@@ -48,17 +51,29 @@ export function SmartMatchBadge({
     <div className="inline-flex flex-col gap-1.5">
       <div
         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums border ${badgeColor} transition-colors`}
-        title={hasNoRequirements
-          ? 'This role has no required skills, so a skill overlap score is not available.'
-          : 'Skill overlap is a guide based on the listed requirements, not a prediction of application success.'}
+        title={
+          hasNoRequirements
+            ? isId
+              ? 'Peran ini tidak memiliki syarat skill khusus, sehingga skor kecocokan tidak tersedia.'
+              : 'This role has no required skills, so a skill overlap score is not available.'
+            : isId
+              ? 'Kecocokan skill adalah panduan berdasarkan syarat yang tercantum, bukan prediksi hasil lamaran.'
+              : 'Skill overlap is a guide based on the listed requirements, not a prediction of application success.'
+        }
       >
         {badgeIcon}
         <span>
           {hasNoRequirements
-            ? 'Open to all skill backgrounds'
+            ? isId
+              ? 'Terbuka untuk semua latar belakang skill'
+              : 'Open to all skill backgrounds'
             : compact
-              ? `${match.scorePercentage}% skill overlap`
-              : `${match.matchedCount} of ${match.totalCount} skills overlap (${match.scorePercentage}%)`}
+              ? isId
+                ? `${match.scorePercentage}% kecocokan skill`
+                : `${match.scorePercentage}% skill overlap`
+              : isId
+                ? `${match.matchedCount} dari ${match.totalCount} skill cocok (${match.scorePercentage}%)`
+                : `${match.matchedCount} of ${match.totalCount} skills overlap (${match.scorePercentage}%)`}
         </span>
       </div>
 
@@ -79,13 +94,17 @@ export function SmartMatchBadge({
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sf-inset text-sf-quiet font-normal border border-dashed border-sf-border"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-sf-border-strong" />
-              {s} (missing)
+              {s} {isId ? '(belum ada)' : '(missing)'}
             </span>
           ))}
         </div>
       )}
       {showBreakdown && !hasNoRequirements && (
-        <p className="text-xs text-sf-quiet">A guide to listed skills; experience and interests matter too.</p>
+        <p className="text-xs text-sf-quiet">
+          {isId
+            ? 'Panduan berdasarkan skill tercantum; pengalaman dan minat tetap diperhitungkan.'
+            : 'A guide to listed skills; experience and interests matter too.'}
+        </p>
       )}
     </div>
   );

@@ -34,7 +34,7 @@ const DEFAULT_SOCIAL_METADATA = buildSocialMetadata({
   description:
     'Behind every great campus event is its crew. Discover kepanitiaan, UKM/organizations, hackathons, and student projects across Indonesian universities by real skill match.',
   path: '/',
-  imagePath: '/og-preview.png?v=3',
+  imagePath: '/og-preview-v4.jpg',
   imageAlt: 'SkillForge — Behind every great campus event is its crew',
 });
 
