@@ -265,6 +265,7 @@ export function ProfileMediaEditor() {
   const [error, setError] = useState<string | null>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
+  const lastPasteKindRef = useRef<'avatar' | 'banner'>('avatar');
 
   useEffect(() => {
     setAvatarUrl(profile?.avatar_url || '');
@@ -359,6 +360,42 @@ export function ProfileMediaEditor() {
 
     setCropper({ kind, src: prepared.dataUrl });
   };
+
+  useEffect(() => {
+    if (!user) return;
+    const onPaste = (event: ClipboardEvent) => {
+      if (cropper || isSavingMedia || scanning) return;
+      const items = event.clipboardData?.items;
+      let pastedFile: File | null = null;
+      if (items) {
+        for (let i = 0; i < items.length; i += 1) {
+          const item = items[i];
+          if (item.kind === 'file' && item.type.startsWith('image/')) {
+            pastedFile = item.getAsFile();
+            if (pastedFile) break;
+          }
+        }
+      }
+      if (!pastedFile && event.clipboardData?.files?.length) {
+        const candidate = event.clipboardData.files[0];
+        if (candidate?.type?.startsWith('image/')) pastedFile = candidate;
+      }
+      if (!pastedFile) return;
+
+      event.preventDefault();
+      const targetKind: 'avatar' | 'banner' =
+        !avatarUrl && bannerUrl
+          ? 'avatar'
+          : avatarUrl && !bannerUrl
+            ? 'banner'
+            : lastPasteKindRef.current;
+      void handleFile(targetKind, pastedFile);
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avatarUrl, bannerUrl, cropper, isSavingMedia, scanning, user]);
 
   const handleCropped = (dataUrl: string) => {
     if (!cropper) return;

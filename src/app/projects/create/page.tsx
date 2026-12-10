@@ -679,18 +679,13 @@ export default function CreateProjectPage() {
         {/* Framed Editorial Publisher Masthead */}
         <header className="mb-8 rounded-xl border border-[var(--sf-border-strong)] border-t-2 border-t-[var(--sf-action)] bg-[var(--sf-surface)] p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="space-y-1.5">
+            <div>
               <p className="font-mono text-xs font-medium text-[var(--sf-action)]">
                 {isId ? 'Penerbit Rekrutmen Kampus' : 'Campus Recruitment Publisher'}
               </p>
-              <h1 className="text-2xl font-semibold tracking-tight text-[var(--sf-foreground)] sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--sf-foreground)] sm:text-3xl">
                 {isId ? 'Buat postingan proyek' : 'Post a project'}
               </h1>
-              <p className="max-w-xl text-sm text-[var(--sf-text-muted)]">
-                {isId
-                  ? 'Tulis ringkasan singkat, lampirkan poster atau spanduk, dan tentukan skill wajib agar talenta kampus yang tepat langsung cocok.'
-                  : 'Write a clear brief, attach a poster or cover banner, and define required skills so verified campus builders match right away.'}
-              </p>
             </div>
 
             <div className="flex shrink-0 items-center divide-x divide-[var(--sf-border)] rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] text-xs tabular-nums">
@@ -766,20 +761,13 @@ export default function CreateProjectPage() {
             {/* 01. Basics */}
             <section className="space-y-5 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3 border-b border-[var(--sf-border)] pb-4">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
                     01
                   </span>
-                  <div>
-                    <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
-                      {isId ? 'Detail dasar' : 'Basics'}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
-                      {isId
-                        ? 'Nama proyek, kategori, dan ringkasan singkat untuk calon anggota tim.'
-                        : 'Project title, category, and a clear brief for prospective teammates.'}
-                    </p>
-                  </div>
+                  <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
+                    {isId ? 'Detail dasar' : 'Basics'}
+                  </h2>
                 </div>
                 <span
                   className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] font-medium ${
@@ -911,20 +899,13 @@ export default function CreateProjectPage() {
             {/* 02. Media & Poster */}
             <section id="media-poster-section" className="space-y-5 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3 border-b border-[var(--sf-border)] pb-4">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
                     02
                   </span>
-                  <div>
-                    <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
-                      {isId ? 'Media & Poster' : 'Media & Poster'}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
-                      {isId
-                        ? 'Tambahkan spanduk sampul lebar, poster vertikal untuk oprec/lomba/acara, atau keduanya.'
-                        : 'Attach a wide cover banner, an uncropped vertical poster for oprec/competitions/events, or both.'}
-                    </p>
-                  </div>
+                  <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
+                    {isId ? 'Media & Poster' : 'Media & Poster'}
+                  </h2>
                 </div>
                 <span
                   className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] font-medium ${
@@ -970,30 +951,19 @@ export default function CreateProjectPage() {
             {/* 03. Open Roles */}
             <section className="space-y-5 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--sf-border)] pb-4">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
                     03
                   </span>
-                  <div>
-                    <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
-                      {posterOnlyMode
-                        ? isId
-                          ? 'Peran terbuka (dinonaktifkan)'
-                          : 'Open roles (disabled)'
-                        : isId
-                          ? `Peran terbuka (${roles.length})`
-                          : `Open roles (${roles.length})`}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
-                      {posterOnlyMode
-                        ? isId
-                          ? 'Postingan ini tampil khusus sebagai poster acara/informasi tanpa pendaftaran peran.'
-                          : 'This post publishes as a standalone event or announcement poster with no role applications.'
-                        : isId
-                          ? 'Setiap posisi akan dicocokkan otomatis dengan skill mahasiswa pelamar.'
-                          : 'Each position is automatically matched against applicants’ verified skills.'}
-                    </p>
-                  </div>
+                  <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
+                    {posterOnlyMode
+                      ? isId
+                        ? 'Peran terbuka (nonaktif)'
+                        : 'Open roles (disabled)'
+                      : isId
+                        ? `Peran terbuka (${roles.length})`
+                        : `Open roles (${roles.length})`}
+                  </h2>
                 </div>
                 {!posterOnlyMode && (
                   <button
@@ -1008,20 +978,13 @@ export default function CreateProjectPage() {
               </div>
 
               {/* Poster-Only Mode Toggle */}
-              <div className="flex items-start justify-between gap-4 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-4 py-3">
-                <div className="space-y-0.5">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--sf-foreground)]">
-                    <FileImage className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                    {isId
-                      ? 'Mode khusus poster (nonaktifkan peran terbuka)'
-                      : 'Poster-only mode (disable open roles)'}
-                  </span>
-                  <p className="text-xs leading-relaxed text-[var(--sf-text-muted)]">
-                    {isId
-                      ? 'Cocok untuk pengumuman seminar, lomba, pameran, atau flyer kampus yang hanya menampilkan poster tanpa membuka lamaran posisi.'
-                      : 'Ideal for seminars, competitions, showcases, or campus flyers where you want to feature a poster without recruiting roles.'}
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-4 py-3">
+                <span className="flex items-center gap-2 text-xs font-semibold text-[var(--sf-foreground)]">
+                  <FileImage className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                  {isId
+                    ? 'Mode khusus poster (nonaktifkan peran terbuka)'
+                    : 'Poster-only mode (disable open roles)'}
+                </span>
                 <label className="relative mt-0.5 inline-flex shrink-0 cursor-pointer items-center">
                   <input
                     type="checkbox"
@@ -1043,29 +1006,22 @@ export default function CreateProjectPage() {
               </div>
 
               {posterOnlyMode ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-[var(--sf-border-strong)] px-4 py-4 text-xs">
-                  <div className="space-y-0.5">
-                    <p className="font-medium text-[var(--sf-foreground)]">
-                      {posterUrl
-                        ? isId
-                          ? 'Poster sudah terlampir dan siap dipublikasikan.'
-                          : 'Poster is attached and ready to publish.'
-                        : isId
-                          ? 'Belum ada poster yang diunggah.'
-                          : 'No poster uploaded yet.'}
-                    </p>
-                    <p className="text-[var(--sf-text-muted)]">
-                      {isId
-                        ? 'Pengunjung dapat memperbesar poster layar penuh dan melihat info penyelenggara.'
-                        : 'Visitors can inspect the full-screen poster and view the organizer profile.'}
-                    </p>
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-[var(--sf-border-strong)] px-4 py-3 text-xs">
+                  <p className="font-medium text-[var(--sf-foreground)]">
+                    {posterUrl
+                      ? isId
+                        ? 'Poster terlampir · siap terbit'
+                        : 'Poster attached · ready'
+                      : isId
+                        ? 'Unggah poster di bagian 02'
+                        : 'Upload a poster in section 02'}
+                  </p>
                   {!posterUrl && (
                     <a
                       href="#media-poster-section"
                       className="sf-btn-secondary h-8 rounded-md px-3 text-xs"
                     >
-                      {isId ? 'Unggah poster di bagian 02' : 'Upload poster in section 02'}
+                      {isId ? 'Buka bagian 02' : 'Go to section 02'}
                     </a>
                   )}
                 </div>
@@ -1146,20 +1102,13 @@ export default function CreateProjectPage() {
 
             {/* 04. Scope, Visibility & Card Style */}
             <section className="space-y-6 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5 sm:p-6">
-              <div className="flex items-start gap-3 border-b border-[var(--sf-border)] pb-4">
-                <span className="mt-0.5 inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
+              <div className="flex items-center gap-3 border-b border-[var(--sf-border)] pb-4">
+                <span className="inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
                   04
                 </span>
-                <div>
-                  <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
-                    {isId ? 'Cakupan & tampilan' : 'Scope & visibility'}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
-                    {isId
-                      ? 'Atur jangkauan kampus dan gaya kartu proyek di papan peluang.'
-                      : 'Configure campus reach and how your listing appears on the board.'}
-                  </p>
-                </div>
+                <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
+                  {isId ? 'Cakupan & tampilan' : 'Scope & visibility'}
+                </h2>
               </div>
 
               {/* Cross-Campus Scope Row */}
@@ -1414,12 +1363,11 @@ export default function CreateProjectPage() {
                     {title.trim() || (isId ? 'Judul proyekmu akan tampil di sini' : 'Your project title appears here')}
                   </p>
 
-                  <p className="line-clamp-3 text-xs leading-relaxed text-[var(--sf-text-muted)]">
-                    {description.trim() ||
-                      (isId
-                        ? 'Tulis ringkasan singkat tujuan proyek dan jadwal kerja agar pelamar cepat memahami kebutuhan tim.'
-                        : 'Add a short brief of goals and schedule so applicants quickly understand what you are building.')}
-                  </p>
+                  {description.trim() && (
+                    <p className="line-clamp-3 text-xs leading-relaxed text-[var(--sf-text-muted)]">
+                      {description.trim()}
+                    </p>
+                  )}
 
                   {/* Roles Preview inside live card */}
                   <div className="border-t border-[var(--sf-border)] pt-3">

@@ -145,18 +145,13 @@ export function CampusPartnerBanner({
           <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] font-mono text-[10px] font-semibold text-[var(--sf-text-muted)] sm:mt-0">
             {banner.monogram}
           </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
-                {sponsor}
-              </span>
-              <span className="text-xs font-semibold text-[var(--sf-foreground)]">
-                {headline}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
-              {body}
-            </p>
+          <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
+              {sponsor}
+            </span>
+            <span className="text-xs font-medium text-[var(--sf-foreground)]">
+              {headline}
+            </span>
           </div>
         </div>
 

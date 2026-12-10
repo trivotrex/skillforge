@@ -1,12 +1,25 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, Maximize2, Minimize2, Minus, Move, Plus, RotateCcw, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  FlipHorizontal2,
+  FlipVertical2,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Move,
+  Plus,
+  RotateCcw,
+  RotateCw,
+  X,
+} from 'lucide-react';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { useLanguage } from '@/context/LanguageContext';
 
-const MIN_ZOOM = 0.35;
-const MAX_ZOOM = 4;
+const MIN_SCALE = 0.25;
+const MAX_SCALE = 4;
 
 interface GradientBackdrop {
   from: string;
@@ -163,6 +176,9 @@ export function ImageCropper({
   const [naturalSize, setNaturalSize] = useState<Size | null>(null);
   const [bgGradient, setBgGradient] = useState<GradientBackdrop>(DEFAULT_GRADIENT);
   const [zoom, setZoom] = useState(1);
+  const [rotation, setRotation] = useState(0);
+  const [flipX, setFlipX] = useState(false);
+  const [flipY, setFlipY] = useState(false);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [isInteracting, setIsInteracting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -185,6 +201,9 @@ export function ImageCropper({
   useEffect(() => {
     let active = true;
     setZoom(1);
+    setRotation(0);
+    setFlipX(false);
+    setFlipY(false);
     setPan({ x: 0, y: 0 });
     setSaveError(null);
 
@@ -260,11 +279,11 @@ export function ImageCropper({
 
       const coverScale = Math.max(vpW / natW, vpH / natH);
       const containScale = Math.min(vpW / natW, vpH / natH);
-      const containZoom = coverScale > 0 ? clamp(containScale / coverScale, MIN_ZOOM, 1) : 1;
+      const containZoom = coverScale > 0 ? clamp(containScale / coverScale, MIN_SCALE, 1) : 1;
       const displayW = natW * coverScale * targetZoom;
       const displayH = natH * coverScale * targetZoom;
-      const maxPanX = Math.abs(displayW - vpW) / 2;
-      const maxPanY = Math.abs(displayH - vpH) / 2;
+      const maxPanX = Math.max(vpW * 0.45, Math.abs(displayW - vpW) / 2);
+      const maxPanY = Math.max(vpH * 0.45, Math.abs(displayH - vpH) / 2);
 
       return { displayW, displayH, maxPanX, maxPanY, coverScale, containZoom };
     },
@@ -296,7 +315,7 @@ export function ImageCropper({
 
   const applyZoom = useCallback(
     (rawZoom: number) => {
-      const nextZoom = clamp(Number(rawZoom.toFixed(3)), MIN_ZOOM, MAX_ZOOM);
+      const nextZoom = clamp(Number(rawZoom.toFixed(3)), MIN_SCALE, MAX_SCALE);
       if (nextZoom === zoom) return;
       const scaleRatio = nextZoom / zoom;
       setZoom(nextZoom);
@@ -306,6 +325,15 @@ export function ImageCropper({
     },
     [clampPanForZoom, zoom]
   );
+
+  const rotateBy = useCallback((deltaDeg: number) => {
+    setRotation((prev) => {
+      let next = prev + deltaDeg;
+      while (next > 180) next -= 360;
+      while (next < -180) next += 360;
+      return next;
+    });
+  }, []);
 
   // Keyboard shortcuts: Escape to close, arrows to nudge, +/- to zoom
   useEffect(() => {
@@ -379,8 +407,8 @@ export function ImageCropper({
 
       const nextZoom = clamp(
         Number((origin.startZoom * (dist / origin.startDist)).toFixed(3)),
-        MIN_ZOOM,
-        MAX_ZOOM
+        MIN_SCALE,
+        MAX_SCALE
       );
       const zoomRatio = nextZoom / origin.startZoom;
       const nextPanX = origin.startPanX * zoomRatio + (midX - origin.startMidX);
@@ -432,6 +460,9 @@ export function ImageCropper({
 
   const handleReset = () => {
     setZoom(1);
+    setRotation(0);
+    setFlipX(false);
+    setFlipY(false);
     setPan({ x: 0, y: 0 });
   };
 
@@ -500,18 +531,12 @@ export function ImageCropper({
       const exportRatio = targetW / vpW;
       const drawW = previewDrawW * exportRatio;
       const drawH = previewDrawH * exportRatio;
-      const clampedPanX = clamp(
-        pan.x,
-        -Math.abs(previewDrawW - vpW) / 2,
-        Math.abs(previewDrawW - vpW) / 2
-      );
-      const clampedPanY = clamp(
-        pan.y,
-        -Math.abs(previewDrawH - vpH) / 2,
-        Math.abs(previewDrawH - vpH) / 2
-      );
-      const dx = (targetW - drawW) / 2 + clampedPanX * exportRatio;
-      const dy = (targetH - drawH) / 2 + clampedPanY * exportRatio;
+      const maxExportPanX = Math.max(vpW * 0.45, Math.abs(previewDrawW - vpW) / 2);
+      const maxExportPanY = Math.max(vpH * 0.45, Math.abs(previewDrawH - vpH) / 2);
+      const clampedPanX = clamp(pan.x, -maxExportPanX, maxExportPanX);
+      const clampedPanY = clamp(pan.y, -maxExportPanY, maxExportPanY);
+      const cx = targetW / 2 + clampedPanX * exportRatio;
+      const cy = targetH / 2 + clampedPanY * exportRatio;
 
       const exportGradient = context.createLinearGradient(0, 0, targetW, targetH);
       exportGradient.addColorStop(0, bgGradient.from);
@@ -520,7 +545,16 @@ export function ImageCropper({
       context.fillRect(0, 0, targetW, targetH);
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = 'high';
-      context.drawImage(image, dx, dy, drawW, drawH);
+      context.save();
+      context.translate(cx, cy);
+      if (rotation !== 0) {
+        context.rotate((rotation * Math.PI) / 180);
+      }
+      if (flipX || flipY) {
+        context.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+      }
+      context.drawImage(image, -drawW / 2, -drawH / 2, drawW, drawH);
+      context.restore();
 
       onSave(canvas.toDataURL('image/jpeg', 0.9));
     } catch (err) {
@@ -552,21 +586,14 @@ export function ImageCropper({
           className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl"
         >
           {/* Header */}
-          <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4">
-            <div>
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
-              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                {isId
-                  ? 'Seret untuk memposisikan · Cubit atau gulir untuk memperbesar · Sama persis di seluler & desktop'
-                  : 'Drag to position · Pinch or scroll to zoom · Matches mobile & desktop exactly'}
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-3.5">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
             <button
               type="button"
               onClick={onCancel}
               disabled={isSaving}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
-              aria-label={isId ? 'Batal potong gambar' : 'Cancel crop'}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
+              aria-label={isId ? 'Batal edit gambar' : 'Cancel image edit'}
             >
               <X className="h-4 w-4" />
             </button>
@@ -643,7 +670,8 @@ export function ImageCropper({
                           height: `${displayH}px`,
                           maxWidth: 'none',
                           maxHeight: 'none',
-                          transform: `translate3d(${translateX}px, ${translateY}px, 0)`,
+                          transform: `translate3d(${translateX}px, ${translateY}px, 0) rotate(${rotation}deg) scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})`,
+                          transformOrigin: 'center center',
                           willChange: 'transform',
                         }
                       : {
@@ -693,87 +721,181 @@ export function ImageCropper({
                 <div className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/30" />
 
                 {/* Quiet drag cue badge when untouched */}
-                {!isInteracting && zoom === 1 && pan.x === 0 && pan.y === 0 && (
+                {!isInteracting && zoom === 1 && rotation === 0 && !flipX && !flipY && pan.x === 0 && pan.y === 0 && (
                   <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
                     <Move className="h-3 w-3" aria-hidden="true" />
-                    <span>{isId ? 'Seret untuk membingkai' : 'Drag to frame'}</span>
+                    <span>{isId ? 'Seret untuk memposisikan' : 'Drag to position'}</span>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Zoom & Reset Controls */}
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => applyZoom(zoom - 0.15)}
-                disabled={zoom <= MIN_ZOOM}
-                aria-label={isId ? 'Perkecil' : 'Zoom out'}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-              <input
-                type="range"
-                min={MIN_ZOOM}
-                max={MAX_ZOOM}
-                step={0.01}
-                value={zoom}
-                onChange={(event) => applyZoom(Number(event.target.value))}
-                className="sf-input-plain accent-[var(--sf-action)] h-1.5 min-w-[120px] flex-1 cursor-pointer"
-                aria-label={isId ? 'Perbesar atau perkecil gambar' : 'Zoom image'}
-              />
-              <button
-                type="button"
-                onClick={() => applyZoom(zoom + 0.15)}
-                disabled={zoom >= MAX_ZOOM}
-                aria-label={isId ? 'Perbesar' : 'Zoom in'}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-              <span className="w-11 text-right font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                {Math.round(zoom * 100)}%
-              </span>
-              {containZoom < 0.99 && (
+            {/* Image Transform Controls: Size, Rotation & Flip */}
+            <div className="mt-4 space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5">
+              {/* Size (Scale) Row */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="w-16 shrink-0 text-xs font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Ukuran' : 'Size'}
+                </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    setZoom(containZoom);
-                    setPan({ x: 0, y: 0 });
-                  }}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
-                  title={isId ? 'Muatkan seluruh gambar dengan latar gradien adaptif' : 'Fit entire image with adaptive gradient backdrop'}
+                  onClick={() => applyZoom(zoom - 0.1)}
+                  disabled={zoom <= MIN_SCALE}
+                  aria-label={isId ? 'Perkecil ukuran gambar' : 'Decrease image size'}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
                 >
-                  <Minimize2 className="h-3 w-3" />
-                  {isId ? 'Muat' : 'Fit'}
+                  <Minus className="h-3.5 w-3.5" />
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={handleReset}
-                disabled={zoom === 1 && pan.x === 0 && pan.y === 0}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-                title={isId ? 'Isi penuh (100%)' : 'Fill frame (100%)'}
-              >
-                {zoom < 1 ? <Maximize2 className="h-3 w-3" /> : <RotateCcw className="h-3 w-3" />}
-                {zoom < 1 ? (isId ? 'Isi' : 'Fill') : isId ? 'Atur ulang' : 'Reset'}
-              </button>
-            </div>
-            {zoom < 1 && (
-              <p className="mt-2 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-3 w-5 shrink-0 rounded border border-white/20"
-                  style={{ background: `linear-gradient(135deg, ${bgGradient.from}, ${bgGradient.to})` }}
+                <input
+                  type="range"
+                  min={MIN_SCALE}
+                  max={MAX_SCALE}
+                  step={0.01}
+                  value={zoom}
+                  onChange={(event) => applyZoom(Number(event.target.value))}
+                  className="sf-input-plain accent-[var(--sf-action)] h-1.5 min-w-[110px] flex-1 cursor-pointer"
+                  aria-label={isId ? 'Ukuran gambar' : 'Image size'}
                 />
-                <span>
-                  {isId
-                    ? 'Latar gradien adaptif diambil otomatis dari warna gambar untuk mengisi ruang kosong.'
-                    : 'Adaptive gradient backdrop sampled from your image fills the outer space.'}
+                <button
+                  type="button"
+                  onClick={() => applyZoom(zoom + 0.1)}
+                  disabled={zoom >= MAX_SCALE}
+                  aria-label={isId ? 'Perbesar ukuran gambar' : 'Increase image size'}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+                <div className="inline-flex h-8 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-xs tabular-nums">
+                  <input
+                    type="number"
+                    min={Math.round(MIN_SCALE * 100)}
+                    max={Math.round(MAX_SCALE * 100)}
+                    value={Math.round(zoom * 100)}
+                    onChange={(event) => {
+                      const pct = Number(event.target.value);
+                      if (!Number.isNaN(pct)) applyZoom(pct / 100);
+                    }}
+                    aria-label={isId ? 'Persentase ukuran' : 'Size percentage'}
+                    className="w-10 bg-transparent text-right text-[var(--text-primary)] focus:outline-none"
+                  />
+                  <span className="text-[var(--text-muted)]">%</span>
+                </div>
+              </div>
+
+              {/* Rotation Row */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="w-16 shrink-0 text-xs font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Rotasi' : 'Rotate'}
                 </span>
-              </p>
-            )}
+                <button
+                  type="button"
+                  onClick={() => rotateBy(-90)}
+                  aria-label={isId ? 'Putar 90° kiri' : 'Rotate 90° left'}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+                <input
+                  type="range"
+                  min={-180}
+                  max={180}
+                  step={1}
+                  value={rotation}
+                  onChange={(event) => setRotation(Number(event.target.value))}
+                  className="sf-input-plain accent-[var(--sf-action)] h-1.5 min-w-[110px] flex-1 cursor-pointer"
+                  aria-label={isId ? 'Sudut rotasi gambar' : 'Image rotation angle'}
+                />
+                <button
+                  type="button"
+                  onClick={() => rotateBy(90)}
+                  aria-label={isId ? 'Putar 90° kanan' : 'Rotate 90° right'}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <RotateCw className="h-3.5 w-3.5" />
+                </button>
+                <div className="inline-flex h-8 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-xs tabular-nums">
+                  <input
+                    type="number"
+                    min={-180}
+                    max={180}
+                    value={rotation}
+                    onChange={(event) => {
+                      const deg = Number(event.target.value);
+                      if (!Number.isNaN(deg)) setRotation(clamp(Math.round(deg), -180, 180));
+                    }}
+                    aria-label={isId ? 'Derajat rotasi' : 'Rotation degrees'}
+                    className="w-10 bg-transparent text-right text-[var(--text-primary)] focus:outline-none"
+                  />
+                  <span className="text-[var(--text-muted)]">°</span>
+                </div>
+              </div>
+
+              {/* Quick Framing & Flip Row */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {containZoom < 0.99 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setZoom(containZoom);
+                        setPan({ x: 0, y: 0 });
+                      }}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      <Minimize2 className="h-3 w-3" />
+                      {isId ? 'Muat' : 'Fit'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setZoom(1);
+                      setPan({ x: 0, y: 0 });
+                    }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <Maximize2 className="h-3 w-3" />
+                    {isId ? 'Isi' : 'Fill'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={flipX}
+                    onClick={() => setFlipX((prev) => !prev)}
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                      flipX
+                        ? 'border-[var(--sf-action)] bg-[var(--sf-action-subtle)] text-[var(--sf-action)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <FlipHorizontal2 className="h-3 w-3" />
+                    {isId ? 'Balik H' : 'Flip H'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={flipY}
+                    onClick={() => setFlipY((prev) => !prev)}
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                      flipY
+                        ? 'border-[var(--sf-action)] bg-[var(--sf-action-subtle)] text-[var(--sf-action)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <FlipVertical2 className="h-3 w-3" />
+                    {isId ? 'Balik V' : 'Flip V'}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  disabled={zoom === 1 && rotation === 0 && !flipX && !flipY && pan.x === 0 && pan.y === 0}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  {isId ? 'Reset' : 'Reset'}
+                </button>
+              </div>
+            </div>
 
             {saveError && (
               <p
@@ -785,36 +907,29 @@ export function ImageCropper({
             )}
 
             {/* Footer Actions */}
-            <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
-              <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">
-                {isId
-                  ? 'Gunakan tombol panah untuk menggeser · Esc untuk batal'
-                  : 'Use arrow keys to nudge · Esc to cancel'}
-              </span>
-              <div className="ml-auto flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onCancel}
-                  disabled={isSaving}
-                  className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
-                >
-                  {isId ? 'Batal' : 'Cancel'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void save()}
-                  disabled={isSaving}
-                  className="sf-btn-primary h-9 rounded-lg px-4 text-xs font-semibold disabled:opacity-60 cursor-pointer"
-                >
-                  {isSaving
-                    ? isId
-                      ? 'Menyimpan...'
-                      : 'Saving...'
-                    : isId
-                      ? 'Terapkan potongan'
-                      : 'Apply crop'}
-                </button>
-              </div>
+            <div className="mt-4 flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={isSaving}
+                className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
+              >
+                {isId ? 'Batal' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void save()}
+                disabled={isSaving}
+                className="sf-btn-primary h-9 rounded-lg px-4 text-xs font-semibold disabled:opacity-60 cursor-pointer"
+              >
+                {isSaving
+                  ? isId
+                    ? 'Menyimpan...'
+                    : 'Saving...'
+                  : isId
+                    ? 'Simpan'
+                    : 'Apply'}
+              </button>
             </div>
           </div>
         </div>
