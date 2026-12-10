@@ -16,6 +16,7 @@ import {
   type CardThemeId,
 } from '@/lib/cardThemes';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
+import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
@@ -116,13 +117,9 @@ export function ProjectEditorModal({
     setCardTheme(normalizeCardTheme(project.card_theme));
     setCardEffects(normalizeCardEffects(project.card_effects));
     const initialBanner =
-      [project.banner_url, project.cover_seed].find(
-        (candidate) => typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
-      ) ?? '';
-    const initialPoster =
-      typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim())
-        ? project.poster_url.trim()
-        : '';
+      [project.banner_url, project.cover_seed].find((candidate) => isValidMediaUrl(candidate)) ??
+      '';
+    const initialPoster = isValidMediaUrl(project.poster_url) ? project.poster_url.trim() : '';
     setBannerUrl(initialBanner);
     setPosterUrl(initialPoster);
     setIsUploadingMedia(false);

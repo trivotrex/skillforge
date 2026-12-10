@@ -36,6 +36,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { getLocaleTag, translateCategory, translateHeroTrack, translateRoleFilter } from '@/lib/i18n';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import {
   PROJECT_CATEGORIES,
@@ -191,8 +192,7 @@ export function ExploreSection({
 
   const filtered = useMemo(() => {
     const list = projects.filter((project) => {
-      const hasPoster =
-        typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim());
+      const hasPoster = isValidMediaUrl(project.poster_url);
       const isPosterOnly = project.roles.length === 0 && hasPoster;
       if (openOnly && (project.status !== 'Open' || (openRoles(project).length === 0 && !isPosterOnly))) {
         return false;
@@ -688,8 +688,7 @@ export function ExploreSection({
                             )}
                             {pro && <ProProjectPill compact />}
                             <CategoryPill category={project.category} />
-                            {typeof project.poster_url === 'string' &&
-                              /^https?:\/\//i.test(project.poster_url.trim()) && (
+                            {isValidMediaUrl(project.poster_url) && (
                                 <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-text-muted)]">
                                   <FileImage className="h-3 w-3" aria-hidden="true" />
                                   Poster
@@ -815,8 +814,7 @@ export function ExploreSection({
                     {selectedProject.description}
                   </p>
 
-                  {typeof selectedProject.poster_url === 'string' &&
-                    /^https?:\/\//i.test(selectedProject.poster_url.trim()) && (
+                  {isValidMediaUrl(selectedProject.poster_url) && (
                       <button
                         type="button"
                         onClick={() =>
@@ -1176,8 +1174,7 @@ export function ExploreSection({
               {selectedProject.description}
             </p>
 
-            {typeof selectedProject.poster_url === 'string' &&
-              /^https?:\/\//i.test(selectedProject.poster_url.trim()) && (
+            {isValidMediaUrl(selectedProject.poster_url) && (
                 <button
                   type="button"
                   onClick={() =>

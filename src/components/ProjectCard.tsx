@@ -17,6 +17,7 @@ import { TierBadge } from './subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { BlurFade } from '@/components/ui/magic-primitives';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
@@ -87,13 +88,10 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const university =
     project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
   const quickRole = best?.role ?? openRoles[0] ?? null;
-  const bannerSrc = [project.banner_url, project.cover_seed].find(
-    (candidate) => typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
+  const bannerSrc = [project.banner_url, project.cover_seed].find((candidate) =>
+    isValidMediaUrl(candidate)
   );
-  const posterSrc =
-    typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim())
-      ? project.poster_url.trim()
-      : null;
+  const posterSrc = isValidMediaUrl(project.poster_url) ? project.poster_url.trim() : null;
   const isPosterOnlyProject = Boolean(posterSrc) && project.roles.length === 0;
 
   return (

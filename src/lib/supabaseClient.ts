@@ -31,6 +31,19 @@ import {
   INITIAL_CREATOR_PROFILES,
 } from './initialData';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from './universities';
+import {
+  getActiveCuratedCompetitions,
+  getCuratedCompetitionById,
+} from './curatedCompetitions';
+
+function mergeCuratedCompetitions(projects: ProjectWithRoles[]): ProjectWithRoles[] {
+  const existingIds = new Set(projects.map((p) => p.id));
+  const existingTitles = new Set(projects.map((p) => p.title.trim().toLowerCase()));
+  const curated = getActiveCuratedCompetitions().filter(
+    (comp) => !existingIds.has(comp.id) && !existingTitles.has(comp.title.trim().toLowerCase())
+  );
+  return [...projects, ...curated];
+}
 
 const supabaseUrl =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -438,7 +451,15 @@ export const dataService = {
 
       if (projError) {
         console.error('Error fetching projects from Supabase:', projError);
-        return [];
+        let fallback = getActiveCuratedCompetitions();
+        if (filter?.universityId && filter.universityId !== 'all') {
+          fallback = fallback.filter((p) => {
+            if (p.university_id === filter.universityId) return true;
+            if (filter.includeCrossCampus && p.is_cross_campus) return true;
+            return false;
+          });
+        }
+        return fallback;
       }
 
       const { data: rolesData, error: rolesError } = await supabase
@@ -447,7 +468,15 @@ export const dataService = {
 
       if (rolesError) {
         console.error('Error fetching roles from Supabase:', rolesError);
-        return [];
+        let fallback = getActiveCuratedCompetitions();
+        if (filter?.universityId && filter.universityId !== 'all') {
+          fallback = fallback.filter((p) => {
+            if (p.university_id === filter.universityId) return true;
+            if (filter.includeCrossCampus && p.is_cross_campus) return true;
+            return false;
+          });
+        }
+        return fallback;
       }
 
       const vouches = await this.getAllVouches();
@@ -459,9 +488,11 @@ export const dataService = {
         })
       ) as ProjectWithRoles[];
 
-      projects = projects
-        .filter((project) => !isFillerProject(project))
-        .map(withoutFillerRoles);
+      projects = mergeCuratedCompetitions(
+        projects
+          .filter((project) => !isFillerProject(project))
+          .map(withoutFillerRoles)
+      );
 
       if (filter?.universityId && filter.universityId !== 'all') {
         projects = projects.filter((p) => {
@@ -490,9 +521,11 @@ export const dataService = {
       })
     ) as ProjectWithRoles[];
 
-    mapped = mapped
-      .filter((project) => !isFillerProject(project))
-      .map(withoutFillerRoles);
+    mapped = mergeCuratedCompetitions(
+      mapped
+        .filter((project) => !isFillerProject(project))
+        .map(withoutFillerRoles)
+    );
 
     if (filter?.universityId && filter.universityId !== 'all') {
       mapped = mapped.filter((p) => {
@@ -506,6 +539,9 @@ export const dataService = {
   },
 
   async getProjectById(id: string): Promise<ProjectWithRoles | null> {
+    const curated = getCuratedCompetitionById(id);
+    if (curated) return curated;
+
     if (isSupabaseConfigured()) {
       const { data: proj, error: projError } = await supabase
         .from('organizations_or_projects')

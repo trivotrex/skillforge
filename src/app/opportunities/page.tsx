@@ -19,6 +19,7 @@ import { MobileSheet } from '@/components/ui/MobileSheet';
 import { computeOpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard, type BoardSort } from '@/lib/boardSort';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 import { PROJECT_CATEGORIES, matchesCategoryFilter } from '@/lib/taxonomy';
@@ -154,19 +155,13 @@ function OpportunitiesContent() {
     if (!projects) return [];
     const filtered = projects.filter((project) => {
       const hasOpenRole = project.roles.some((role) => role.status === 'Open');
-      const isPosterOnly =
-        project.roles.length === 0 &&
-        typeof project.poster_url === 'string' &&
-        /^https?:\/\//i.test(project.poster_url.trim());
+      const isPosterOnly = project.roles.length === 0 && isValidMediaUrl(project.poster_url);
 
       if (openOnly && (project.status !== 'Open' || (!hasOpenRole && !isPosterOnly))) {
         return false;
       }
 
-      if (
-        posterOnly &&
-        !(typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim()))
-      ) {
+      if (posterOnly && !isValidMediaUrl(project.poster_url)) {
         return false;
       }
 

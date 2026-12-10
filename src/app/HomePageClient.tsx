@@ -15,6 +15,7 @@ import { CampusPartnerBanner } from '@/components/CampusPartnerBanner';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import type { OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
+import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { isProjectPro } from '@/lib/subscription';
 import type { HeroOpportunityTrack } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
@@ -88,10 +89,7 @@ export default function BountyBoardPage({
     if (!projects) return [];
     const filtered = projects.filter((project) => {
       const hasOpenRole = project.roles.some((role) => role.status === 'Open');
-      const isPosterOnly =
-        project.roles.length === 0 &&
-        typeof project.poster_url === 'string' &&
-        /^https?:\/\//i.test(project.poster_url.trim());
+      const isPosterOnly = project.roles.length === 0 && isValidMediaUrl(project.poster_url);
       return (
         project.status === 'Open' &&
         (hasOpenRole || isPosterOnly) &&

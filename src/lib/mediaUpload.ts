@@ -13,6 +13,16 @@ export function formatBytesCompact(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+/**
+ * Returns true for remote HTTP(S) media URLs or root-relative local static
+ * paths (such as `/posters/competitions/...`), rejecting protocol-relative URLs.
+ */
+export function isValidMediaUrl(value?: string | null): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return /^https?:\/\//i.test(trimmed) || /^\/(?!\/)/.test(trimmed);
+}
+
 export interface MediaSpec {
   aspect: number;
   aspectLabel: string;

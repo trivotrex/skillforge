@@ -26,6 +26,7 @@ import { CategoryPill } from '@/components/ui/CategoryPill';
 import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { useSubscription } from '@/hooks/useSubscription';
 import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
+import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { getCachedProject, clearCachedProject } from '@/lib/projectCache';
 import {
@@ -235,13 +236,12 @@ function ProjectDetailContent() {
       ? 'Terbuka bergulir'
       : 'Open rolling';
 
-  const remoteBannerUrl = [project.banner_url, project.cover_seed].find(
-    (candidate) => typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
+  const remoteBannerUrl = [project.banner_url, project.cover_seed].find((candidate) =>
+    isValidMediaUrl(candidate)
   );
-  const remotePosterUrl =
-    typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim())
-      ? project.poster_url.trim()
-      : null;
+  const remotePosterUrl = isValidMediaUrl(project.poster_url)
+    ? project.poster_url.trim()
+    : null;
 
   return (
     <div className="sf-project-settle min-h-screen bg-[var(--sf-canvas)] text-[var(--sf-foreground)]">
