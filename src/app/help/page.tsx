@@ -190,8 +190,8 @@ export default function HelpPage() {
                     aria-expanded={isOpen}
                     className="flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-bold text-white transition-colors hover:text-sky-300"
                   >
-                    <span className="flex items-center gap-2.5">
-                      <span className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-medium text-slate-400">
+                    <span className="flex items-baseline gap-2.5">
+                      <span className="shrink-0 font-mono text-[11px] font-medium text-[var(--text-muted)]">
                         {faq.category}
                       </span>
                       <span>{faq.question}</span>

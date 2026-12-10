@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { useTheme } from '@/components/theme/ThemeProvider';
 
 export type AnyStatus =
   | 'Open'
@@ -54,63 +53,39 @@ export function StatusBadge({
   status,
   size = 'sm',
   className = '',
-  showDot = false,
+  showDot = true,
 }: StatusBadgeProps) {
   void showDot;
   const normalized = normalizeStatus(status);
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
 
-  // Semantic campus palette with accessible ink-on-paper contrast.
-  let styleClasses = isDark
-    ? 'bg-slate-800/90 text-slate-300 border-slate-700/80'
-    : 'bg-stone-100 text-stone-700 border-stone-300';
+  let toneTextClass = 'text-[var(--text-secondary)]';
+  let toneDotClass = 'bg-[var(--text-muted)]';
 
-  if (normalized === 'Open') {
-    styleClasses = isDark
-      ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800/60'
-      : 'bg-emerald-50 text-emerald-800 border-emerald-300';
-  } else if (normalized === 'Accepted') {
-    styleClasses = isDark
-      ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700/70'
-      : 'bg-emerald-50 text-emerald-800 border-emerald-300';
-  } else if (normalized === 'Shortlisted') {
-    styleClasses = isDark
-      ? 'bg-sky-950/80 text-sky-300 border-sky-700/60'
-      : 'bg-blue-50 text-blue-800 border-blue-300';
-  } else if (normalized === 'Interviewing') {
-    styleClasses = isDark
-      ? 'bg-indigo-950/80 text-indigo-300 border-indigo-700/60'
-      : 'bg-indigo-50 text-indigo-800 border-indigo-300';
+  if (normalized === 'Open' || normalized === 'Accepted') {
+    toneTextClass = 'text-[var(--sf-emerald-soft)]';
+    toneDotClass = 'bg-[var(--sf-emerald)]';
+  } else if (normalized === 'Shortlisted' || normalized === 'Interviewing') {
+    toneTextClass = 'text-[var(--sf-action)]';
+    toneDotClass = 'bg-[var(--sf-action)]';
   } else if (normalized === 'Pending') {
-    styleClasses = isDark
-      ? 'bg-amber-950/70 text-amber-300 border-amber-700/60'
-      : 'bg-amber-50 text-amber-800 border-amber-300';
-  } else if (normalized === 'Filled' || normalized === 'Closed') {
-    styleClasses = isDark
-      ? 'bg-slate-800/90 text-slate-400 border-slate-700/80'
-      : 'bg-stone-100 text-stone-600 border-stone-300';
+    toneTextClass = 'text-[var(--sf-gold)]';
+    toneDotClass = 'bg-[var(--sf-gold)]';
+  } else if (normalized === 'Filled' || normalized === 'Closed' || normalized === 'Withdrawn') {
+    toneTextClass = 'text-[var(--text-muted)]';
+    toneDotClass = 'bg-[var(--text-muted)]';
   } else if (normalized === 'Declined') {
-    styleClasses = isDark
-      ? 'bg-rose-950/60 text-rose-300 border-rose-800/60'
-      : 'bg-rose-50 text-rose-800 border-rose-300';
-  } else if (normalized === 'Withdrawn') {
-    styleClasses = isDark
-      ? 'bg-slate-900/70 text-slate-400 border-slate-700/70 border-dashed'
-      : 'bg-stone-100 text-stone-600 border-stone-300 border-dashed';
+    toneTextClass = 'text-[var(--sf-maroon)]';
+    toneDotClass = 'bg-[var(--sf-maroon)]';
   }
 
   const sizeClasses =
-    size === 'sm'
-      ? 'px-2.5 py-0.5 text-[11px] gap-1.5'
-      : size === 'lg'
-      ? 'px-3.5 py-1.5 text-xs font-bold gap-2'
-      : 'px-3 py-1 text-xs gap-1.5';
+    size === 'lg' ? 'text-[13px] gap-2' : size === 'md' ? 'text-xs gap-1.5' : 'text-[11px] gap-1.5';
 
   return (
     <span
-      className={`inline-flex items-center font-bold tracking-tight rounded-full border transition-colors select-none ${sizeClasses} ${styleClasses} ${className}`}
+      className={`inline-flex items-center font-medium tracking-tight select-none ${sizeClasses} ${toneTextClass} ${className}`}
     >
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${toneDotClass}`} aria-hidden="true" />
       <span>{normalized}</span>
     </span>
   );

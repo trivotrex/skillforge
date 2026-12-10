@@ -260,19 +260,13 @@ export default function PricingPage() {
                 </div>
 
                 {catalogEntry && (
-                  <div className="mt-3">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                        isPro
-                          ? 'border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 text-[var(--sf-gold)]'
-                          : 'border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 text-[var(--sf-action)]'
-                      }`}
-                    >
-                      <span>{catalogEntry.discountBadge}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{catalogEntry.promoLabel}</span>
-                    </span>
-                  </div>
+                  <p
+                    className={`mt-2 text-[11px] font-medium ${
+                      isPro ? 'text-[var(--sf-gold)]' : 'text-[var(--sf-action)]'
+                    }`}
+                  >
+                    {catalogEntry.discountBadge} · {catalogEntry.promoLabel}
+                  </p>
                 )}
 
                 <div className="mt-3">
@@ -397,9 +391,9 @@ export default function PricingPage() {
         >
           <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--sf-action)]/35 bg-[var(--bg-surface)] p-4 sm:p-6 lg:flex-row lg:items-center">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-action)]">
+              <p className="text-[11px] font-medium text-[var(--sf-action)]">
                 {`${PRICING_CATALOG.projectBoost.discountBadge} · ${PRICING_CATALOG.projectBoost.promoLabel}`}
-              </span>
+              </p>
               <div className="flex flex-wrap items-center gap-2">
                 <Rocket className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
                 <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
@@ -446,12 +440,16 @@ export default function PricingPage() {
               </p>
             </div>
             <div className="rounded-xl border border-[var(--sf-gold)]/45 bg-[var(--bg-surface)] p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[10px] font-bold text-sf-gold">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                    UI
+                  </span>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <span className="font-medium text-[var(--text-secondary)]">Hackathon</span>
+                </div>
+                <span className="text-[11px] font-medium text-[var(--sf-gold)]">
                   Highlighted Pro Project
-                </span>
-                <span className="rounded-full border border-sf-border bg-sf-raised px-2 py-0.5 text-[10px] font-semibold text-sf-muted">
-                  UI · Hackathon
                 </span>
               </div>
               <p className="mt-2 text-sm font-bold text-sf-foreground">Campus AI Study Buddy</p>

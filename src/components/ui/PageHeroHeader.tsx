@@ -49,7 +49,7 @@ export function PageHeroHeader({
           }
         >
           <div className="min-w-0">
-            <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-4">
+            <div className="mb-2.5 inline-flex max-w-full items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] sm:mb-3">
               {BadgeIcon && (
                 <BadgeIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
               )}

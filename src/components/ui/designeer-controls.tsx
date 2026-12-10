@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef } from 'react';
-import { Check, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 
 const MotionSpan = motion.span as any;
@@ -124,9 +124,8 @@ export function CommandSearchBar({
         )}
       </div>
       {activeFilterCount > 0 && (
-        <span className="inline-flex h-7 items-center gap-1 rounded-full border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 px-2 text-[10px] font-bold text-[var(--text-primary)]">
-          <Check className="h-2.5 w-2.5 text-[var(--sf-action)]" />
-          {activeFilterCount}
+        <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+          {activeFilterCount} active
         </span>
       )}
       {children}

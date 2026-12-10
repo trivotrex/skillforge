@@ -452,19 +452,19 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                         <span className="text-xs font-bold text-[var(--text-primary)]">
                           {meta.shortLabel}
                         </span>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            className={
                               tier === 'pro'
-                                ? 'border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 text-[var(--sf-gold)]'
-                                : 'border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 text-[var(--sf-action)]'
-                            }`}
+                                ? 'text-[var(--sf-gold)]'
+                                : 'text-[var(--sf-action)]'
+                            }
                           >
                             {catalogEntry.discountBadge}
                           </span>
                           {isCurrent && (
-                            <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[10px] font-semibold text-sf-emerald-soft">
-                              Active plan
+                            <span className="text-[var(--sf-emerald-soft)]">
+                              · Active plan
                             </span>
                           )}
                         </div>

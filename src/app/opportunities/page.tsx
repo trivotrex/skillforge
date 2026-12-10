@@ -252,9 +252,9 @@ function OpportunitiesContent() {
         <div className="container mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-7 sm:pt-8">
           <div className="flex flex-wrap items-end justify-between gap-5 sm:gap-6">
             <div>
-              <div className="mb-2.5 inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
-                <span>Campus opportunities</span>
-              </div>
+              <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                Campus opportunities
+              </p>
               <h1 className="sf-hero-heading max-w-[22ch] text-[clamp(1.9rem,7.5vw,3.4rem)] leading-[1.05] text-[var(--text-primary)] sm:leading-[1.02]">
                 Open roles hiring across campuses
               </h1>
@@ -343,41 +343,41 @@ function OpportunitiesContent() {
                 onClick={() => setMobileFiltersOpen(true)}
                 className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
                   mobileSheetFilterCount > 0
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                     : 'border-sf-border bg-sf-surface text-sf-foreground'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-                <span>Filters</span>
-                {mobileSheetFilterCount > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums text-white">
-                    {mobileSheetFilterCount}
-                  </span>
-                )}
+                <span className="tabular-nums">
+                  Filters{mobileSheetFilterCount > 0 ? ` · ${mobileSheetFilterCount}` : ''}
+                </span>
               </button>
             </div>
 
-            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-4 pb-0.5">
-              {ROLE_FILTERS.map((filter) => (
-                <button
-                  key={filter.label}
-                  type="button"
-                  aria-pressed={roleFilter === filter.label}
-                  onClick={() => setRoleFilter(filter.label)}
-                  className={`inline-flex h-10 shrink-0 snap-start items-center rounded-xl border px-3.5 text-xs font-medium tracking-tight transition-colors ${
-                    roleFilter === filter.label
-                      ? 'border-sf-action/45 bg-sf-action/12 text-sf-foreground'
-                      : 'border-sf-border bg-sf-surface text-sf-muted'
-                  }`}
-                >
-                  {filter.label}
-                </button>
-              ))}
+            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] px-4">
+              {ROLE_FILTERS.map((filter) => {
+                const active = roleFilter === filter.label;
+                return (
+                  <button
+                    key={filter.label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setRoleFilter(filter.label)}
+                    className={`relative inline-flex h-10 shrink-0 snap-start items-center px-2.5 text-xs transition-colors ${
+                      active
+                        ? 'font-semibold text-[var(--text-primary)] after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-[var(--sf-action)]'
+                        : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                );
+              })}
               {activeFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted"
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 px-2.5 text-xs font-medium text-sf-muted"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset ({activeFilterCount})
@@ -425,12 +425,13 @@ function OpportunitiesContent() {
                 disabled={!canMatch}
                 onClick={() => setBestMatch((value) => !value)}
                 title={canMatch ? 'Filter by skill match' : 'Add skills to your profile to use this'}
-                className={`h-10 rounded-xl border px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   bestMatch
-                    ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
+                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                     : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
                 }`}
               >
+                {bestMatch && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />}
                 Best match
               </button>
 
@@ -438,13 +439,13 @@ function OpportunitiesContent() {
                 type="button"
                 aria-pressed={openOnly}
                 onClick={() => setOpenOnly((value) => !value)}
-                className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
+                className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
                   openOnly
-                    ? 'border-sf-emerald/35 bg-sf-emerald/10 text-sf-emerald-soft'
+                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                     : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
                 }`}
               >
-                {openOnly && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                {openOnly && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />}
                 Open roles
               </button>
 
@@ -458,43 +459,50 @@ function OpportunitiesContent() {
               />
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {ROLE_FILTERS.map((filter) => (
-                <button
-                  key={filter.label}
-                  type="button"
-                  aria-pressed={roleFilter === filter.label}
-                  onClick={() => setRoleFilter(filter.label)}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium tracking-tight transition-colors ${
-                    roleFilter === filter.label
-                      ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
-                      : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                  }`}
-                >
-                  {filter.label}
-                </button>
-              ))}
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
+              <div className="flex flex-wrap items-center gap-1">
+                {ROLE_FILTERS.map((filter) => {
+                  const active = roleFilter === filter.label;
+                  return (
+                    <button
+                      key={filter.label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setRoleFilter(filter.label)}
+                      className={`relative inline-flex h-9 items-center px-2.5 text-xs transition-colors ${
+                        active
+                          ? 'font-semibold text-[var(--text-primary)] after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-[var(--sf-action)]'
+                          : 'font-medium text-sf-muted hover:text-sf-foreground'
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-              <SkillCombobox
-                compact
-                maxChipsPreview={2}
-                value={selectedSkills}
-                onChange={setSelectedSkills}
-                placeholder="Filter by skills..."
-                ariaLabel="Filter opportunities by skills"
-                className="w-full sm:w-72"
-              />
+              <div className="flex items-center gap-2">
+                <SkillCombobox
+                  compact
+                  maxChipsPreview={2}
+                  value={selectedSkills}
+                  onChange={setSelectedSkills}
+                  placeholder="Filter by skills..."
+                  ariaLabel="Filter opportunities by skills"
+                  className="w-full sm:w-72"
+                />
 
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reset ({activeFilterCount})
-                </button>
-              )}
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    Reset ({activeFilterCount})
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -621,13 +629,13 @@ function OpportunitiesContent() {
               type="button"
               aria-pressed={openOnly}
               onClick={() => setOpenOnly((value) => !value)}
-              className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+              className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors ${
                 openOnly
-                  ? 'border-sf-emerald/40 bg-sf-emerald/12 text-sf-emerald-soft'
+                  ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                   : 'border-sf-border bg-sf-inset text-sf-muted'
               }`}
             >
-              {openOnly && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              {openOnly && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />}
               Open roles only
             </button>
 
@@ -636,12 +644,13 @@ function OpportunitiesContent() {
               aria-pressed={bestMatch}
               disabled={!canMatch}
               onClick={() => setBestMatch((value) => !value)}
-              className={`inline-flex h-11 items-center justify-center rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
+              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
                 bestMatch
-                  ? 'border-sf-action/45 bg-sf-action/12 text-sf-foreground'
+                  ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                   : 'border-sf-border bg-sf-inset text-sf-muted'
               }`}
             >
+              {bestMatch && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />}
               Best match
             </button>
           </div>

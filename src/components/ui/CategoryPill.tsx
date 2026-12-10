@@ -35,15 +35,11 @@ const LOWERCASE_CATEGORY_CLASSES: Record<string, string> = Object.fromEntries(
 );
 
 export function CategoryPill({ category }: { category: string }) {
-  const className =
-    CATEGORY_CLASSES[category] ??
-    LOWERCASE_CATEGORY_CLASSES[category.trim().toLowerCase()] ??
-    'sf-cat-sky';
+  void CATEGORY_CLASSES;
+  void LOWERCASE_CATEGORY_CLASSES;
 
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium tracking-tight ${className}`}
-    >
+    <span className="inline-flex items-center text-xs font-medium text-[var(--text-secondary)]">
       {category}
     </span>
   );

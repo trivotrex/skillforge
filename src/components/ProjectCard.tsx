@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Pin, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { RoleApplyModal } from './RoleApplyModal';
@@ -121,11 +121,9 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
       themeId={project.card_theme}
       effects={project.card_effects}
       className={`p-4 sm:p-5 sf-card-hover ${
-        boostedProject
-          ? 'border-amber-500/50 bg-amber-500/[0.04]'
-          : proProject
-            ? 'sf-pro-card sf-pro-glow'
-            : 'border-sf-border bg-sf-surface'
+        boostedProject || proProject
+          ? 'sf-pro-card'
+          : 'border-sf-border bg-sf-surface'
       }`}
     >
       <div className="min-w-0">
@@ -144,35 +142,46 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
           </Link>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <CampusStamp code={university?.short_name} />
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
             <CategoryPill category={project.category} />
-            <span className="text-xs tabular-nums text-[var(--text-muted)]" suppressHydrationWarning>
+            <span className="tabular-nums text-[var(--text-muted)]" suppressHydrationWarning>
               · {postedLabel}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {project.is_pinned && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/12 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-action)]">
-                <Pin className="h-3 w-3" aria-hidden="true" />
-                Pinned
-              </span>
-            )}
-            {project.is_official && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-emerald-soft)]">
-                <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-                {project.official_label || 'Official'}
-              </span>
-            )}
-            {boostedProject && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
-                <Zap className="h-3 w-3" aria-hidden="true" />
-                Boosted
-              </span>
-            )}
-            {proProject && <ProProjectPill compact />}
-          </div>
+          {(project.is_pinned || project.is_official || boostedProject || proProject) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+              {project.is_pinned && (
+                <span className="text-[var(--sf-action)]">Pinned</span>
+              )}
+              {project.is_official && (
+                <>
+                  {project.is_pinned && <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>}
+                  <span className="text-[var(--sf-emerald-soft)]">
+                    {project.official_label || 'Official'}
+                  </span>
+                </>
+              )}
+              {boostedProject && (
+                <>
+                  {(project.is_pinned || project.is_official) && (
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  )}
+                  <span className="text-[var(--sf-gold)]">Boosted</span>
+                </>
+              )}
+              {proProject && (
+                <>
+                  {(project.is_pinned || project.is_official || boostedProject) && (
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  )}
+                  <ProProjectPill compact />
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -221,22 +230,14 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                     <span className="block truncate text-xs font-semibold text-sf-foreground">
                       {role.role_title}
                     </span>
-                    <span className="mt-1 flex flex-wrap gap-1">
-                      {role.required_skills.slice(0, 3).map((skill) => (
-                        <span
-                          key={skill}
-                          className="max-w-[160px] truncate rounded-md bg-sf-raised px-1.5 py-0.5 text-[10px] text-sf-muted"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                      {role.required_skills.length > 3 && (
-                        <span className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-sf-quiet">
-                          +{role.required_skills.length - 3}
-                        </span>
-                      )}
-                      {role.required_skills.length === 0 && (
-                        <span className="text-[10px] text-sf-quiet">Open to all skill backgrounds</span>
+                    <span className="mt-1 block truncate text-[11px] text-sf-muted">
+                      {role.required_skills.length > 0 ? (
+                        <>
+                          {role.required_skills.slice(0, 3).join(' · ')}
+                          {role.required_skills.length > 3 && ` · +${role.required_skills.length - 3}`}
+                        </>
+                      ) : (
+                        'Open to all skill backgrounds'
                       )}
                     </span>
                   </span>
@@ -252,7 +253,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                 type="button"
                 onClick={scrollRoles}
                 aria-label="Scroll roles"
-                className="absolute right-0 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-sf-border bg-sf-surface text-sf-muted shadow-xs transition-colors hover:text-sf-foreground"
+                className="absolute right-0 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg border border-sf-border bg-sf-surface text-sf-muted shadow-xs transition-colors hover:text-sf-foreground"
               >
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
@@ -285,7 +286,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
             </span>
           </Link>
           {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
               {project.creator.trust_score}%
             </span>
@@ -298,7 +299,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
         <div className="flex shrink-0 items-center gap-2">
           {hasMatchContext && best && openRoles.length > 0 && (
-            <span className="rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2 py-0.5 text-xs font-bold tabular-nums text-sf-emerald-soft">
+            <span className="font-mono text-xs font-semibold tabular-nums text-sf-emerald-soft">
               {best.match.scorePercentage}% match
             </span>
           )}

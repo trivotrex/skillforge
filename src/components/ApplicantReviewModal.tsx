@@ -201,8 +201,8 @@ export function ApplicantReviewModal({
                 <div className="flex shrink-0 items-center gap-1.5">
                   <TierBadge tier={candidateTier} proAsBuilder />
                   {applicant?.university && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 shrink-0">
-                      {applicant.university.short_name}
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-secondary)] shrink-0">
+                      · {applicant.university.short_name}
                     </span>
                   )}
                 </div>

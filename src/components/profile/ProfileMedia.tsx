@@ -364,8 +364,8 @@ export function ProfileMediaEditor() {
             Banner ({MEDIA_SPECS.banner.requirementHint}) · Avatar ({MEDIA_SPECS.avatar.requirementHint}).
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2.5 py-1 text-[11px] font-medium text-sf-emerald-soft">
-          <ShieldCheck className="h-3.5 w-3.5" />
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-sf-emerald-soft">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
           Safety filter on
         </span>
       </div>

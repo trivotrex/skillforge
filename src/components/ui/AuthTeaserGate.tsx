@@ -46,14 +46,14 @@ export function AuthTeaserGate({
     <div className="relative isolate flex-1 overflow-hidden bg-sf-canvas min-h-screen text-sf-foreground">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
         <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-sf-border bg-sf-surface px-3 py-1.5 text-xs font-medium tracking-tight text-sf-foreground">
-            <Lock className="h-3.5 w-3.5 text-sf-action" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
+            <Lock className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
             Verified Campus Member Feature
           </span>
-          <h1 className="mt-4 text-3xl font-medium leading-[1.05] tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
+          <h1 className="mt-3 text-3xl font-medium leading-[1.05] tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
             {title}
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
             {subtitle}
           </p>
         </div>
@@ -62,13 +62,13 @@ export function AuthTeaserGate({
           {benefits.map(({ icon: Icon, title: benefitTitle, body }) => (
             <div
               key={benefitTitle}
-              className={`rounded-2xl p-5 ${GLASS} transition-transform duration-200 hover:-translate-y-1`}
+              className={`rounded-2xl p-5 ${GLASS}`}
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/5 text-sky-300">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-action)]">
                 <Icon className="h-5 w-5" />
               </span>
-              <h2 className="mt-3 text-sm font-bold text-white">{benefitTitle}</h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">{body}</p>
+              <h2 className="mt-3 text-sm font-bold text-[var(--text-primary)]">{benefitTitle}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{body}</p>
             </div>
           ))}
         </div>
@@ -84,21 +84,21 @@ export function AuthTeaserGate({
           <Link href={secondaryHref} className="sf-btn-secondary text-sm">
             {secondaryLabel}
           </Link>
-          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             .ac.id &amp; .edu verified only
           </span>
         </div>
 
         {/* Blurred, non-interactive preview of the unlocked experience */}
-        <div className="relative mt-10 overflow-hidden rounded-[28px] border border-white/[0.12] bg-slate-950/40 p-2.5">
+        <div className="relative mt-10 overflow-hidden rounded-[28px] border border-[var(--border-subtle)] bg-slate-950/40 p-2.5">
           <div aria-hidden="true" className="pointer-events-none select-none opacity-75 blur-[1.5px] backdrop-blur-md">
             <Preview kind={preview} />
           </div>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/35" />
           <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
-            <span className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-200 ${GLASS}`}>
-              <Lock className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-sm">
+              <Lock className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
               Unlocks after you sign in
             </span>
           </div>

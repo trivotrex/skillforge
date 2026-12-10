@@ -262,9 +262,9 @@ function TalentDirectoryContent() {
         <div className="container mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-7 sm:pt-8">
           <div className="flex flex-wrap items-end justify-between gap-5 sm:gap-6">
             <div>
-              <div className="mb-2.5 inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
-                <span>Campus directory</span>
-              </div>
+              <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                Campus directory
+              </p>
               <h1 className="sf-hero-heading max-w-[20ch] text-[clamp(1.9rem,7.5vw,3.4rem)] leading-[1.05] text-[var(--text-primary)] sm:leading-[1.02]">
                 Students ready to join a project
               </h1>
@@ -341,21 +341,18 @@ function TalentDirectoryContent() {
                 onClick={() => setMobileFiltersOpen(true)}
                 className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
                   mobileSheetFilterCount > 0
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-                <span>Filters</span>
-                {mobileSheetFilterCount > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums text-white">
-                    {mobileSheetFilterCount}
-                  </span>
-                )}
+                <span className="tabular-nums">
+                  Filters{mobileSheetFilterCount > 0 ? ` · ${mobileSheetFilterCount}` : ''}
+                </span>
               </button>
             </div>
 
-            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-4 pb-0.5">
+            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] px-4">
               {ROLE_FILTERS.map((filter) => (
                 <TactileCheckPill
                   key={filter.label}
@@ -370,7 +367,7 @@ function TalentDirectoryContent() {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-secondary)]"
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 px-2.5 text-xs font-medium text-[var(--text-secondary)]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset ({activeFilterCount})
@@ -398,7 +395,11 @@ function TalentDirectoryContent() {
                 ariaLabel="Filter by campus"
               />
 
-              <TactileCheckPill selected={availableOnly} onClick={() => setAvailableOnly((value) => !value)}>
+              <TactileCheckPill
+                variant="toggle"
+                selected={availableOnly}
+                onClick={() => setAvailableOnly((value) => !value)}
+              >
                 Available only
               </TactileCheckPill>
 
@@ -412,37 +413,41 @@ function TalentDirectoryContent() {
               />
             </CommandSearchBar>
 
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {ROLE_FILTERS.map((filter) => (
-                <TactileCheckPill
-                  key={filter.label}
-                  selected={roleFilter === filter.label}
-                  onClick={() => setRoleFilter(filter.label)}
-                >
-                  {filter.label}
-                </TactileCheckPill>
-              ))}
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
+              <div className="flex flex-wrap items-center gap-1">
+                {ROLE_FILTERS.map((filter) => (
+                  <TactileCheckPill
+                    key={filter.label}
+                    selected={roleFilter === filter.label}
+                    onClick={() => setRoleFilter(filter.label)}
+                  >
+                    {filter.label}
+                  </TactileCheckPill>
+                ))}
+              </div>
 
-              <SkillCombobox
-                compact
-                maxChipsPreview={2}
-                value={selectedSkills}
-                onChange={setSelectedSkills}
-                placeholder="Filter by skills..."
-                ariaLabel="Filter students by skills"
-                className="w-full sm:w-72"
-              />
+              <div className="flex items-center gap-2">
+                <SkillCombobox
+                  compact
+                  maxChipsPreview={2}
+                  value={selectedSkills}
+                  onChange={setSelectedSkills}
+                  placeholder="Filter by skills..."
+                  ariaLabel="Filter students by skills"
+                  className="w-full sm:w-72"
+                />
 
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reset ({activeFilterCount})
-                </button>
-              )}
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    Reset ({activeFilterCount})
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -552,14 +557,14 @@ function TalentDirectoryContent() {
             type="button"
             aria-pressed={availableOnly}
             onClick={() => setAvailableOnly((value) => !value)}
-            className={`flex h-11 w-full items-center justify-between rounded-xl border px-3.5 text-xs font-semibold transition-colors ${
+            className={`flex h-11 w-full items-center justify-between rounded-lg border px-3.5 text-xs font-semibold transition-colors ${
               availableOnly
-                ? 'border-[var(--sf-emerald)]/40 bg-[var(--sf-emerald)]/12 text-[var(--sf-emerald-soft)]'
+                ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)]'
             }`}
           >
             <span>Available for workmates only</span>
-            <span className="text-[11px] font-semibold">
+            <span className={`font-mono text-[11px] font-semibold ${availableOnly ? 'text-[var(--sf-action)]' : 'text-[var(--text-muted)]'}`}>
               {availableOnly ? 'On' : 'Off'}
             </span>
           </button>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { BadgeCheck, Clock, ExternalLink, Loader2, Send, XCircle } from 'lucide-react';
+import { BadgeCheck, ExternalLink, Loader2, Send } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -128,8 +128,8 @@ export function CommitteeAdmissionCard() {
         </div>
 
         {isVerified ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-3 py-1 text-xs font-semibold text-[var(--sf-emerald-soft)]">
-            <BadgeCheck className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-emerald-soft)]">
+            <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             Verified · {profile?.committee_name || 'Official Committee'}
           </span>
         ) : !hasPending && !isOpenForm ? (
@@ -150,20 +150,20 @@ export function CommitteeAdmissionCard() {
               {latest.committee_name} · {latest.organization_type}
             </span>
             {latest.status === 'pending' && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
-                <Clock className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-gold)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
                 Pending review
               </span>
             )}
             {latest.status === 'approved' && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-emerald-soft)]">
-                <BadgeCheck className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-emerald-soft)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
                 Approved
               </span>
             )}
             {latest.status === 'declined' && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-rose-400">
-                <XCircle className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-maroon)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-maroon)]" aria-hidden="true" />
                 Declined
               </span>
             )}

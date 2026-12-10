@@ -9,8 +9,7 @@ export function ProjectCardSkeleton({ className = '' }: { className?: string }) 
       aria-hidden="true"
     >
       <div className="flex items-center gap-2">
-        <div className={`${BASE} h-5 w-20 rounded-full`} />
-        <div className={`${BASE} h-5 w-16 rounded-full`} />
+        <div className={`${BASE} h-3.5 w-32`} />
       </div>
       <div className={`${BASE} mt-4 h-6 w-4/5`} />
       <div className={`${BASE} mt-2 h-4 w-full`} />

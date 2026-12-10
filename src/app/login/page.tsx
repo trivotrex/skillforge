@@ -345,16 +345,11 @@ function LoginContent() {
               </HairlineCard>
             ))}
 
-            <div className="flex flex-wrap gap-1.5 pt-2">
-              {PRESEEDED_UNIVERSITIES.slice(0, 8).map((university) => (
-                <span
-                  key={university.id}
-                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)]"
-                >
-                  {university.short_name}
-                </span>
-              ))}
-            </div>
+            <p className="pt-2 font-mono text-[11px] font-medium tracking-[0.04em] text-[var(--text-muted)]">
+              {PRESEEDED_UNIVERSITIES.slice(0, 8)
+                .map((university) => university.short_name)
+                .join(' · ')}
+            </p>
           </div>
         </div>
 

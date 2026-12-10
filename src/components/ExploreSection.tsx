@@ -12,7 +12,6 @@ import {
   SlidersHorizontal,
   Users,
   X,
-  Zap,
 } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
@@ -391,33 +390,25 @@ export function ExploreSection({
                 onClick={() => setMobileFiltersOpen(true)}
                 className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
                   mobileSheetFilterCount > 0
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-                <span>Filters</span>
-                {mobileSheetFilterCount > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums text-white">
-                    {mobileSheetFilterCount}
-                  </span>
-                )}
+                <span className="tabular-nums">
+                  Filters{mobileSheetFilterCount > 0 ? ` · ${mobileSheetFilterCount}` : ''}
+                </span>
               </button>
             </div>
 
-            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-4 pb-0.5">
-              <button
-                type="button"
-                aria-pressed={quickFilter === null}
+            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] px-4">
+              <TactileCheckPill
+                selected={quickFilter === null}
                 onClick={() => setQuickFilter(null)}
-                className={`inline-flex h-10 shrink-0 snap-start items-center rounded-xl border px-3.5 text-xs font-medium transition-colors ${
-                  quickFilter === null
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
-                }`}
+                className="h-10 snap-start"
               >
                 All tracks
-              </button>
+              </TactileCheckPill>
               {QUICK_FILTERS.map((filter) => (
                 <TactileCheckPill
                   key={filter.id}
@@ -434,17 +425,17 @@ export function ExploreSection({
                 <button
                   type="button"
                   onClick={() => setHeroTrack('all')}
-                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1.5 rounded-xl border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-3 text-xs font-medium text-[var(--text-primary)]"
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 px-2.5 text-xs font-medium text-[var(--sf-action)]"
                 >
                   <span>{activeHeroTrackLabel}</span>
-                  <X className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
               {activeFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-secondary)]"
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 px-2.5 text-xs font-medium text-[var(--text-secondary)]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset
@@ -508,19 +499,36 @@ export function ExploreSection({
               )}
             </CommandSearchBar>
 
-            <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center gap-1.5">
-              {QUICK_FILTERS.map((filter) => (
+            <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
+              <div className="flex flex-wrap items-center gap-1">
                 <TactileCheckPill
-                  key={filter.id}
-                  selected={quickFilter === filter.id}
-                  onClick={() =>
-                    setQuickFilter((current) => (current === filter.id ? null : filter.id))
-                  }
+                  selected={quickFilter === null}
+                  onClick={() => setQuickFilter(null)}
                 >
-                  {filter.id}
+                  All tracks
                 </TactileCheckPill>
-              ))}
-              <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
+                {QUICK_FILTERS.map((filter) => (
+                  <TactileCheckPill
+                    key={filter.id}
+                    selected={quickFilter === filter.id}
+                    onClick={() =>
+                      setQuickFilter((current) => (current === filter.id ? null : filter.id))
+                    }
+                  >
+                    {filter.id}
+                  </TactileCheckPill>
+                ))}
+                {activeHeroTrackLabel && (
+                  <button
+                    type="button"
+                    onClick={() => setHeroTrack('all')}
+                    className="ml-2 inline-flex h-8 items-center gap-1 px-2 text-xs font-medium text-[var(--sf-action)] transition-opacity hover:opacity-80"
+                  >
+                    <span>{activeHeroTrackLabel}</span>
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
               <SkillCombobox
                 compact
                 maxChipsPreview={2}
@@ -530,16 +538,6 @@ export function ExploreSection({
                 ariaLabel="Filter projects by skills"
                 className="w-full sm:w-72"
               />
-              {activeHeroTrackLabel && (
-                <button
-                  type="button"
-                  onClick={() => setHeroTrack('all')}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--sf-action)]/16"
-                >
-                  <span>{activeHeroTrackLabel}</span>
-                  <X className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                </button>
-              )}
             </div>
           </div>
         </div>
@@ -618,34 +616,28 @@ export function ExploreSection({
                         }}
                         aria-pressed={isSelected}
                         className={`group relative flex w-full items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 ${
-                          boosted
-                            ? isSelected
-                              ? 'bg-amber-500/[0.09]'
-                              : 'bg-amber-500/[0.04] hover:bg-amber-500/[0.08]'
-                            : isSelected
-                              ? 'bg-[var(--bg-elevated)]/80'
-                              : pro
-                                ? 'bg-[var(--sf-gold)]/[0.04] hover:bg-[var(--bg-elevated)]/50'
-                                : 'hover:bg-[var(--bg-elevated)]/45'
+                          isSelected
+                            ? 'bg-[var(--bg-elevated)]/80'
+                            : 'hover:bg-[var(--bg-elevated)]/45'
                         }`}
                       >
 
                         <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-2">
+                          <span className="flex items-baseline justify-between gap-2">
                             <span className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)] sm:line-clamp-1 sm:truncate">
                               {project.title}
                             </span>
-                            {boosted && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
-                                <Zap className="h-3 w-3" aria-hidden="true" />
-                                Boosted
+                            {(boosted || pro) && (
+                              <span className="shrink-0 text-[11px] font-medium text-[var(--sf-gold)]">
+                                {boosted && pro ? 'Boosted · Pro' : boosted ? 'Boosted' : 'Pro'}
                               </span>
                             )}
-                            {pro && <ProProjectPill compact />}
-                            <CategoryPill category={project.category} />
                           </span>
-                          <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                          <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                             <CampusStamp code={university?.short_name} />
+                            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                            <CategoryPill category={project.category} />
+                            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
                             <span className="tabular-nums">
                               {roles.length} open {roles.length === 1 ? 'role' : 'roles'}
                             </span>
@@ -690,24 +682,28 @@ export function ExploreSection({
                 <SpotlightCard
                   key={selectedProject.id}
                   className={`sf-tab-enter sf-surface rounded-2xl p-5 sm:p-6 ${
-                    isProjectBoosted(selectedProject)
-                      ? 'border border-amber-500/50 bg-amber-500/[0.04]'
-                      : isProjectPro(selectedProject)
-                        ? 'sf-pro-card'
-                        : ''
+                    isProjectBoosted(selectedProject) || isProjectPro(selectedProject)
+                      ? 'sf-pro-card'
+                      : ''
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
                       <CampusStamp code={campusFor(selectedProject)?.short_name} />
+                      <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
                       <CategoryPill category={selectedProject.category} />
                       {isProjectBoosted(selectedProject) && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
-                          <Zap className="h-3 w-3" aria-hidden="true" />
-                          Boosted
-                        </span>
+                        <>
+                          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                          <span className="text-[11px] font-medium text-[var(--sf-gold)]">Boosted</span>
+                        </>
                       )}
-                      {isProjectPro(selectedProject) && <ProProjectPill compact />}
+                      {isProjectPro(selectedProject) && (
+                        <>
+                          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                          <ProProjectPill compact />
+                        </>
+                      )}
                     </div>
                     <Link
                       href={`/projects/${selectedProject.id}`}
@@ -744,9 +740,9 @@ export function ExploreSection({
                     </Link>
                     {selectedProject.creator?.trust_score != null &&
                     (selectedProject.creator?.vouch_count ?? 0) > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                         <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        {selectedProject.creator.trust_score}% Trust ({selectedProject.creator.vouch_count})
+                        {selectedProject.creator.trust_score}% trust ({selectedProject.creator.vouch_count})
                       </span>
                     ) : (
                       <span className="text-[11px] font-medium text-[var(--text-muted)]">
@@ -819,16 +815,14 @@ export function ExploreSection({
                               </button>
                             </div>
                             {role.required_skills.length > 0 && (
-                              <div className="mt-2.5 flex flex-wrap gap-1">
-                                {role.required_skills.slice(0, 5).map((skill) => (
-                                  <span
-                                    key={skill}
-                                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
-                                  >
-                                    {skill}
+                              <p className="mt-2.5 text-xs text-[var(--text-secondary)]">
+                                {role.required_skills.slice(0, 5).join(' · ')}
+                                {role.required_skills.length > 5 && (
+                                  <span className="tabular-nums text-[var(--text-muted)]">
+                                    {' '}· +{role.required_skills.length - 5}
                                   </span>
-                                ))}
-                              </div>
+                                )}
+                              </p>
                             )}
                           </div>
                         );
@@ -988,16 +982,22 @@ export function ExploreSection({
       >
         {selectedProject && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <CampusStamp code={campusFor(selectedProject)?.short_name} />
+              <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
               <CategoryPill category={selectedProject.category} />
               {isProjectBoosted(selectedProject) && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-tight text-[var(--sf-gold)]">
-                  <Zap className="h-3 w-3" aria-hidden="true" />
-                  Boosted
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <span className="text-[11px] font-medium text-[var(--sf-gold)]">Boosted</span>
+                </>
               )}
-              {isProjectPro(selectedProject) && <ProProjectPill compact />}
+              {isProjectPro(selectedProject) && (
+                <>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <ProProjectPill compact />
+                </>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1022,9 +1022,9 @@ export function ExploreSection({
               </Link>
               {selectedProject.creator?.trust_score != null &&
               (selectedProject.creator?.vouch_count ?? 0) > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  {selectedProject.creator.trust_score}% Trust ({selectedProject.creator.vouch_count})
+                  {selectedProject.creator.trust_score}% trust ({selectedProject.creator.vouch_count})
                 </span>
               ) : (
                 <span className="text-[11px] font-medium text-[var(--text-muted)]">New builder</span>
@@ -1094,16 +1094,14 @@ export function ExploreSection({
                         </button>
                       </div>
                       {role.required_skills.length > 0 && (
-                        <div className="mt-2.5 flex flex-wrap gap-1.5">
-                          {role.required_skills.slice(0, 6).map((skill) => (
-                            <span
-                              key={skill}
-                              className="max-w-full truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
-                            >
-                              {skill}
+                        <p className="mt-2.5 text-xs text-[var(--text-secondary)]">
+                          {role.required_skills.slice(0, 6).join(' · ')}
+                          {role.required_skills.length > 6 && (
+                            <span className="tabular-nums text-[var(--text-muted)]">
+                              {' '}· +{role.required_skills.length - 6}
                             </span>
-                          ))}
-                        </div>
+                          )}
+                        </p>
                       )}
                     </div>
                   );

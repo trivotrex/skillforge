@@ -298,30 +298,38 @@ export default function DashboardPage() {
     <div
       key={proj.id}
       className={`rounded-2xl border p-5 space-y-5 flex flex-col justify-between ${
-        boosted
-          ? 'border-amber-500/50 bg-amber-500/[0.04]'
-          : isProjectPro(proj)
-            ? 'sf-pro-card sf-pro-glow'
-            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
+        boosted || isProjectPro(proj)
+          ? 'sf-pro-card'
+          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
       }`}
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="font-medium text-[var(--text-secondary)]">
               {proj.category}
             </span>
             {boosted && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
-                <Zap className="h-3 w-3" aria-hidden="true" />
-                {boostExpiry ? `Boosted until ${boostExpiry}` : 'Boosted'}
-              </span>
+              <>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                <span className="text-[11px] font-medium text-[var(--sf-gold)]">
+                  {boostExpiry ? `Boosted until ${boostExpiry}` : 'Boosted'}
+                </span>
+              </>
             )}
-            {isProjectPro(proj) && <ProProjectPill compact />}
+            {isProjectPro(proj) && (
+              <>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                <ProProjectPill compact />
+              </>
+            )}
             {proj.status === 'Closed' && (
-              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
-                Closed
-              </span>
+              <>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                  Closed
+                </span>
+              </>
             )}
           </div>
           <div className="flex items-center gap-1.5">
@@ -329,7 +337,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => handleToggleProjectStatus(proj.id, proj.status)}
               title={proj.status === 'Open' ? 'Close this project to new applications' : 'Reopen this project for applications'}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               {proj.status === 'Open' ? 'Close' : 'Reopen'}
             </button>
@@ -462,13 +470,13 @@ export default function DashboardPage() {
             />
             Dashboard
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1 flex items-center gap-2">
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 flex flex-wrap items-center gap-2">
             <span>
-              Logged in as <strong className="text-white font-semibold">{profile?.full_name || user.email}</strong>
+              Logged in as <strong className="text-[var(--text-primary)] font-semibold">{profile?.full_name || user.email}</strong>
             </span>
             {profile?.university && (
-              <span className="font-bold text-[10px] px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800">
-                {profile.university.name} ({profile.university.short_name})
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-secondary)]">
+                · {profile.university.name} ({profile.university.short_name})
               </span>
             )}
           </p>
@@ -525,8 +533,8 @@ export default function DashboardPage() {
                 {incomingApplications.length}
               </span>
               {pendingIncoming > 0 && (
-                <span className="text-[11px] font-bold text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-800/60">
-                  {pendingIncoming} pending
+                <span className="font-mono text-xs font-medium tabular-nums text-[var(--sf-gold)]">
+                  · {pendingIncoming} pending
                 </span>
               )}
             </div>
@@ -546,8 +554,8 @@ export default function DashboardPage() {
                 {activeSubmittedApplications.length}
               </span>
               {pendingInvites > 0 && (
-                <span className="text-[11px] font-bold text-sky-300 bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-800/60">
-                  {pendingInvites} invite{pendingInvites > 1 ? 's' : ''}
+                <span className="font-mono text-xs font-medium tabular-nums text-[var(--sf-action)]">
+                  · {pendingInvites} invite{pendingInvites > 1 ? 's' : ''}
                 </span>
               )}
             </div>
@@ -582,7 +590,7 @@ export default function DashboardPage() {
         >
           <Briefcase className="w-4 h-4" />
           Projects I&apos;m Running
-          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold border border-[var(--border-strong)]">
+          <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
             {activeProjects.length}
           </span>
         </button>
@@ -604,7 +612,7 @@ export default function DashboardPage() {
         >
           <Send className="w-4 h-4" />
           Applications Submitted
-          <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold border border-[var(--border-strong)]">
+          <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
             {activeSubmittedApplications.length}
           </span>
         </button>
@@ -627,11 +635,11 @@ export default function DashboardPage() {
           <Users className="w-4 h-4" />
           Workmate Invites Received
           {pendingInvites > 0 ? (
-            <span className="px-2 py-0.5 rounded-full text-[11px] bg-amber-500 text-black font-semibold">
+            <span className="rounded-[4px] bg-[var(--sf-action)] px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-white">
               {pendingInvites}
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] font-semibold border border-[var(--border-strong)]">
+            <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
               {myInvitations.length}
             </span>
           )}
@@ -671,18 +679,18 @@ export default function DashboardPage() {
                   >
                     <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-white text-sm">
+                        <span className="font-bold text-[var(--text-primary)] text-sm">
                           {app.applicant?.full_name || 'Anonymous Student'}
                         </span>
                         <TierBadge tier={applicationTier(app)} />
                         {proApplicant && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
-                            Priority Pro applicant
+                          <span className="text-[11px] font-medium text-[var(--sf-gold)]">
+                            · Priority Pro applicant
                           </span>
                         )}
                         {app.applicant?.university && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800">
-                            {app.applicant.university.short_name}
+                          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-secondary)]">
+                            · {app.applicant.university.short_name}
                           </span>
                         )}
                         <span className="text-xs text-slate-400">
@@ -718,8 +726,8 @@ export default function DashboardPage() {
                           compact
                         />
                         {proApplicant && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amber-300">
-                             Top Priority Match
+                          <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--sf-gold)]">
+                            · Top Priority Match
                           </span>
                         )}
                       </div>
@@ -861,39 +869,40 @@ export default function DashboardPage() {
                   <div
                     key={proj.id}
                     className={`rounded-2xl border p-5 space-y-4 flex flex-col justify-between ${
-                      boosted
-                        ? 'border-amber-500/50 bg-amber-500/[0.04]'
-                        : isProjectPro(proj)
-                          ? 'sf-pro-card sf-pro-glow'
-                          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
+                      boosted || isProjectPro(proj)
+                        ? 'sf-pro-card'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
                     }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--bg-elevated)] text-slate-300 border border-[var(--border-strong)]">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="font-medium text-[var(--text-secondary)]">
                             {proj.category}
                           </span>
                           {boosted && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
-                              <Zap className="h-3 w-3" aria-hidden="true" />
-                              {boostExpiry ? `Boosted until ${boostExpiry}` : 'Boosted'}
-                            </span>
+                            <>
+                              <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                              <span className="text-[11px] font-medium text-[var(--sf-gold)]">
+                                {boostExpiry ? `Boosted until ${boostExpiry}` : 'Boosted'}
+                              </span>
+                            </>
                           )}
-                          {isProjectPro(proj) && <ProProjectPill compact />}
+                          {isProjectPro(proj) && (
+                            <>
+                              <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                              <ProProjectPill compact />
+                            </>
+                          )}
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleToggleProjectStatus(proj.id, proj.status)}
                             title={proj.status === 'Open' ? 'Close this project to new applications' : 'Reopen this project for applications'}
-                            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
-                              proj.status === 'Open'
-                                ? 'bg-[var(--bg-inset)] text-slate-300 border-[var(--border-subtle)] hover:border-emerald-800/60 hover:text-emerald-300'
-                                : 'bg-[var(--bg-inset)] text-slate-400 border-[var(--border-subtle)] hover:border-sky-800/60 hover:text-sky-300'
-                            }`}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                           >
-                            <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                            <span className={`w-1.5 h-1.5 rounded-full ${proj.status === 'Open' ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--text-muted)]'}`} />
                             {proj.status === 'Open' ? 'Close project' : 'Reopen project'}
                           </button>
                           <button
@@ -1046,8 +1055,8 @@ export default function DashboardPage() {
                         >
                           {app.project?.title || 'Campus Project'}
                         </Link>
-                        <span className="text-xs font-semibold text-sky-300 bg-blue-950 px-2 py-0.5 rounded-full border border-blue-800">
-                          Role: {app.role?.role_title}
+                        <span className="text-xs font-medium text-[var(--text-secondary)]">
+                          · Role: {app.role?.role_title}
                         </span>
                       </div>
 
@@ -1173,8 +1182,8 @@ export default function DashboardPage() {
                           >
                             {app.project?.title || 'Campus Project'}
                           </Link>
-                          <span className="text-xs font-semibold text-slate-400 bg-[var(--bg-inset)] px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
-                            Role: {app.role?.role_title}
+                          <span className="text-xs font-medium text-[var(--text-muted)]">
+                            · Role: {app.role?.role_title}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500">
@@ -1240,8 +1249,8 @@ export default function DashboardPage() {
                         {inv.inviter?.full_name || 'Project Lead'}
                       </span>
                       {inv.inviter?.university && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800">
-                          {inv.inviter.university.short_name}
+                        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-secondary)]">
+                          · {inv.inviter.university.short_name}
                         </span>
                       )}
                       <span className="text-xs text-slate-400">

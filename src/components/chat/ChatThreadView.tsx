@@ -793,7 +793,7 @@ export function ChatThreadView({
                 type="button"
                 onClick={loadOlderMessages}
                 disabled={isLoadingOlder}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 {isLoadingOlder && <Loader2 className="w-3 h-3 animate-spin" />}
                 {isLoadingOlder ? 'Loading history...' : 'Load earlier messages'}
@@ -861,7 +861,7 @@ export function ChatThreadView({
                       </div>
                     )}
                     <div className="flex justify-center py-1">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action)]" />
                         {msg.content}
                       </span>
@@ -1016,7 +1016,7 @@ export function ChatThreadView({
               scrollToBottom(true);
               void markRead();
             }}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--sf-action)] text-white text-xs font-semibold shadow-lg hover:opacity-95 transition-opacity cursor-pointer"
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--sf-action)] text-white text-xs font-semibold shadow-lg hover:opacity-95 transition-opacity cursor-pointer"
           >
             <ArrowDown className="w-3.5 h-3.5" />
             <span>

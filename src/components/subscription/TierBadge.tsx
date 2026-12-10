@@ -23,16 +23,16 @@ export function TierBadge({
 }: TierBadgeProps) {
   if (tier === 'free' && !showFree) return null;
 
-  const size =
-    variant === 'compact'
-      ? 'px-1.5 py-0.5 text-[10px]'
-      : 'px-2 py-0.5 text-xs';
+  const isPill = variant === 'pill';
+  const baseClasses = isPill
+    ? 'inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-transparent px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-tight'
+    : 'inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-medium tracking-tight';
 
   if (tier === 'pro') {
     return (
       <span
         title="Pro member — priority visibility across SkillForge"
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 font-medium tracking-tight text-[var(--sf-gold)] ${size} ${className}`}
+        className={`${baseClasses} text-[var(--sf-gold)] ${className}`}
       >
         {tierBadgeLabel('pro', proAsBuilder)}
       </span>
@@ -43,7 +43,7 @@ export function TierBadge({
     return (
       <span
         title="Plus member — full builder access"
-        className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 font-medium tracking-tight text-[var(--sf-action)] ${size} ${className}`}
+        className={`${baseClasses} text-[var(--sf-action)] ${className}`}
       >
         {tierBadgeLabel('plus')}
       </span>
@@ -51,9 +51,7 @@ export function TierBadge({
   }
 
   return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-sf-border bg-sf-raised font-medium tracking-tight text-sf-muted ${size} ${className}`}
-    >
+    <span className={`${baseClasses} text-[var(--text-muted)] ${className}`}>
       {tierBadgeLabel('free')}
     </span>
   );

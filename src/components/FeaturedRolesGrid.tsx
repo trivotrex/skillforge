@@ -87,14 +87,17 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 key={role.id}
                 className={`sf-surface flex w-[85vw] max-w-[340px] shrink-0 snap-center flex-col justify-between rounded-2xl border p-4 ${
                   isProjectPro(project)
-                    ? 'sf-pro-card sf-pro-glow'
+                    ? 'sf-pro-card'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
                 }`}
               >
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <CampusStamp code={university?.short_name} />
-                    <CategoryPill category={project.category} />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5 text-xs">
+                      <CampusStamp code={university?.short_name} />
+                      <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                      <CategoryPill category={project.category} />
+                    </div>
                     {isProjectPro(project) && <ProProjectPill compact />}
                   </div>
 
@@ -108,21 +111,16 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                     {project.description}
                   </p>
 
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {role.required_skills.slice(0, 3).map((skill) => (
-                      <span
-                        key={skill}
-                        className="max-w-[140px] truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                    {role.required_skills.length > 3 && (
-                      <span className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-muted)]">
-                        +{role.required_skills.length - 3}
-                      </span>
-                    )}
-                  </div>
+                  {role.required_skills.length > 0 && (
+                    <p className="mt-3 truncate text-xs text-[var(--text-secondary)]">
+                      {role.required_skills.slice(0, 3).join(' · ')}
+                      {role.required_skills.length > 3 && (
+                        <span className="tabular-nums text-[var(--text-muted)]">
+                          {' '}· +{role.required_skills.length - 3}
+                        </span>
+                      )}
+                    </p>
+                  )}
                 </div>
 
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3.5">
@@ -183,14 +181,17 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
               <SpotlightCard
                 className={`sf-surface relative flex h-full flex-col justify-between rounded-2xl border p-6 sm:p-8 sf-card-hover ${
                   isProjectPro(project)
-                    ? 'sf-pro-card sf-pro-glow'
+                    ? 'sf-pro-card'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
                 }`}
               >
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <CampusStamp code={university?.short_name} />
-                    <CategoryPill category={project.category} />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <CampusStamp code={university?.short_name} />
+                      <span aria-hidden="true" className="text-xs text-[var(--text-muted)]">·</span>
+                      <CategoryPill category={project.category} />
+                    </div>
                     {isProjectPro(project) && <ProProjectPill compact />}
                   </div>
 
@@ -222,10 +223,13 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                       </>
                     )}
                     {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
-                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                        {project.creator.trust_score}% Trust
-                      </span>
+                      <>
+                        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          {project.creator.trust_score}% trust
+                        </span>
+                      </>
                     )}
                   </div>
 
@@ -233,21 +237,16 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                     {project.description}
                   </p>
 
-                  <div className="mt-5 flex flex-wrap gap-1.5">
-                    {role.required_skills.slice(0, 5).map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                    {role.required_skills.length > 5 && (
-                      <span className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-semibold tabular-nums text-[var(--text-muted)]">
-                        +{role.required_skills.length - 5}
-                      </span>
-                    )}
-                  </div>
+                  {role.required_skills.length > 0 && (
+                    <p className="mt-5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {role.required_skills.slice(0, 5).join(' · ')}
+                      {role.required_skills.length > 5 && (
+                        <span className="tabular-nums text-[var(--text-muted)]">
+                          {' '}· +{role.required_skills.length - 5}
+                        </span>
+                      )}
+                    </p>
+                  )}
                 </div>
 
                 <div className="mt-8 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-5">
@@ -286,9 +285,12 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 className="flex flex-1 flex-col justify-between p-5 sm:p-6 transition-colors hover:bg-[var(--bg-elevated)]/60"
               >
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <CampusStamp code={university?.short_name} />
-                    <CategoryPill category={project.category} />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <CampusStamp code={university?.short_name} />
+                      <span aria-hidden="true" className="text-xs text-[var(--text-muted)]">·</span>
+                      <CategoryPill category={project.category} />
+                    </div>
                     {isProjectPro(project) && <ProProjectPill compact />}
                   </div>
 
@@ -299,16 +301,16 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                     {project.title}
                   </p>
 
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {role.required_skills.slice(0, 3).map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+                  {role.required_skills.length > 0 && (
+                    <p className="mt-3 truncate text-xs text-[var(--text-secondary)]">
+                      {role.required_skills.slice(0, 3).join(' · ')}
+                      {role.required_skills.length > 3 && (
+                        <span className="tabular-nums text-[var(--text-muted)]">
+                          {' '}· +{role.required_skills.length - 3}
+                        </span>
+                      )}
+                    </p>
+                  )}
                 </div>
 
                 <div className="mt-5 flex items-center justify-between gap-3">

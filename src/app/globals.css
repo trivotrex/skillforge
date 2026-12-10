@@ -355,43 +355,28 @@ html.dark .sf-surface {
   box-shadow: 0 18px 44px -34px rgb(0 0 0 / 45%);
 }
 
-/* Category pills: neutral semantic base, no competing tints or status dots. */
-.sf-cat-amber {
-  color: var(--text-secondary);
-  background-color: var(--bg-inset);
-  border-color: var(--border-subtle);
-}
-
-.sf-cat-emerald {
-  color: var(--sf-emerald-soft);
-  background-color: color-mix(in srgb, var(--sf-emerald) 10%, transparent);
-  border-color: color-mix(in srgb, var(--sf-emerald) 24%, transparent);
-}
-
-.sf-cat-violet {
-  color: var(--text-secondary);
-  background-color: var(--bg-inset);
-  border-color: var(--border-subtle);
-}
-
+/* Category labels: neutral editorial ink, no pastel pill tints. */
+.sf-cat-amber,
+.sf-cat-emerald,
+.sf-cat-violet,
 .sf-cat-sky {
   color: var(--text-secondary);
-  background-color: var(--bg-inset);
-  border-color: var(--border-subtle);
+  background-color: transparent;
+  border-color: transparent;
 }
 
-/* Pro tier surface. Amber Gold reserved strictly for Pro highlights. */
+/* Pro tier surface. Restrained warm gold hairline without glow. */
 .sf-pro-card {
   background-color: var(--bg-surface);
-  border-color: color-mix(in srgb, var(--sf-gold) 45%, transparent);
+  border-color: color-mix(in srgb, var(--sf-gold) 32%, transparent);
 }
 
 .sf-pro-glow {
-  border-color: color-mix(in srgb, var(--sf-gold) 55%, transparent) !important;
+  border-color: color-mix(in srgb, var(--sf-gold) 36%, transparent) !important;
 }
 
 .sf-pro-card:hover {
-  border-color: color-mix(in srgb, var(--sf-gold) 80%, transparent);
+  border-color: color-mix(in srgb, var(--sf-gold) 55%, transparent);
 }
 
 .sf-hero-accent {
@@ -776,29 +761,6 @@ body {
 
 ::view-transition-new(root) {
   z-index: 9999;
-}
-
-.sf-theme-orbit {
-  animation: sf-theme-orbit 4.5s linear infinite;
-}
-
-@keyframes sf-theme-orbit {
-  to { transform: rotate(360deg); }
-}
-
-.sf-theme-star {
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  border-radius: 9999px;
-  background: #fcd34d;
-  box-shadow: 0 0 4px rgba(245, 158, 11, 0.9);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sf-theme-orbit {
-    animation: none !important;
-  }
 }
 
 /* Marquee */

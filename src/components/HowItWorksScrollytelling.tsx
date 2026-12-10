@@ -138,7 +138,7 @@ export function HowItWorksScrollytelling() {
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
                     Campus email verification
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-emerald-soft)]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-emerald-soft)]">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     Verified .ac.id
                   </span>
@@ -172,9 +172,9 @@ export function HowItWorksScrollytelling() {
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
                     Verified student profile
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    {SAMPLE_VOUCH_SUMMARY.trustScore ?? 96}% Trust Score ({SAMPLE_VOUCH_SUMMARY.vouchCount} vouches)
+                    {SAMPLE_VOUCH_SUMMARY.trustScore ?? 96}% trust ({SAMPLE_VOUCH_SUMMARY.vouchCount} vouches)
                   </span>
                 </div>
 
@@ -196,15 +196,15 @@ export function HowItWorksScrollytelling() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                     {SAMPLE_VOUCH_SUMMARY.verifiedSkills.slice(0, 4).map((item) => (
                       <span
                         key={item.skill}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+                        className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]"
                       >
                         <Check className="h-3.5 w-3.5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                         {item.skill}
-                        <span className="tabular-nums text-[11px] text-[var(--text-muted)]">
+                        <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                           +{item.count}
                         </span>
                       </span>
@@ -227,7 +227,7 @@ export function HowItWorksScrollytelling() {
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
                     Quick Apply preview
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     88% match
                   </span>

@@ -18,20 +18,17 @@ export function CampusStamp({
   className = '',
 }: CampusStampProps) {
   const label = (code || 'CAMPUS').trim().toUpperCase();
-  const sizing =
-    size === 'md'
-      ? 'px-2.5 py-1 text-[11px]'
-      : 'px-2 py-0.5 text-[10px]';
+  const sizing = size === 'md' ? 'text-xs' : 'text-[11px]';
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-inset)] font-mono font-semibold uppercase tracking-wider text-[var(--text-primary)] ${sizing} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 font-mono font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)] ${sizing} ${className}`}
     >
       <span className="tabular-nums">{label}</span>
       {city && (
         <>
           <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-          <span className="font-sans text-[10px] font-medium normal-case tracking-normal text-[var(--text-secondary)]">
+          <span className="font-sans text-[11px] font-medium normal-case tracking-normal text-[var(--text-secondary)]">
             {city}
           </span>
         </>

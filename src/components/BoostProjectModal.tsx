@@ -415,10 +415,10 @@ export function BoostProjectModal({
         <SpotlightCard className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
-                <Zap className="h-3 w-3" aria-hidden="true" />
+              <p className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-gold)]">
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
                 {catalog.promoLabel} · {catalog.discountBadge}
-              </div>
+              </p>
               <h2
                 id="boost-project-modal-title"
                 className="text-balance text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl"

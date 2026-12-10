@@ -74,10 +74,10 @@ export function TalentCard({
             >
               {profile.full_name}
             </Link>
-            <TierBadge tier={tier} proAsBuilder />
+            <TierBadge tier={tier} variant="compact" proAsBuilder />
             {isViewer && (
-              <span className="rounded-full border border-sf-border bg-sf-raised px-1.5 py-0.5 text-[10px] font-medium text-sf-muted">
-                You
+              <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                (you)
               </span>
             )}
           </div>
@@ -85,10 +85,11 @@ export function TalentCard({
             {profile.major || 'Undergraduate'}
             {profile.cohort_year ? ` · Class of ${profile.cohort_year}` : ''}
           </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
             <CampusStamp code={university?.short_name} />
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
             {profile.trust_score != null && (profile.vouch_count ?? 0) > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                 {profile.trust_score}% ({profile.vouch_count})
               </span>
@@ -98,9 +99,12 @@ export function TalentCard({
               </span>
             )}
             {profile.is_available_for_workmates !== false && (
-              <span className="font-medium text-sf-emerald-soft">
-                Available
-              </span>
+              <>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                <span className="font-medium text-sf-emerald-soft">
+                  Available
+                </span>
+              </>
             )}
           </div>
         </div>
@@ -110,22 +114,16 @@ export function TalentCard({
         {profile.bio || 'Verified campus builder.'}
       </p>
 
-      <div className="mt-3 flex items-center gap-1.5 overflow-hidden">
-        {skills.slice(0, 3).map((skill) => (
-          <span
-            key={skill}
-            title={skill}
-            className="max-w-[118px] shrink-0 truncate rounded-md border border-sf-border bg-sf-inset px-2 py-1 text-xs font-medium text-sf-muted sm:max-w-[140px] sm:py-0.5"
-          >
-            {skill}
-          </span>
-        ))}
-        {skills.length > 3 && (
-          <span className="shrink-0 rounded-md border border-sf-border/60 bg-sf-raised px-2 py-1 text-xs font-semibold tabular-nums text-sf-quiet sm:border-transparent sm:bg-transparent sm:py-0.5">
-            +{skills.length - 3}
-          </span>
-        )}
-      </div>
+      {skills.length > 0 && (
+        <p className="mt-3 truncate text-xs text-[var(--text-secondary)]">
+          {skills.slice(0, 3).join(' · ')}
+          {skills.length > 3 && (
+            <span className="tabular-nums text-[var(--text-muted)]">
+              {' '}· +{skills.length - 3}
+            </span>
+          )}
+        </p>
+      )}
 
       <div
         className={`mt-auto pt-4 sm:pt-5 ${

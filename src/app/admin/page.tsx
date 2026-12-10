@@ -4,9 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import {
-  AlertTriangle,
   BadgeCheck,
-  Ban,
   Briefcase,
   CheckCircle2,
   ClipboardList,
@@ -61,31 +59,36 @@ type AdminTab = 'projects' | 'users' | 'committees' | 'announcements' | 'moderat
 
 const MODERATION_ACTION_META: Record<
   ModerationActionKind,
-  { label: string; toneClass: string; description: string }
+  { label: string; toneClass: string; dotClass: string; description: string }
 > = {
   warn: {
     label: 'Warn',
-    toneClass: 'border-amber-500/40 bg-amber-500/12 text-[var(--sf-gold)]',
+    toneClass: 'text-[var(--sf-gold)]',
+    dotClass: 'bg-[var(--sf-gold)]',
     description: 'Sends a formal warning banner and increments warning count.',
   },
   restrict: {
     label: 'Restrict',
-    toneClass: 'border-orange-500/40 bg-orange-500/12 text-orange-400',
+    toneClass: 'text-[var(--sf-action)]',
+    dotClass: 'bg-[var(--sf-action)]',
     description: 'Disables selected capabilities (posting, applying, messaging) for a set duration.',
   },
   suspend: {
     label: 'Suspend',
-    toneClass: 'border-rose-500/40 bg-rose-500/12 text-rose-400',
+    toneClass: 'text-[var(--sf-maroon)]',
+    dotClass: 'bg-[var(--sf-maroon)]',
     description: 'Temporarily locks the account out of SkillForge until the timer expires.',
   },
   ban: {
     label: 'Ban',
-    toneClass: 'border-rose-600/60 bg-rose-600/20 text-rose-300',
+    toneClass: 'text-[var(--sf-maroon)]',
+    dotClass: 'bg-[var(--sf-maroon)]',
     description: 'Permanently bans the account at both the profile and Supabase Auth layers.',
   },
   restore: {
     label: 'Restore / Unban',
-    toneClass: 'border-emerald-500/40 bg-emerald-500/12 text-[var(--sf-emerald-soft)]',
+    toneClass: 'text-[var(--sf-emerald-soft)]',
+    dotClass: 'bg-[var(--sf-emerald)]',
     description: 'Clears active restrictions, suspensions, or bans and restores full access.',
   },
 };
@@ -96,16 +99,16 @@ function ModerationStatusPill({ profile }: { profile: Profile }) {
 
   if (state.status === 'banned') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-400">
-        <Ban className="h-2.5 w-2.5" />
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-maroon)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-maroon)]" aria-hidden="true" />
         Banned
       </span>
     );
   }
   if (state.status === 'suspended') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
-        <ShieldAlert className="h-2.5 w-2.5" />
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-maroon)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-maroon)]" aria-hidden="true" />
         Suspended
         {state.until ? ` · until ${new Date(state.until).toLocaleDateString()}` : ''}
       </span>
@@ -113,15 +116,15 @@ function ModerationStatusPill({ profile }: { profile: Profile }) {
   }
   if (state.status === 'restricted') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/40 bg-orange-500/10 px-2 py-0.5 text-[10px] font-semibold text-orange-400">
-        <ShieldAlert className="h-2.5 w-2.5" />
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-action)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-action)]" aria-hidden="true" />
         Restricted ({state.restrictedActions.length})
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
-      <AlertTriangle className="h-2.5 w-2.5" />
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-gold)]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
       Warned{state.warningCount > 0 ? ` (${state.warningCount})` : ''}
     </span>
   );
@@ -892,7 +895,7 @@ export default function AdminDashboardPage() {
               <BadgeCheck className="h-3.5 w-3.5" />
               Committees
               {pendingCommitteesCount > 0 && (
-                <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--sf-gold)]">
+                <span className="rounded-[4px] bg-[var(--sf-gold)]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--sf-gold)]">
                   {pendingCommitteesCount}
                 </span>
               )}
@@ -974,21 +977,18 @@ export default function AdminDashboardPage() {
                           </Link>
                           <StatusBadge status={project.status} size="sm" />
                           {project.is_pinned && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
-                              <Pin className="h-2.5 w-2.5" />
-                              Pinned
+                            <span className="text-[11px] font-medium text-[var(--sf-action)]">
+                              · Pinned
                             </span>
                           )}
                           {project.is_official && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
-                              <BadgeCheck className="h-2.5 w-2.5" />
-                              {project.official_label || 'Official'}
+                            <span className="text-[11px] font-medium text-[var(--sf-emerald-soft)]">
+                              · {project.official_label || 'Official'}
                             </span>
                           )}
                           {boosted && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
-                              <Zap className="h-2.5 w-2.5" />
-                              Boosted
+                            <span className="text-[11px] font-medium text-[var(--sf-gold)]">
+                              · Boosted
                             </span>
                           )}
                         </div>
@@ -1100,8 +1100,8 @@ export default function AdminDashboardPage() {
                             </Link>
                             <TierBadge tier={person.subscription_tier ?? 'free'} showFree />
                             {person.is_verified_committee && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
-                                <BadgeCheck className="h-2.5 w-2.5" />
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-emerald-soft)]">
+                                <BadgeCheck className="h-3 w-3" aria-hidden="true" />
                                 {person.committee_name || 'Committee'}
                               </span>
                             )}
@@ -1184,21 +1184,24 @@ export default function AdminDashboardPage() {
                         <span className="text-sm font-semibold text-[var(--text-primary)]">
                           {req.committee_name}
                         </span>
-                        <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                          {req.organization_type}
+                        <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                          · {req.organization_type}
                         </span>
                         {req.status === 'pending' && (
-                          <span className="rounded-full border border-amber-500/40 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
                             Pending
                           </span>
                         )}
                         {req.status === 'approved' && (
-                          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-emerald-soft)]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
                             Approved
                           </span>
                         )}
                         {req.status === 'declined' && (
-                          <span className="rounded-full border border-rose-500/40 bg-rose-500/12 px-2 py-0.5 text-[10px] font-semibold text-rose-400">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-maroon)]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-maroon)]" aria-hidden="true" />
                             Declined
                           </span>
                         )}
@@ -1381,18 +1384,23 @@ export default function AdminDashboardPage() {
                             {ann.title}
                           </span>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
                               ann.is_active
-                                ? 'bg-emerald-500/15 text-[var(--sf-emerald-soft)]'
-                                : 'bg-[var(--bg-inset)] text-[var(--text-muted)]'
+                                ? 'text-[var(--sf-emerald-soft)]'
+                                : 'text-[var(--text-muted)]'
                             }`}
                           >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                ann.is_active ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--text-muted)]'
+                              }`}
+                              aria-hidden="true"
+                            />
                             {ann.is_active ? 'Active' : 'Paused'}
                           </span>
                           {ann.is_pinned && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
-                              <Pin className="h-2.5 w-2.5" />
-                              Pinned
+                            <span className="text-[11px] font-medium text-[var(--sf-action)]">
+                              · Pinned
                             </span>
                           )}
                         </div>
@@ -1450,8 +1458,9 @@ export default function AdminDashboardPage() {
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.toneClass}`}
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${meta.toneClass}`}
                           >
+                            <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} aria-hidden="true" />
                             {meta.label}
                           </span>
                           <span className="text-xs font-semibold text-[var(--text-primary)]">

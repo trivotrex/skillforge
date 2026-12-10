@@ -305,17 +305,18 @@ export default function PublicProfilePage() {
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
                     {university && (
-                      <Link href={`/opportunities?campus=${encodeURIComponent(university.id)}`}>
-                        <CampusStamp
-                          code={university.short_name}
-                          className="cursor-pointer transition-colors hover:border-[var(--sf-action)]"
-                        />
+                      <Link
+                        href={`/opportunities?campus=${encodeURIComponent(university.id)}`}
+                        className="transition-colors hover:text-[var(--sf-action)]"
+                      >
+                        <CampusStamp code={university.short_name} />
                       </Link>
                     )}
+                    {university && <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>}
                     {effectivePerson.trust_score != null && (effectivePerson.vouch_count ?? 0) > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
-                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                        {effectivePerson.trust_score}% Trust ({effectivePerson.vouch_count})
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        {effectivePerson.trust_score}% trust ({effectivePerson.vouch_count})
                       </span>
                     ) : (
                       <span className="text-[11px] font-medium text-[var(--text-muted)]">
@@ -323,10 +324,13 @@ export default function PublicProfilePage() {
                       </span>
                     )}
                     {effectivePerson.is_available_for_workmates !== false && (
-                      <span className="inline-flex items-center gap-1 font-medium text-[var(--sf-emerald-soft)]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
-                        Available for squads
-                      </span>
+                      <>
+                        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--sf-emerald-soft)]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
+                          Available for squads
+                        </span>
+                      </>
                     )}
                   </div>
                 </div>

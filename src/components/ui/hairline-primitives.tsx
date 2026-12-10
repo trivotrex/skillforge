@@ -43,7 +43,7 @@ export function HairlineBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[10px] font-semibold tracking-tight text-[var(--text-secondary)] ${className}`}
+      className={`inline-flex items-center gap-1.5 text-[11px] font-medium tracking-tight text-[var(--text-secondary)] ${className}`}
     >
       {children}
     </span>

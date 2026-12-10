@@ -196,7 +196,7 @@ export default function MessagesPage() {
                 </Link>
                 <h1 className="text-lg font-bold text-[var(--text-primary)]">Messages</h1>
                 {totalUnread > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--sf-action)] text-white">
+                  <span className="px-1.5 py-0.5 rounded-[4px] font-mono text-[11px] font-semibold tabular-nums bg-[var(--sf-action)] text-white">
                     {totalUnread}
                   </span>
                 )}
@@ -250,14 +250,14 @@ export default function MessagesPage() {
 
             {/* Project Filter Selector */}
             {activeFilter === 'by_project' && projectOptions.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] pb-0.5">
                 <button
                   type="button"
                   onClick={() => setSelectedProjectId('all')}
-                  className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
+                  className={`relative shrink-0 px-2 py-1.5 text-[11px] transition-colors cursor-pointer ${
                     selectedProjectId === 'all'
-                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
-                      : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)]'
+                      ? 'font-semibold text-[var(--text-primary)] after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-[var(--sf-action)]'
+                      : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   All projects
@@ -267,10 +267,10 @@ export default function MessagesPage() {
                     key={proj.id}
                     type="button"
                     onClick={() => setSelectedProjectId(proj.id)}
-                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer max-w-[160px] ${
+                    className={`relative shrink-0 inline-flex items-center gap-1 px-2 py-1.5 text-[11px] transition-colors cursor-pointer max-w-[160px] ${
                       selectedProjectId === proj.id
-                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
-                        : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)]'
+                        ? 'font-semibold text-[var(--text-primary)] after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-[var(--sf-action)]'
+                        : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <FolderKanban className="w-3 h-3 shrink-0" />
@@ -343,7 +343,7 @@ export default function MessagesPage() {
                         {otherName.charAt(0).toUpperCase()}
                       </div>
                       {t.unread_count > 0 && (
-                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--sf-action)] text-white text-[10px] font-bold flex items-center justify-center shadow">
+                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-[4px] bg-[var(--sf-action)] text-white font-mono text-[10px] font-bold tabular-nums flex items-center justify-center shadow">
                           {t.unread_count > 99 ? '99+' : t.unread_count}
                         </span>
                       )}

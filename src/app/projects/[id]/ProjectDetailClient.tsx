@@ -42,8 +42,6 @@ import {
   Lock,
   Settings,
   Zap,
-  BadgeCheck,
-  Pin,
 } from 'lucide-react';
 
 function ProjectDetailContent() {
@@ -240,26 +238,36 @@ function ProjectDetailContent() {
         }`}
       >
         {(project.is_pinned || project.is_official || boostedProject || proProject) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {project.is_pinned && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/12 px-2.5 py-1 text-xs font-semibold text-[var(--sf-action)]">
-                <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-                Pinned
-              </span>
-            )}
-            {project.is_official && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-1 text-xs font-semibold text-[var(--sf-emerald-soft)]">
-                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                {project.official_label || 'Official'}
-              </span>
-            )}
-            {boostedProject && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-[var(--sf-gold)]">
-                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                Boosted
-              </span>
-            )}
-            {proProject && <ProProjectPill />}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 font-medium">
+              {project.is_pinned && (
+                <span className="text-[var(--sf-action)]">Pinned</span>
+              )}
+              {project.is_official && (
+                <>
+                  {project.is_pinned && <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>}
+                  <span className="text-[var(--sf-emerald-soft)]">
+                    {project.official_label || 'Official'}
+                  </span>
+                </>
+              )}
+              {boostedProject && (
+                <>
+                  {(project.is_pinned || project.is_official) && (
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  )}
+                  <span className="text-[var(--sf-gold)]">Boosted</span>
+                </>
+              )}
+              {proProject && (
+                <>
+                  {(project.is_pinned || project.is_official || boostedProject) && (
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  )}
+                  <ProProjectPill />
+                </>
+              )}
+            </div>
             <span className="text-[11px] text-sf-muted">
               {boostedProject
                 ? `Pinned at the top of Explore & Opportunities${boostExpiryLabel ? ` until ${boostExpiryLabel}` : ''}.`
@@ -278,20 +286,28 @@ function ProjectDetailContent() {
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             {univ && (
-              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-strong)] flex items-center gap-1">
-                <Building2 className="w-3.5 h-3.5 text-sky-400" />
-                {univ.name} ({univ.short_name})
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                <Building2 className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                <span>{univ.name}</span>
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)]">
+                  ({univ.short_name})
+                </span>
               </span>
             )}
             {project.is_cross_campus && (
-              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--sf-action)]/10 text-[var(--sf-action)] border border-[var(--sf-action)]/30 flex items-center gap-1">
-                <Globe2 className="w-3.5 h-3.5 text-sky-400" />
-                Inter-University Scope
-              </span>
+              <>
+                {univ && <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>}
+                <span className="inline-flex items-center gap-1 font-medium text-[var(--sf-action)]">
+                  <Globe2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Inter-University Scope
+                </span>
+              </>
             )}
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
             <CategoryPill category={project.category} />
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
             <StatusBadge status={project.status} size="md" />
           </div>
 
@@ -406,9 +422,8 @@ function ProjectDetailContent() {
                 )}
               </span>
               {boostedProject && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
-                  <Zap className="h-3 w-3" aria-hidden="true" />
-                  {boostExpiryLabel ? `Boosted until ${boostExpiryLabel}` : 'Boosted'}
+                <span className="text-xs font-medium text-[var(--sf-gold)]">
+                  · {boostExpiryLabel ? `Boosted until ${boostExpiryLabel}` : 'Boosted'}
                 </span>
               )}
             </div>
@@ -466,7 +481,7 @@ function ProjectDetailContent() {
               Open roles
             </h2>
           </div>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-strong)]">
+          <span className="font-mono text-xs font-medium tabular-nums text-[var(--text-muted)]">
             {project.roles.length} Position{project.roles.length === 1 ? '' : 's'}
           </span>
         </div>

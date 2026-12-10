@@ -324,8 +324,8 @@ export default function ProfilePage() {
                   {profile?.full_name || 'Student Profile'}
                 </h1>
                 {currentUniv && (
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                    {currentUniv.short_name}
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-secondary)]">
+                    · {currentUniv.short_name}
                   </span>
                 )}
               </div>
@@ -760,7 +760,7 @@ export default function ProfilePage() {
                   <label className="block text-sm font-semibold text-[var(--text-primary)]">
                     My Skills &amp; Proficiencies
                   </label>
-                  <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
+                  <span className="font-mono text-xs font-medium tabular-nums text-[var(--text-muted)]">
                     {selectedSkills.length} selected
                   </span>
                 </div>
@@ -827,7 +827,7 @@ export default function ProfilePage() {
                       <span>{track}</span>
                       {selectedInTrack > 0 && (
                         <span
-                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums ${
+                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] px-1 font-mono text-[10px] font-semibold tabular-nums ${
                             isActive
                               ? 'bg-[#FF5E3A] text-white'
                               : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'

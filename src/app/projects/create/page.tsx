@@ -406,14 +406,14 @@ export default function CreateProjectPage() {
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
-                    <Zap className="h-3 w-3" aria-hidden="true" />
+                <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                  <span className="inline-flex items-center gap-1 text-[var(--sf-gold)]">
+                    <Zap className="h-3.5 w-3.5" aria-hidden="true" />
                     {alreadyBoosted ? 'Boosted · 7 days active' : boostCatalog.promoLabel}
                   </span>
                   {!alreadyBoosted && (
-                    <span className="rounded-full border border-amber-500/30 bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
-                      {boostCatalog.discountBadge}
+                    <span className="text-[11px] text-[var(--text-secondary)]">
+                      · {boostCatalog.discountBadge}
                     </span>
                   )}
                 </div>
@@ -519,10 +519,10 @@ export default function CreateProjectPage() {
 
       <div className="bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6 sm:p-8 shadow-xl space-y-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-inset)] text-[var(--text-secondary)] text-xs font-medium mb-2 border border-[var(--border-subtle)]">
+          <p className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
             <Briefcase className="w-3.5 h-3.5 text-[var(--sf-action)]" />
             <span>Open Recruitment Publisher</span>
-          </div>
+          </p>
           <h1 className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)]">
             Post a project
           </h1>
@@ -730,7 +730,7 @@ export default function CreateProjectPage() {
                 </button>
               )}
               {isPro && (
-                <span className="rounded-full border border-sf-gold/45 bg-sf-gold/15 px-2.5 py-1 text-[10px] font-bold text-sf-gold">
+                <span className="text-xs font-medium text-[var(--sf-gold)]">
                   Included with Pro
                 </span>
               )}
@@ -788,7 +788,7 @@ export default function CreateProjectPage() {
                   className="p-5 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] space-y-4 relative"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[var(--sf-action)] bg-[var(--sf-action)]/10 px-2.5 py-0.5 rounded-full border border-[var(--sf-action)]/30">
+                    <span className="font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
                       Position #{idx + 1}
                     </span>
                     {roles.length > 1 && (

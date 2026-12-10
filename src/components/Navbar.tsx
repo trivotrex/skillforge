@@ -322,7 +322,7 @@ export function Navbar() {
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
                 <span>{isId ? 'Dasbor' : 'Dashboard'}</span>
                 {unreadDashboard > 0 && (
-                  <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-semibold tabular-nums text-white">
+                  <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] bg-[var(--sf-action)] px-1 font-mono text-[10px] font-semibold tabular-nums text-white">
                     {unreadDashboard > 9 ? '9+' : unreadDashboard}
                   </span>
                 )}
@@ -340,7 +340,7 @@ export function Navbar() {
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
                   <span>{isId ? 'Pesan' : 'Messages'}</span>
                   {unreadMessages > 0 && (
-                    <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-semibold tabular-nums text-white">
+                    <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] bg-[var(--sf-action)] px-1 font-mono text-[10px] font-semibold tabular-nums text-white">
                       {unreadMessages > 9 ? '9+' : unreadMessages}
                     </span>
                   )}
@@ -376,10 +376,10 @@ export function Navbar() {
                 {isAdmin && (
                   <Link
                     href="/admin"
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
                       isActive('/admin')
-                        ? 'border-[var(--sf-action)] bg-[var(--sf-action)] text-white'
-                        : 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--sf-action)] hover:bg-[var(--sf-action)]/20'
+                        ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
+                        : 'text-[var(--sf-action)] hover:bg-[var(--bg-elevated)]'
                     }`}
                     title="Open Admin Panel"
                   >
@@ -389,7 +389,7 @@ export function Navbar() {
                 <Link
                   href="/pricing"
                   aria-label={`Current plan: ${tier}. Manage subscription`}
-                  className="hidden rounded-full transition-transform active:scale-[0.97] sm:inline-flex"
+                  className="hidden rounded-[4px] transition-opacity hover:opacity-80 sm:inline-flex"
                   title="Your SkillForge plan"
                 >
                   <TierBadge tier={tier} showFree variant="pill" />
@@ -397,7 +397,7 @@ export function Navbar() {
                 {!profile ? (
                   <div
                     aria-hidden="true"
-                    className="h-8 w-24 rounded-full bg-sf-raised"
+                    className="h-8 w-24 rounded-lg bg-sf-raised"
                   />
                 ) : (
                   <Link
@@ -721,7 +721,7 @@ export function Navbar() {
                 {isId ? 'Dasbor' : 'Dashboard'}
               </span>
               {unreadDashboard > 0 && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-[4px] bg-[var(--sf-action)] px-1.5 font-mono text-[11px] font-semibold tabular-nums text-white">
                   {unreadDashboard > 9 ? '9+' : unreadDashboard}
                 </span>
               )}
@@ -742,7 +742,7 @@ export function Navbar() {
                   {isId ? 'Pesan' : 'Messages'}
                 </span>
                 {unreadMessages > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-[4px] bg-[var(--sf-action)] px-1.5 font-mono text-[11px] font-semibold tabular-nums text-white">
                     {unreadMessages > 9 ? '9+' : unreadMessages}
                   </span>
                 )}
@@ -857,7 +857,7 @@ export function Navbar() {
                 <span className="relative inline-flex items-center justify-center">
                   <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
                   {item.badge > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[9px] font-bold tabular-nums text-white">
+                    <span className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-[var(--sf-action)] px-1 font-mono text-[9px] font-bold tabular-nums text-white">
                       {item.badge > 9 ? '9+' : item.badge}
                     </span>
                   )}

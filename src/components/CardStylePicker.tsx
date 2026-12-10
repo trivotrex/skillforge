@@ -73,8 +73,8 @@ export function CardStylePicker({
             Card Theme &amp; Animation Add-Ons
           </span>
           {isAdmin && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
-              <Crown className="h-2.5 w-2.5" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-emerald-soft)]">
+              <Crown className="h-3 w-3" aria-hidden="true" />
               Free for Admin
             </span>
           )}
@@ -124,17 +124,18 @@ export function CardStylePicker({
           effects={effects}
           className="border-sf-border bg-sf-surface p-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-secondary)]">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)]">
                 SF
               </span>
-              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+              <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+              <span className="font-medium text-[var(--text-secondary)]">
                 {previewCategory}
               </span>
             </div>
             {previewOfficial && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-emerald-soft)]">
                 <BadgeCheck className="h-3 w-3" aria-hidden="true" />
                 {previewOfficialLabel || 'Official'}
               </span>

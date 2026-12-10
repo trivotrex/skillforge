@@ -572,7 +572,7 @@ export function ImageCropper({
 
                 {/* Quiet drag cue badge when untouched */}
                 {!isInteracting && zoom === 1 && pan.x === 0 && pan.y === 0 && (
-                  <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+                  <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-md bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
                     <Move className="h-3 w-3" aria-hidden="true" />
                     <span>Drag to frame</span>
                   </div>

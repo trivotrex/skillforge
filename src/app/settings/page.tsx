@@ -473,7 +473,7 @@ export default function SettingsPage() {
                           {PRICING_CATALOG.plus.periodLabel}
                         </span>
                       </div>
-                      <span className="rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
+                      <span className="text-[11px] font-medium text-[var(--sf-action)]">
                         {PRICING_CATALOG.plus.discountBadge}
                       </span>
                     </div>
@@ -512,7 +512,7 @@ export default function SettingsPage() {
                           {PRICING_CATALOG.pro.periodLabel}
                         </span>
                       </div>
-                      <span className="rounded-full border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+                      <span className="text-[11px] font-medium text-[var(--sf-gold)]">
                         {tier === 'plus'
                           ? PRICING_CATALOG.plusToProUpgrade.discountBadge
                           : PRICING_CATALOG.pro.discountBadge}
