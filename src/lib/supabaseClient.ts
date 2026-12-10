@@ -628,16 +628,20 @@ export const dataService = {
         status: 'Open' as RoleStatus,
       }));
 
-      const { data: createdRoles, error: rolesError } = await supabase
-        .from('roles_needed')
-        .insert(rolesToInsert)
-        .select();
+      let createdRoles: RoleNeeded[] = [];
+      if (rolesToInsert.length > 0) {
+        const { data: insertedRoles, error: rolesError } = await supabase
+          .from('roles_needed')
+          .insert(rolesToInsert)
+          .select();
 
-      if (rolesError) throw rolesError;
+        if (rolesError) throw rolesError;
+        createdRoles = (insertedRoles || []) as RoleNeeded[];
+      }
 
       return {
         ...newProject,
-        roles: createdRoles || [],
+        roles: createdRoles,
       };
     }
 

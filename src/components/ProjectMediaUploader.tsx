@@ -1,15 +1,17 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { FileImage, ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { FileImage, ImagePlus, Loader2, Maximize2, Trash2, Upload } from 'lucide-react';
 import {
   MEDIA_SPECS,
+  formatBytesCompact,
   prepareImageForCrop,
   preparePosterForUpload,
   uploadProjectBanner,
   uploadProjectPoster,
 } from '@/lib/mediaUpload';
 import { ImageCropper } from '@/components/profile/ImageCropper';
+import { PosterLightboxModal } from '@/components/ui/PosterLightboxModal';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/ToastProvider';
 
@@ -63,6 +65,10 @@ export function ProjectMediaUploader({
   const [bannerCropSrc, setBannerCropSrc] = useState<string | null>(null);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   const [isUploadingPoster, setIsUploadingPoster] = useState(false);
+  const [bannerDragOver, setBannerDragOver] = useState(false);
+  const [posterDragOver, setPosterDragOver] = useState(false);
+  const [posterDimensions, setPosterDimensions] = useState<{ width: number; height: number } | null>(null);
+  const [isPosterLightboxOpen, setIsPosterLightboxOpen] = useState(false);
 
   // Sync mode when editing an existing project whose URLs hydrate asynchronously
   useEffect(() => {
@@ -124,6 +130,14 @@ export function ProjectMediaUploader({
       return;
     }
 
+    if (prepared.wasCompressed && prepared.originalBytes && prepared.finalBytes) {
+      notify({
+        title: isId ? 'Gambar dikompres otomatis' : 'Image auto-compressed',
+        description: `${formatBytesCompact(prepared.originalBytes)} → ${formatBytesCompact(prepared.finalBytes)}`,
+        tone: 'info',
+      });
+    }
+
     if (prepared.mode === 'gif') {
       await uploadPreparedBanner(prepared.file);
       return;
@@ -149,9 +163,16 @@ export function ProjectMediaUploader({
       }
 
       const publicUrl = await uploadProjectPoster(userId, prepared.file, projectId);
+      setPosterDimensions({ width: prepared.width, height: prepared.height });
       onChangePosterUrl(publicUrl);
       notify({
         title: isId ? 'Poster proyek diunggah' : 'Event poster uploaded',
+        description:
+          prepared.wasCompressed && prepared.originalBytes && prepared.finalBytes
+            ? isId
+              ? `Dikompres otomatis (${formatBytesCompact(prepared.originalBytes)} → ${formatBytesCompact(prepared.finalBytes)})`
+              : `Auto-compressed (${formatBytesCompact(prepared.originalBytes)} → ${formatBytesCompact(prepared.finalBytes)})`
+            : undefined,
         tone: 'success',
       });
     } catch (err) {
@@ -230,7 +251,7 @@ export function ProjectMediaUploader({
         </div>
 
         <span className="text-xs text-[var(--sf-text-muted)]">
-          {isId ? 'Opsional · Maks 5 MB' : 'Optional · Max 5 MB'}
+          {isId ? 'Opsional · Kompres otomatis > 5 MB' : 'Optional · Auto-compresses > 5 MB'}
         </span>
       </div>
 
@@ -239,7 +260,33 @@ export function ProjectMediaUploader({
         {showBanner && (
           <div className={showPoster ? 'pb-5' : ''}>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="relative aspect-[16/5] w-full shrink-0 overflow-hidden rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] sm:w-64">
+              <div
+                onDragOver={(event) => {
+                  if (disabled || isUploadingBanner) return;
+                  event.preventDefault();
+                  setBannerDragOver(true);
+                }}
+                onDragLeave={() => setBannerDragOver(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setBannerDragOver(false);
+                  if (disabled || isUploadingBanner) return;
+                  const dropped = event.dataTransfer.files?.[0];
+                  if (dropped) void handleBannerFile(dropped);
+                }}
+                onClick={() => {
+                  if (!disabled && !isUploadingBanner && !bannerUrl) {
+                    bannerInputRef.current?.click();
+                  }
+                }}
+                className={`relative aspect-[16/5] w-full shrink-0 overflow-hidden rounded-lg border transition-colors sm:w-64 ${
+                  bannerDragOver
+                    ? 'border-[var(--sf-action)] bg-[var(--sf-action-subtle)]'
+                    : bannerUrl
+                      ? 'border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)]'
+                      : 'border-dashed border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] hover:border-[var(--sf-action)] cursor-pointer'
+                }`}
+              >
                 {bannerUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -249,9 +296,15 @@ export function ProjectMediaUploader({
                   />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-1 text-[var(--sf-text-muted)]">
-                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                    <Upload className="h-4 w-4" aria-hidden="true" />
                     <span className="text-xs font-medium">
-                      {isId ? 'Spanduk 16:5' : '16:5 cover banner'}
+                      {bannerDragOver
+                        ? isId
+                          ? 'Lepas untuk unggah'
+                          : 'Drop to upload'
+                        : isId
+                          ? 'Tarik atau klik · Spanduk 16:5'
+                          : 'Drag or click · 16:5 banner'}
                     </span>
                   </div>
                 )}
@@ -332,22 +385,63 @@ export function ProjectMediaUploader({
         {showPoster && (
           <div className={showBanner ? 'pt-5' : ''}>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <div className="relative flex h-56 w-44 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] p-1.5">
+              <div
+                onDragOver={(event) => {
+                  if (disabled || isUploadingPoster) return;
+                  event.preventDefault();
+                  setPosterDragOver(true);
+                }}
+                onDragLeave={() => setPosterDragOver(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setPosterDragOver(false);
+                  if (disabled || isUploadingPoster) return;
+                  const dropped = event.dataTransfer.files?.[0];
+                  if (dropped) void handlePosterFile(dropped);
+                }}
+                onClick={() => {
+                  if (disabled || isUploadingPoster) return;
+                  if (posterUrl) {
+                    setIsPosterLightboxOpen(true);
+                  } else {
+                    posterInputRef.current?.click();
+                  }
+                }}
+                className={`group relative flex h-60 w-44 shrink-0 items-center justify-center overflow-hidden rounded-lg border p-1.5 transition-colors ${
+                  posterDragOver
+                    ? 'border-[var(--sf-action)] bg-[var(--sf-action-subtle)]'
+                    : posterUrl
+                      ? 'border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] hover:border-[var(--sf-action)] cursor-zoom-in'
+                      : 'border-dashed border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] hover:border-[var(--sf-action)] cursor-pointer'
+                }`}
+              >
                 {posterUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={posterUrl}
-                    alt={isId ? 'Pratinjau poster proyek' : 'Event poster preview'}
-                    className="h-full w-full rounded object-contain"
-                  />
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={posterUrl}
+                      alt={isId ? 'Pratinjau poster proyek' : 'Event poster preview'}
+                      className="h-full w-full rounded object-contain"
+                    />
+                    <span className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)] transition-colors group-hover:border-[var(--sf-action)]">
+                      <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
+                      {isId ? 'Perbesar' : 'Zoom'}
+                    </span>
+                  </>
                 ) : (
                   <div className="flex flex-col items-center justify-center gap-1.5 px-3 text-center text-[var(--sf-text-muted)]">
                     <FileImage className="h-5 w-5" aria-hidden="true" />
                     <span className="text-xs font-medium">
-                      {isId ? 'Poster 3:4 / A4' : '3:4 / 4:5 / A4'}
+                      {posterDragOver
+                        ? isId
+                          ? 'Lepas poster di sini'
+                          : 'Drop poster here'
+                        : isId
+                          ? 'Tarik / klik poster'
+                          : 'Drag / click poster'}
                     </span>
                     <span className="text-[11px] text-[var(--sf-text-quiet)]">
-                      {isId ? 'Rasio asli terjaga' : 'Uncropped portrait'}
+                      {isId ? '3:4 · 4:5 · A4 tanpa potong' : '3:4 · 4:5 · A4 uncropped'}
                     </span>
                   </div>
                 )}
@@ -361,9 +455,16 @@ export function ProjectMediaUploader({
 
               <div className="min-w-0 flex-1 space-y-2 sm:pt-1">
                 <div>
-                  <p className="text-xs font-medium text-[var(--sf-foreground)]">
-                    {isId ? 'Poster / Flyer Vertikal' : 'Vertical Poster / Flyer'}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-medium text-[var(--sf-foreground)]">
+                      {isId ? 'Poster / Flyer Vertikal' : 'Vertical Poster / Flyer'}
+                    </p>
+                    {posterUrl && posterDimensions && (
+                      <span className="font-mono text-[11px] tabular-nums text-[var(--sf-text-quiet)]">
+                        {posterDimensions.width}×{posterDimensions.height} px
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-0.5 text-xs leading-relaxed text-[var(--sf-text-muted)]">
                     {isId
                       ? 'Ideal untuk poster oprec kepanitiaan, lomba, atau acara kampus. Ditampilkan penuh tanpa terpotong dengan zoom layar penuh.'
@@ -371,7 +472,7 @@ export function ProjectMediaUploader({
                   </p>
                   <p className="mt-1 text-xs text-[var(--sf-text-quiet)]">
                     {MEDIA_SPECS['project-poster'].requirementHint} ·{' '}
-                    {isId ? 'JPG, PNG, atau WebP (maks 5 MB)' : 'JPG, PNG, or WebP (max 5 MB)'}
+                    {isId ? 'JPG, PNG, atau WebP (kompres otomatis > 5 MB)' : 'JPG, PNG, or WebP (auto-compressed > 5 MB)'}
                   </p>
                 </div>
 
@@ -414,15 +515,28 @@ export function ProjectMediaUploader({
                   </button>
 
                   {posterUrl && !isUploadingPoster && (
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => onChangePosterUrl('')}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-maroon)] cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      {isId ? 'Hapus' : 'Remove'}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setIsPosterLightboxOpen(true)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] px-2.5 text-xs font-medium text-[var(--sf-foreground)] transition-colors hover:border-[var(--sf-action)] cursor-pointer"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                        {isId ? 'Pratinjau' : 'Inspect'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => {
+                          setPosterDimensions(null);
+                          onChangePosterUrl('');
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-maroon)] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {isId ? 'Hapus' : 'Remove'}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -444,6 +558,16 @@ export function ProjectMediaUploader({
             setBannerCropSrc(null);
             void uploadPreparedBanner(croppedDataUrl);
           }}
+        />
+      )}
+
+      {posterUrl && (
+        <PosterLightboxModal
+          isOpen={isPosterLightboxOpen}
+          src={posterUrl}
+          alt={isId ? 'Pratinjau poster proyek' : 'Event poster preview'}
+          title={isId ? 'Pratinjau Poster / Flyer' : 'Event Poster / Flyer Preview'}
+          onClose={() => setIsPosterLightboxOpen(false)}
         />
       )}
     </div>

@@ -10,6 +10,8 @@ import { dataService } from '@/lib/supabaseClient';
 import { ProjectMediaUploader } from '@/components/ProjectMediaUploader';
 import { CardStylePicker } from '@/components/CardStylePicker';
 import { CardStyleModal } from '@/components/CardStyleModal';
+import { CardStyleWrapper } from '@/components/CardStyleWrapper';
+import { PosterLightboxModal } from '@/components/ui/PosterLightboxModal';
 import {
   calculateCardStylePriceIdr,
   type CardEffectId,
@@ -37,6 +39,7 @@ import {
   CheckCircle2,
   FileImage,
   Globe2,
+  Maximize2,
   Zap,
   Lock,
 } from 'lucide-react';
@@ -92,12 +95,14 @@ export default function CreateProjectPage() {
       required_skills: ['Next.js', 'TypeScript'],
     },
   ]);
+  const [posterOnlyMode, setPosterOnlyMode] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bannerUrl, setBannerUrl] = useState('');
   const [posterUrl, setPosterUrl] = useState('');
+  const [isPreviewPosterOpen, setIsPreviewPosterOpen] = useState(false);
 
   const isOtherCategory = category.trim().toLowerCase() === 'other';
   const resolvedCategory: ProjectCategory = isOtherCategory
@@ -239,34 +244,45 @@ export default function CreateProjectPage() {
       return;
     }
 
-    if (roles.length > usageLimits.rolesPerProject) {
-      openUpgradeModal({
-        feature: isId ? 'Peran tak terbatas per proyek' : 'Unlimited roles per project',
-        title: isId ? 'Tambahkan semua peran yang timmu butuhkan' : 'Add every role your team needs',
-        description: isId
-          ? `Penjelajah Kampus membatasi ${usageLimits.rolesPerProject} peran per proyek. Plus (Rp 15.000/bulan) membuka batas ini.`
-          : `Campus Explorer allows ${usageLimits.rolesPerProject} roles per project. Plus (Rp 15.000/bulan) removes the cap.`,
-        recommendedTier: 'plus',
-      });
-      return;
-    }
-
-    for (let i = 0; i < roles.length; i++) {
-      if (!roles[i].role_title.trim()) {
+    if (posterOnlyMode) {
+      if (!posterUrl.trim() || !/^https?:\/\//i.test(posterUrl.trim())) {
         setError(
           isId
-            ? `Harap isi nama peran untuk Posisi #${i + 1}`
-            : `Please specify a role title for Role #${i + 1}`
+            ? 'Mode khusus poster memerlukan gambar poster. Unggah poster di bagian 02 Media & Poster.'
+            : 'Poster-only mode requires a poster image. Upload a poster in section 02 Media & Poster.'
         );
         return;
       }
-      if (roles[i].required_skills.length === 0) {
-        setError(
-          isId
-            ? `Harap tentukan minimal satu skill wajib untuk Posisi #${i + 1}`
-            : `Please specify at least one required skill for Role #${i + 1}`
-        );
+    } else {
+      if (roles.length > usageLimits.rolesPerProject) {
+        openUpgradeModal({
+          feature: isId ? 'Peran tak terbatas per proyek' : 'Unlimited roles per project',
+          title: isId ? 'Tambahkan semua peran yang timmu butuhkan' : 'Add every role your team needs',
+          description: isId
+            ? `Penjelajah Kampus membatasi ${usageLimits.rolesPerProject} peran per proyek. Plus (Rp 15.000/bulan) membuka batas ini.`
+            : `Campus Explorer allows ${usageLimits.rolesPerProject} roles per project. Plus (Rp 15.000/bulan) removes the cap.`,
+          recommendedTier: 'plus',
+        });
         return;
+      }
+
+      for (let i = 0; i < roles.length; i++) {
+        if (!roles[i].role_title.trim()) {
+          setError(
+            isId
+              ? `Harap isi nama peran untuk Posisi #${i + 1}`
+              : `Please specify a role title for Role #${i + 1}`
+          );
+          return;
+        }
+        if (roles[i].required_skills.length === 0) {
+          setError(
+            isId
+              ? `Harap tentukan minimal satu skill wajib untuk Posisi #${i + 1}`
+              : `Please specify at least one required skill for Role #${i + 1}`
+          );
+          return;
+        }
       }
     }
 
@@ -316,10 +332,12 @@ export default function CreateProjectPage() {
               }
             : { card_theme: 'default', card_effects: [] }),
         },
-        roles.map((r) => ({
-          role_title: r.role_title.trim(),
-          required_skills: r.required_skills,
-        }))
+        posterOnlyMode
+          ? []
+          : roles.map((r) => ({
+              role_title: r.role_title.trim(),
+              required_skills: r.required_skills,
+            }))
       );
 
       const enrichedCreated: ProjectWithRoles = {
@@ -495,6 +513,31 @@ export default function CreateProjectPage() {
             </div>
           </div>
 
+          {(publishedProject.banner_url || publishedProject.poster_url) && (
+            <div className="flex flex-wrap items-start gap-4 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-4">
+              {publishedProject.banner_url && (
+                <div className="aspect-[16/5] w-full max-w-sm overflow-hidden rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={publishedProject.banner_url}
+                    alt={`${publishedProject.title} banner`}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+              {publishedProject.poster_url && (
+                <div className="flex h-36 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={publishedProject.poster_url}
+                    alt={`${publishedProject.title} poster`}
+                    className="h-full w-full rounded object-contain"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Flat Hairline-Separated Boost Offer (preserves BAYAR GG QRIS flow) */}
           <div className="border-t border-[var(--sf-border)] pt-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -611,12 +654,19 @@ export default function CreateProjectPage() {
 
   const campusCode = profile?.university?.short_name;
   const filledRoles = roles.filter((r) => r.role_title.trim().length > 0);
+  const hasBasics = title.trim().length > 0 && description.trim().length > 0;
+  const hasRolesReady = posterOnlyMode
+    ? Boolean(posterUrl.trim())
+    : roles.length > 0 &&
+      roles.every((r) => r.role_title.trim().length > 0 && r.required_skills.length > 0);
+  const hasMedia = Boolean(bannerUrl || posterUrl);
+  const isReadyToPublish = hasBasics && hasRolesReady && !isUploadingMedia;
 
   return (
     <div className="min-h-screen bg-[var(--sf-canvas)] text-[var(--sf-foreground)]">
-      <div className="container mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
-        {/* Top Breadcrumb & Editorial Page Header */}
-        <div className="pb-6">
+      <div className="container mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        {/* Top Breadcrumb */}
+        <div className="mb-4">
           <Link
             href="/opportunities"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-action)]"
@@ -624,31 +674,61 @@ export default function CreateProjectPage() {
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             {isId ? 'Kembali ke Papan Proyek' : 'Back to Projects Board'}
           </Link>
+        </div>
 
-          <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium text-[var(--sf-text-muted)]">
+        {/* Framed Editorial Publisher Masthead */}
+        <header className="mb-8 rounded-xl border border-[var(--sf-border-strong)] border-t-2 border-t-[var(--sf-action)] bg-[var(--sf-surface)] p-5 sm:p-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="space-y-1.5">
+              <p className="font-mono text-xs font-medium text-[var(--sf-action)]">
                 {isId ? 'Penerbit Rekrutmen Kampus' : 'Campus Recruitment Publisher'}
               </p>
-              <h1 className="mt-1 text-2xl font-medium tracking-tight text-[var(--sf-foreground)] sm:text-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[var(--sf-foreground)] sm:text-3xl">
                 {isId ? 'Buat postingan proyek' : 'Post a project'}
               </h1>
+              <p className="max-w-xl text-sm text-[var(--sf-text-muted)]">
+                {isId
+                  ? 'Tulis ringkasan singkat, lampirkan poster atau spanduk, dan tentukan skill wajib agar talenta kampus yang tepat langsung cocok.'
+                  : 'Write a clear brief, attach a poster or cover banner, and define required skills so verified campus builders match right away.'}
+              </p>
             </div>
-            <div className="flex items-center gap-3 text-xs tabular-nums text-[var(--sf-text-muted)]">
-              <span>
-                {isId
-                  ? `Proyek aktif: ${activeOwnedProjects}/${usageLimits.activeProjects === Infinity ? '∞' : usageLimits.activeProjects}`
-                  : `Active posts: ${activeOwnedProjects}/${usageLimits.activeProjects === Infinity ? '∞' : usageLimits.activeProjects}`}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {isId
-                  ? `Peran: ${roles.length}/${usageLimits.rolesPerProject === Infinity ? '∞' : usageLimits.rolesPerProject}`
-                  : `Roles: ${roles.length}/${usageLimits.rolesPerProject === Infinity ? '∞' : usageLimits.rolesPerProject}`}
-              </span>
+
+            <div className="flex shrink-0 items-center divide-x divide-[var(--sf-border)] rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] text-xs tabular-nums">
+              <div className="px-3.5 py-2">
+                <span className="block text-[11px] text-[var(--sf-text-muted)]">
+                  {isId ? 'Proyek aktif' : 'Active posts'}
+                </span>
+                <span className="font-mono text-sm font-semibold text-[var(--sf-foreground)]">
+                  {activeOwnedProjects}/{usageLimits.activeProjects === Infinity ? '∞' : usageLimits.activeProjects}
+                </span>
+              </div>
+              <div className="px-3.5 py-2">
+                <span className="block text-[11px] text-[var(--sf-text-muted)]">
+                  {isId ? 'Peran' : 'Roles'}
+                </span>
+                <span className="font-mono text-sm font-semibold text-[var(--sf-foreground)]">
+                  {posterOnlyMode
+                    ? isId
+                      ? 'Khusus poster'
+                      : 'Poster only'
+                    : `${roles.length}/${usageLimits.rolesPerProject === Infinity ? '∞' : usageLimits.rolesPerProject}`}
+                </span>
+              </div>
+              <div className="px-3.5 py-2">
+                <span className="block text-[11px] text-[var(--sf-text-muted)]">
+                  {isId ? 'Media' : 'Media'}
+                </span>
+                <span className="font-mono text-sm font-semibold text-[var(--sf-foreground)]">
+                  {bannerUrl && posterUrl
+                    ? '2/2'
+                    : hasMedia
+                      ? '1/2'
+                      : '0/2'}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        </header>
 
         {/* Inline Alerts (Flat, Semantic Contrast) */}
         {needsOnboarding && (
@@ -680,20 +760,42 @@ export default function CreateProjectPage() {
           </div>
         )}
 
-        {/* Two-Column Editorial Layout: Flat Form Left, Sticky Preview Rail Right */}
-        <div className="border-t border-[var(--sf-border)] pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-10">
-          <form onSubmit={handleSubmit} className="space-y-8">
-            {/* 1. Basics */}
-            <section className="space-y-5">
-              <div>
-                <h2 className="text-base font-medium text-[var(--sf-foreground)]">
-                  {isId ? 'Detail dasar' : 'Basics'}
-                </h2>
-                <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
-                  {isId
-                    ? 'Nama proyek, kategori, dan ringkasan singkat untuk calon anggota tim.'
-                    : 'Project title, category, and a clear brief for prospective teammates.'}
-                </p>
+        {/* Two-Column Editorial Layout: Structured Raised Composer Left, Live Print-Proof Card Right */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* 01. Basics */}
+            <section className="space-y-5 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3 border-b border-[var(--sf-border)] pb-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
+                    01
+                  </span>
+                  <div>
+                    <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
+                      {isId ? 'Detail dasar' : 'Basics'}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
+                      {isId
+                        ? 'Nama proyek, kategori, dan ringkasan singkat untuk calon anggota tim.'
+                        : 'Project title, category, and a clear brief for prospective teammates.'}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] font-medium ${
+                    hasBasics
+                      ? 'bg-[var(--sf-emerald)]/12 text-[var(--sf-emerald-soft)]'
+                      : 'bg-[var(--sf-surface-subtle)] text-[var(--sf-text-muted)]'
+                  }`}
+                >
+                  {hasBasics
+                    ? isId
+                      ? 'Lengkap'
+                      : 'Ready'
+                    : isId
+                      ? 'Wajib'
+                      : 'Required'}
+                </span>
               </div>
 
               <div className="space-y-4">
@@ -806,17 +908,51 @@ export default function CreateProjectPage() {
               </div>
             </section>
 
-            {/* 2. Media & Poster */}
-            <section className="space-y-4 border-t border-[var(--sf-border)] pt-8">
-              <div>
-                <h2 className="text-base font-medium text-[var(--sf-foreground)]">
-                  {isId ? 'Media & Poster' : 'Media & Poster'}
-                </h2>
-                <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
-                  {isId
-                    ? 'Tambahkan spanduk sampul lebar, poster vertikal untuk oprec/lomba/acara, atau keduanya.'
-                    : 'Attach a wide cover banner, an uncropped vertical poster for oprec/competitions/events, or both.'}
-                </p>
+            {/* 02. Media & Poster */}
+            <section id="media-poster-section" className="space-y-5 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3 border-b border-[var(--sf-border)] pb-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
+                    02
+                  </span>
+                  <div>
+                    <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
+                      {isId ? 'Media & Poster' : 'Media & Poster'}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
+                      {isId
+                        ? 'Tambahkan spanduk sampul lebar, poster vertikal untuk oprec/lomba/acara, atau keduanya.'
+                        : 'Attach a wide cover banner, an uncropped vertical poster for oprec/competitions/events, or both.'}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] font-medium ${
+                    posterUrl
+                      ? 'bg-[var(--sf-emerald)]/12 text-[var(--sf-emerald-soft)]'
+                      : posterOnlyMode
+                        ? 'bg-[var(--sf-action-subtle)] text-[var(--sf-action)]'
+                        : hasMedia
+                          ? 'bg-[var(--sf-emerald)]/12 text-[var(--sf-emerald-soft)]'
+                          : 'bg-[var(--sf-surface-subtle)] text-[var(--sf-text-muted)]'
+                  }`}
+                >
+                  {posterUrl
+                    ? isId
+                      ? 'Poster siap'
+                      : 'Poster ready'
+                    : posterOnlyMode
+                      ? isId
+                        ? 'Poster wajib'
+                        : 'Poster required'
+                      : hasMedia
+                        ? isId
+                          ? 'Terlampir'
+                          : 'Attached'
+                        : isId
+                          ? 'Opsional'
+                          : 'Optional'}
+                </span>
               </div>
 
               <ProjectMediaUploader
@@ -831,110 +967,199 @@ export default function CreateProjectPage() {
               />
             </section>
 
-            {/* 3. Open Roles */}
-            <section className="space-y-4 border-t border-[var(--sf-border)] pt-8">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* 03. Open Roles */}
+            <section className="space-y-5 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--sf-border)] pb-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
+                    03
+                  </span>
+                  <div>
+                    <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
+                      {posterOnlyMode
+                        ? isId
+                          ? 'Peran terbuka (dinonaktifkan)'
+                          : 'Open roles (disabled)'
+                        : isId
+                          ? `Peran terbuka (${roles.length})`
+                          : `Open roles (${roles.length})`}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
+                      {posterOnlyMode
+                        ? isId
+                          ? 'Postingan ini tampil khusus sebagai poster acara/informasi tanpa pendaftaran peran.'
+                          : 'This post publishes as a standalone event or announcement poster with no role applications.'
+                        : isId
+                          ? 'Setiap posisi akan dicocokkan otomatis dengan skill mahasiswa pelamar.'
+                          : 'Each position is automatically matched against applicants’ verified skills.'}
+                    </p>
+                  </div>
+                </div>
+                {!posterOnlyMode && (
+                  <button
+                    type="button"
+                    onClick={addRole}
+                    className="sf-btn-secondary h-9 rounded-md px-3 text-xs cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {isId ? 'Tambah peran' : 'Add role'}
+                  </button>
+                )}
+              </div>
+
+              {/* Poster-Only Mode Toggle */}
+              <div className="flex items-start justify-between gap-4 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-4 py-3">
+                <div className="space-y-0.5">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--sf-foreground)]">
+                    <FileImage className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                    {isId
+                      ? 'Mode khusus poster (nonaktifkan peran terbuka)'
+                      : 'Poster-only mode (disable open roles)'}
+                  </span>
+                  <p className="text-xs leading-relaxed text-[var(--sf-text-muted)]">
+                    {isId
+                      ? 'Cocok untuk pengumuman seminar, lomba, pameran, atau flyer kampus yang hanya menampilkan poster tanpa membuka lamaran posisi.'
+                      : 'Ideal for seminars, competitions, showcases, or campus flyers where you want to feature a poster without recruiting roles.'}
+                  </p>
+                </div>
+                <label className="relative mt-0.5 inline-flex shrink-0 cursor-pointer items-center">
+                  <input
+                    type="checkbox"
+                    checked={posterOnlyMode}
+                    onChange={(event) => {
+                      const next = event.target.checked;
+                      setPosterOnlyMode(next);
+                      setError(null);
+                    }}
+                    aria-label={
+                      isId
+                        ? 'Aktifkan mode khusus poster'
+                        : 'Enable poster-only mode'
+                    }
+                    className="peer sr-only"
+                  />
+                  <span className="relative h-6 w-11 rounded-full border border-[var(--sf-border-strong)] bg-[var(--sf-raised)] transition-colors peer-checked:border-[var(--sf-action)] peer-checked:bg-[var(--sf-action)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--sf-action)] after:absolute after:left-[2px] after:top-[2px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-[var(--sf-surface)] after:shadow-xs after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
+                </label>
+              </div>
+
+              {posterOnlyMode ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-[var(--sf-border-strong)] px-4 py-4 text-xs">
+                  <div className="space-y-0.5">
+                    <p className="font-medium text-[var(--sf-foreground)]">
+                      {posterUrl
+                        ? isId
+                          ? 'Poster sudah terlampir dan siap dipublikasikan.'
+                          : 'Poster is attached and ready to publish.'
+                        : isId
+                          ? 'Belum ada poster yang diunggah.'
+                          : 'No poster uploaded yet.'}
+                    </p>
+                    <p className="text-[var(--sf-text-muted)]">
+                      {isId
+                        ? 'Pengunjung dapat memperbesar poster layar penuh dan melihat info penyelenggara.'
+                        : 'Visitors can inspect the full-screen poster and view the organizer profile.'}
+                    </p>
+                  </div>
+                  {!posterUrl && (
+                    <a
+                      href="#media-poster-section"
+                      className="sf-btn-secondary h-8 rounded-md px-3 text-xs"
+                    >
+                      {isId ? 'Unggah poster di bagian 02' : 'Upload poster in section 02'}
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {roles.map((role, idx) => (
+                    <div
+                      key={role.id}
+                      className="space-y-3 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[var(--sf-foreground)]">
+                          {isId ? `Posisi ${String(idx + 1).padStart(2, '0')}` : `Role ${String(idx + 1).padStart(2, '0')}`}
+                        </span>
+                        {roles.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeRole(role.id)}
+                            className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-maroon)] cursor-pointer"
+                            title={isId ? 'Hapus peran' : 'Remove role'}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{isId ? 'Hapus' : 'Remove'}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5 sm:col-span-2">
+                          <label
+                            htmlFor={`role-title-${role.id}`}
+                            className="block text-xs font-medium text-[var(--sf-text-muted)]"
+                          >
+                            {isId ? 'Nama Peran / Posisi' : 'Role / Position Title'}{' '}
+                            <span className="text-[var(--sf-maroon)]">*</span>
+                          </label>
+                          <input
+                            id={`role-title-${role.id}`}
+                            type="text"
+                            required
+                            placeholder={
+                              isId
+                                ? 'mis., Lead Frontend Developer, Desainer UI/UX, Koordinator Sponsor'
+                                : 'e.g., Lead Frontend Developer, UI/UX Product Designer, Head of Sponsorship'
+                            }
+                            value={role.role_title}
+                            onChange={(e) => updateRoleTitle(role.id, e.target.value)}
+                            className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/20"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5 sm:col-span-2">
+                          <label className="block text-xs font-medium text-[var(--sf-text-muted)]">
+                            {isId ? 'Skill Wajib' : 'Required Skills'}{' '}
+                            <span className="text-[var(--sf-maroon)]">*</span>
+                          </label>
+                          <SkillCombobox
+                            value={role.required_skills}
+                            onChange={(nextSkills) => updateRoleSkills(role.id, nextSkills)}
+                            placeholder={
+                              isId
+                                ? 'Cari skill atau ketik skill kustom + Enter'
+                                : 'Search skills or type custom skill + Enter'
+                            }
+                            ariaLabel={
+                              isId
+                                ? `Skill wajib untuk posisi ${idx + 1}`
+                                : `Required skills for position ${idx + 1}`
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* 04. Scope, Visibility & Card Style */}
+            <section className="space-y-6 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5 sm:p-6">
+              <div className="flex items-start gap-3 border-b border-[var(--sf-border)] pb-4">
+                <span className="mt-0.5 inline-flex h-6 min-w-7 items-center justify-center rounded bg-[var(--sf-action-subtle)] px-1.5 font-mono text-xs font-semibold tabular-nums text-[var(--sf-action)]">
+                  04
+                </span>
                 <div>
-                  <h2 className="text-base font-medium text-[var(--sf-foreground)]">
-                    {isId ? `Peran terbuka (${roles.length})` : `Open roles (${roles.length})`}
+                  <h2 className="text-base font-semibold text-[var(--sf-foreground)]">
+                    {isId ? 'Cakupan & tampilan' : 'Scope & visibility'}
                   </h2>
                   <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
                     {isId
-                      ? 'Setiap posisi akan dicocokkan otomatis dengan skill mahasiswa pelamar.'
-                      : 'Each position is automatically matched against applicants’ verified skills.'}
+                      ? 'Atur jangkauan kampus dan gaya kartu proyek di papan peluang.'
+                      : 'Configure campus reach and how your listing appears on the board.'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={addRole}
-                  className="sf-btn-secondary h-9 rounded-md px-3 text-xs cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  {isId ? 'Tambah peran' : 'Add role'}
-                </button>
-              </div>
-
-              <div className="divide-y divide-[var(--sf-border)] border-y border-[var(--sf-border)]">
-                {roles.map((role, idx) => (
-                  <div key={role.id} className="space-y-3 py-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-medium tabular-nums text-[var(--sf-text-muted)]">
-                        {isId ? `Posisi ${String(idx + 1).padStart(2, '0')}` : `Role ${String(idx + 1).padStart(2, '0')}`}
-                      </span>
-                      {roles.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeRole(role.id)}
-                          className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-maroon)] cursor-pointer"
-                          title={isId ? 'Hapus peran' : 'Remove role'}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{isId ? 'Hapus' : 'Remove'}</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <label
-                          htmlFor={`role-title-${role.id}`}
-                          className="block text-xs font-medium text-[var(--sf-text-muted)]"
-                        >
-                          {isId ? 'Nama Peran / Posisi' : 'Role / Position Title'}{' '}
-                          <span className="text-[var(--sf-maroon)]">*</span>
-                        </label>
-                        <input
-                          id={`role-title-${role.id}`}
-                          type="text"
-                          required
-                          placeholder={
-                            isId
-                              ? 'mis., Lead Frontend Developer, Desainer UI/UX, Koordinator Sponsor'
-                              : 'e.g., Lead Frontend Developer, UI/UX Product Designer, Head of Sponsorship'
-                          }
-                          value={role.role_title}
-                          onChange={(e) => updateRoleTitle(role.id, e.target.value)}
-                          className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/20"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <label className="block text-xs font-medium text-[var(--sf-text-muted)]">
-                          {isId ? 'Skill Wajib' : 'Required Skills'}{' '}
-                          <span className="text-[var(--sf-maroon)]">*</span>
-                        </label>
-                        <SkillCombobox
-                          value={role.required_skills}
-                          onChange={(nextSkills) => updateRoleSkills(role.id, nextSkills)}
-                          placeholder={
-                            isId
-                              ? 'Cari skill atau ketik skill kustom + Enter'
-                              : 'Search skills or type custom skill + Enter'
-                          }
-                          ariaLabel={
-                            isId
-                              ? `Skill wajib untuk posisi ${idx + 1}`
-                              : `Required skills for position ${idx + 1}`
-                          }
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* 4. Scope, Visibility & Card Style */}
-            <section className="space-y-6 border-t border-[var(--sf-border)] pt-8">
-              <div>
-                <h2 className="text-base font-medium text-[var(--sf-foreground)]">
-                  {isId ? 'Cakupan & tampilan' : 'Scope & visibility'}
-                </h2>
-                <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
-                  {isId
-                    ? 'Atur jangkauan kampus dan gaya kartu proyek di papan peluang.'
-                    : 'Configure campus reach and how your listing appears on the board.'}
-                </p>
               </div>
 
               {/* Cross-Campus Scope Row */}
@@ -1080,73 +1305,109 @@ export default function CreateProjectPage() {
               />
             </section>
 
-            {/* Submit Bar */}
-            <div className="flex items-center justify-end gap-3 border-t border-[var(--sf-border)] pt-6">
-              <Link
-                href="/opportunities"
-                className="sf-btn-secondary h-10 rounded-md px-4 text-xs"
-              >
-                {isId ? 'Batal' : 'Cancel'}
-              </Link>
-              <button
-                type="submit"
-                disabled={isSubmitting || isUploadingMedia}
-                className="sf-btn-primary h-10 rounded-md px-5 text-xs sm:text-sm cursor-pointer disabled:opacity-50"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {isSubmitting
+            {/* Raised Publish Action Bar */}
+            <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-4 sm:flex-row sm:items-center sm:px-6">
+              <p className="text-xs text-[var(--sf-text-muted)]">
+                {isReadyToPublish
                   ? isId
-                    ? 'Menerbitkan...'
-                    : 'Publishing...'
-                  : isId
-                    ? 'Terbitkan Postingan'
-                    : 'Publish Recruitment Post'}
-              </button>
+                    ? 'Siap tayang — semua kolom wajib sudah terisi.'
+                    : 'Ready to publish — all required fields are complete.'
+                  : posterOnlyMode
+                    ? isId
+                      ? 'Isi judul, deskripsi, dan unggah gambar poster di bagian 02.'
+                      : 'Fill in title, brief, and upload a poster image in section 02.'
+                    : isId
+                      ? 'Isi judul, deskripsi, serta minimal 1 peran dan skill wajib.'
+                      : 'Fill in title, brief, and at least 1 role with required skills.'}
+              </p>
+              <div className="flex items-center justify-end gap-3">
+                <Link
+                  href="/opportunities"
+                  className="sf-btn-secondary h-10 rounded-md px-4 text-xs"
+                >
+                  {isId ? 'Batal' : 'Cancel'}
+                </Link>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || isUploadingMedia}
+                  className="sf-btn-primary h-10 rounded-md px-5 text-xs sm:text-sm cursor-pointer disabled:opacity-50"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {isSubmitting
+                    ? isId
+                      ? 'Menerbitkan...'
+                      : 'Publishing...'
+                    : isId
+                      ? 'Terbitkan Postingan'
+                      : 'Publish Recruitment Post'}
+                </button>
+              </div>
             </div>
           </form>
 
-          {/* Flat Sticky Right Summary & Live Preview Rail (Desktop) */}
-          <aside className="mt-10 border-t border-[var(--sf-border)] pt-8 lg:sticky lg:top-20 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-            <div className="space-y-6">
-              <div>
-                <p className="text-xs font-medium text-[var(--sf-text-muted)]">
-                  {isId ? 'Pratinjau ringkasan' : 'Live listing summary'}
+          {/* Sticky Live Print-Proof Card & Readiness Checklist (Desktop) */}
+          <aside className="mt-8 space-y-5 lg:sticky lg:top-20 lg:mt-0">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-xs font-medium text-[var(--sf-text-muted)]">
+                  {isId ? 'Pratinjau kartu tayang' : 'Live board card proof'}
                 </p>
+                <span className="font-mono text-[11px] tabular-nums text-[var(--sf-text-quiet)]">
+                  {isCrossCampus
+                    ? isId
+                      ? 'Lintas kampus'
+                      : 'Cross-campus'
+                    : campusCode || (isId ? 'Kampus sendiri' : 'Home campus')}
+                </span>
+              </div>
 
-                <div className="mt-3 space-y-3">
+              <CardStyleWrapper
+                themeId={cardTheme}
+                effects={cardEffects}
+                className="border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5"
+              >
+                <div className="space-y-3">
                   {bannerUrl ? (
-                    <div className="aspect-[16/5] w-full overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)]">
+                    <div className="relative aspect-[16/5] w-full overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={bannerUrl}
                         alt={isId ? 'Pratinjau spanduk' : 'Banner preview'}
                         className="h-full w-full object-cover"
                       />
+                      {posterUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setIsPreviewPosterOpen(true)}
+                          className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)] transition-colors hover:border-[var(--sf-action)] cursor-zoom-in"
+                        >
+                          <FileImage className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
+                          {isId ? 'Lihat Poster' : 'View Poster'}
+                        </button>
+                      )}
                     </div>
                   ) : posterUrl ? (
-                    <div className="relative flex h-56 w-full items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsPreviewPosterOpen(true)}
+                      className="group relative flex h-56 w-full items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-2 transition-colors hover:border-[var(--sf-action)] cursor-zoom-in"
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={posterUrl}
                         alt={isId ? 'Pratinjau poster' : 'Poster preview'}
                         className="h-full w-full rounded object-contain"
                       />
-                      <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)]">
-                        <FileImage className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
-                        Poster
+                      <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)] group-hover:border-[var(--sf-action)]">
+                        <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
+                        {isId ? 'Perbesar poster' : 'Zoom poster'}
                       </span>
-                    </div>
+                    </button>
                   ) : null}
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     <CampusStamp code={campusCode} />
                     <CategoryPill category={resolvedCategory} />
-                    {posterUrl && bannerUrl && (
-                      <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-text-muted)]">
-                        <FileImage className="h-3 w-3" aria-hidden="true" />
-                        Poster
-                      </span>
-                    )}
                   </div>
 
                   <p className="text-base font-semibold leading-snug text-[var(--sf-foreground)]">
@@ -1159,83 +1420,152 @@ export default function CreateProjectPage() {
                         ? 'Tulis ringkasan singkat tujuan proyek dan jadwal kerja agar pelamar cepat memahami kebutuhan tim.'
                         : 'Add a short brief of goals and schedule so applicants quickly understand what you are building.')}
                   </p>
-                </div>
-              </div>
 
-              {/* Poster Thumbnail if Both Banner & Poster Attached */}
-              {bannerUrl && posterUrl && (
-                <div className="border-t border-[var(--sf-border)] pt-5">
-                  <p className="mb-2 text-xs font-medium text-[var(--sf-text-muted)]">
-                    {isId ? 'Poster terlampir' : 'Attached poster'}
-                  </p>
-                  <div className="flex h-44 w-full items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-1.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={posterUrl}
-                      alt={isId ? 'Pratinjau poster terlampir' : 'Attached poster preview'}
-                      className="h-full w-full rounded object-contain"
-                    />
+                  {/* Roles Preview inside live card */}
+                  <div className="border-t border-[var(--sf-border)] pt-3">
+                    {posterOnlyMode ? (
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--sf-foreground)]">
+                          <FileImage className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                          {isId ? 'Postingan khusus poster' : 'Poster-only showcase'}
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
+                          {isId ? 'Tanpa peran' : 'No roles'}
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-[var(--sf-text-muted)]">
+                            {isId ? 'Peran terbuka' : 'Open roles'}
+                          </span>
+                          <span className="font-mono tabular-nums text-[var(--sf-text-quiet)]">
+                            {roles.length}
+                          </span>
+                        </div>
+                        <ul className="mt-2 divide-y divide-[var(--sf-border)]">
+                          {(filledRoles.length > 0 ? filledRoles : roles).map((r, i) => (
+                            <li key={r.id} className="py-2">
+                              <p className="truncate text-xs font-semibold text-[var(--sf-foreground)]">
+                                {r.role_title.trim() || (isId ? `Peran #${i + 1}` : `Untitled role #${i + 1}`)}
+                              </p>
+                              {r.required_skills.length > 0 && (
+                                <div className="mt-1 flex flex-wrap gap-1">
+                                  {r.required_skills.slice(0, 4).map((skill) => (
+                                    <span
+                                      key={skill}
+                                      className="rounded bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--sf-text-muted)]"
+                                    >
+                                      {skill}
+                                    </span>
+                                  ))}
+                                  {r.required_skills.length > 4 && (
+                                    <span className="px-1 text-[10px] tabular-nums text-[var(--sf-text-quiet)]">
+                                      +{r.required_skills.length - 4}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
                   </div>
                 </div>
-              )}
+              </CardStyleWrapper>
+            </div>
 
-              {/* Roles Preview */}
-              <div className="border-t border-[var(--sf-border)] pt-5">
-                <div className="flex items-center justify-between text-xs">
+            {/* Attached Poster Thumbnail when Both Banner & Poster Exist */}
+            {bannerUrl && posterUrl && (
+              <div className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-4">
+                <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="font-medium text-[var(--sf-text-muted)]">
-                    {isId ? 'Peran terbuka' : 'Open roles'}
+                    {isId ? 'Poster terlampir' : 'Attached poster'}
                   </span>
-                  <span className="font-mono tabular-nums text-[var(--sf-text-quiet)]">
-                    {roles.length}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsPreviewPosterOpen(true)}
+                    className="inline-flex items-center gap-1 font-medium text-[var(--sf-action)] hover:underline cursor-pointer"
+                  >
+                    <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                    {isId ? 'Perbesar' : 'Zoom'}
+                  </button>
                 </div>
-                <ul className="mt-2.5 divide-y divide-[var(--sf-border)]">
-                  {(filledRoles.length > 0 ? filledRoles : roles).map((r, i) => (
-                    <li key={r.id} className="py-2">
-                      <p className="truncate text-xs font-medium text-[var(--sf-foreground)]">
-                        {r.role_title.trim() || (isId ? `Peran #${i + 1}` : `Untitled role #${i + 1}`)}
-                      </p>
-                      {r.required_skills.length > 0 && (
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {r.required_skills.slice(0, 4).map((skill) => (
-                            <span
-                              key={skill}
-                              className="rounded bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--sf-text-muted)]"
-                            >
-                              {skill}
-                            </span>
-                          ))}
-                          {r.required_skills.length > 4 && (
-                            <span className="px-1 text-[10px] tabular-nums text-[var(--sf-text-quiet)]">
-                              +{r.required_skills.length - 4}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewPosterOpen(true)}
+                  className="flex h-44 w-full items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-1.5 transition-colors hover:border-[var(--sf-action)] cursor-zoom-in"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={posterUrl}
+                    alt={isId ? 'Pratinjau poster terlampir' : 'Attached poster preview'}
+                    className="h-full w-full rounded object-contain"
+                  />
+                </button>
               </div>
+            )}
 
-              {/* Compact Publishing Metadata */}
-              <dl className="space-y-2 border-t border-[var(--sf-border)] pt-5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[var(--sf-text-muted)]">{isId ? 'Jangkauan' : 'Reach'}</dt>
-                  <dd className="font-medium text-[var(--sf-foreground)]">
-                    {isCrossCampus
+            {/* Publish Readiness Checklist */}
+            <div className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-4">
+              <p className="text-xs font-semibold text-[var(--sf-foreground)]">
+                {isId ? 'Daftar periksa terbit' : 'Publish checklist'}
+              </p>
+              <ul className="mt-3 space-y-2 text-xs">
+                <li className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-[var(--sf-text-muted)]">
+                    <CheckCircle2
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        hasBasics ? 'text-[var(--sf-emerald-soft)]' : 'text-[var(--sf-border-strong)]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {isId ? 'Judul & deskripsi proyek' : 'Project title & brief'}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
+                    {hasBasics ? 'OK' : '—'}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-[var(--sf-text-muted)]">
+                    <CheckCircle2
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        hasRolesReady ? 'text-[var(--sf-emerald-soft)]' : 'text-[var(--sf-border-strong)]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {posterOnlyMode
                       ? isId
-                        ? 'Lintas kampus'
-                        : 'Cross-campus'
-                      : campusCode || (isId ? 'Kampus sendiri' : 'Home campus')}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[var(--sf-text-muted)]">{isId ? 'Media' : 'Media'}</dt>
-                  <dd className="font-medium text-[var(--sf-foreground)]">
+                        ? 'Poster acara terlampir'
+                        : 'Event poster attached'
+                      : isId
+                        ? 'Peran & skill wajib'
+                        : 'Roles & required skills'}
+                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-[var(--sf-text-quiet)]">
+                    {posterOnlyMode
+                      ? posterUrl
+                        ? 'OK'
+                        : '—'
+                      : `${roles.filter((r) => r.role_title.trim() && r.required_skills.length > 0).length}/${roles.length}`}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-[var(--sf-text-muted)]">
+                    <CheckCircle2
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        hasMedia ? 'text-[var(--sf-emerald-soft)]' : 'text-[var(--sf-border-strong)]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {isId ? 'Spanduk atau poster' : 'Banner or poster'}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
                     {bannerUrl && posterUrl
                       ? isId
-                        ? 'Spanduk + Poster'
-                        : 'Banner + Poster'
+                        ? 'Keduanya'
+                        : 'Both'
                       : posterUrl
                         ? 'Poster'
                         : bannerUrl
@@ -1243,15 +1573,25 @@ export default function CreateProjectPage() {
                             ? 'Spanduk'
                             : 'Banner'
                           : isId
-                            ? 'Belum ada'
-                            : 'None yet'}
-                  </dd>
-                </div>
-              </dl>
+                            ? 'Opsional'
+                            : 'Optional'}
+                  </span>
+                </li>
+              </ul>
             </div>
           </aside>
         </div>
       </div>
+
+      {posterUrl && (
+        <PosterLightboxModal
+          isOpen={isPreviewPosterOpen}
+          src={posterUrl}
+          alt={title.trim() ? `${title.trim()} poster` : isId ? 'Pratinjau poster' : 'Poster preview'}
+          title={title.trim() || (isId ? 'Pratinjau Poster Proyek' : 'Project Poster Preview')}
+          onClose={() => setIsPreviewPosterOpen(false)}
+        />
+      )}
     </div>
   );
 }

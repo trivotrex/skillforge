@@ -2,7 +2,16 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
 import { validateAndModerateImage } from '@/lib/imageModeration';
 
 export const MEDIA_BUCKET = 'skillforge-media';
-export const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB storage limit
+export const MAX_RAW_INPUT_BYTES = 35 * 1024 * 1024; // 35 MB raw input cap before auto-compression
+const TARGET_COMPRESSED_BYTES = Math.floor(4.5 * 1024 * 1024); // Comfortable headroom under 5 MB
+
+export function formatBytesCompact(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 export interface MediaSpec {
   aspect: number;
@@ -54,12 +63,38 @@ export const MEDIA_SPECS: Record<MediaKind, MediaSpec> = {
 };
 
 export type PreparedPosterResult =
-  | { ok: true; file: File; width: number; height: number }
+  | {
+      ok: true;
+      file: File;
+      width: number;
+      height: number;
+      wasCompressed?: boolean;
+      originalBytes?: number;
+      finalBytes?: number;
+    }
   | { ok: false; error: string };
 
 export type PreparedCropResult =
-  | { ok: true; mode: 'gif'; file: File; width: number; height: number }
-  | { ok: true; mode: 'crop'; dataUrl: string; width: number; height: number }
+  | {
+      ok: true;
+      mode: 'gif';
+      file: File;
+      width: number;
+      height: number;
+      wasCompressed?: boolean;
+      originalBytes?: number;
+      finalBytes?: number;
+    }
+  | {
+      ok: true;
+      mode: 'crop';
+      dataUrl: string;
+      width: number;
+      height: number;
+      wasCompressed?: boolean;
+      originalBytes?: number;
+      finalBytes?: number;
+    }
   | { ok: false; error: string };
 
 /** Decode an uploaded image file in-browser to read its exact pixel dimensions. */
@@ -94,8 +129,8 @@ export async function prepareImageForCrop(
 ): Promise<PreparedCropResult> {
   const spec = MEDIA_SPECS[kind];
 
-  if (file.size > MAX_MEDIA_BYTES) {
-    return { ok: false, error: 'Image must be 5MB or smaller.' };
+  if (file.size > MAX_RAW_INPUT_BYTES) {
+    return { ok: false, error: 'Image file is too large (max 35 MB before auto-compression).' };
   }
 
   if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
@@ -107,7 +142,7 @@ export async function prepareImageForCrop(
 
   let detectedMime: AllowedMediaMime;
   try {
-    detectedMime = await validateMediaBlob(file, file.name);
+    detectedMime = await validateMediaBlob(file, file.name, { allowOversizedRaw: true });
   } catch (err) {
     return {
       ok: false,
@@ -115,9 +150,31 @@ export async function prepareImageForCrop(
     };
   }
 
+  let workingFile = file;
+  let workingMime = detectedMime;
+  let wasCompressed = false;
+  const originalBytes = file.size;
+
+  if (file.size > MAX_MEDIA_BYTES) {
+    const compressed = await compressIfNeeded(file, detectedMime, kind);
+    if (compressed.blob.size > MAX_MEDIA_BYTES) {
+      return {
+        ok: false,
+        error: 'Could not compress image under 5 MB. Please choose a smaller image.',
+      };
+    }
+    const ext = MIME_TO_EXT[compressed.contentType];
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+    workingFile = new File([compressed.blob], `${baseName}.${ext}`, {
+      type: compressed.contentType,
+    });
+    workingMime = compressed.contentType;
+    wasCompressed = true;
+  }
+
   let dimensions: { width: number; height: number };
   try {
-    dimensions = await measureImageDimensions(file);
+    dimensions = await measureImageDimensions(workingFile);
   } catch (err) {
     return {
       ok: false,
@@ -133,17 +190,20 @@ export async function prepareImageForCrop(
     };
   }
 
-  if (detectedMime === 'image/gif') {
+  if (workingMime === 'image/gif') {
     return {
       ok: true,
       mode: 'gif',
-      file,
+      file: workingFile,
       width: dimensions.width,
       height: dimensions.height,
+      wasCompressed,
+      originalBytes,
+      finalBytes: workingFile.size,
     };
   }
 
-  const moderated = await validateAndModerateImage(file);
+  const moderated = await validateAndModerateImage(workingFile);
   if (!moderated.ok) {
     return { ok: false, error: moderated.error };
   }
@@ -154,18 +214,22 @@ export async function prepareImageForCrop(
     dataUrl: moderated.dataUrl,
     width: dimensions.width,
     height: dimensions.height,
+    wasCompressed,
+    originalBytes,
+    finalBytes: workingFile.size,
   };
 }
 
 /**
  * Validates a portrait/event poster without forcing a wide crop.
- * Allows JPEG, PNG, or WebP up to 5 MB and preserves the poster's natural ratio.
+ * Allows JPEG, PNG, or WebP and automatically compresses images over 5 MB
+ * while preserving the poster's natural aspect ratio.
  */
 export async function preparePosterForUpload(file: File): Promise<PreparedPosterResult> {
   const spec = MEDIA_SPECS['project-poster'];
 
-  if (file.size > MAX_MEDIA_BYTES) {
-    return { ok: false, error: 'Poster image must be 5MB or smaller.' };
+  if (file.size > MAX_RAW_INPUT_BYTES) {
+    return { ok: false, error: 'Poster file is too large (max 35 MB before auto-compression).' };
   }
 
   if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
@@ -177,7 +241,7 @@ export async function preparePosterForUpload(file: File): Promise<PreparedPoster
 
   let detectedMime: AllowedMediaMime;
   try {
-    detectedMime = await validateMediaBlob(file, file.name);
+    detectedMime = await validateMediaBlob(file, file.name, { allowOversizedRaw: true });
   } catch (err) {
     return {
       ok: false,
@@ -188,13 +252,33 @@ export async function preparePosterForUpload(file: File): Promise<PreparedPoster
   if (detectedMime === 'image/gif') {
     return {
       ok: false,
-      error: 'Poster uploads support JPG, PNG, or WebP images (up to 5MB).',
+      error: 'Poster uploads support JPG, PNG, or WebP images.',
     };
+  }
+
+  let workingFile = file;
+  let wasCompressed = false;
+  const originalBytes = file.size;
+
+  if (file.size > MAX_MEDIA_BYTES) {
+    const compressed = await compressIfNeeded(file, detectedMime, 'project-poster');
+    if (compressed.blob.size > MAX_MEDIA_BYTES) {
+      return {
+        ok: false,
+        error: 'Could not compress poster under 5 MB. Please try a smaller image.',
+      };
+    }
+    const ext = MIME_TO_EXT[compressed.contentType];
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'poster';
+    workingFile = new File([compressed.blob], `${baseName}.${ext}`, {
+      type: compressed.contentType,
+    });
+    wasCompressed = true;
   }
 
   let dimensions: { width: number; height: number };
   try {
-    dimensions = await measureImageDimensions(file);
+    dimensions = await measureImageDimensions(workingFile);
   } catch (err) {
     return {
       ok: false,
@@ -209,16 +293,19 @@ export async function preparePosterForUpload(file: File): Promise<PreparedPoster
     };
   }
 
-  const moderated = await validateAndModerateImage(file);
+  const moderated = await validateAndModerateImage(workingFile);
   if (!moderated.ok) {
     return { ok: false, error: moderated.error };
   }
 
   return {
     ok: true,
-    file,
+    file: workingFile,
     width: dimensions.width,
     height: dimensions.height,
+    wasCompressed,
+    originalBytes,
+    finalBytes: workingFile.size,
   };
 }
 
@@ -339,13 +426,19 @@ async function resolveBlobFromInput(
 /** Validate size, MIME type, and magic bytes on a media file or blob. */
 export async function validateMediaBlob(
   blob: Blob,
-  fileName?: string
+  fileName?: string,
+  options?: { allowOversizedRaw?: boolean }
 ): Promise<AllowedMediaMime> {
   if (!blob || blob.size === 0) {
     throw new Error('Please choose a valid image file.');
   }
-  if (blob.size > MAX_MEDIA_BYTES) {
-    throw new Error('Image must be 5MB or smaller.');
+  const maxAllowedBytes = options?.allowOversizedRaw ? MAX_RAW_INPUT_BYTES : MAX_MEDIA_BYTES;
+  if (blob.size > maxAllowedBytes) {
+    throw new Error(
+      options?.allowOversizedRaw
+        ? 'Image file is too large (max 35 MB before auto-compression).'
+        : 'Image must be 5MB or smaller.'
+    );
   }
   if (/svg/i.test(blob.type) || (fileName && /\.svg$/i.test(fileName))) {
     throw new Error('SVG uploads are not allowed. Use JPG, PNG, WebP, or GIF.');
@@ -401,15 +494,20 @@ async function decodeImageSource(blob: Blob): Promise<{
 }
 
 /**
- * Resize/compress large non-GIF images client-side on an offscreen canvas.
- * Keeps GIFs unmodified so animation frames are preserved.
+ * Iteratively resize and compress large images client-side on an offscreen canvas
+ * until the output fits comfortably under the 5 MB storage limit.
+ * Keeps animated GIFs unmodified when already <= 5 MB; oversized GIFs fall back to
+ * compressed static WebP/JPEG so uploads never fail the size ceiling.
  */
 async function compressIfNeeded(
   blob: Blob,
   mime: AllowedMediaMime,
   kind: MediaKind
 ): Promise<{ blob: Blob; contentType: AllowedMediaMime }> {
-  if (mime === 'image/gif' || typeof document === 'undefined') {
+  if (typeof document === 'undefined') {
+    return { blob, contentType: mime };
+  }
+  if (mime === 'image/gif' && blob.size <= MAX_MEDIA_BYTES) {
     return { blob, contentType: mime };
   }
 
@@ -419,42 +517,86 @@ async function compressIfNeeded(
   try {
     decoded = await decodeImageSource(blob);
     const exceedsBounds = decoded.width > maxWidth || decoded.height > maxHeight;
+    const exceedsLimit = blob.size > MAX_MEDIA_BYTES;
     const isLargeFile = blob.size > 1.5 * 1024 * 1024;
 
-    if (!exceedsBounds && !isLargeFile) {
+    if (!exceedsBounds && !isLargeFile && !exceedsLimit) {
       return { blob, contentType: mime };
     }
 
-    const scale = Math.min(1, maxWidth / decoded.width, maxHeight / decoded.height);
-    const targetW = Math.max(1, Math.round(decoded.width * scale));
-    const targetH = Math.max(1, Math.round(decoded.height * scale));
+    const baseScale = Math.min(1, maxWidth / decoded.width, maxHeight / decoded.height);
+    const renderAt = async (
+      scaleMultiplier: number,
+      outputMime: AllowedMediaMime,
+      quality: number
+    ): Promise<Blob | null> => {
+      if (!decoded) return null;
+      const effScale = baseScale * scaleMultiplier;
+      const targetW = Math.max(1, Math.round(decoded.width * effScale));
+      const targetH = Math.max(1, Math.round(decoded.height * effScale));
 
-    const canvas = document.createElement('canvas');
-    canvas.width = targetW;
-    canvas.height = targetH;
-    const context = canvas.getContext('2d');
-    if (!context) {
-      return { blob, contentType: mime };
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const context = canvas.getContext('2d');
+      if (!context) return null;
+
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = 'high';
+      if (outputMime === 'image/jpeg') {
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, targetW, targetH);
+      }
+      decoded.draw(context, targetW, targetH);
+
+      return await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, outputMime, quality)
+      );
+    };
+
+    // Fast path for moderately sized PNGs within limit
+    if (mime === 'image/png' && !exceedsLimit) {
+      const pngAttempt = await renderAt(1, 'image/png', 0.9);
+      if (pngAttempt && pngAttempt.size > 0 && pngAttempt.size <= TARGET_COMPRESSED_BYTES) {
+        if (!exceedsBounds && pngAttempt.size >= blob.size) {
+          return { blob, contentType: mime };
+        }
+        return { blob: pngAttempt, contentType: 'image/png' };
+      }
     }
 
-    decoded.draw(context, targetW, targetH);
+    const preferredMimes: AllowedMediaMime[] =
+      mime === 'image/jpeg'
+        ? ['image/jpeg', 'image/webp']
+        : ['image/webp', 'image/jpeg'];
+    const scaleSteps = [1, 0.85, 0.72, 0.6, 0.48, 0.36];
+    const qualitySteps = [0.88, 0.78, 0.68, 0.56, 0.44];
 
-    const outputMime: AllowedMediaMime =
-      mime === 'image/png' ? 'image/png' : mime === 'image/webp' ? 'image/webp' : 'image/jpeg';
+    let best: { blob: Blob; contentType: AllowedMediaMime } | null = null;
 
-    const compressed = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, outputMime, 0.85)
-    );
-
-    if (!compressed || compressed.size === 0) {
-      return { blob, contentType: mime };
+    for (const scaleStep of scaleSteps) {
+      for (const quality of qualitySteps) {
+        for (const candidateMime of preferredMimes) {
+          const attempt = await renderAt(scaleStep, candidateMime, quality);
+          if (!attempt || attempt.size === 0) continue;
+          if (!best || attempt.size < best.blob.size) {
+            best = { blob: attempt, contentType: candidateMime };
+          }
+          if (attempt.size <= TARGET_COMPRESSED_BYTES) {
+            if (!exceedsBounds && !exceedsLimit && attempt.size >= blob.size) {
+              return { blob, contentType: mime };
+            }
+            return { blob: attempt, contentType: candidateMime };
+          }
+        }
+      }
     }
-    // Keep original if compression made a PNG larger while already within bounds
-    if (!exceedsBounds && compressed.size >= blob.size) {
-      return { blob, contentType: mime };
+
+    if (best && (exceedsLimit || exceedsBounds || best.blob.size < blob.size)) {
+      return best;
     }
 
-    return { blob: compressed, contentType: outputMime };
+    return { blob, contentType: mime };
   } catch {
     return { blob, contentType: mime };
   } finally {
@@ -479,7 +621,7 @@ export async function uploadMediaAsset({
   }
 
   const { blob, fileName } = await resolveBlobFromInput(fileOrDataUrl);
-  const detectedMime = await validateMediaBlob(blob, fileName);
+  const detectedMime = await validateMediaBlob(blob, fileName, { allowOversizedRaw: true });
   const { blob: preparedBlob, contentType } = await compressIfNeeded(blob, detectedMime, kind);
 
   if (preparedBlob.size > MAX_MEDIA_BYTES) {

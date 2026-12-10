@@ -50,6 +50,7 @@ import type {
 } from '@/types/database';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ProjectEditorModal } from '@/components/ProjectEditorModal';
+import { ProjectMediaUploader } from '@/components/ProjectMediaUploader';
 import { BoostProjectModal } from '@/components/BoostProjectModal';
 import { CardStyleModal } from '@/components/CardStyleModal';
 import { TierBadge } from '@/components/subscription/TierBadge';
@@ -219,6 +220,9 @@ export default function AdminDashboardPage() {
   const [officialPinned, setOfficialPinned] = useState(true);
   const [officialRoleTitle, setOfficialRoleTitle] = useState('Committee Member');
   const [officialRoleSkills, setOfficialRoleSkills] = useState<string[]>(['Project Management']);
+  const [officialBannerUrl, setOfficialBannerUrl] = useState('');
+  const [officialPosterUrl, setOfficialPosterUrl] = useState('');
+  const [officialUploadingMedia, setOfficialUploadingMedia] = useState(false);
 
   // Committee decline reason modal
   const [declineTarget, setDeclineTarget] = useState<CommitteeRequest | null>(null);
@@ -351,6 +355,8 @@ export default function AdminDashboardPage() {
             : null,
           is_pinned: officialPinned,
           is_cross_campus: true,
+          ...(officialBannerUrl ? { banner_url: officialBannerUrl, cover_seed: officialBannerUrl } : {}),
+          ...(officialPosterUrl ? { poster_url: officialPosterUrl } : {}),
         },
         roles: officialRoleTitle.trim()
           ? [
@@ -377,6 +383,8 @@ export default function AdminDashboardPage() {
       setOfficialModalOpen(false);
       setOfficialTitle('');
       setOfficialDescription('');
+      setOfficialBannerUrl('');
+      setOfficialPosterUrl('');
     } catch (err) {
       notify({
         title: isId ? 'Tidak dapat memublikasikan postingan resmi' : 'Could not publish official post',
@@ -1882,6 +1890,23 @@ export default function AdminDashboardPage() {
               />
             </div>
 
+            {user?.id && (
+              <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Media & Poster (opsional)' : 'Media & Poster (optional)'}
+                </span>
+                <ProjectMediaUploader
+                  userId={user.id}
+                  bannerUrl={officialBannerUrl}
+                  posterUrl={officialPosterUrl}
+                  onChangeBannerUrl={setOfficialBannerUrl}
+                  onChangePosterUrl={setOfficialPosterUrl}
+                  onUploadingChange={setOfficialUploadingMedia}
+                  disabled={officialSubmitting}
+                />
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 text-xs">
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
@@ -1913,7 +1938,7 @@ export default function AdminDashboardPage() {
               </button>
               <button
                 type="submit"
-                disabled={officialSubmitting}
+                disabled={officialSubmitting || officialUploadingMedia}
                 className="sf-btn-primary h-9 px-4 text-xs disabled:opacity-50 cursor-pointer"
               >
                 {officialSubmitting

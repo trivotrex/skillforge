@@ -589,19 +589,50 @@ function ProjectDetailContent() {
           </article>
         </ScrollReveal>
 
-        {/* Open Roles Section — Flattened Hairline Editorial List */}
-        <section className="mt-12 space-y-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-xl font-medium text-[var(--sf-foreground)]">
-              {isId ? 'Peran terbuka' : 'Open roles'}
-            </h2>
-            <span className="font-mono text-xs tabular-nums text-[var(--sf-text-muted)]">
-              {project.roles.length}{' '}
-              {isId ? 'posisi' : project.roles.length === 1 ? 'position' : 'positions'}
-            </span>
-          </div>
+        {/* Open Roles Section — or Poster-Only Showcase Action Strip */}
+        {project.roles.length === 0 && remotePosterUrl ? (
+          <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-5">
+            <div className="space-y-1">
+              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sf-foreground)]">
+                <FileImage className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
+                {isId ? 'Postingan khusus poster' : 'Poster-only announcement'}
+              </p>
+              <p className="text-xs text-[var(--sf-text-muted)]">
+                {isId
+                  ? 'Postingan ini tidak membuka lamaran peran di SkillForge. Perbesar poster untuk membaca detail pendaftaran atau hubungi penyelenggara.'
+                  : 'This post has open roles disabled. Inspect the full-screen poster for event details or visit the organizer profile.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsPosterLightboxOpen(true)}
+                className="sf-btn-primary h-9 rounded-md px-4 text-xs cursor-zoom-in"
+              >
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {isId ? 'Perbesar Poster' : 'Inspect Full Poster'}
+              </button>
+              <Link
+                href={`/profile/${project.creator_id}`}
+                className="sf-btn-secondary h-9 rounded-md px-4 text-xs"
+              >
+                {isId ? 'Profil Penyelenggara' : 'Organizer Profile'}
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <section className="mt-12 space-y-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-xl font-medium text-[var(--sf-foreground)]">
+                {isId ? 'Peran terbuka' : 'Open roles'}
+              </h2>
+              <span className="font-mono text-xs tabular-nums text-[var(--sf-text-muted)]">
+                {project.roles.length}{' '}
+                {isId ? 'posisi' : project.roles.length === 1 ? 'position' : 'positions'}
+              </span>
+            </div>
 
-          <div className="divide-y divide-[var(--sf-border)] border-y border-[var(--sf-border)]">
+            <div className="divide-y divide-[var(--sf-border)] border-y border-[var(--sf-border)]">
             {project.roles.map((role, index) => {
               const existingApplication = getApplicationForRole(role.id);
               const isProjectOpen = project.status === 'Open';
@@ -764,6 +795,7 @@ function ProjectDetailContent() {
             })}
           </div>
         </section>
+        )}
 
         {/* Delete Confirmation Modal */}
         {showDeleteConfirm && (

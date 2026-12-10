@@ -11,6 +11,7 @@ import { RevolvingHero } from '@/components/RevolvingHero';
 import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedRolesGrid';
 import { ExploreSection, type ExploreCampusOption } from '@/components/ExploreSection';
 import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
+import { CampusPartnerBanner } from '@/components/CampusPartnerBanner';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import type { OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
@@ -85,12 +86,18 @@ export default function BountyBoardPage({
 
   const exploreProjects = useMemo(() => {
     if (!projects) return [];
-    const filtered = projects.filter(
-      (project) =>
+    const filtered = projects.filter((project) => {
+      const hasOpenRole = project.roles.some((role) => role.status === 'Open');
+      const isPosterOnly =
+        project.roles.length === 0 &&
+        typeof project.poster_url === 'string' &&
+        /^https?:\/\//i.test(project.poster_url.trim());
+      return (
         project.status === 'Open' &&
-        project.roles.some((role) => role.status === 'Open') &&
+        (hasOpenRole || isPosterOnly) &&
         (campusFilter === 'all' || project.university_id === campusFilter)
-    );
+      );
+    });
     return sortProjectsForBoard(filtered, 'recommended', matchSkills);
   }, [campusFilter, matchSkills, projects]);
 
@@ -180,6 +187,10 @@ export default function BountyBoardPage({
         onClearCampus={() => setCampusFilter('all')}
         onRefresh={loadProjects}
       />
+
+      <div className="container mx-auto max-w-7xl px-4 pb-6 pt-2 sm:px-6">
+        <CampusPartnerBanner placement="home-break" variant="strip" />
+      </div>
 
       <HowItWorksScrollytelling />
 

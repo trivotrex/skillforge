@@ -12,6 +12,7 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { translateRoleFilter } from '@/lib/i18n';
 import { InviteWorkmateModal } from '@/components/InviteWorkmateModal';
 import { TalentCard } from '@/components/TalentCard';
+import { CampusPartnerBanner } from '@/components/CampusPartnerBanner';
 import { CommandSearchBar } from '@/components/ui/designeer-controls';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { TalentCardSkeleton } from '@/components/ui/skeletons';
@@ -509,6 +510,10 @@ function TalentDirectoryContent() {
                 {renderGrid(standardTalents)}
               </section>
             )}
+
+            <div className="mt-8">
+              <CampusPartnerBanner placement="talent-break" variant="strip" />
+            </div>
           </>
         )}
       </div>

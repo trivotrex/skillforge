@@ -10,6 +10,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { translateCategory, translateRoleFilter } from '@/lib/i18n';
 import type { ProjectWithRoles } from '@/types/database';
 import { ProjectCard } from '@/components/ProjectCard';
+import { CampusPartnerBanner } from '@/components/CampusPartnerBanner';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { ProjectCardSkeleton } from '@/components/ui/skeletons';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
@@ -152,7 +153,13 @@ function OpportunitiesContent() {
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
     const filtered = projects.filter((project) => {
-      if (openOnly && (project.status !== 'Open' || !project.roles.some((role) => role.status === 'Open'))) {
+      const hasOpenRole = project.roles.some((role) => role.status === 'Open');
+      const isPosterOnly =
+        project.roles.length === 0 &&
+        typeof project.poster_url === 'string' &&
+        /^https?:\/\//i.test(project.poster_url.trim());
+
+      if (openOnly && (project.status !== 'Open' || (!hasOpenRole && !isPosterOnly))) {
         return false;
       }
 
@@ -605,8 +612,16 @@ function OpportunitiesContent() {
                   </div>
                 )}
                 <div className="grid gap-4 md:grid-cols-2">
-                  {standardProjects.map((project) => (
-                    <ProjectCard key={project.id} project={project} matchSkills={userSkills} />
+                  {standardProjects.map((project, index) => (
+                    <React.Fragment key={project.id}>
+                      <ProjectCard project={project} matchSkills={userSkills} />
+                      {index === Math.min(3, standardProjects.length - 1) && standardProjects.length >= 2 && (
+                        <CampusPartnerBanner
+                          placement="opportunities-feed"
+                          variant="feed-card"
+                        />
+                      )}
+                    </React.Fragment>
                   ))}
                 </div>
               </section>

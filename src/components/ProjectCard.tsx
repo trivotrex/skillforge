@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, FileImage, Pin, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, BadgeCheck, FileImage, Maximize2, Pin, ShieldCheck, Zap } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage, type AppLanguage } from '@/context/LanguageContext';
@@ -11,6 +11,7 @@ import { RoleApplyModal } from './RoleApplyModal';
 import { CardStyleWrapper } from './CardStyleWrapper';
 import { CategoryPill } from './ui/CategoryPill';
 import { CampusStamp } from './ui/CampusStamp';
+import { PosterLightboxModal } from './ui/PosterLightboxModal';
 import { ProProjectPill } from './subscription/ProProjectPill';
 import { TierBadge } from './subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
@@ -62,6 +63,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const proProject = isProjectPro(project);
   const openRoles = project.roles.filter((role) => role.status === 'Open');
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
+  const [isPosterOpen, setIsPosterOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
@@ -92,6 +94,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
     typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim())
       ? project.poster_url.trim()
       : null;
+  const isPosterOnlyProject = Boolean(posterSrc) && project.roles.length === 0;
 
   return (
     <BlurFade className="h-full min-w-0">
@@ -107,24 +110,36 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
         }`}
       >
         <div className="min-w-0">
-          {/* Media Preview: wide Banner OR cleanly framed uncropped Poster preview (same 16:5 height so grid stays aligned) */}
+          {/* Media Preview: wide Banner OR uncropped vertical Poster frame with direct lightbox zoom */}
           {bannerSrc ? (
-            <Link
-              href={`/projects/${project.id}`}
-              className="mb-3.5 block aspect-[16/5] w-full overflow-hidden rounded-md bg-[var(--sf-surface-subtle)]"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={bannerSrc}
-                alt={`${project.title} banner`}
-                loading="lazy"
-                className="h-full w-full object-cover object-center"
-              />
-            </Link>
+            <div className="relative mb-3.5 aspect-[16/5] w-full overflow-hidden rounded-md bg-[var(--sf-surface-subtle)]">
+              <Link href={`/projects/${project.id}`} className="block h-full w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={bannerSrc}
+                  alt={`${project.title} banner`}
+                  loading="lazy"
+                  className="h-full w-full object-cover object-center"
+                />
+              </Link>
+              {posterSrc && (
+                <button
+                  type="button"
+                  onClick={() => setIsPosterOpen(true)}
+                  aria-label={isId ? `Lihat poster ${project.title}` : `View ${project.title} poster`}
+                  className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-1 text-[11px] font-medium text-[var(--sf-foreground)] transition-colors hover:border-[var(--sf-action)] hover:text-[var(--sf-action)] cursor-zoom-in"
+                >
+                  <FileImage className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
+                  <span>{isId ? 'Lihat Poster' : 'View Poster'}</span>
+                </button>
+              )}
+            </div>
           ) : posterSrc ? (
-            <Link
-              href={`/projects/${project.id}`}
-              className="relative mb-3.5 flex aspect-[16/5] w-full items-center justify-center overflow-hidden rounded-md bg-[var(--sf-surface-subtle)] p-1.5"
+            <button
+              type="button"
+              onClick={() => setIsPosterOpen(true)}
+              aria-label={isId ? `Perbesar poster ${project.title}` : `Zoom in on ${project.title} poster`}
+              className="group/poster relative mb-3.5 flex h-44 w-full items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-2 transition-colors hover:border-[var(--sf-action)] cursor-zoom-in"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -133,23 +148,17 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                 loading="lazy"
                 className="h-full w-full rounded object-contain"
               />
-              <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)]">
-                <FileImage className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
-                Poster
+              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-0.5 text-[11px] font-medium text-[var(--sf-foreground)] transition-colors group-hover/poster:border-[var(--sf-action)]">
+                <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
+                {isId ? 'Poster' : 'Poster'}
               </span>
-            </Link>
+            </button>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <CampusStamp code={university?.short_name} />
               <CategoryPill category={project.category} />
-              {bannerSrc && posterSrc && (
-                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-text-muted)]">
-                  <FileImage className="h-3 w-3" aria-hidden="true" />
-                  Poster
-                </span>
-              )}
               <span
                 className="text-xs tabular-nums text-[var(--sf-text-muted)]"
                 suppressHydrationWarning
@@ -192,9 +201,23 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
           {summarize(project.description)}
         </p>
 
-        {/* Flattened Hairline-Separated Open Roles (zero cards inside cards) */}
+        {/* Flattened Hairline-Separated Open Roles (or clean Poster-Only notice) */}
         <div className="mt-4 min-w-0 border-t border-[var(--sf-border)] pt-2">
-          {openRoles.length === 0 ? (
+          {isPosterOnlyProject ? (
+            <div className="flex items-center justify-between gap-2 py-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--sf-foreground)]">
+                <FileImage className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                {isId ? 'Pengumuman & Poster Acara' : 'Event Poster & Notice'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsPosterOpen(true)}
+                className="font-medium text-[var(--sf-action)] hover:underline cursor-zoom-in"
+              >
+                {isId ? 'Perbesar' : 'Inspect'}
+              </button>
+            </div>
+          ) : openRoles.length === 0 ? (
             <p className="py-1.5 text-xs text-sf-quiet">
               {isId ? 'Belum ada peran terbuka saat ini.' : 'No open roles right now.'}
             </p>
@@ -296,6 +319,14 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               >
                 {isId ? 'Lamar' : 'Apply'}
               </button>
+            ) : isPosterOnlyProject ? (
+              <button
+                type="button"
+                onClick={() => setIsPosterOpen(true)}
+                className="sf-btn-primary h-9 rounded-md px-3.5 text-xs cursor-zoom-in"
+              >
+                {isId ? 'Lihat Poster' : 'View Poster'}
+              </button>
             ) : (
               <Link
                 href={`/projects/${project.id}`}
@@ -314,6 +345,16 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
             project={project}
             onClose={() => setSelectedRole(null)}
             onSuccess={() => setSelectedRole(null)}
+          />
+        )}
+
+        {posterSrc && (
+          <PosterLightboxModal
+            isOpen={isPosterOpen}
+            src={posterSrc}
+            alt={`${project.title} poster`}
+            title={project.title}
+            onClose={() => setIsPosterOpen(false)}
           />
         )}
       </CardStyleWrapper>

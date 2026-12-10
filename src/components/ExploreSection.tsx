@@ -191,11 +191,13 @@ export function ExploreSection({
 
   const filtered = useMemo(() => {
     const list = projects.filter((project) => {
-      if (openOnly && (project.status !== 'Open' || openRoles(project).length === 0)) return false;
-      if (
-        posterOnly &&
-        !(typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim()))
-      ) {
+      const hasPoster =
+        typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim());
+      const isPosterOnly = project.roles.length === 0 && hasPoster;
+      if (openOnly && (project.status !== 'Open' || (openRoles(project).length === 0 && !isPosterOnly))) {
+        return false;
+      }
+      if (posterOnly && !hasPoster) {
         return false;
       }
       if (heroTrack !== 'all' && !matchesHeroTrack(project.category, heroTrack)) return false;

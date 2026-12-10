@@ -1,9 +1,103 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, Minus, Move, Plus, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, Check, Maximize2, Minimize2, Minus, Move, Plus, RotateCcw, X } from 'lucide-react';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { useLanguage } from '@/context/LanguageContext';
+
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 4;
+
+interface GradientBackdrop {
+  from: string;
+  to: string;
+}
+
+const DEFAULT_GRADIENT: GradientBackdrop = {
+  from: '#1e1c19',
+  to: '#2b2824',
+};
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const toHex = (n: number) => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+/**
+ * Samples two harmonious edge/region colors from the uploaded image so zooming out
+ * past the image bounds reveals a cohesive gradient derived from the artwork itself.
+ */
+function extractImageGradient(image: HTMLImageElement): GradientBackdrop {
+  try {
+    const sampleSize = 32;
+    const canvas = document.createElement('canvas');
+    canvas.width = sampleSize;
+    canvas.height = sampleSize;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return DEFAULT_GRADIENT;
+
+    ctx.drawImage(image, 0, 0, sampleSize, sampleSize);
+    const { data } = ctx.getImageData(0, 0, sampleSize, sampleSize);
+
+    let rA = 0;
+    let gA = 0;
+    let bA = 0;
+    let countA = 0;
+
+    let rB = 0;
+    let gB = 0;
+    let bB = 0;
+    let countB = 0;
+
+    for (let y = 0; y < sampleSize; y += 1) {
+      for (let x = 0; x < sampleSize; x += 1) {
+        const isEdge = x < 5 || x >= sampleSize - 5 || y < 5 || y >= sampleSize - 5;
+        if (!isEdge) continue;
+        const idx = (y * sampleSize + x) * 4;
+        const alpha = data[idx + 3];
+        if (alpha < 128) continue;
+
+        if (x + y < sampleSize) {
+          rA += data[idx];
+          gA += data[idx + 1];
+          bA += data[idx + 2];
+          countA += 1;
+        } else {
+          rB += data[idx];
+          gB += data[idx + 1];
+          bB += data[idx + 2];
+          countB += 1;
+        }
+      }
+    }
+
+    if (countA === 0 && countB === 0) return DEFAULT_GRADIENT;
+    const fromR = countA > 0 ? rA / countA : rB / countB;
+    const fromG = countA > 0 ? gA / countA : gB / countB;
+    const fromB = countA > 0 ? bA / countA : bB / countB;
+    const toR = countB > 0 ? rB / countB : fromR * 0.82;
+    const toG = countB > 0 ? gB / countB : fromG * 0.82;
+    const toB = countB > 0 ? bB / countB : fromB * 0.82;
+
+    // Add gentle tonal separation if both halves sampled almost identical solid colors
+    const diff = Math.abs(fromR - toR) + Math.abs(fromG - toG) + Math.abs(fromB - toB);
+    if (diff < 24) {
+      const avgLum = (fromR * 0.299 + fromG * 0.587 + fromB * 0.114) / 255;
+      const shift = avgLum > 0.55 ? -24 : 24;
+      return {
+        from: rgbToHex(fromR, fromG, fromB),
+        to: rgbToHex(toR + shift, toG + shift, toB + shift),
+      };
+    }
+
+    return {
+      from: rgbToHex(fromR, fromG, fromB),
+      to: rgbToHex(toR, toG, toB),
+    };
+  } catch {
+    return DEFAULT_GRADIENT;
+  }
+}
 
 interface ImageCropperProps {
   src: string;
@@ -67,6 +161,7 @@ export function ImageCropper({
 
   const [viewportSize, setViewportSize] = useState<Size>({ width: 0, height: 0 });
   const [naturalSize, setNaturalSize] = useState<Size | null>(null);
+  const [bgGradient, setBgGradient] = useState<GradientBackdrop>(DEFAULT_GRADIENT);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [isInteracting, setIsInteracting] = useState(false);
@@ -96,18 +191,23 @@ export function ImageCropper({
     const existing = imgRef.current;
     if (existing && existing.complete && existing.naturalWidth > 0 && existing.naturalHeight > 0) {
       setNaturalSize({ width: existing.naturalWidth, height: existing.naturalHeight });
+      setBgGradient(extractImageGradient(existing));
       return () => {
         active = false;
       };
     }
 
     const loader = new Image();
+    if (!src.startsWith('data:')) {
+      loader.crossOrigin = 'anonymous';
+    }
     loader.onload = () => {
       if (!active) return;
       const w = loader.naturalWidth || loader.width;
       const h = loader.naturalHeight || loader.height;
       if (w > 0 && h > 0) {
         setNaturalSize({ width: w, height: h });
+        setBgGradient(extractImageGradient(loader));
       }
     };
     loader.src = src;
@@ -152,24 +252,26 @@ export function ImageCropper({
       const vpW = viewportSize.width;
       const vpH = viewportSize.height;
       if (vpW <= 0 || vpH <= 0) {
-        return { displayW: 0, displayH: 0, maxPanX: 0, maxPanY: 0, coverScale: 1 };
+        return { displayW: 0, displayH: 0, maxPanX: 0, maxPanY: 0, coverScale: 1, containZoom: 1 };
       }
 
       const natW = naturalSize?.width || vpW;
       const natH = naturalSize?.height || vpH;
 
       const coverScale = Math.max(vpW / natW, vpH / natH);
+      const containScale = Math.min(vpW / natW, vpH / natH);
+      const containZoom = coverScale > 0 ? clamp(containScale / coverScale, MIN_ZOOM, 1) : 1;
       const displayW = natW * coverScale * targetZoom;
       const displayH = natH * coverScale * targetZoom;
-      const maxPanX = Math.max(0, (displayW - vpW) / 2);
-      const maxPanY = Math.max(0, (displayH - vpH) / 2);
+      const maxPanX = Math.abs(displayW - vpW) / 2;
+      const maxPanY = Math.abs(displayH - vpH) / 2;
 
-      return { displayW, displayH, maxPanX, maxPanY, coverScale };
+      return { displayW, displayH, maxPanX, maxPanY, coverScale, containZoom };
     },
     [naturalSize, viewportSize.height, viewportSize.width]
   );
 
-  const { displayW, displayH, maxPanX, maxPanY, coverScale } = getDisplayMetrics(zoom);
+  const { displayW, displayH, maxPanX, maxPanY, coverScale, containZoom } = getDisplayMetrics(zoom);
 
   const clampPanForZoom = useCallback(
     (nextX: number, nextY: number, targetZoom: number): Point => {
@@ -194,7 +296,7 @@ export function ImageCropper({
 
   const applyZoom = useCallback(
     (rawZoom: number) => {
-      const nextZoom = clamp(Number(rawZoom.toFixed(3)), 1, 3);
+      const nextZoom = clamp(Number(rawZoom.toFixed(3)), MIN_ZOOM, MAX_ZOOM);
       if (nextZoom === zoom) return;
       const scaleRatio = nextZoom / zoom;
       setZoom(nextZoom);
@@ -277,8 +379,8 @@ export function ImageCropper({
 
       const nextZoom = clamp(
         Number((origin.startZoom * (dist / origin.startDist)).toFixed(3)),
-        1,
-        3
+        MIN_ZOOM,
+        MAX_ZOOM
       );
       const zoomRatio = nextZoom / origin.startZoom;
       const nextPanX = origin.startPanX * zoomRatio + (midX - origin.startMidX);
@@ -400,18 +502,21 @@ export function ImageCropper({
       const drawH = previewDrawH * exportRatio;
       const clampedPanX = clamp(
         pan.x,
-        -Math.max(0, (previewDrawW - vpW) / 2),
-        Math.max(0, (previewDrawW - vpW) / 2)
+        -Math.abs(previewDrawW - vpW) / 2,
+        Math.abs(previewDrawW - vpW) / 2
       );
       const clampedPanY = clamp(
         pan.y,
-        -Math.max(0, (previewDrawH - vpH) / 2),
-        Math.max(0, (previewDrawH - vpH) / 2)
+        -Math.abs(previewDrawH - vpH) / 2,
+        Math.abs(previewDrawH - vpH) / 2
       );
       const dx = (targetW - drawW) / 2 + clampedPanX * exportRatio;
       const dy = (targetH - drawH) / 2 + clampedPanY * exportRatio;
 
-      context.fillStyle = '#161513';
+      const exportGradient = context.createLinearGradient(0, 0, targetW, targetH);
+      exportGradient.addColorStop(0, bgGradient.from);
+      exportGradient.addColorStop(1, bgGradient.to);
+      context.fillStyle = exportGradient;
       context.fillRect(0, 0, targetW, targetH);
       context.imageSmoothingEnabled = true;
       context.imageSmoothingQuality = 'high';
@@ -504,10 +609,13 @@ export function ImageCropper({
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerUp}
                 onWheel={handleWheel}
-                className={`relative mx-auto w-full cursor-grab touch-none overflow-hidden rounded-xl bg-[#161513] select-none active:cursor-grabbing ${
+                className={`relative mx-auto w-full cursor-grab touch-none overflow-hidden rounded-xl select-none active:cursor-grabbing ${
                   isSquare ? 'max-w-[300px]' : 'max-w-full'
                 }`}
-                style={{ aspectRatio: `${aspect}` }}
+                style={{
+                  aspectRatio: `${aspect}`,
+                  background: `linear-gradient(135deg, ${bgGradient.from}, ${bgGradient.to})`,
+                }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -522,6 +630,7 @@ export function ImageCropper({
                         width: img.naturalWidth,
                         height: img.naturalHeight,
                       });
+                      setBgGradient(extractImageGradient(img));
                     }
                   }}
                   style={
@@ -594,11 +703,11 @@ export function ImageCropper({
             </div>
 
             {/* Zoom & Reset Controls */}
-            <div className="mt-4 flex items-center gap-2.5">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => applyZoom(zoom - 0.15)}
-                disabled={zoom <= 1}
+                disabled={zoom <= MIN_ZOOM}
                 aria-label={isId ? 'Perkecil' : 'Zoom out'}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
               >
@@ -606,18 +715,18 @@ export function ImageCropper({
               </button>
               <input
                 type="range"
-                min={1}
-                max={3}
+                min={MIN_ZOOM}
+                max={MAX_ZOOM}
                 step={0.01}
                 value={zoom}
                 onChange={(event) => applyZoom(Number(event.target.value))}
-                className="sf-input-plain accent-[var(--sf-action)] h-1.5 w-full cursor-pointer"
+                className="sf-input-plain accent-[var(--sf-action)] h-1.5 min-w-[120px] flex-1 cursor-pointer"
                 aria-label={isId ? 'Perbesar atau perkecil gambar' : 'Zoom image'}
               />
               <button
                 type="button"
                 onClick={() => applyZoom(zoom + 0.15)}
-                disabled={zoom >= 3}
+                disabled={zoom >= MAX_ZOOM}
                 aria-label={isId ? 'Perbesar' : 'Zoom in'}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
               >
@@ -626,17 +735,45 @@ export function ImageCropper({
               <span className="w-11 text-right font-mono text-xs tabular-nums text-[var(--text-muted)]">
                 {Math.round(zoom * 100)}%
               </span>
+              {containZoom < 0.99 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoom(containZoom);
+                    setPan({ x: 0, y: 0 });
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+                  title={isId ? 'Muatkan seluruh gambar dengan latar gradien adaptif' : 'Fit entire image with adaptive gradient backdrop'}
+                >
+                  <Minimize2 className="h-3 w-3" />
+                  {isId ? 'Muat' : 'Fit'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleReset}
                 disabled={zoom === 1 && pan.x === 0 && pan.y === 0}
                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-                title={isId ? 'Atur ulang potongan' : 'Reset crop'}
+                title={isId ? 'Isi penuh (100%)' : 'Fill frame (100%)'}
               >
-                <RotateCcw className="h-3 w-3" />
-                {isId ? 'Atur ulang' : 'Reset'}
+                {zoom < 1 ? <Maximize2 className="h-3 w-3" /> : <RotateCcw className="h-3 w-3" />}
+                {zoom < 1 ? (isId ? 'Isi' : 'Fill') : isId ? 'Atur ulang' : 'Reset'}
               </button>
             </div>
+            {zoom < 1 && (
+              <p className="mt-2 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-3 w-5 shrink-0 rounded border border-white/20"
+                  style={{ background: `linear-gradient(135deg, ${bgGradient.from}, ${bgGradient.to})` }}
+                />
+                <span>
+                  {isId
+                    ? 'Latar gradien adaptif diambil otomatis dari warna gambar untuk mengisi ruang kosong.'
+                    : 'Adaptive gradient backdrop sampled from your image fills the outer space.'}
+                </span>
+              </p>
+            )}
 
             {saveError && (
               <p

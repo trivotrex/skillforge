@@ -78,10 +78,10 @@ html.dark {
   --sf-text-muted: #aaa398;
   --sf-text-subtle: #9c958a;
   --sf-text-quiet: #8a847a;
-  --sf-action: #ff5e3a;
-  --sf-action-hover: #e04826;
+  --sf-action: #e04826;
+  --sf-action-hover: #c63b1c;
   --sf-action-subtle: #2a1a17;
-  --sf-on-action: #161513;
+  --sf-on-action: #ffffff;
   --sf-accent: #ff5e3a;
   --sf-accent-soft: #ff8c72;
   --sf-indigo: #ff5e3a;
