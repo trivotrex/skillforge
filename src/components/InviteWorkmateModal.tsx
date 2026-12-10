@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { Profile, ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateCategory } from '@/lib/i18n';
 import { useToast } from '@/components/ui/ToastProvider';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { ModalPortal } from '@/components/ui/ModalPortal';
@@ -29,6 +31,7 @@ export function InviteWorkmateModal({
   onSuccess,
 }: InviteWorkmateModalProps) {
   const { user } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
   const [myProjects, setMyProjects] = useState<ProjectWithRoles[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
@@ -49,13 +52,16 @@ export function InviteWorkmateModal({
           if (firstOpenRole) setSelectedRoleId(firstOpenRole.id);
         }
       });
+      const firstName = candidate?.full_name?.split(' ')[0];
       setMessage(
-        `Hi ${candidate?.full_name?.split(' ')[0] || 'there'}, I came across your profile on SkillForge and think your skills fit what we're building. Interested in teaming up?`
+        isId
+          ? `Halo ${firstName || 'teman'}, aku melihat profilmu di SkillForge dan merasa keahlianmu cocok dengan proyek yang sedang kami bangun. Tertarik bergabung?`
+          : `Hi ${firstName || 'there'}, I came across your profile on SkillForge and think your skills fit what we're building. Interested in teaming up?`
       );
       setSuccess(false);
       setError(null);
     }
-  }, [isOpen, user, candidate]);
+  }, [isId, isOpen, user, candidate]);
 
   if (!isOpen || !candidate) return null;
 
@@ -73,7 +79,11 @@ export function InviteWorkmateModal({
     e.preventDefault();
     if (!user) return;
     if (!selectedProjectId || !selectedRoleId) {
-      setError('Please select an active project and role for this invitation.');
+      setError(
+        isId
+          ? 'Pilih proyek dan peran aktif untuk undangan ini.'
+          : 'Please select an active project and role for this invitation.'
+      );
       return;
     }
 
@@ -89,8 +99,10 @@ export function InviteWorkmateModal({
       });
       setSuccess(true);
       notify({
-        title: 'Invitation sent',
-        description: `${candidate.full_name} will see it in their dashboard.`,
+        title: isId ? 'Undangan terkirim' : 'Invitation sent',
+        description: isId
+          ? `${candidate.full_name} akan melihatnya di dasbor mereka.`
+          : `${candidate.full_name} will see it in their dashboard.`,
         tone: 'success',
       });
       setTimeout(() => {
@@ -98,9 +110,13 @@ export function InviteWorkmateModal({
         if (onSuccess) onSuccess();
       }, 1800);
     } catch (err: any) {
-      const message = err?.message || 'Failed to send invitation';
+      const message = err?.message || (isId ? 'Gagal mengirim undangan' : 'Failed to send invitation');
       setError(message);
-      notify({ title: 'Could not send invitation', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal mengirim undangan' : 'Could not send invitation',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -117,15 +133,19 @@ export function InviteWorkmateModal({
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-medium text-[var(--text-primary)] text-base">Invite to team</h3>
+              <h3 className="font-medium text-[var(--text-primary)] text-base">
+                {isId ? 'Undang ke tim' : 'Invite to team'}
+              </h3>
               <p className="text-xs text-[var(--text-muted)]">
-                Candidate: <span className="font-semibold text-[var(--text-primary)]">{candidate.full_name}</span>
+                {isId ? 'Kandidat:' : 'Candidate:'}{' '}
+                <span className="font-semibold text-[var(--text-primary)]">{candidate.full_name}</span>
                 {candidate.university && ` (${candidate.university.short_name})`}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={isId ? 'Tutup dialog undangan' : 'Close invite modal'}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[var(--bg-elevated)] transition-colors"
           >
             <X className="w-5 h-5" />
@@ -138,9 +158,13 @@ export function InviteWorkmateModal({
             <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <h4 className="font-medium text-[var(--text-primary)] text-lg">Invitation sent</h4>
+            <h4 className="font-medium text-[var(--text-primary)] text-lg">
+              {isId ? 'Undangan terkirim' : 'Invitation sent'}
+            </h4>
             <p className="text-xs text-slate-400">
-              {candidate.full_name} will see your invite and message in their Dashboard.
+              {isId
+                ? `${candidate.full_name} akan melihat undangan dan pesanmu di Dasbor mereka.`
+                : `${candidate.full_name} will see your invite and message in their Dashboard.`}
             </p>
           </div>
         ) : (
@@ -154,39 +178,43 @@ export function InviteWorkmateModal({
 
             {myProjects.length === 0 ? (
               <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs space-y-2">
-                <p className="font-bold">You don&apos;t have any open recruitment postings yet.</p>
+                <p className="font-bold">
+                  {isId ? 'Kamu belum memiliki lowongan rekrutmen yang terbuka.' : 'You don’t have any open recruitment postings yet.'}
+                </p>
                 <p className="text-[11px] text-amber-200/80">
-                  You need to create a project first before sending workmate invitations to specific roles.
+                  {isId
+                    ? 'Buat proyek terlebih dahulu sebelum mengirim undangan kolaborasi untuk peran tertentu.'
+                    : 'You need to create a project first before sending workmate invitations to specific roles.'}
                 </p>
               </div>
             ) : (
               <>
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Select Your Project
+                    {isId ? 'Pilih Proyek Kamu' : 'Select Your Project'}
                   </label>
                   <CustomSelect
                     value={selectedProjectId}
                     onChange={handleProjectChange}
                     options={myProjects.map((p) => ({
                       value: p.id,
-                      label: `${p.title} (${p.category})`,
+                      label: `${p.title} (${translateCategory(p.category, language)})`,
                     }))}
                     variant="inset"
                     size="md"
                     className="w-full"
-                    placeholder="Select a project..."
-                    ariaLabel="Select Your Project"
+                    placeholder={isId ? 'Pilih proyek...' : 'Select a project...'}
+                    ariaLabel={isId ? 'Pilih Proyek Kamu' : 'Select Your Project'}
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Select Open Role to Offer
+                    {isId ? 'Pilih Peran Terbuka untuk Ditawarkan' : 'Select Open Role to Offer'}
                   </label>
                   {availableRoles.length === 0 ? (
                     <div className="p-2.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-xs text-slate-400">
-                      This project has no open unfilled roles.
+                      {isId ? 'Proyek ini tidak memiliki peran terbuka yang tersisa.' : 'This project has no open unfilled roles.'}
                     </div>
                   ) : (
                     <CustomSelect
@@ -194,26 +222,30 @@ export function InviteWorkmateModal({
                       onChange={setSelectedRoleId}
                       options={availableRoles.map((r) => ({
                         value: r.id,
-                        label: `${r.role_title} — Needs: ${r.required_skills.join(', ')}`,
+                        label: `${r.role_title} — ${isId ? 'Butuh' : 'Needs'}: ${r.required_skills.join(', ')}`,
                       }))}
                       variant="inset"
                       size="md"
                       className="w-full"
-                      placeholder="Select an open role..."
-                      ariaLabel="Select Open Role to Offer"
+                      placeholder={isId ? 'Pilih peran terbuka...' : 'Select an open role...'}
+                      ariaLabel={isId ? 'Pilih Peran Terbuka untuk Ditawarkan' : 'Select Open Role to Offer'}
                     />
                   )}
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Personalized Pitch / Invite Note
+                    {isId ? 'Catatan Undangan Pribadi' : 'Personalized Pitch / Invite Note'}
                   </label>
                   <textarea
                     rows={4}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Tell the candidate why their specific skills fit your project..."
+                    placeholder={
+                      isId
+                        ? 'Beri tahu kandidat mengapa skill mereka cocok untuk proyekmu...'
+                        : 'Tell the candidate why their specific skills fit your project...'
+                    }
                     className="w-full text-xs sm:text-sm p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/30 focus:border-[var(--sf-action)] resize-none transition-colors"
                   />
                 </div>
@@ -224,7 +256,7 @@ export function InviteWorkmateModal({
                     onClick={onClose}
                     className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold transition-colors"
                   >
-                    Cancel
+                    {isId ? 'Batal' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
@@ -232,7 +264,13 @@ export function InviteWorkmateModal({
                     className="sf-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    {isSubmitting ? 'Sending...' : 'Send Collaboration Invite'}
+                    {isSubmitting
+                      ? isId
+                        ? 'Mengirim...'
+                        : 'Sending...'
+                      : isId
+                        ? 'Kirim Undangan Kolaborasi'
+                        : 'Send Collaboration Invite'}
                   </button>
                 </div>
               </>

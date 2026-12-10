@@ -12,6 +12,7 @@ import {
   Settings,
   Type,
 } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 const DEFAULT_ITEMS = [
   {
@@ -62,6 +63,7 @@ export default function BranchedMenu({
   foldDuration = 260,
   className = '',
 }) {
+  const { isId } = useLanguage();
   const [open, setOpen] = useState(() => toSet(defaultOpen));
   const [internalActive, setInternalActive] = useState(() => {
     if (defaultActive) return defaultActive;
@@ -139,7 +141,7 @@ export default function BranchedMenu({
   return (
     <nav
       ref={navRef}
-      aria-label="Campus destinations"
+      aria-label={isId ? 'Destinasi kampus' : 'Campus destinations'}
       className={`branched-menu${className ? ` ${className}` : ''}`}
       style={{
         '--bm-w': `${width}px`,

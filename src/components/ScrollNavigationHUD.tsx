@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { glideToId, glideToTop, glideToY } from '@/lib/motion';
+import { useLanguage } from '@/context/LanguageContext';
 
 /**
  * Scroll progress indicator and non-occluding Back-to-Top control.
@@ -12,6 +13,7 @@ import { glideToId, glideToTop, glideToY } from '@/lib/motion';
  */
 export function ScrollNavigationHUD() {
   const { reduced } = useMotionPreference();
+  const { isId } = useLanguage();
   const progressRef = useRef<HTMLDivElement>(null);
   const [showTop, setShowTop] = useState(false);
   const [footerVisible, setFooterVisible] = useState(false);
@@ -100,7 +102,7 @@ export function ScrollNavigationHUD() {
       <button
         type="button"
         onClick={() => glideToTop({ reduced })}
-        aria-label="Back to top"
+        aria-label={isId ? 'Kembali ke atas' : 'Back to top'}
         tabIndex={visible ? 0 : -1}
         className={`fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-30 hidden h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-[opacity,transform,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] active:scale-[0.97] md:inline-flex ${
           visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'

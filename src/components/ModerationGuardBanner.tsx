@@ -3,10 +3,19 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Ban, LogOut, ShieldAlert, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { getLocaleTag } from '@/lib/i18n';
 import {
   getEffectiveModerationState,
   RESTRICTED_ACTION_OPTIONS,
 } from '@/lib/moderation';
+
+const RESTRICTED_ACTION_LABELS_ID: Record<string, string> = {
+  create_project: 'Buat proyek baru',
+  apply_role: 'Lamar ke peran',
+  send_message: 'Kirim pesan chat',
+  edit_profile: 'Edit profil publik',
+};
 
 /**
  * Displays active moderation notices (warnings, restrictions) and enforces
@@ -14,6 +23,7 @@ import {
  */
 export function ModerationGuardBanner() {
   const { user, profile, isAdmin, signOut } = useAuth();
+  const { language, isId } = useLanguage();
   const [dismissedWarning, setDismissedWarning] = useState(false);
 
   if (!user || !profile || isAdmin) return null;
@@ -21,10 +31,12 @@ export function ModerationGuardBanner() {
   const state = getEffectiveModerationState(profile);
   if (state.status === 'active') return null;
 
+  const localeTag = getLocaleTag(language);
+
   if (state.isBlockedFromSite) {
     const isBanned = state.status === 'banned';
     const untilLabel = state.until
-      ? new Date(state.until).toLocaleString(undefined, {
+      ? new Date(state.until).toLocaleString(localeTag, {
           dateStyle: 'medium',
           timeStyle: 'short',
         })
@@ -47,24 +59,32 @@ export function ModerationGuardBanner() {
               id="moderation-block-title"
               className="text-xl font-medium text-[var(--text-primary)]"
             >
-              {isBanned ? 'Account permanently banned' : 'Account temporarily suspended'}
+              {isBanned
+                ? isId
+                  ? 'Akun diblokir permanen'
+                  : 'Account permanently banned'
+                : isId
+                  ? 'Akun ditangguhkan sementara'
+                  : 'Account temporarily suspended'}
             </h1>
             {!isBanned && untilLabel && (
               <p className="text-xs font-medium text-[var(--sf-gold)]">
-                Suspension lifts on {untilLabel}
+                {isId ? `Penangguhan berakhir pada ${untilLabel}` : `Suspension lifts on ${untilLabel}`}
               </p>
             )}
           </div>
 
           {state.reason && (
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 text-left text-xs leading-relaxed text-[var(--text-secondary)]">
-              <p className="font-semibold text-[var(--text-primary)]">Reason</p>
+              <p className="font-semibold text-[var(--text-primary)]">{isId ? 'Alasan' : 'Reason'}</p>
               <p className="mt-1">{state.reason}</p>
             </div>
           )}
 
           <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-            If you believe this decision was made in error, contact platform moderation at{' '}
+            {isId
+              ? 'Jika kamu yakin keputusan ini keliru, hubungi moderasi platform di '
+              : 'If you believe this decision was made in error, contact platform moderation at '}
             <a
               href="mailto:na.bonafena@gmail.com?subject=Moderation%20Appeal"
               className="font-semibold text-[var(--sf-action)] underline"
@@ -80,7 +100,7 @@ export function ModerationGuardBanner() {
             className="sf-btn-secondary h-10 w-full text-xs cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Sign out
+            {isId ? 'Keluar' : 'Sign out'}
           </button>
         </div>
       </div>
@@ -89,10 +109,18 @@ export function ModerationGuardBanner() {
 
   if (state.status === 'restricted') {
     const scopeLabels = state.restrictedActions
-      .map((code) => RESTRICTED_ACTION_OPTIONS.find((opt) => opt.value === code)?.label ?? code)
+      .map((code) =>
+        isId
+          ? RESTRICTED_ACTION_LABELS_ID[code] ??
+            RESTRICTED_ACTION_OPTIONS.find((opt) => opt.value === code)?.label ??
+            code
+          : RESTRICTED_ACTION_OPTIONS.find((opt) => opt.value === code)?.label ?? code
+      )
       .join(', ');
     const untilLabel = state.until
-      ? ` until ${new Date(state.until).toLocaleDateString()}`
+      ? isId
+        ? ` hingga ${new Date(state.until).toLocaleDateString(localeTag)}`
+        : ` until ${new Date(state.until).toLocaleDateString(localeTag)}`
       : '';
 
     return (
@@ -104,10 +132,10 @@ export function ModerationGuardBanner() {
           <ShieldAlert className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
           <span>
             <strong className="font-semibold text-[var(--text-primary)]">
-              Account restricted{untilLabel}:
+              {isId ? `Akun dibatasi${untilLabel}:` : `Account restricted${untilLabel}:`}
             </strong>{' '}
-            {scopeLabels || 'Certain actions are disabled'}.
-            {state.reason ? ` Reason: ${state.reason}` : ''}
+            {scopeLabels || (isId ? 'Tindakan tertentu dinonaktifkan' : 'Certain actions are disabled')}.
+            {state.reason ? (isId ? ` Alasan: ${state.reason}` : ` Reason: ${state.reason}`) : ''}
           </span>
         </div>
       </div>
@@ -125,15 +153,20 @@ export function ModerationGuardBanner() {
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               <strong className="font-semibold text-[var(--text-primary)]">
-                Formal warning{state.warningCount > 1 ? ` (#${state.warningCount})` : ''}:
+                {isId
+                  ? `Peringatan resmi${state.warningCount > 1 ? ` (#${state.warningCount})` : ''}:`
+                  : `Formal warning${state.warningCount > 1 ? ` (#${state.warningCount})` : ''}:`}
               </strong>{' '}
-              {state.reason || 'Please follow SkillForge community standards and Indonesian law.'}
+              {state.reason ||
+                (isId
+                  ? 'Harap patuhi standar komunitas SkillForge dan hukum Indonesia yang berlaku.'
+                  : 'Please follow SkillForge community standards and Indonesian law.')}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setDismissedWarning(true)}
-            aria-label="Dismiss warning notice"
+            aria-label={isId ? 'Tutup pemberitahuan peringatan' : 'Dismiss warning notice'}
             className="rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             <X className="h-3.5 w-3.5" />

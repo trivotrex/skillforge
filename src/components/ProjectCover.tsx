@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateCategory } from '@/lib/i18n';
 
 interface ProjectCoverProps {
   /** Stable seed (usually the project id) or uploaded image URL. */
@@ -28,6 +30,7 @@ export function ProjectCover({
   category,
   className = 'h-28',
 }: ProjectCoverProps) {
+  const { language, isId } = useLanguage();
   const resolvedRemoteUrl = [bannerUrl, seed].find(
     (candidate) =>
       typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
@@ -70,11 +73,11 @@ export function ProjectCover({
       />
       <div className="relative flex items-center justify-between gap-3">
         <span className="font-mono text-[11px] font-medium tracking-wider text-[var(--text-muted)]">
-          {campusCode ? `SF / ${campusCode.toUpperCase()}` : 'SF / PROJECT'}
+          {campusCode ? `SF / ${campusCode.toUpperCase()}` : isId ? 'SF / PROYEK' : 'SF / PROJECT'}
         </span>
         {category && (
           <span className="font-mono text-[11px] text-[var(--text-muted)]">
-            {category}
+            {translateCategory(category, language)}
           </span>
         )}
       </div>

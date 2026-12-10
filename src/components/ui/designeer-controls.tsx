@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useId, useRef } from 'react';
-import { Search, X } from 'lucide-react';
+import { Check, Search, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { useLanguage } from '@/context/LanguageContext';
 
 const MotionSpan = motion.span as any;
 
@@ -16,7 +17,7 @@ export function SegmentedSwitcher<T extends string>({
   value,
   onChange,
   className = '',
-  ariaLabel = 'View switcher',
+  ariaLabel,
 }: {
   options: SegmentedOption<T>[];
   value: T;
@@ -24,14 +25,16 @@ export function SegmentedSwitcher<T extends string>({
   className?: string;
   ariaLabel?: string;
 }) {
+  const { isId } = useLanguage();
   const layoutId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const reduced = useReducedMotion();
+  const resolvedAriaLabel = ariaLabel ?? (isId ? 'Pengalih tampilan' : 'View switcher');
 
   return (
     <div
       role="group"
-      aria-label={ariaLabel}
-      className={`inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 ${className}`}
+      aria-label={resolvedAriaLabel}
+      className={`inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 ${className}`}
     >
       {options.map((option) => {
         const active = option.id === value;
@@ -41,7 +44,7 @@ export function SegmentedSwitcher<T extends string>({
             type="button"
             onClick={() => onChange(option.id)}
             aria-pressed={active}
-            className={`relative inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold transition-colors ${
+            className={`relative inline-flex h-8 items-center gap-1.5 rounded px-3 text-xs font-medium transition-colors ${
               active
                 ? 'text-[var(--text-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -50,7 +53,7 @@ export function SegmentedSwitcher<T extends string>({
             {active && (
               <MotionSpan
                 layoutId={layoutId}
-                className="absolute inset-0 rounded-lg bg-[var(--bg-elevated)]"
+                className="absolute inset-0 rounded bg-[var(--bg-elevated)]"
                 transition={{ duration: reduced ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
               />
             )}
@@ -65,7 +68,7 @@ export function SegmentedSwitcher<T extends string>({
 export function CommandSearchBar({
   value,
   onChange,
-  placeholder = 'Search projects, roles, or skills',
+  placeholder,
   onClear,
   activeFilterCount = 0,
   children,
@@ -79,8 +82,11 @@ export function CommandSearchBar({
   children?: React.ReactNode;
   className?: string;
 }) {
+  const { isId } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
+  const resolvedPlaceholder =
+    placeholder ?? (isId ? 'Cari proyek, peran, atau keahlian' : 'Search projects, roles, or skills');
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -105,8 +111,8 @@ export function CommandSearchBar({
           type="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-9 pr-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
+          placeholder={resolvedPlaceholder}
+          className="h-9 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] pl-9 pr-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
         />
         {value && (
           <button
@@ -116,16 +122,17 @@ export function CommandSearchBar({
               onClear?.();
               inputRef.current?.focus();
             }}
-            aria-label="Clear search"
-            className="absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            aria-label={isId ? 'Hapus pencarian' : 'Clear search'}
+            className="absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             <X className="h-3 w-3" />
           </button>
         )}
       </div>
       {activeFilterCount > 0 && (
-        <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
-          {activeFilterCount} active
+        <span className="inline-flex h-7 items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 px-2 text-[11px] font-semibold tabular-nums text-[var(--text-primary)]">
+          <Check className="h-2.5 w-2.5 text-[var(--sf-action)]" />
+          {activeFilterCount}
         </span>
       )}
       {children}

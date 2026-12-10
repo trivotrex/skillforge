@@ -5,6 +5,7 @@ import type {
   SubscriptionTier,
 } from '@/types/database';
 import { PRICING_CATALOG, formatIdr } from '@/lib/pricing';
+import { normalizeCardEffects, normalizeCardTheme } from '@/lib/cardThemes';
 import { getSupabaseAdmin } from './supabaseAdmin';
 
 export { formatIdr };
@@ -104,8 +105,17 @@ export function extractOrderId(payload: BayarGgWebhookPayload): string | null {
 
   const description =
     typeof payload.description === 'string' ? payload.description : '';
-  const match = description.match(/SF-(?:PLUS|PRO|BOOST)-\d+-[A-Za-z0-9]+/);
+  const match = description.match(/SF-(?:PLUS|PRO|BOOST|STYLE)-\d+(?:-[A-Za-z0-9]+)?/);
   return match ? match[0] : null;
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export function extractFinalAmount(
@@ -161,6 +171,43 @@ export async function applyBayarGgPaid(
   if (updateError) throw updateError;
 
   const updatedTransaction = updated as PaymentTransaction;
+
+  if (transaction.payment_type === 'card_style' || transaction.plan_tier === 'card_style') {
+    if (wasPaid) {
+      return { transaction: updatedTransaction, activated: false };
+    }
+
+    if (transaction.project_id) {
+      const meta = (transaction.metadata ?? {}) as Record<string, unknown>;
+      let rawTheme = meta.cardTheme;
+      let rawEffects = meta.cardEffects;
+
+      if (!rawTheme && typeof payload.description === 'string') {
+        const descMatch = payload.description.match(/SkillForge Card Style \(([^)]+)\)/);
+        if (descMatch?.[1]) {
+          const [themePart, effectsPart] = descMatch[1].split('+').map((s) => s.trim());
+          rawTheme = themePart;
+          rawEffects = effectsPart ? effectsPart.split(',').map((e) => e.trim()) : [];
+        }
+      }
+
+      const normalizedTheme = normalizeCardTheme(rawTheme);
+      const normalizedEffects = normalizeCardEffects(rawEffects);
+
+      const { error: styleError } = await admin
+        .from('organizations_or_projects')
+        .update({
+          card_theme: normalizedTheme,
+          card_effects: normalizedEffects,
+        })
+        .eq('id', transaction.project_id);
+
+      if (styleError) throw styleError;
+    }
+
+    await sendReceiptEmail(updatedTransaction, paymentMethod, finalAmount);
+    return { transaction: updatedTransaction, activated: true };
+  }
 
   if (transaction.payment_type === 'project_boost' || transaction.plan_tier === 'boost') {
     if (wasPaid) {
@@ -275,15 +322,26 @@ export async function sendReceiptEmail(
 
   const isBoost =
     transaction.payment_type === 'project_boost' || transaction.plan_tier === 'boost';
+  const isCardStyle =
+    transaction.payment_type === 'card_style' || transaction.plan_tier === 'card_style';
   const planName = isBoost
     ? PRICING_CATALOG.projectBoost.name
-    : PAID_PLANS[transaction.plan_tier === 'plus' ? 'plus' : 'pro'].planName;
+    : isCardStyle
+      ? 'Card Style & Visual FX Add-On'
+      : PAID_PLANS[transaction.plan_tier === 'plus' ? 'plus' : 'pro'].planName;
   const amountLabel = formatIdr(amount);
   const methodLabel = paymentMethod === 'qris' ? 'QRIS' : paymentMethod || 'QRIS';
   const date = new Date().toLocaleString('id-ID', {
     dateStyle: 'long',
     timeStyle: 'short',
   });
+  const safeName = escapeHtml(profile?.full_name || 'Student');
+  const safeOrderId = escapeHtml(transaction.order_id);
+  const safeInvoice = escapeHtml(transaction.gateway_invoice_id || '-');
+  const safeDate = escapeHtml(date);
+  const safePlanName = escapeHtml(planName);
+  const safeMethodLabel = escapeHtml(methodLabel);
+  const safeAmountLabel = escapeHtml(amountLabel);
 
   const html = `
 <!DOCTYPE html>
@@ -295,29 +353,33 @@ export async function sendReceiptEmail(
       <p style="margin:6px 0 0;font-size:12px;color:#9ca3c2">Digital payment receipt · QRIS</p>
     </div>
     <div style="padding:24px">
-      <p style="margin:0 0 16px;font-size:14px;color:#f4f4f8">Halo ${profile?.full_name || 'Student'},</p>
+      <p style="margin:0 0 16px;font-size:14px;color:#f4f4f8">Halo ${safeName},</p>
       <p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#9ca3c2">
         ${
           isBoost
             ? 'Pembayaran QRIS Anda telah terverifikasi dan Project Boost 7 hari sudah aktif.'
-            : 'Pembayaran QRIS Anda telah terverifikasi dan membership digital sudah aktif.'
+            : isCardStyle
+              ? 'Pembayaran QRIS Anda telah terverifikasi dan tema kartu serta efek visual proyek sudah aktif.'
+              : 'Pembayaran QRIS Anda telah terverifikasi dan membership digital sudah aktif.'
         }
       </p>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
-        <tr><td style="padding:7px 0;color:#9ca3c2">Order ID</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${transaction.order_id}</td></tr>
-        <tr><td style="padding:7px 0;color:#9ca3c2">Invoice</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${transaction.gateway_invoice_id || '-'}</td></tr>
-        <tr><td style="padding:7px 0;color:#9ca3c2">Tanggal</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${date}</td></tr>
-        <tr><td style="padding:7px 0;color:#9ca3c2">Paket</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${planName}</td></tr>
-        <tr><td style="padding:7px 0;color:#9ca3c2">Metode</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${methodLabel}</td></tr>
-        <tr><td style="padding:12px 0 0;color:#9ca3c2;border-top:1px solid rgba(156,163,194,.18)">Total</td><td style="padding:12px 0 0;text-align:right;font-size:18px;font-weight:bold;color:#fcd34d;border-top:1px solid rgba(156,163,194,.18)">${amountLabel}</td></tr>
+        <tr><td style="padding:7px 0;color:#9ca3c2">Order ID</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${safeOrderId}</td></tr>
+        <tr><td style="padding:7px 0;color:#9ca3c2">Invoice</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${safeInvoice}</td></tr>
+        <tr><td style="padding:7px 0;color:#9ca3c2">Tanggal</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${safeDate}</td></tr>
+        <tr><td style="padding:7px 0;color:#9ca3c2">Paket</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${safePlanName}</td></tr>
+        <tr><td style="padding:7px 0;color:#9ca3c2">Metode</td><td style="padding:7px 0;text-align:right;color:#f4f4f8">${safeMethodLabel}</td></tr>
+        <tr><td style="padding:12px 0 0;color:#9ca3c2;border-top:1px solid rgba(156,163,194,.18)">Total</td><td style="padding:12px 0 0;text-align:right;font-size:18px;font-weight:bold;color:#fcd34d;border-top:1px solid rgba(156,163,194,.18)">${safeAmountLabel}</td></tr>
       </table>
       <p style="margin:20px 0 0;font-size:11px;line-height:1.6;color:#68708e">
         ${
           isBoost
             ? 'Project Boost berlaku 7 hari sejak pembayaran terverifikasi. Tidak ada biaya tambahan di luar harga yang tertera.'
-            : 'Membership berlaku 30 hari sejak pembayaran terverifikasi. Tidak ada biaya tambahan di luar harga yang tertera.'
+            : isCardStyle
+              ? 'Tema kartu & efek visual aktif permanen pada proyek yang dipilih. Tidak ada biaya tambahan di luar harga yang tertera.'
+              : 'Membership berlaku 30 hari sejak pembayaran terverifikasi. Tidak ada biaya tambahan di luar harga yang tertera.'
         }
-        Simpan email ini sebagai bukti transaksi. Bantuan: na.bonafena@gmail.com.
+        Simpan email ini sebagai bukti transaksi. Bantuan: support@skillforge.my.id.
       </p>
     </div>
     <div style="padding:14px 24px;border-top:1px solid rgba(156,163,194,.18);background:#10121e;font-size:10px;color:#68708e;text-align:center">

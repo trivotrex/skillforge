@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
       title: 'Campus Project & Open Roles | SkillForge',
       description: 'Explore open campus project roles and collaborate with verified university teammates on SkillForge.',
       path: `/projects/${encodeURIComponent(id)}`,
-      imagePath: '/og/opportunities.png',
+      imagePath: '/og/opportunities-v4.jpg',
     });
   }
 

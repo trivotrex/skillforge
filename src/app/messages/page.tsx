@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage, type AppLanguage } from '@/context/LanguageContext';
+import { getLocaleTag } from '@/lib/i18n';
 import { chatClient } from '@/lib/chatClient';
 import { ConversationThreadSummary } from '@/types/database';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -23,21 +25,23 @@ import {
 
 type InboxFilter = 'all' | 'unread' | 'by_project';
 
-function formatRelativeTime(value?: string | null): string {
+function formatRelativeTime(value: string | null | undefined, language: AppLanguage): string {
+  const isId = language === 'id';
   if (!value) return '';
   const diffMs = Date.now() - new Date(value).getTime();
   const mins = Math.floor(diffMs / 60_000);
-  if (mins < 1) return 'Now';
-  if (mins < 60) return `${mins}m`;
+  if (mins < 1) return isId ? 'Baru' : 'Now';
+  if (mins < 60) return isId ? `${mins}m` : `${mins}m`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return isId ? `${hours}j` : `${hours}h`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-  return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  if (days < 7) return isId ? `${days}h` : `${days}d`;
+  return new Date(value).toLocaleDateString(getLocaleTag(language), { month: 'short', day: 'numeric' });
 }
 
 export default function MessagesPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const { language, isId } = useLanguage();
   const [threads, setThreads] = useState<ConversationThreadSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -62,12 +66,18 @@ export default function MessagesPage() {
         const list = await chatClient.listConversations();
         setThreads(list);
       } catch (err) {
-        setLoadError(err instanceof Error ? err.message : 'Failed to load conversations.');
+        setLoadError(
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Gagal memuat percakapan.'
+              : 'Failed to load conversations.'
+        );
       } finally {
         if (!silent) setIsLoading(false);
       }
     },
-    [user, isAuthLoading]
+    [user, isAuthLoading, isId]
   );
 
   useEffect(() => {
@@ -148,28 +158,52 @@ export default function MessagesPage() {
   if (!user) {
     return (
       <AuthTeaserGate
-        title="One private thread per application"
-        subtitle="Messaging opens only between a project lead and a candidate they have shortlisted, interviewed, or accepted — protected by strict participant access controls."
+        title={isId ? 'Satu utas privat per lamaran' : 'One private thread per application'}
+        subtitle={
+          isId
+            ? 'Pesan terbuka hanya antara pemimpin proyek dan kandidat yang telah dipilih, diwawancarai, atau diterima — dilindungi kontrol akses peserta yang ketat.'
+            : 'Messaging opens only between a project lead and a candidate they have shortlisted, interviewed, or accepted — protected by strict participant access controls.'
+        }
         preview="messages"
         secondaryHref="/"
-        secondaryLabel="Explore Open Projects"
-        benefits={[
-          {
-            icon: Lock,
-            title: 'Participant-Only Access',
-            body: 'Row-level security and server guards ensure only active participants can read messages or private attachments.',
-          },
-          {
-            icon: Phone,
-            title: 'Recruitment-Ready Context',
-            body: 'Track application status updates, share private resumes, and coordinate without exposing personal contact details.',
-          },
-          {
-            icon: ShieldCheck,
-            title: 'Built-in Trust & Safety',
-            body: 'Report suspicious activity or block users in one tap with audited moderation support.',
-          },
-        ]}
+        secondaryLabel={isId ? 'Jelajahi Proyek Terbuka' : 'Explore Open Projects'}
+        benefits={
+          isId
+            ? [
+                {
+                  icon: Lock,
+                  title: 'Akses Khusus Peserta',
+                  body: 'Keamanan tingkat baris dan penjaga server memastikan hanya peserta aktif yang dapat membaca pesan atau lampiran pribadi.',
+                },
+                {
+                  icon: Phone,
+                  title: 'Konteks Rekrutmen Siap Pakai',
+                  body: 'Pantau pembaruan status lamaran, bagikan CV secara privat, dan berkoordinasi tanpa mengekspos kontak pribadi.',
+                },
+                {
+                  icon: ShieldCheck,
+                  title: 'Keamanan & Kepercayaan Terpadu',
+                  body: 'Laporkan aktivitas mencurigakan atau blokir pengguna dalam satu ketukan dengan dukungan moderasi teraudit.',
+                },
+              ]
+            : [
+                {
+                  icon: Lock,
+                  title: 'Participant-Only Access',
+                  body: 'Row-level security and server guards ensure only active participants can read messages or private attachments.',
+                },
+                {
+                  icon: Phone,
+                  title: 'Recruitment-Ready Context',
+                  body: 'Track application status updates, share private resumes, and coordinate without exposing personal contact details.',
+                },
+                {
+                  icon: ShieldCheck,
+                  title: 'Built-in Trust & Safety',
+                  body: 'Report suspicious activity or block users in one tap with audited moderation support.',
+                },
+              ]
+        }
       />
     );
   }
@@ -189,14 +223,16 @@ export default function MessagesPage() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/dashboard"
-                  aria-label="Back to dashboard"
+                  aria-label={isId ? 'Kembali ke dasbor' : 'Back to dashboard'}
                   className="p-1.5 -ml-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </Link>
-                <h1 className="text-lg font-bold text-[var(--text-primary)]">Messages</h1>
+                <h1 className="text-lg font-bold text-[var(--text-primary)]">
+                  {isId ? 'Pesan' : 'Messages'}
+                </h1>
                 {totalUnread > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-[4px] font-mono text-[11px] font-semibold tabular-nums bg-[var(--sf-action)] text-white">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--sf-action)] text-white">
                     {totalUnread}
                   </span>
                 )}
@@ -204,8 +240,8 @@ export default function MessagesPage() {
               <button
                 type="button"
                 onClick={() => void loadThreads(false)}
-                title="Refresh inbox"
-                aria-label="Refresh inbox"
+                title={isId ? 'Muat ulang kotak masuk' : 'Refresh inbox'}
+                aria-label={isId ? 'Muat ulang kotak masuk' : 'Refresh inbox'}
                 className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -219,7 +255,7 @@ export default function MessagesPage() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search person, project, or message..."
+                placeholder={isId ? 'Cari orang, proyek, atau pesan...' : 'Search person, project, or message...'}
                 className="w-full pl-8 pr-3 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40"
               />
             </div>
@@ -228,9 +264,14 @@ export default function MessagesPage() {
             <div className="flex items-center gap-1.5">
               {(
                 [
-                  { id: 'all', label: 'All' },
-                  { id: 'unread', label: `Unread${totalUnread > 0 ? ` (${totalUnread})` : ''}` },
-                  { id: 'by_project', label: 'By Project' },
+                  { id: 'all', label: isId ? 'Semua' : 'All' },
+                  {
+                    id: 'unread',
+                    label: isId
+                      ? `Belum dibaca${totalUnread > 0 ? ` (${totalUnread})` : ''}`
+                      : `Unread${totalUnread > 0 ? ` (${totalUnread})` : ''}`,
+                  },
+                  { id: 'by_project', label: isId ? 'Per Proyek' : 'By Project' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -250,27 +291,27 @@ export default function MessagesPage() {
 
             {/* Project Filter Selector */}
             {activeFilter === 'by_project' && projectOptions.length > 0 && (
-              <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] pb-0.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 <button
                   type="button"
                   onClick={() => setSelectedProjectId('all')}
-                  className={`relative shrink-0 px-2 py-1.5 text-[11px] transition-colors cursor-pointer ${
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
                     selectedProjectId === 'all'
-                      ? 'font-semibold text-[var(--text-primary)] after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-[var(--sf-action)]'
-                      : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
+                      : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)]'
                   }`}
                 >
-                  All projects
+                  {isId ? 'Semua proyek' : 'All projects'}
                 </button>
                 {projectOptions.map((proj) => (
                   <button
                     key={proj.id}
                     type="button"
                     onClick={() => setSelectedProjectId(proj.id)}
-                    className={`relative shrink-0 inline-flex items-center gap-1 px-2 py-1.5 text-[11px] transition-colors cursor-pointer max-w-[160px] ${
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer max-w-[160px] ${
                       selectedProjectId === proj.id
-                        ? 'font-semibold text-[var(--text-primary)] after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-[var(--sf-action)]'
-                        : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
+                        : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)]'
                     }`}
                   >
                     <FolderKanban className="w-3 h-3 shrink-0" />
@@ -295,7 +336,7 @@ export default function MessagesPage() {
                   onClick={() => void loadThreads(false)}
                   className="sf-btn-secondary h-8 px-3 text-xs rounded-lg"
                 >
-                  Retry
+                  {isId ? 'Coba lagi' : 'Retry'}
                 </button>
               </div>
             ) : filteredThreads.length === 0 ? (
@@ -304,16 +345,26 @@ export default function MessagesPage() {
                   <MessageSquare className="w-5 h-5" />
                 </div>
                 <p className="text-sm font-bold text-[var(--text-primary)]">
-                  {threads.length === 0 ? 'No Active Threads Yet' : 'No matching conversations'}
+                  {threads.length === 0
+                    ? isId
+                      ? 'Belum Ada Utas Aktif'
+                      : 'No Active Threads Yet'
+                    : isId
+                      ? 'Tidak ada percakapan yang cocok'
+                      : 'No matching conversations'}
                 </p>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                   {threads.length === 0
-                    ? 'Threads unlock automatically when a project lead shortlists, interviews, or accepts an application.'
-                    : 'Try adjusting your search or filter tab.'}
+                    ? isId
+                      ? 'Utas otomatis terbuka saat pemimpin proyek menandai lamaran sebagai Terpilih, Wawancara, atau Diterima.'
+                      : 'Threads unlock automatically when a project lead shortlists, interviews, or accepts an application.'
+                    : isId
+                      ? 'Coba sesuaikan pencarian atau tab filtermu.'
+                      : 'Try adjusting your search or filter tab.'}
                 </p>
                 {threads.length === 0 && (
                   <Link href="/opportunities" className="sf-btn-primary h-9 px-4 text-xs inline-flex">
-                    Explore Opportunities
+                    {isId ? 'Jelajahi Peluang' : 'Explore Opportunities'}
                   </Link>
                 )}
               </div>
@@ -321,11 +372,18 @@ export default function MessagesPage() {
               filteredThreads.map((t) => {
                 const isSelected = t.id === selectedId;
                 const otherName =
-                  t.other_participant?.full_name || (t.is_owner ? 'Candidate' : 'Project Lead');
+                  t.other_participant?.full_name ||
+                  (t.is_owner
+                    ? isId
+                      ? 'Kandidat'
+                      : 'Candidate'
+                    : isId
+                      ? 'Pemimpin Proyek'
+                      : 'Project Lead');
                 const preview =
                   t.last_message_preview ||
                   t.application?.message ||
-                  'No messages yet — tap to start chatting';
+                  (isId ? 'Belum ada pesan — ketuk untuk mulai mengobrol' : 'No messages yet — tap to start chatting');
 
                 return (
                   <button
@@ -343,7 +401,7 @@ export default function MessagesPage() {
                         {otherName.charAt(0).toUpperCase()}
                       </div>
                       {t.unread_count > 0 && (
-                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-[4px] bg-[var(--sf-action)] text-white font-mono text-[10px] font-bold tabular-nums flex items-center justify-center shadow">
+                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--sf-action)] text-white text-[10px] font-bold flex items-center justify-center shadow">
                           {t.unread_count > 99 ? '99+' : t.unread_count}
                         </span>
                       )}
@@ -361,13 +419,14 @@ export default function MessagesPage() {
                           {otherName}
                         </span>
                         <span className="text-[10px] text-[var(--text-muted)] shrink-0">
-                          {formatRelativeTime(t.last_message_at || t.updated_at)}
+                          {formatRelativeTime(t.last_message_at || t.updated_at, language)}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
                         <span className="truncate font-medium">
-                          {t.role?.role_title || 'Role'} · {t.project?.title || 'Project'}
+                          {t.role?.role_title || (isId ? 'Peran' : 'Role')} ·{' '}
+                          {t.project?.title || (isId ? 'Proyek' : 'Project')}
                         </span>
                       </div>
 
@@ -379,7 +438,7 @@ export default function MessagesPage() {
                               : 'text-[var(--text-muted)]'
                           }`}
                         >
-                          {t.is_blocked ? 'Blocked conversation' : preview}
+                          {t.is_blocked ? (isId ? 'Percakapan diblokir' : 'Blocked conversation') : preview}
                         </p>
                         <div className="flex items-center gap-1 shrink-0">
                           {t.is_blocked && <Ban className="w-3 h-3 text-rose-400" />}
@@ -398,7 +457,11 @@ export default function MessagesPage() {
           {/* Security Footer */}
           <div className="shrink-0 px-4 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--sf-emerald-soft)] shrink-0" />
-            <span className="truncate">TLS + Encryption at Rest · Participant-Only Access</span>
+            <span className="truncate">
+              {isId
+                ? 'TLS + Enkripsi saat Disimpan · Akses Khusus Peserta'
+                : 'TLS + Encryption at Rest · Participant-Only Access'}
+            </span>
           </div>
         </aside>
 
@@ -421,11 +484,12 @@ export default function MessagesPage() {
                 <MessageSquare className="w-6 h-6" />
               </div>
               <h2 className="text-base font-bold text-[var(--text-primary)]">
-                Select a recruitment thread
+                {isId ? 'Pilih utas rekrutmen' : 'Select a recruitment thread'}
               </h2>
               <p className="text-xs text-[var(--text-muted)] max-w-sm leading-relaxed">
-                Choose a conversation from your inbox to message candidates or project leads,
-                share private resumes and briefs, or update application status directly in-thread.
+                {isId
+                  ? 'Pilih percakapan dari kotak masukmu untuk mengirim pesan ke kandidat atau pemimpin proyek, berbagi CV dan brief secara privat, atau memperbarui status lamaran langsung di utas.'
+                  : 'Choose a conversation from your inbox to message candidates or project leads, share private resumes and briefs, or update application status directly in-thread.'}
               </p>
             </div>
           )}

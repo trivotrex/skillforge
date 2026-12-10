@@ -6,7 +6,7 @@ interface HairlineCardProps extends React.HTMLAttributes<HTMLDivElement> {
   innerClassName?: string;
 }
 
-/** Hairline UI: one crisp architectural border with concentric inner radius. */
+/** Hairline UI: one crisp architectural border without nested double wrappers. */
 export function HairlineCard({
   children,
   className = '',
@@ -15,12 +15,10 @@ export function HairlineCard({
 }: HairlineCardProps) {
   return (
     <div
-      className={`rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-px ${className}`}
+      className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${className} ${innerClassName}`}
       {...rest}
     >
-      <div className={`rounded-[calc(1rem-1px)] bg-[var(--bg-surface)] ${innerClassName}`}>
-        {children}
-      </div>
+      {children}
     </div>
   );
 }
@@ -43,7 +41,7 @@ export function HairlineBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-[11px] font-medium tracking-tight text-[var(--text-secondary)] ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] ${className}`}
     >
       {children}
     </span>

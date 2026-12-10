@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: ProfilePageProps): Promise<Me
       title: 'Verified Campus Builder | SkillForge',
       description: 'View verified student skills, portfolio, and campus squad availability on SkillForge.',
       path: `/profile/${encodeURIComponent(id)}`,
-      imagePath: '/og/talent.png',
+      imagePath: '/og/talent-v4.jpg',
       type: 'profile',
     });
   }

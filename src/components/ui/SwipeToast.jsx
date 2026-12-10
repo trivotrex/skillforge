@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { X } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 const EASE_OUT = [0.23, 1, 0.32, 1];
 const FLICK = 0.11;
@@ -46,6 +47,7 @@ export default function SwipeToast({
   dismissible = true,
   className = '',
 }) {
+  const { isId } = useLanguage();
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState('open');
   const [instant, setInstant] = useState(false);
@@ -301,7 +303,7 @@ export default function SwipeToast({
               </button>
             ) : null}
             {closeButton ? (
-              <button type="button" className="swipe-toast__close" aria-label="Close" onClick={() => close('close')}>
+              <button type="button" className="swipe-toast__close" aria-label={isId ? 'Tutup' : 'Close'} onClick={() => close('close')}>
                 <X className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
             ) : null}

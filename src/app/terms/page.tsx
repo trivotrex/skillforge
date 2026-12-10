@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { StickyToc, type TocSection } from '@/components/ui/StickyToc';
+import { useLanguage } from '@/context/LanguageContext';
 import {
   FileText,
   CheckCircle2,
@@ -14,49 +15,92 @@ import {
   Scale,
 } from 'lucide-react';
 
-const SECTIONS: TocSection[] = [
-  { id: 'terms-conduct', title: '1. Code of conduct' },
-  { id: 'terms-posting', title: '2. Posting guidelines' },
-  { id: 'terms-accounts', title: '3. Real student identity' },
-  { id: 'terms-e2ee', title: '4. End-to-End Encrypted chats' },
-  { id: 'terms-ite', title: '5. UU ITE & UU PDP compliance' },
-  { id: 'terms-transactions', title: '6. Electronic transactions (UUPK)' },
-  { id: 'refund', title: '7. Refund, disputes & governing law' },
-  { id: 'terms-id-summary', title: 'Ringkasan Hukum (ID)' },
-];
-
-const TLDR = [
-  {
-    icon: Lock,
-    title: 'End-to-End Encrypted chats',
-    body: 'Direct project chats are encrypted client-side with AES-256-GCM so only you and your collaborator can read them.',
-  },
-  {
-    icon: Scale,
-    title: 'UU ITE & UU PDP compliant',
-    body: 'Governed by Indonesian law (UU No. 1/2024 ITE, UU No. 27/2022 PDP, PP No. 71/2019 PSTE, and UU No. 8/1999 UUPK).',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Real student identity',
-    body: 'Verified academic emails keep the network authentic. Harassment, fraud, hate speech, and spam are strictly prohibited.',
-  },
-];
-
 export default function TermsPage() {
+  const { isId } = useLanguage();
+
+  const sections: TocSection[] = useMemo(
+    () =>
+      isId
+        ? [
+            { id: 'terms-conduct', title: '1. Kode etik' },
+            { id: 'terms-posting', title: '2. Panduan posting' },
+            { id: 'terms-accounts', title: '3. Identitas mahasiswa asli' },
+            { id: 'terms-e2ee', title: '4. Obrolan E2EE' },
+            { id: 'terms-ite', title: '5. Kepatuhan UU ITE & UU PDP' },
+            { id: 'terms-transactions', title: '6. Transaksi elektronik (UUPK)' },
+            { id: 'refund', title: '7. Pengembalian dana & hukum' },
+            { id: 'terms-id-summary', title: 'Ringkasan Hukum (ID)' },
+          ]
+        : [
+            { id: 'terms-conduct', title: '1. Code of conduct' },
+            { id: 'terms-posting', title: '2. Posting guidelines' },
+            { id: 'terms-accounts', title: '3. Real student identity' },
+            { id: 'terms-e2ee', title: '4. End-to-End Encrypted chats' },
+            { id: 'terms-ite', title: '5. UU ITE & UU PDP compliance' },
+            { id: 'terms-transactions', title: '6. Electronic transactions (UUPK)' },
+            { id: 'refund', title: '7. Refund, disputes & governing law' },
+            { id: 'terms-id-summary', title: 'Ringkasan Hukum (ID)' },
+          ],
+    [isId]
+  );
+
+  const tldr = isId
+    ? [
+        {
+          icon: Lock,
+          title: 'Obrolan Terenkripsi End-to-End',
+          body: 'Obrolan proyek langsung dienkripsi di sisi klien dengan AES-256-GCM sehingga hanya Anda dan kolaborator yang dapat membacanya.',
+        },
+        {
+          icon: Scale,
+          title: 'Patuh UU ITE & UU PDP',
+          body: 'Tunduk pada hukum Indonesia (UU No. 1/2024 ITE, UU No. 27/2022 PDP, PP No. 71/2019 PSTE, dan UU No. 8/1999 UUPK).',
+        },
+        {
+          icon: ShieldCheck,
+          title: 'Identitas mahasiswa asli',
+          body: 'Email akademik terverifikasi menjaga keaslian jaringan. Pelecehan, penipuan, ujaran kebencian, dan spam dilarang keras.',
+        },
+      ]
+    : [
+        {
+          icon: Lock,
+          title: 'End-to-End Encrypted chats',
+          body: 'Direct project chats are encrypted client-side with AES-256-GCM so only you and your collaborator can read them.',
+        },
+        {
+          icon: Scale,
+          title: 'UU ITE & UU PDP compliant',
+          body: 'Governed by Indonesian law (UU No. 1/2024 ITE, UU No. 27/2022 PDP, PP No. 71/2019 PSTE, and UU No. 8/1999 UUPK).',
+        },
+        {
+          icon: ShieldCheck,
+          title: 'Real student identity',
+          body: 'Verified academic emails keep the network authentic. Harassment, fraud, hate speech, and spam are strictly prohibited.',
+        },
+      ];
+
   return (
     <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       <PageHeroHeader
-        badge="Terms of Service · UU ITE & UU PDP Compliant · November 2026"
+        badge={
+          isId
+            ? 'Syarat & Ketentuan · Patuh UU ITE & UU PDP · November 2026'
+            : 'Terms of Service · UU ITE & UU PDP Compliant · November 2026'
+        }
         badgeIcon={FileText}
-        title="Terms of Service & Legal Compliance"
-        subtitle="Clear rules for collegiate collaboration, end-to-end encrypted communications, and compliance with Indonesian Electronic Information, Consumer Protection, and Personal Data Protection laws."
+        title={isId ? 'Syarat Layanan & Kepatuhan Hukum' : 'Terms of Service & Legal Compliance'}
+        subtitle={
+          isId
+            ? 'Aturan jelas untuk kolaborasi antarmahasiswa, komunikasi terenkripsi end-to-end, serta kepatuhan terhadap hukum Informasi Elektronik, Perlindungan Konsumen, dan Pelindungan Data Pribadi di Indonesia.'
+            : 'Clear rules for collegiate collaboration, end-to-end encrypted communications, and compliance with Indonesian Electronic Information, Consumer Protection, and Personal Data Protection laws.'
+        }
         accentVariant={3}
       />
 
       <div className="container mx-auto max-w-6xl px-4 py-14">
         <div className="grid gap-4 sm:grid-cols-3">
-          {TLDR.map(({ icon: Icon, title, body }) => (
+          {tldr.map(({ icon: Icon, title, body }) => (
             <div
               key={title}
               className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
@@ -71,7 +115,7 @@ export default function TermsPage() {
         </div>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,230px)_minmax(0,1fr)]">
-          <StickyToc sections={SECTIONS} />
+          <StickyToc sections={sections} />
 
           <div className="space-y-4">
             <section
@@ -80,13 +124,12 @@ export default function TermsPage() {
             >
               <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
                 <Users className="h-5 w-5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                1. Collegiate code of conduct
+                {isId ? '1. Kode etik mahasiswa' : '1. Collegiate code of conduct'}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-                SkillForge is a collegiate collaboration platform for academic, extracurricular, hackathon,
-                research, and student startup recruitment. Discrimination, harassment, defamation,
-                doxxing, impersonation, or dishonesty about coursework and technical credentials result
-                in immediate account suspension or permanent termination.
+                {isId
+                  ? 'SkillForge adalah platform kolaborasi kampus untuk rekrutmen proyek akademik, organisasi, lomba/hackathon, riset, dan startup mahasiswa. Diskriminasi, pelecehan, pencemaran nama baik, doxxing, penyamaran, atau ketidakjujuran mengenai rekam jejak akademik dan kredensial teknis berakibat penangguhan atau penghentian akun seketika.'
+                  : 'SkillForge is a collegiate collaboration platform for academic, extracurricular, hackathon, research, and student startup recruitment. Discrimination, harassment, defamation, doxxing, impersonation, or dishonesty about coursework and technical credentials result in immediate account suspension or permanent termination.'}
               </p>
             </section>
 
@@ -96,14 +139,14 @@ export default function TermsPage() {
             >
               <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
                 <CheckCircle2 className="h-5 w-5 text-[var(--sf-action)]" aria-hidden="true" />
-                2. Project posting guidelines &amp; intellectual property
+                {isId
+                  ? '2. Panduan posting proyek & kekayaan intelektual'
+                  : '2. Project posting guidelines & intellectual property'}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-                Projects must represent genuine campus initiatives, hackathon teams, student organizations
-                (UKM/BEM), research groups, or student-led software ventures. Commercial spam, multi-level
-                marketing (MLM), illegal schemes, academic cheating / joki tugas, and fraudulent listings
-                are strictly prohibited. Intellectual property created within a team remains owned by its
-                respective student creators under their team agreement.
+                {isId
+                  ? 'Proyek harus mewakili inisiatif kampus yang nyata, tim hackathon, UKM/BEM, kelompok riset, atau rintisan perangkat lunak mahasiswa. Spam komersial, multi-level marketing (MLM), skema ilegal, joki tugas akademik, dan daftar palsu dilarang keras. Hak kekayaan intelektual yang dihasilkan dalam tim tetap dimiliki oleh mahasiswa penciptanya sesuai kesepakatan tim.'
+                  : 'Projects must represent genuine campus initiatives, hackathon teams, student organizations (UKM/BEM), research groups, or student-led software ventures. Commercial spam, multi-level marketing (MLM), illegal schemes, academic cheating / joki tugas, and fraudulent listings are strictly prohibited. Intellectual property created within a team remains owned by its respective student creators under their team agreement.'}
               </p>
             </section>
 
@@ -113,14 +156,28 @@ export default function TermsPage() {
             >
               <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
                 <AlertTriangle className="h-5 w-5 text-[var(--sf-gold)]" aria-hidden="true" />
-                3. Real student identity &amp; account security
+                {isId
+                  ? '3. Identitas mahasiswa asli & keamanan akun'
+                  : '3. Real student identity & account security'}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-                Members register with an authentic student or academic email address (such as{' '}
-                <code className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs">.ac.id</code> or{' '}
-                <code className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs">.edu</code>).
-                Disposable or temporary email domains used to bypass identity verification are blocked
-                automatically. You are responsible for safeguarding your login credentials and session.
+                {isId ? (
+                  <>
+                    Anggota mendaftar dengan alamat email mahasiswa atau akademik asli (seperti{' '}
+                    <code className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs">.ac.id</code> atau{' '}
+                    <code className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs">.edu</code>).
+                    Domain email sementara atau sekali pakai untuk melewati verifikasi identitas diblokir otomatis.
+                    Anda bertanggung jawab menjaga keamanan kredensial masuk dan sesi Anda.
+                  </>
+                ) : (
+                  <>
+                    Members register with an authentic student or academic email address (such as{' '}
+                    <code className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs">.ac.id</code> or{' '}
+                    <code className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs">.edu</code>).
+                    Disposable or temporary email domains used to bypass identity verification are blocked
+                    automatically. You are responsible for safeguarding your login credentials and session.
+                  </>
+                )}
               </p>
             </section>
 
@@ -130,21 +187,48 @@ export default function TermsPage() {
             >
               <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
                 <Lock className="h-5 w-5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                4. End-to-End Encrypted (E2EE) communications
+                {isId
+                  ? '4. Komunikasi Terenkripsi End-to-End (E2EE)'
+                  : '4. End-to-End Encrypted (E2EE) communications'}
               </h2>
               <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                 <p>
-                  In-app direct messages between project leads and shortlisted or accepted applicants are
-                  protected with client-side <strong className="text-[var(--text-primary)]">AES-256-GCM End-to-End Encryption</strong>{' '}
-                  derived via HKDF-SHA-256 in the browser before transmission. Database storage and
-                  network relays only process authenticated ciphertext.
+                  {isId ? (
+                    <>
+                      Pesan langsung dalam aplikasi antara pemimpin proyek dan pelamar terpilih atau diterima
+                      dilindungi oleh{' '}
+                      <strong className="text-[var(--text-primary)]">Enkripsi End-to-End AES-256-GCM</strong>{' '}
+                      sisi klien yang diturunkan melalui HKDF-SHA-256 di browser sebelum pengiriman. Basis
+                      data dan relay jaringan hanya memproses ciphertext terotentikasi.
+                    </>
+                  ) : (
+                    <>
+                      In-app direct messages between project leads and shortlisted or accepted applicants are
+                      protected with client-side <strong className="text-[var(--text-primary)]">AES-256-GCM End-to-End Encryption</strong>{' '}
+                      derived via HKDF-SHA-256 in the browser before transmission. Database storage and
+                      network relays only process authenticated ciphertext.
+                    </>
+                  )}
                 </p>
                 <p>
-                  Participants can verify their encrypted session using the in-drawer{' '}
-                  <strong className="text-[var(--text-primary)]">Thread Safety Number</strong>. Because
-                  messages are end-to-end encrypted, SkillForge cannot decrypt private threads; however,
-                  if a user reports abusive or unlawful content and voluntarily provides evidence, we will
-                  investigate and take account-level enforcement action in accordance with Indonesian law.
+                  {isId ? (
+                    <>
+                      Peserta dapat memverifikasi sesi terenkripsi melalui{' '}
+                      <strong className="text-[var(--text-primary)]">Nomor Keamanan Utas</strong> di laci
+                      pesan. Karena pesan terenkripsi end-to-end, SkillForge tidak dapat mendekripsi utas
+                      pribadi; namun jika pengguna melaporkan penyalahgunaan atau konten melanggar hukum dengan
+                      bukti sukarela, kami akan menyelidiki dan mengambil tindakan penegakan akun sesuai hukum
+                      Indonesia.
+                    </>
+                  ) : (
+                    <>
+                      Participants can verify their encrypted session using the in-drawer{' '}
+                      <strong className="text-[var(--text-primary)]">Thread Safety Number</strong>. Because
+                      messages are end-to-end encrypted, SkillForge cannot decrypt private threads; however,
+                      if a user reports abusive or unlawful content and voluntarily provides evidence, we will
+                      investigate and take account-level enforcement action in accordance with Indonesian law.
+                    </>
+                  )}
                 </p>
               </div>
             </section>
@@ -155,51 +239,82 @@ export default function TermsPage() {
             >
               <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
                 <Scale className="h-5 w-5 text-[var(--sf-action)]" aria-hidden="true" />
-                5. Indonesian regulatory compliance (UU ITE, PP PSTE &amp; UU PDP)
+                {isId
+                  ? '5. Kepatuhan regulasi Indonesia (UU ITE, PP PSTE & UU PDP)'
+                  : '5. Indonesian regulatory compliance (UU ITE, PP PSTE & UU PDP)'}
               </h2>
               <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
                 <p>
-                  SkillForge operates as an Electronic System Operator (Penyelenggara Sistem Elektronik /
-                  PSE) adhering to Indonesian statutory regulations:
+                  {isId
+                    ? 'SkillForge beroperasi sebagai Penyelenggara Sistem Elektronik (PSE) yang mematuhi peraturan perundang-undangan Indonesia:'
+                    : 'SkillForge operates as an Electronic System Operator (Penyelenggara Sistem Elektronik / PSE) adhering to Indonesian statutory regulations:'}
                 </p>
                 <ul className="list-disc space-y-1.5 pl-5 text-xs sm:text-sm">
                   <li>
                     <strong className="text-[var(--text-primary)]">
                       UU No. 11 Tahun 2008 jo. UU No. 19 Tahun 2016 jo. UU No. 1 Tahun 2024 (UU ITE):
                     </strong>{' '}
-                    Users are strictly prohibited from transmitting, posting, or distributing content that
-                    violates decency, gambling, defamation (Pasal 27A), extortion, consumer fraud, hate
-                    speech / SARA (Pasal 28), or unauthorized system access (Pasal 30).
+                    {isId
+                      ? 'Pengguna dilarang keras mengirimkan, memposting, atau menyebarkan konten yang melanggar kesusilaan, perjudian, pencemaran nama baik (Pasal 27A), pemerasan, penipuan konsumen, ujaran kebencian / SARA (Pasal 28), atau akses ilegal sistem (Pasal 30).'
+                      : 'Users are strictly prohibited from transmitting, posting, or distributing content that violates decency, gambling, defamation (Pasal 27A), extortion, consumer fraud, hate speech / SARA (Pasal 28), or unauthorized system access (Pasal 30).'}
                   </li>
                   <li>
                     <strong className="text-[var(--text-primary)]">
                       PP No. 71 Tahun 2019 (PP PSTE):
                     </strong>{' '}
-                    Electronic contracts, digital consent checkboxes, and timestamped transaction logs are
-                    valid electronic evidence. Verified takedown notices for unlawful content are processed
-                    within 1×24 hours.
+                    {isId
+                      ? 'Kontrak elektronik, kotak centang persetujuan digital, dan log transaksi bertanda waktu merupakan alat bukti elektronik yang sah. Laporan penghapusan konten terlarang yang terverifikasi diproses dalam 1×24 jam.'
+                      : 'Electronic contracts, digital consent checkboxes, and timestamped transaction logs are valid electronic evidence. Verified takedown notices for unlawful content are processed within 1×24 hours.'}
                   </li>
                   <li>
                     <strong className="text-[var(--text-primary)]">
                       UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP):
                     </strong>{' '}
-                    Personal data is processed strictly on explicit consent and contractual necessity. See
-                    our{' '}
-                    <Link href="/privacy" className="font-semibold text-[var(--sf-action)] underline">
-                      Privacy Policy
-                    </Link>{' '}
-                    for your full statutory data subject rights.
+                    {isId ? (
+                      <>
+                        Data pribadi diproses ketat atas dasar persetujuan eksplisit dan kebutuhan kontraktual.
+                        Lihat{' '}
+                        <Link href="/privacy" className="font-semibold text-[var(--sf-action)] underline">
+                          Kebijakan Privasi
+                        </Link>{' '}
+                        kami untuk hak subjek data Anda secara lengkap.
+                      </>
+                    ) : (
+                      <>
+                        Personal data is processed strictly on explicit consent and contractual necessity. See
+                        our{' '}
+                        <Link href="/privacy" className="font-semibold text-[var(--sf-action)] underline">
+                          Privacy Policy
+                        </Link>{' '}
+                        for your full statutory data subject rights.
+                      </>
+                    )}
                   </li>
                 </ul>
                 <p className="text-xs text-[var(--text-muted)]">
-                  To report prohibited content, harassment, or legal takedown requests, email{' '}
-                  <a
-                    href="mailto:na.bonafena@gmail.com"
-                    className="font-semibold text-[var(--sf-action)] underline"
-                  >
-                    na.bonafena@gmail.com
-                  </a>{' '}
-                  with subject &ldquo;[Legal / Abuse Report]&rdquo;.
+                  {isId ? (
+                    <>
+                      Untuk melaporkan konten terlarang, pelecehan, atau permintaan penghapusan hukum, kirim email ke{' '}
+                      <a
+                        href="mailto:na.bonafena@gmail.com"
+                        className="font-semibold text-[var(--sf-action)] underline"
+                      >
+                        na.bonafena@gmail.com
+                      </a>{' '}
+                      dengan subjek &ldquo;[Legal / Abuse Report]&rdquo;.
+                    </>
+                  ) : (
+                    <>
+                      To report prohibited content, harassment, or legal takedown requests, email{' '}
+                      <a
+                        href="mailto:na.bonafena@gmail.com"
+                        className="font-semibold text-[var(--sf-action)] underline"
+                      >
+                        na.bonafena@gmail.com
+                      </a>{' '}
+                      with subject &ldquo;[Legal / Abuse Report]&rdquo;.
+                    </>
+                  )}
                 </p>
               </div>
             </section>
@@ -210,19 +325,30 @@ export default function TermsPage() {
             >
               <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
                 <ShieldCheck className="h-5 w-5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                6. Online transaction terms (UU No. 8 Tahun 1999 — UUPK)
+                {isId
+                  ? '6. Ketentuan transaksi daring (UU No. 8 Tahun 1999 — UUPK)'
+                  : '6. Online transaction terms (UU No. 8 Tahun 1999 — UUPK)'}
               </h2>
               <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                 <p>
-                  Plus is available at <strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/mo</strong>, Pro at{' '}
-                  <strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/mo</strong>, and 7-day Project Boost at{' '}
-                  <strong className="tabular-nums text-[var(--text-primary)]">Rp 20.000</strong>. All are digital software (SaaS) features — not physical goods, digital wallet balances, or credit top-ups.
+                  {isId ? (
+                    <>
+                      Plus tersedia seharga <strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/bln</strong>, Pro seharga{' '}
+                      <strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/bln</strong>, dan Boost Proyek 7 hari seharga{' '}
+                      <strong className="tabular-nums text-[var(--text-primary)]">Rp 20.000</strong>. Seluruhnya adalah fitur perangkat lunak digital (SaaS) — bukan barang fisik, saldo dompet digital, atau pengisian pulsa.
+                    </>
+                  ) : (
+                    <>
+                      Plus is available at <strong className="tabular-nums text-[var(--text-primary)]">Rp 15.000/mo</strong>, Pro at{' '}
+                      <strong className="tabular-nums text-[var(--text-primary)]">Rp 25.000/mo</strong>, and 7-day Project Boost at{' '}
+                      <strong className="tabular-nums text-[var(--text-primary)]">Rp 20.000</strong>. All are digital software (SaaS) features — not physical goods, digital wallet balances, or credit top-ups.
+                    </>
+                  )}
                 </p>
                 <p>
-                  In compliance with Indonesian Consumer Protection Law (UUPK), all listed prices are
-                  transparent in Indonesian Rupiah (IDR) and include VAT (PPN). SkillForge adds zero
-                  hidden gateway fees, admin charges, or checkout surcharges. Digital receipts remain
-                  accessible in Settings and are archived for at least 24 months.
+                  {isId
+                    ? 'Sesuai Undang-Undang Perlindungan Konsumen Indonesia (UUPK), seluruh harga tercantum transparan dalam Rupiah (IDR) dan sudah termasuk PPN. SkillForge tidak menambahkan biaya gateway tersembunyi, biaya admin, atau biaya tambahan checkout. Bukti transaksi digital tetap dapat diakses di Pengaturan dan diarsipkan minimal 24 bulan.'
+                    : 'In compliance with Indonesian Consumer Protection Law (UUPK), all listed prices are transparent in Indonesian Rupiah (IDR) and include VAT (PPN). SkillForge adds zero hidden gateway fees, admin charges, or checkout surcharges. Digital receipts remain accessible in Settings and are archived for at least 24 months.'}
                 </p>
               </div>
             </section>
@@ -233,28 +359,51 @@ export default function TermsPage() {
             >
               <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
                 <AlertTriangle className="h-5 w-5 text-[var(--sf-gold)]" aria-hidden="true" />
-                7. Cancellation, refund, disputes &amp; governing law
+                {isId
+                  ? '7. Pembatalan, pengembalian dana, sengketa & hukum yang berlaku'
+                  : '7. Cancellation, refund, disputes & governing law'}
               </h2>
               <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                 <p>
-                  If a duplicate charge occurs or a technical issue prevents your paid membership or
-                  Project Boost from activating within 24 hours, you may request a full manual refund
-                  within 7 calendar days by emailing{' '}
-                  <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] underline">
-                    na.bonafena@gmail.com
-                  </a>{' '}
-                  with your Order ID and payment proof.
+                  {isId ? (
+                    <>
+                      Jika terjadi penagihan ganda atau kendala teknis membuat keanggotaan berbayar atau Boost Proyek tidak aktif dalam 24 jam, Anda dapat mengajukan pengembalian dana penuh secara manual dalam 7 hari kalender melalui email ke{' '}
+                      <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] underline">
+                        na.bonafena@gmail.com
+                      </a>{' '}
+                      dengan menyertakan Order ID dan bukti pembayaran.
+                    </>
+                  ) : (
+                    <>
+                      If a duplicate charge occurs or a technical issue prevents your paid membership or
+                      Project Boost from activating within 24 hours, you may request a full manual refund
+                      within 7 calendar days by emailing{' '}
+                      <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-[var(--sf-action)] underline">
+                        na.bonafena@gmail.com
+                      </a>{' '}
+                      with your Order ID and payment proof.
+                    </>
+                  )}
                 </p>
                 <p>
-                  Approved refunds are processed within 5–14 business days according to your issuing bank
-                  or e-wallet provider. You can cancel your membership anytime from Settings; memberships
-                  do not auto-renew.
+                  {isId
+                    ? 'Pengembalian dana yang disetujui diproses dalam 5–14 hari kerja sesuai bank penerbit atau penyedia e-wallet Anda. Anda dapat membatalkan keanggotaan kapan saja dari Pengaturan; keanggotaan tidak diperpanjang otomatis.'
+                    : 'Approved refunds are processed within 5–14 business days according to your issuing bank or e-wallet provider. You can cancel your membership anytime from Settings; memberships do not auto-renew.'}
                 </p>
                 <p>
-                  These Terms are governed by and construed in accordance with the laws of the{' '}
-                  <strong className="text-[var(--text-primary)]">Republic of Indonesia</strong>. Any
-                  dispute shall first be resolved amicably (musyawarah untuk mufakat) within 30 days, and
-                  if unresolved, settled under Indonesian jurisdiction.
+                  {isId ? (
+                    <>
+                      Syarat ini diatur oleh dan ditafsirkan sesuai hukum{' '}
+                      <strong className="text-[var(--text-primary)]">Republik Indonesia</strong>. Setiap sengketa diselesaikan terlebih dahulu secara musyawarah untuk mufakat dalam 30 hari, dan jika belum selesai, diselesaikan di bawah yurisdiksi hukum Indonesia.
+                    </>
+                  ) : (
+                    <>
+                      These Terms are governed by and construed in accordance with the laws of the{' '}
+                      <strong className="text-[var(--text-primary)]">Republic of Indonesia</strong>. Any
+                      dispute shall first be resolved amicably (musyawarah untuk mufakat) within 30 days, and
+                      if unresolved, settled under Indonesian jurisdiction.
+                    </>
+                  )}
                 </p>
               </div>
             </section>

@@ -154,6 +154,7 @@ export async function POST(request: Request) {
         'team_size',
         'is_cross_campus',
         'banner_url',
+        'poster_url',
         'cover_seed',
         'is_pro_highlighted',
         'is_official',
@@ -177,7 +178,18 @@ export async function POST(request: Request) {
         .eq('id', projectId);
 
       if (updateErr) {
-        return NextResponse.json({ error: updateErr.message }, { status: 500 });
+        if ('poster_url' in safeUpdate && /poster_url/i.test(updateErr.message || '')) {
+          delete safeUpdate.poster_url;
+          const { error: retryErr } = await admin
+            .from('organizations_or_projects')
+            .update(safeUpdate)
+            .eq('id', projectId);
+          if (retryErr) {
+            return NextResponse.json({ error: retryErr.message }, { status: 500 });
+          }
+        } else {
+          return NextResponse.json({ error: updateErr.message }, { status: 500 });
+        }
       }
 
       if (Array.isArray(body.deletedRoleIds) && body.deletedRoleIds.length > 0) {
@@ -458,6 +470,12 @@ export async function POST(request: Request) {
         is_official: Boolean(data.is_official ?? true),
         official_label: data.official_label ? String(data.official_label).trim() : 'Official',
         is_pinned: Boolean(data.is_pinned ?? false),
+        ...(typeof data.banner_url === 'string' && data.banner_url.trim()
+          ? { banner_url: data.banner_url.trim(), cover_seed: data.banner_url.trim() }
+          : {}),
+        ...(typeof data.poster_url === 'string' && data.poster_url.trim()
+          ? { poster_url: data.poster_url.trim() }
+          : {}),
         ...(typeof data.card_theme === 'string' ? { card_theme: data.card_theme } : {}),
         ...(Array.isArray(data.card_effects) ? { card_effects: data.card_effects } : {}),
       };
@@ -466,7 +484,7 @@ export async function POST(request: Request) {
       let projErr: { message?: string } | null = null;
       const attemptPayload: Record<string, unknown> = { ...insertPayload };
 
-      for (let attempt = 0; attempt < 3; attempt += 1) {
+      for (let attempt = 0; attempt < 4; attempt += 1) {
         const res = await admin
           .from('organizations_or_projects')
           .insert(attemptPayload)
@@ -481,6 +499,10 @@ export async function POST(request: Request) {
         if (/card_theme|card_effects/i.test(res.error.message || '')) {
           delete attemptPayload.card_theme;
           delete attemptPayload.card_effects;
+          continue;
+        }
+        if (/poster_url/i.test(res.error.message || '')) {
+          delete attemptPayload.poster_url;
           continue;
         }
         break;

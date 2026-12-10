@@ -14,35 +14,64 @@ import {
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { INITIAL_VOUCHES, computeTrustSummary } from '@/lib/vouch';
+import { useLanguage } from '@/context/LanguageContext';
 
 const SAMPLE_VOUCH_SUMMARY = computeTrustSummary(
   INITIAL_VOUCHES.filter((v) => v.vouchee_id === 'user-demo-1'),
   ['Next.js', 'TypeScript', 'Tailwind CSS', 'PostgreSQL / Supabase']
 );
 
-const STEPS = [
-  {
-    id: 'verify',
-    title: 'Verify your campus',
-    body: 'Sign in with a .ac.id or .edu email so every profile maps to a real student.',
-    icon: GraduationCap,
-  },
-  {
-    id: 'vouch',
-    title: 'Build your skill profile',
-    body: 'Add your major, cohort, and peer-vouched skills so teams see your Trust Score.',
-    icon: ShieldCheck,
-  },
-  {
-    id: 'apply',
-    title: 'Apply or post a role',
-    body: 'Send a 30-second pitch with your live skill match and unlock squad chat on shortlist.',
-    icon: Send,
-  },
-] as const;
-
 export function HowItWorksScrollytelling() {
+  const { isId } = useLanguage();
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const steps = isId
+    ? [
+        {
+          id: 'verify',
+          tabLabel: 'Verifikasi',
+          title: 'Verifikasi kampus kamu',
+          body: 'Masuk dengan email .ac.id atau .edu agar setiap profil terhubung ke mahasiswa asli.',
+          icon: GraduationCap,
+        },
+        {
+          id: 'vouch',
+          tabLabel: 'Profil',
+          title: 'Bangun profil skill kamu',
+          body: 'Tambahkan jurusan, angkatan, dan skill yang divouch rekan agar tim melihat Skor Kepercayaanmu.',
+          icon: ShieldCheck,
+        },
+        {
+          id: 'apply',
+          tabLabel: 'Lamar',
+          title: 'Lamar atau buka peran',
+          body: 'Kirim pengajuan singkat dengan kecocokan skill langsung dan buka obrolan tim saat terpilih.',
+          icon: Send,
+        },
+      ]
+    : [
+        {
+          id: 'verify',
+          tabLabel: 'Verify',
+          title: 'Verify your campus',
+          body: 'Sign in with a .ac.id or .edu email so every profile maps to a real student.',
+          icon: GraduationCap,
+        },
+        {
+          id: 'vouch',
+          tabLabel: 'Profile',
+          title: 'Build your skill profile',
+          body: 'Add your major, cohort, and peer-vouched skills so teams see your Trust Score.',
+          icon: ShieldCheck,
+        },
+        {
+          id: 'apply',
+          tabLabel: 'Apply',
+          title: 'Apply or post a role',
+          body: 'Send a 30-second pitch with your live skill match and unlock squad chat on shortlist.',
+          icon: Send,
+        },
+      ];
 
   return (
     <section id="how-it-works" className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
@@ -50,24 +79,30 @@ export function HowItWorksScrollytelling() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <h2 className="max-w-[22ch] text-balance text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
-              How campus matching works
+              {isId ? 'Cara kerja pencocokan kampus' : 'How campus matching works'}
             </h2>
             <p className="mt-1.5 text-pretty text-sm text-[var(--text-secondary)] sm:mt-2">
-              Verify your student email, add the skills you want to use, then apply to a real role.
+              {isId
+                ? 'Verifikasi email mahasiswa kamu, tambahkan skill yang ingin dipakai, lalu lamar ke peran nyata.'
+                : 'Verify your student email, add the skills you want to use, then apply to a real role.'}
             </p>
           </div>
           <a
             href="#opportunities-board"
             className="sf-btn-secondary h-11 pl-3.5 pr-3 text-xs sm:h-9"
           >
-            Skip to projects
+            {isId ? 'Lihat proyek' : 'Skip to projects'}
             <ArrowDown className="h-4 w-4" aria-hidden="true" />
           </a>
         </div>
 
         {/* Mobile compact 3-step segmented tabs (< lg) */}
-        <div className="mt-5 grid grid-cols-3 gap-2 lg:hidden" role="tablist" aria-label="How it works steps">
-          {STEPS.map((step, index) => {
+        <div
+          className="mt-5 grid grid-cols-3 gap-2 lg:hidden"
+          role="tablist"
+          aria-label={isId ? 'Langkah cara kerja' : 'How it works steps'}
+        >
+          {steps.map((step, index) => {
             const isActive = index === activeIndex;
             return (
               <button
@@ -83,7 +118,7 @@ export function HowItWorksScrollytelling() {
                 }`}
               >
                 <span className="line-clamp-1 text-xs font-semibold">
-                  {index === 0 ? 'Verify' : index === 1 ? 'Profile' : 'Apply'}
+                  {step.tabLabel}
                 </span>
               </button>
             );
@@ -92,7 +127,7 @@ export function HowItWorksScrollytelling() {
 
         <div className="mt-4 grid gap-6 lg:mt-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
           <div className="hidden space-y-3 lg:block">
-            {STEPS.map((step, index) => {
+            {steps.map((step, index) => {
               const Icon = step.icon;
               const isActive = index === activeIndex;
               return (
@@ -136,11 +171,11 @@ export function HowItWorksScrollytelling() {
               <div key="verify" className="sf-tab-enter space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                    Campus email verification
+                    {isId ? 'Verifikasi email kampus' : 'Campus email verification'}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-emerald-soft)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-emerald-soft)]">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    Verified .ac.id
+                    {isId ? '.ac.id Terverifikasi' : 'Verified .ac.id'}
                   </span>
                 </div>
 
@@ -154,10 +189,12 @@ export function HowItWorksScrollytelling() {
                       <CheckCircle2 className="h-4 w-4 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                       Universitas Indonesia (UI)
                     </span>
-                    <span className="font-semibold text-[var(--sf-emerald-soft)]">Detected</span>
+                    <span className="font-semibold text-[var(--sf-emerald-soft)]">
+                      {isId ? 'Terdeteksi' : 'Detected'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-                    <span>6-digit OTP verification</span>
+                    <span>{isId ? 'Verifikasi OTP 6 digit' : '6-digit OTP verification'}</span>
                     <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
                       482 910
                     </span>
@@ -170,11 +207,13 @@ export function HowItWorksScrollytelling() {
               <div key="vouch" className="sf-tab-enter space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                    Verified student profile
+                    {isId ? 'Profil mahasiswa terverifikasi' : 'Verified student profile'}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    {SAMPLE_VOUCH_SUMMARY.trustScore ?? 96}% trust ({SAMPLE_VOUCH_SUMMARY.vouchCount} vouches)
+                    {isId
+                      ? `${SAMPLE_VOUCH_SUMMARY.trustScore ?? 96}% Skor Kepercayaan (${SAMPLE_VOUCH_SUMMARY.vouchCount} vouch)`
+                      : `${SAMPLE_VOUCH_SUMMARY.trustScore ?? 96}% Trust Score (${SAMPLE_VOUCH_SUMMARY.vouchCount} vouches)`}
                   </span>
                 </div>
 
@@ -191,20 +230,20 @@ export function HowItWorksScrollytelling() {
                         <CampusStamp code="UI" />
                       </div>
                       <p className="text-xs text-[var(--text-secondary)]">
-                        Computer Science · Class of 2024
+                        {isId ? 'Ilmu Komputer · Angkatan 2024' : 'Computer Science · Class of 2024'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                  <div className="flex flex-wrap gap-1.5">
                     {SAMPLE_VOUCH_SUMMARY.verifiedSkills.slice(0, 4).map((item) => (
                       <span
                         key={item.skill}
-                        className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
                       >
                         <Check className="h-3.5 w-3.5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                         {item.skill}
-                        <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                        <span className="tabular-nums text-[11px] text-[var(--text-muted)]">
                           +{item.count}
                         </span>
                       </span>
@@ -213,9 +252,13 @@ export function HowItWorksScrollytelling() {
 
                   <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                     <span className="tabular-nums">
-                      Peer vouches from {SAMPLE_VOUCH_SUMMARY.vouchCount} completed squads
+                      {isId
+                        ? `Vouch rekan dari ${SAMPLE_VOUCH_SUMMARY.vouchCount} tim selesai`
+                        : `Peer vouches from ${SAMPLE_VOUCH_SUMMARY.vouchCount} completed squads`}
                     </span>
-                    <span className="font-semibold text-[var(--sf-emerald-soft)]">Available</span>
+                    <span className="font-semibold text-[var(--sf-emerald-soft)]">
+                      {isId ? 'Tersedia' : 'Available'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -225,11 +268,11 @@ export function HowItWorksScrollytelling() {
               <div key="apply" className="sf-tab-enter space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                    Quick Apply preview
+                    {isId ? 'Pratinjau Lamar Cepat' : 'Quick Apply preview'}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    88% match
+                    {isId ? '88% cocok' : '88% match'}
                   </span>
                 </div>
 
@@ -239,21 +282,26 @@ export function HowItWorksScrollytelling() {
                       Frontend Engineer · Campus AI Study Buddy
                     </p>
                     <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                      UI · Hackathon Team · 3 matched skills
+                      {isId
+                        ? 'UI · Tim Hackathon · 3 skill cocok'
+                        : 'UI · Hackathon Team · 3 matched skills'}
                     </p>
                   </div>
 
                   <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    Built our faculty portal in Next.js + TypeScript last semester. Ready to own the
-                    dashboard UI and ship before Sunday&apos;s demo.
+                    {isId
+                      ? 'Membangun portal fakultas kami dengan Next.js + TypeScript semester lalu. Siap menangani UI dasbor dan merilis sebelum demo hari Minggu.'
+                      : 'Built our faculty portal in Next.js + TypeScript last semester. Ready to own the dashboard UI and ship before Sunday’s demo.'}
                   </div>
 
                   <div className="flex items-center justify-between gap-3 pt-1">
                     <span className="text-xs text-[var(--text-muted)]">
-                      WhatsApp unlocks once shortlisted
+                      {isId
+                        ? 'WhatsApp terbuka setelah terpilih'
+                        : 'WhatsApp unlocks once shortlisted'}
                     </span>
                     <a href="#opportunities-board" className="sf-btn-primary h-9 rounded-lg pl-3.5 pr-2.5 text-xs">
-                      Try on live board
+                      {isId ? 'Coba di papan langsung' : 'Try on live board'}
                       <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                     </a>
                   </div>

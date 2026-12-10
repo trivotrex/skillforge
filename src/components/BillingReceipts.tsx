@@ -76,7 +76,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Bukti Transaksi"
+            aria-label={isId ? 'Bukti Transaksi' : 'Billing Receipts'}
             className="fixed inset-0 z-[140] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-md animate-fadeIn"
             data-lenis-prevent
             onClick={(event) => {
@@ -182,7 +182,7 @@ export function BillingReceipts({ transactions }: { transactions: PaymentTransac
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-sf-foreground sm:text-lg">
             <FileText className="h-5 w-5 text-sf-action" aria-hidden="true" />
-            Billing &amp; Membership
+            {isId ? 'Tagihan & Keanggotaan' : 'Billing & Membership'}
           </h2>
           <p className="mt-1 text-xs text-sf-muted">
             {isId

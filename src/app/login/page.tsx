@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { INITIAL_PROFILES } from '@/lib/initialData';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
@@ -70,13 +71,16 @@ function LoginContent() {
     signUp,
     sendOtp,
     verifyOtp,
+    resetPasswordForEmail,
     isConfigured,
     switchDemoUser,
   } = useAuth();
+  const { isId } = useLanguage();
   const redirectingRef = useRef(false);
 
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
   const [authMethod, setAuthMethod] = useState<'otp' | 'password'>('password');
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -97,16 +101,27 @@ function LoginContent() {
     const rejectedEmail = searchParams.get('rejected_email');
 
     if (queryError === 'campus_only') {
-      const prefix = rejectedEmail ? `Google account "${rejectedEmail}" is not a verified university email. ` : '';
+      const prefix = rejectedEmail
+        ? isId
+          ? `Akun Google "${rejectedEmail}" bukan email universitas terverifikasi. `
+          : `Google account "${rejectedEmail}" is not a verified university email. `
+        : '';
       setError(
         queryMsg ||
-          `${prefix}SkillForge Google Login only allows university accounts (e.g. .ac.id, .edu, or recognized campus domains).`
+          (isId
+            ? `${prefix}Login Google SkillForge hanya mengizinkan akun universitas (mis. .ac.id, .edu, atau domain kampus terdaftar).`
+            : `${prefix}SkillForge Google Login only allows university accounts (e.g. .ac.id, .edu, or recognized campus domains).`)
       );
       return;
     }
 
     if (queryError === 'oauth_failed') {
-      setError(queryMsg || 'Google sign-in did not complete. Please select your university Google account and try again.');
+      setError(
+        queryMsg ||
+          (isId
+            ? 'Proses masuk Google belum selesai. Pilih akun Google universitasmu dan coba lagi.'
+            : 'Google sign-in did not complete. Please select your university Google account and try again.')
+      );
       return;
     }
 
@@ -114,7 +129,7 @@ function LoginContent() {
       setError(oauthError);
       clearOAuthError();
     }
-  }, [searchParams, oauthError, clearOAuthError]);
+  }, [searchParams, oauthError, clearOAuthError, isId]);
 
   // Auto-detect university tenant from email domain
   const detectedUniv = useMemo(() => {
@@ -154,11 +169,19 @@ function LoginContent() {
     try {
       const res = await signInWithGoogle(targetPath);
       if (!res.success) {
-        setError(res.error || 'Could not start Google university login.');
+        setError(
+          res.error ||
+            (isId ? 'Gagal memulai login Google universitas.' : 'Could not start Google university login.')
+        );
         setIsGoogleLoading(false);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Could not start Google university login.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal memulai login Google universitas.'
+            : 'Could not start Google university login.';
       setError(msg);
       setIsGoogleLoading(false);
     }
@@ -173,14 +196,23 @@ function LoginContent() {
     try {
       const res = await sendOtp(email.trim());
       if (!res.success) {
-        setError(res.error || 'Failed to send OTP code. Please check your email.');
+        setError(
+          res.error ||
+            (isId ? 'Gagal mengirim kode OTP. Periksa alamat emailmu.' : 'Failed to send OTP code. Please check your email.')
+        );
         setIsLoading(false);
         return;
       }
       setIsOtpSent(true);
-      setSuccessMsg(`A verification code has been dispatched to ${email}. Check your inbox.`);
+      setSuccessMsg(
+        isId
+          ? `Kode verifikasi telah dikirim ke ${email}. Periksa kotak masukmu.`
+          : `A verification code has been dispatched to ${email}. Check your inbox.`
+      );
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error sending OTP');
+      setError(
+        err instanceof Error ? err.message : isId ? 'Gagal mengirim OTP' : 'Error sending OTP'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -194,7 +226,12 @@ function LoginContent() {
     try {
       const res = await verifyOtp(email.trim(), otpToken.trim());
       if (!res.success) {
-        setError(res.error || 'Invalid or expired OTP code. Please check your code or retry.');
+        setError(
+          res.error ||
+            (isId
+              ? 'Kode OTP tidak valid atau kedaluwarsa. Periksa kode atau coba lagi.'
+              : 'Invalid or expired OTP code. Please check your code or retry.')
+        );
         setIsLoading(false);
         return;
       }
@@ -216,7 +253,9 @@ function LoginContent() {
         router.push('/onboarding');
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Verification error');
+      setError(
+        err instanceof Error ? err.message : isId ? 'Kesalahan verifikasi' : 'Verification error'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -237,18 +276,20 @@ function LoginContent() {
     try {
       if (mode === 'signup') {
         if (submittedPassword.length < 6) {
-          setError('Password must be at least 6 characters.');
+          setError(
+            isId ? 'Kata sandi minimal 6 karakter.' : 'Password must be at least 6 characters.'
+          );
           setIsLoading(false);
           return;
         }
         if (submittedPassword !== submittedConfirmPassword) {
-          setError('Passwords do not match.');
+          setError(isId ? 'Kata sandi tidak cocok.' : 'Passwords do not match.');
           setIsLoading(false);
           return;
         }
         const res = await signUp(submittedEmail, submittedPassword, submittedFullName);
         if (!res.success) {
-          setError(res.error || 'Failed to sign up');
+          setError(res.error || (isId ? 'Gagal mendaftar' : 'Failed to sign up'));
           setIsLoading(false);
           return;
         }
@@ -256,7 +297,9 @@ function LoginContent() {
           setIsOtpSent(true);
           setSuccessMsg(
             res.message ||
-              `Account registered. We've sent a 6-digit verification code to ${submittedEmail}. Check your inbox or spam folder.`
+              (isId
+                ? `Akun terdaftar. Kami telah mengirim kode verifikasi 6 digit ke ${submittedEmail}. Periksa kotak masuk atau folder spam.`
+                : `Account registered. We've sent a 6-digit verification code to ${submittedEmail}. Check your inbox or spam folder.`)
           );
           setIsLoading(false);
           return;
@@ -265,10 +308,11 @@ function LoginContent() {
       } else {
         const res = await signIn(submittedEmail, submittedPassword);
         if (!res.success) {
-          let errMsg = res.error || 'Failed to sign in';
+          let errMsg = res.error || (isId ? 'Gagal masuk' : 'Failed to sign in');
           if (errMsg.toLowerCase().includes('invalid login credentials')) {
-            errMsg =
-              'Invalid email or password. If you just signed up, please verify your email code first, or use the Email Code (OTP) tab.';
+            errMsg = isId
+              ? 'Email atau kata sandi salah. Jika kamu baru mendaftar, verifikasi kode emailmu terlebih dahulu, atau gunakan tab Kode Email (OTP).'
+              : 'Invalid email or password. If you just signed up, please verify your email code first, or use the Email Code (OTP) tab.';
           }
           setError(errMsg);
           setIsLoading(false);
@@ -277,7 +321,41 @@ function LoginContent() {
         completeAuthRedirect();
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Authentication error');
+      setError(
+        err instanceof Error ? err.message : isId ? 'Kesalahan autentikasi' : 'Authentication error'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMsg(null);
+    setIsLoading(true);
+    try {
+      const res = await resetPasswordForEmail(email.trim());
+      if (!res.success) {
+        setError(
+          res.error ||
+            (isId ? 'Gagal mengirim email atur ulang kata sandi.' : 'Could not send password reset email.')
+        );
+        return;
+      }
+      setSuccessMsg(
+        isId
+          ? `Instruksi atur ulang kata sandi telah dikirim ke ${email.trim()}. Periksa kotak masuk atau folder spam.`
+          : `Password reset instructions have been sent to ${email.trim()}. Check your inbox or spam folder.`
+      );
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal mengirim email atur ulang kata sandi.'
+            : 'Could not send password reset email.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -291,6 +369,7 @@ function LoginContent() {
   const switchMode = (newMode: 'signin' | 'signup') => {
     setMode(newMode);
     setIsOtpSent(false);
+    setIsForgotPassword(false);
     setError(null);
     setSuccessMsg(null);
   };
@@ -304,32 +383,54 @@ function LoginContent() {
         <div className="relative hidden min-h-[620px] flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 lg:flex">
           <div className="relative">
             <h2 className="max-w-[18ch] text-balance text-[clamp(2.6rem,4.2vw,4.2rem)] font-medium leading-[0.98] tracking-[-0.045em] text-[var(--text-primary)]">
-              Build with verified students from your campus
+              {isId
+                ? 'Bangun bersama mahasiswa terverifikasi dari kampusmu'
+                : 'Build with verified students from your campus'}
             </h2>
             <p className="mt-5 max-w-md text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
-              Sign in with your university Google account or campus email to pitch roles, scan the live
-              board, and match with peers across hackathons, UKM clubs, and research teams.
+              {isId
+                ? 'Masuk dengan akun Google universitas atau email kampusmu untuk melamar peran, memindai papan proyek aktif, dan berkolaborasi dalam lomba, UKM, maupun tim riset.'
+                : 'Sign in with your university Google account or campus email to pitch roles, scan the live board, and match with peers across hackathons, UKM clubs, and research teams.'}
             </p>
           </div>
 
           <div className="relative space-y-3">
-            {[
-              {
-                icon: ShieldCheck,
-                title: 'Verified campus identity',
-                body: 'A real .ac.id or .edu account keeps the network student-only.',
-              },
-              {
-                icon: SlidersHorizontal,
-                title: 'Skill-first matching',
-                body: 'See fit scores, missing skills, and the roles that match your background.',
-              },
-              {
-                icon: CheckCircle2,
-                title: 'One place to build',
-                body: 'Applications, invitations, and project updates stay in one console.',
-              },
-            ].map(({ icon: Icon, title, body }) => (
+            {(isId
+              ? [
+                  {
+                    icon: ShieldCheck,
+                    title: 'Identitas kampus terverifikasi',
+                    body: 'Akun .ac.id atau .edu asli menjaga jaringan ini khusus untuk mahasiswa.',
+                  },
+                  {
+                    icon: SlidersHorizontal,
+                    title: 'Pencocokan berbasis skill',
+                    body: 'Lihat skor kecocokan, skill yang kurang, dan peran yang paling sesuai latar belakangmu.',
+                  },
+                  {
+                    icon: CheckCircle2,
+                    title: 'Satu tempat untuk berkarya',
+                    body: 'Lamaran, undangan, dan pembaruan proyek tersimpan rapi dalam satu konsol.',
+                  },
+                ]
+              : [
+                  {
+                    icon: ShieldCheck,
+                    title: 'Verified campus identity',
+                    body: 'A real .ac.id or .edu account keeps the network student-only.',
+                  },
+                  {
+                    icon: SlidersHorizontal,
+                    title: 'Skill-first matching',
+                    body: 'See fit scores, missing skills, and the roles that match your background.',
+                  },
+                  {
+                    icon: CheckCircle2,
+                    title: 'One place to build',
+                    body: 'Applications, invitations, and project updates stay in one console.',
+                  },
+                ]
+            ).map(({ icon: Icon, title, body }) => (
               <HairlineCard key={title} innerClassName="p-4">
                 <div className="flex items-start gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--sf-action)]">
@@ -345,11 +446,16 @@ function LoginContent() {
               </HairlineCard>
             ))}
 
-            <p className="pt-2 font-mono text-[11px] font-medium tracking-[0.04em] text-[var(--text-muted)]">
-              {PRESEEDED_UNIVERSITIES.slice(0, 8)
-                .map((university) => university.short_name)
-                .join(' · ')}
-            </p>
+            <div className="flex flex-wrap gap-1.5 pt-2">
+              {PRESEEDED_UNIVERSITIES.slice(0, 8).map((university) => (
+                <span
+                  key={university.id}
+                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)]"
+                >
+                  {university.short_name}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -359,10 +465,18 @@ function LoginContent() {
             <div className="space-y-2 text-center">
               <SkillForgeLogo size={48} className="mx-auto" />
               <h1 className="text-2xl font-medium tracking-tight text-[var(--text-primary)]">
-                {mode === 'signin' ? 'Sign in to SkillForge' : 'Create Student Account'}
+                {mode === 'signin'
+                  ? isId
+                    ? 'Masuk ke SkillForge'
+                    : 'Sign in to SkillForge'
+                  : isId
+                    ? 'Buat Akun Mahasiswa'
+                    : 'Create Student Account'}
               </h1>
               <p className="text-xs font-medium text-[var(--text-secondary)]">
-                Your university portal for campus project matching, hackathon teams, and committee recruitment
+                {isId
+                  ? 'Portal universitasmu untuk pencocokan proyek kampus, tim lomba, dan rekrutmen panitia'
+                  : 'Your university portal for campus project matching, hackathon teams, and committee recruitment'}
               </p>
             </div>
 
@@ -371,10 +485,12 @@ function LoginContent() {
               <div className="space-y-2 rounded-2xl border border-[color-mix(in_srgb,var(--sf-gold)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-gold)_10%,var(--bg-surface))] p-3.5 text-xs text-[var(--text-primary)]">
                 <div className="flex items-center gap-1.5 font-semibold text-[var(--sf-gold)]">
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Multi-Campus Prototype Mode</span>
+                  <span>{isId ? 'Mode Prototipe Lintas Kampus' : 'Multi-Campus Prototype Mode'}</span>
                 </div>
                 <p className="text-xs leading-normal text-[var(--text-secondary)]">
-                  Click any verified student persona below to test multi-campus matching:
+                  {isId
+                    ? 'Klik salah satu persona mahasiswa terverifikasi di bawah untuk menguji pencocokan lintas kampus:'
+                    : 'Click any verified student persona below to test multi-campus matching:'}
                 </p>
                 <div className="grid grid-cols-2 gap-1.5 pt-1">
                   {INITIAL_PROFILES.map((p) => (
@@ -427,24 +543,36 @@ function LoginContent() {
                   {isGoogleLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin text-[var(--sf-action)]" aria-hidden="true" />
-                      <span>Connecting to Google...</span>
+                      <span>{isId ? 'Menghubungkan ke Google...' : 'Connecting to Google...'}</span>
                     </>
                   ) : (
                     <>
                       <GoogleMark className="h-4 w-4 shrink-0" />
-                      <span>{mode === 'signin' ? 'Continue with Google' : 'Sign up with Google'}</span>
+                      <span>
+                        {mode === 'signin'
+                          ? isId
+                            ? 'Lanjutkan dengan Google'
+                            : 'Continue with Google'
+                          : isId
+                            ? 'Daftar dengan Google'
+                            : 'Sign up with Google'}
+                      </span>
                     </>
                   )}
                 </button>
                 <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-[var(--text-muted)]">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
-                  <span>University Google accounts (.ac.id, .edu) only</span>
+                  <span>
+                    {isId
+                      ? 'Khusus akun Google universitas (.ac.id, .edu)'
+                      : 'University Google accounts (.ac.id, .edu) only'}
+                  </span>
                 </p>
 
                 <div className="flex items-center gap-3 pt-1">
                   <div className="h-px flex-1 bg-[var(--border-subtle)]" />
                   <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                    or continue with campus email
+                    {isId ? 'atau lanjutkan dengan email kampus' : 'or continue with campus email'}
                   </span>
                   <div className="h-px flex-1 bg-[var(--border-subtle)]" />
                 </div>
@@ -452,7 +580,7 @@ function LoginContent() {
             )}
 
             {/* SIGN IN: Auth Method Switcher (Password vs OTP) */}
-            {mode === 'signin' && !isOtpSent && (
+            {mode === 'signin' && !isOtpSent && !isForgotPassword && (
               <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 text-xs font-medium">
                 <button
                   type="button"
@@ -466,7 +594,7 @@ function LoginContent() {
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  Password
+                  {isId ? 'Kata Sandi' : 'Password'}
                 </button>
                 <button
                   type="button"
@@ -480,17 +608,72 @@ function LoginContent() {
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  Email Code (OTP)
+                  {isId ? 'Kode Email (OTP)' : 'Email Code (OTP)'}
                 </button>
               </div>
             )}
 
             {/* STATE A: ENTER 6-DIGIT CODE */}
-            {isOtpSent ? (
+            {isForgotPassword ? (
+              <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                    {isId ? 'Alamat Email Kampus' : 'Campus Email Address'}{' '}
+                    <span className="text-[var(--sf-maroon)]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
+                    <input
+                      type="email"
+                      name="resetEmail"
+                      autoComplete="email"
+                      required
+                      placeholder={isId ? 'mahasiswa@universitas.ac.id' : 'student@university.ac.id'}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className={inputClassName}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {isId
+                      ? 'Kami akan mengirimkan tautan aman melalui email untuk memilih kata sandi baru.'
+                      : "We'll email you a secure link to choose a new password."}
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isLoading || isGoogleLoading}
+                  className="sf-btn-primary w-full cursor-pointer py-3 text-xs sm:text-sm"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      {isId ? 'Mengirim tautan atur ulang...' : 'Sending reset link...'}
+                    </>
+                  ) : (
+                    <>
+                      {isId ? 'Kirim Tautan Atur Ulang' : 'Send Reset Link'}
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsForgotPassword(false);
+                    setError(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="w-full cursor-pointer text-center text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {isId ? '← Kembali ke Masuk Kata Sandi' : '← Back to Password Sign In'}
+                </button>
+              </form>
+            ) : isOtpSent ? (
               <form onSubmit={handleVerifyOtp} className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Enter Verification Code
+                    {isId ? 'Masukkan Kode Verifikasi' : 'Enter Verification Code'}
                   </label>
                   <div className="relative">
                     <KeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
@@ -505,21 +688,39 @@ function LoginContent() {
                     />
                   </div>
                   <span className="block text-center text-xs text-[var(--text-secondary)]">
-                    Code sent to <strong className="font-semibold text-[var(--text-primary)]">{email}</strong>. Check your inbox or spam folder.
+                    {isId ? 'Kode dikirim ke' : 'Code sent to'}{' '}
+                    <strong className="font-semibold text-[var(--text-primary)]">{email}</strong>.{' '}
+                    {isId ? 'Periksa kotak masuk atau folder spam.' : 'Check your inbox or spam folder.'}
                   </span>
                 </div>
 
                 {mode === 'signup' && (
                   <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                    By creating an account, you explicitly consent to our{' '}
-                    <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
-                      Terms of Service (UU ITE)
-                    </Link>{' '}
-                    and{' '}
-                    <Link href="/privacy" className="font-semibold text-[var(--sf-action)] hover:underline">
-                      Privacy Policy (UU PDP)
-                    </Link>
-                    , including End-to-End Encrypted chat protections.
+                    {isId ? (
+                      <>
+                        Dengan membuat akun, kamu secara eksplisit menyetujui{' '}
+                        <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
+                          Syarat &amp; Ketentuan (UU ITE)
+                        </Link>{' '}
+                        dan{' '}
+                        <Link href="/privacy" className="font-semibold text-[var(--sf-action)] hover:underline">
+                          Kebijakan Privasi (UU PDP)
+                        </Link>
+                        , termasuk perlindungan obrolan terenkripsi saat transit dan terbatas bagi peserta.
+                      </>
+                    ) : (
+                      <>
+                        By creating an account, you explicitly consent to our{' '}
+                        <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
+                          Terms of Service (UU ITE)
+                        </Link>{' '}
+                        and{' '}
+                        <Link href="/privacy" className="font-semibold text-[var(--sf-action)] hover:underline">
+                          Privacy Policy (UU PDP)
+                        </Link>
+                        , including encrypted-in-transit and participant-restricted chat protections.
+                      </>
+                    )}
                   </p>
                 )}
 
@@ -531,8 +732,10 @@ function LoginContent() {
                   {isLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Verifying code...
+                      {isId ? 'Memverifikasi kode...' : 'Verifying code...'}
                     </>
+                  ) : isId ? (
+                    'Verifikasi Kode & Masuk SkillForge'
                   ) : (
                     'Verify Code & Enter SkillForge'
                   )}
@@ -546,7 +749,7 @@ function LoginContent() {
                   }}
                   className="w-full cursor-pointer pt-1 text-center text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--sf-action)] hover:underline"
                 >
-                  &larr; Resend code or change email
+                  {isId ? '← Kirim ulang kode atau ubah email' : '← Resend code or change email'}
                 </button>
               </form>
             ) : mode === 'signin' && authMethod === 'otp' ? (
@@ -554,7 +757,7 @@ function LoginContent() {
               <form onSubmit={handleSendOtp} className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    College Issued Email Address
+                    {isId ? 'Alamat Email Resmi Kampus' : 'College Issued Email Address'}
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
@@ -563,7 +766,11 @@ function LoginContent() {
                       name="email"
                       autoComplete="email"
                       required
-                      placeholder="student@ciputra.ac.id or student@ui.ac.id"
+                      placeholder={
+                        isId
+                          ? 'mahasiswa@ciputra.ac.id atau mahasiswa@ui.ac.id'
+                          : 'student@ciputra.ac.id or student@ui.ac.id'
+                      }
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className={inputClassName}
@@ -574,7 +781,9 @@ function LoginContent() {
                     <div className="mt-2 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_10%,var(--bg-surface))] p-2.5 text-xs text-[var(--sf-emerald-soft)]">
                       <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="font-medium">
-                        Admin account recognized · campus email restriction bypassed
+                        {isId
+                          ? 'Akun admin dikenali · pembatasan email kampus dilewati'
+                          : 'Admin account recognized · campus email restriction bypassed'}
                       </span>
                     </div>
                   )}
@@ -583,7 +792,7 @@ function LoginContent() {
                     <div className="mt-2 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-action)_25%,transparent)] bg-[var(--sf-action-subtle)] p-2.5 text-xs text-[var(--text-primary)]">
                       <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                       <span className="font-medium">
-                        Verified Campus:{' '}
+                        {isId ? 'Kampus Terverifikasi:' : 'Verified Campus:'}{' '}
                         <strong className="font-semibold text-[var(--text-primary)]">
                           {detectedUniv.name} ({detectedUniv.short_name})
                         </strong>
@@ -600,12 +809,12 @@ function LoginContent() {
                   {isLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Sending verification code...
+                      {isId ? 'Mengirim kode verifikasi...' : 'Sending verification code...'}
                     </>
                   ) : (
                     <>
                       <KeyRound className="h-4 w-4" aria-hidden="true" />
-                      Send 6-Digit Verification Code
+                      {isId ? 'Kirim Kode Verifikasi 6 Digit' : 'Send 6-Digit Verification Code'}
                     </>
                   )}
                 </button>
@@ -616,7 +825,8 @@ function LoginContent() {
                 {mode === 'signup' && (
                   <div className="space-y-1.5">
                     <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                      Full Name <span className="text-[var(--sf-maroon)]">*</span>
+                      {isId ? 'Nama Lengkap' : 'Full Name'}{' '}
+                      <span className="text-[var(--sf-maroon)]">*</span>
                     </label>
                     <div className="relative">
                       <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
@@ -625,7 +835,7 @@ function LoginContent() {
                         name="fullName"
                         autoComplete="name"
                         required
-                        placeholder="e.g. Nathaniel Bonafena"
+                        placeholder={isId ? 'mis. Nathaniel Bonafena' : 'e.g. Nathaniel Bonafena'}
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         className={inputClassName}
@@ -636,7 +846,8 @@ function LoginContent() {
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Campus Email Address <span className="text-[var(--sf-maroon)]">*</span>
+                    {isId ? 'Alamat Email Kampus' : 'Campus Email Address'}{' '}
+                    <span className="text-[var(--sf-maroon)]">*</span>
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
@@ -645,7 +856,7 @@ function LoginContent() {
                       name="email"
                       autoComplete="email"
                       required
-                      placeholder="student@university.ac.id"
+                      placeholder={isId ? 'mahasiswa@universitas.ac.id' : 'student@university.ac.id'}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className={inputClassName}
@@ -656,7 +867,9 @@ function LoginContent() {
                     <div className="mt-2 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_10%,var(--bg-surface))] p-2.5 text-xs text-[var(--sf-emerald-soft)]">
                       <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="font-medium">
-                        Admin account recognized · campus email restriction bypassed
+                        {isId
+                          ? 'Akun admin dikenali · pembatasan email kampus dilewati'
+                          : 'Admin account recognized · campus email restriction bypassed'}
                       </span>
                     </div>
                   )}
@@ -665,7 +878,7 @@ function LoginContent() {
                     <div className="mt-2 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-action)_25%,transparent)] bg-[var(--sf-action-subtle)] p-2.5 text-xs text-[var(--text-primary)]">
                       <Building2 className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                       <span>
-                        Detected Campus:{' '}
+                        {isId ? 'Kampus Terdeteksi:' : 'Detected Campus:'}{' '}
                         <strong className="font-semibold text-[var(--text-primary)]">{detectedUniv.name}</strong>
                       </span>
                     </div>
@@ -673,9 +886,25 @@ function LoginContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Password <span className="text-[var(--sf-maroon)]">*</span>
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                      {isId ? 'Kata Sandi' : 'Password'}{' '}
+                      <span className="text-[var(--sf-maroon)]">*</span>
+                    </label>
+                    {mode === 'signin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsForgotPassword(true);
+                          setError(null);
+                          setSuccessMsg(null);
+                        }}
+                        className="cursor-pointer text-[11px] font-semibold text-[var(--sf-action)] hover:underline"
+                      >
+                        {isId ? 'Lupa kata sandi?' : 'Forgot password?'}
+                      </button>
+                    )}
+                  </div>
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
                     <input
@@ -691,7 +920,15 @@ function LoginContent() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((value) => !value)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={
+                        showPassword
+                          ? isId
+                            ? 'Sembunyikan kata sandi'
+                            : 'Hide password'
+                          : isId
+                            ? 'Tampilkan kata sandi'
+                            : 'Show password'
+                      }
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1.5 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -702,7 +939,8 @@ function LoginContent() {
                 {mode === 'signup' && (
                   <div className="space-y-1.5">
                     <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                      Confirm Password <span className="text-[var(--sf-maroon)]">*</span>
+                      {isId ? 'Konfirmasi Kata Sandi' : 'Confirm Password'}{' '}
+                      <span className="text-[var(--sf-maroon)]">*</span>
                     </label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
@@ -711,7 +949,7 @@ function LoginContent() {
                         name="confirmPassword"
                         autoComplete="new-password"
                         required
-                        placeholder="Re-enter your password"
+                        placeholder={isId ? 'Masukkan ulang kata sandimu' : 'Re-enter your password'}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] py-2.5 pl-10 pr-10 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
@@ -719,7 +957,15 @@ function LoginContent() {
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword((value) => !value)}
-                        aria-label={showConfirmPassword ? 'Hide confirmed password' : 'Show confirmed password'}
+                        aria-label={
+                          showConfirmPassword
+                            ? isId
+                              ? 'Sembunyikan konfirmasi kata sandi'
+                              : 'Hide confirmed password'
+                            : isId
+                              ? 'Tampilkan konfirmasi kata sandi'
+                              : 'Show confirmed password'
+                        }
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1.5 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                       >
                         {showConfirmPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -730,15 +976,31 @@ function LoginContent() {
 
                 {mode === 'signup' && (
                   <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-                    By creating an account, you explicitly consent to our{' '}
-                    <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
-                      Terms of Service (UU ITE)
-                    </Link>{' '}
-                    and{' '}
-                    <Link href="/privacy" className="font-semibold text-[var(--sf-action)] hover:underline">
-                      Privacy Policy (UU PDP)
-                    </Link>
-                    , including End-to-End Encrypted chat protections.
+                    {isId ? (
+                      <>
+                        Dengan membuat akun, kamu secara eksplisit menyetujui{' '}
+                        <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
+                          Syarat &amp; Ketentuan (UU ITE)
+                        </Link>{' '}
+                        dan{' '}
+                        <Link href="/privacy" className="font-semibold text-[var(--sf-action)] hover:underline">
+                          Kebijakan Privasi (UU PDP)
+                        </Link>
+                        , termasuk perlindungan obrolan terenkripsi saat transit dan terbatas bagi peserta.
+                      </>
+                    ) : (
+                      <>
+                        By creating an account, you explicitly consent to our{' '}
+                        <Link href="/terms" className="font-semibold text-[var(--sf-action)] hover:underline">
+                          Terms of Service (UU ITE)
+                        </Link>{' '}
+                        and{' '}
+                        <Link href="/privacy" className="font-semibold text-[var(--sf-action)] hover:underline">
+                          Privacy Policy (UU PDP)
+                        </Link>
+                        , including encrypted-in-transit and participant-restricted chat protections.
+                      </>
+                    )}
                   </p>
                 )}
 
@@ -750,16 +1012,22 @@ function LoginContent() {
                   {isLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      {mode === 'signin' ? 'Signing in...' : 'Creating account...'}
+                      {mode === 'signin'
+                        ? isId
+                          ? 'Sedang masuk...'
+                          : 'Signing in...'
+                        : isId
+                          ? 'Membuat akun...'
+                          : 'Creating account...'}
                     </>
                   ) : mode === 'signin' ? (
                     <>
-                      Sign In
+                      {isId ? 'Masuk' : 'Sign In'}
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </>
                   ) : (
                     <>
-                      Create Account &amp; Send Verification Code
+                      {isId ? 'Buat Akun & Kirim Kode Verifikasi' : 'Create Account & Send Verification Code'}
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </>
                   )}
@@ -771,24 +1039,24 @@ function LoginContent() {
             <div className="border-t border-[var(--border-subtle)] pt-3 text-center">
               {mode === 'signin' ? (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Don&apos;t have an account yet?{' '}
+                  {isId ? 'Belum punya akun?' : "Don't have an account yet?"}{' '}
                   <button
                     type="button"
                     onClick={() => switchMode('signup')}
                     className="cursor-pointer font-semibold text-[var(--sf-action)] hover:underline"
                   >
-                    Sign Up
+                    {isId ? 'Daftar' : 'Sign Up'}
                   </button>
                 </p>
               ) : (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Already have an account?{' '}
+                  {isId ? 'Sudah punya akun?' : 'Already have an account?'}{' '}
                   <button
                     type="button"
                     onClick={() => switchMode('signin')}
                     className="cursor-pointer font-semibold text-[var(--sf-action)] hover:underline"
                   >
-                    Sign In
+                    {isId ? 'Masuk' : 'Sign In'}
                   </button>
                 </p>
               )}

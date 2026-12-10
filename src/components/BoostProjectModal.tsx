@@ -15,10 +15,12 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { PRICING_CATALOG, formatIdr } from '@/lib/pricing';
+import { formatIdr } from '@/lib/pricing';
+import { getLocalizedPricingItem, getLocaleTag } from '@/lib/i18n';
 import { isProjectBoosted } from '@/lib/subscription';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage, type AppLanguage } from '@/context/LanguageContext';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { supabase } from '@/lib/supabaseClient';
@@ -52,10 +54,16 @@ interface BoostStatusResponse {
   boosted_until?: string | null;
 }
 
-const BOOST_BENEFITS = [
+const BOOST_BENEFITS_EN = [
   'Pinned at the top of Explore & Opportunities above standard and Pro posts for 7 days',
   'Amber "Boosted" badge + highlighted border on project cards and the inspector panel',
   'Stackable duration — extending an active boost adds 7 extra days onto your expiry',
+];
+
+const BOOST_BENEFITS_ID = [
+  'Disematkan di paling atas Jelajahi & Peluang di atas postingan standar dan Pro selama 7 hari',
+  'Lencana kuning "Disorot" + bingkai sorotan pada kartu proyek dan panel inspektur',
+  'Durasi dapat ditumpuk — memperpanjang sorotan aktif menambah 7 hari ekstra dari masa berlaku',
 ];
 
 function formatCountdown(seconds: number): string {
@@ -76,11 +84,11 @@ function directQrImageUrl(qrString: string | null): string | null {
   return null;
 }
 
-function formatBoostExpiry(iso: string | null | undefined): string | null {
+function formatBoostExpiry(iso: string | null | undefined, language: AppLanguage): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(getLocaleTag(language), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -95,6 +103,7 @@ export function BoostProjectModal({
 }: BoostProjectModalProps) {
   const open = (isOpen ?? Boolean(project)) && Boolean(project);
   const { isAdmin } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -201,7 +210,7 @@ export function BoostProjectModal({
     };
   }, [step, checkout?.qr_string]);
 
-  const catalog = PRICING_CATALOG.projectBoost;
+  const catalog = getLocalizedPricingItem('projectBoost', language);
   const secondsLeft = checkout
     ? Math.max(0, Math.floor((new Date(checkout.expires_at).getTime() - now) / 1000))
     : 0;
@@ -215,7 +224,7 @@ export function BoostProjectModal({
         data: { session },
       } = await supabase.auth.getSession();
       if (!session?.access_token) {
-        setError('Your session expired. Please sign in again.');
+        setError(isId ? 'Sesi kamu berakhir. Silakan masuk kembali.' : 'Your session expired. Please sign in again.');
         return;
       }
 
@@ -231,7 +240,7 @@ export function BoostProjectModal({
       if (!response.ok) {
         throw new Error(
           (data as { error?: string } | null)?.error ||
-            'Could not verify payment status yet.'
+            (isId ? 'Belum dapat memverifikasi status pembayaran.' : 'Could not verify payment status yet.')
         );
       }
 
@@ -244,8 +253,10 @@ export function BoostProjectModal({
           window.dispatchEvent(new Event('skillforge:payment-updated'));
           onBoostedRef.current?.(data.boosted_until ?? null);
           notifyRef.current({
-            title: 'Project Boost active',
-            description: `${project.title} is now pinned at the top for 7 days.`,
+            title: isId ? 'Boost Proyek aktif' : 'Project Boost active',
+            description: isId
+              ? `${project.title} kini disematkan di paling atas selama 7 hari.`
+              : `${project.title} is now pinned at the top for 7 days.`,
             tone: 'success',
           });
         }
@@ -256,7 +267,7 @@ export function BoostProjectModal({
         setPaymentStatus(data.status);
       }
     };
-  }, [checkout, project]);
+  }, [checkout, isId, project]);
 
   useEffect(() => {
     if (step !== 'qris' || !checkout) return;
@@ -287,12 +298,16 @@ export function BoostProjectModal({
     is_boosted: project.is_boosted,
     boosted_until: project.boosted_until,
   });
-  const currentExpiryLabel = formatBoostExpiry(project.boosted_until);
-  const nextExpiryLabel = formatBoostExpiry(boostedUntil);
+  const currentExpiryLabel = formatBoostExpiry(project.boosted_until, language);
+  const nextExpiryLabel = formatBoostExpiry(boostedUntil, language);
 
   const startCheckout = async () => {
     if (!isAdmin && !consentAccepted) {
-      setError('Please accept the transaction terms before continuing.');
+      setError(
+        isId
+          ? 'Harap setujui ketentuan transaksi sebelum melanjutkan.'
+          : 'Please accept the transaction terms before continuing.'
+      );
       return;
     }
 
@@ -304,7 +319,9 @@ export function BoostProjectModal({
         data: { session },
       } = await supabase.auth.getSession();
       if (!session?.access_token) {
-        throw new Error('Please sign in to your SkillForge account first.');
+        throw new Error(
+          isId ? 'Silakan masuk ke akun SkillForge kamu terlebih dahulu.' : 'Please sign in to your SkillForge account first.'
+        );
       }
 
       const response = await fetch('/api/payments/checkout', {
@@ -322,7 +339,7 @@ export function BoostProjectModal({
 
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.order_id) {
-        throw new Error(data?.error || 'Could not create QRIS checkout.');
+        throw new Error(data?.error || (isId ? 'Gagal membuat checkout QRIS.' : 'Could not create QRIS checkout.'));
       }
 
       if (data.status === 'paid' || data.admin_complimentary) {
@@ -343,8 +360,10 @@ export function BoostProjectModal({
           window.dispatchEvent(new Event('skillforge:payment-updated'));
           onBoostedRef.current?.(data.boosted_until ? String(data.boosted_until) : null);
           notifyRef.current({
-            title: 'Admin Complimentary Boost active',
-            description: `${project.title} is now pinned at the top for 7 days at Rp 0.`,
+            title: isId ? 'Boost Gratis Admin aktif' : 'Admin Complimentary Boost active',
+            description: isId
+              ? `${project.title} kini disematkan di paling atas selama 7 hari dengan Rp 0.`
+              : `${project.title} is now pinned at the top for 7 days at Rp 0.`,
             tone: 'success',
           });
         }
@@ -352,7 +371,7 @@ export function BoostProjectModal({
       }
 
       if (!data?.invoice) {
-        throw new Error(data?.error || 'Could not create QRIS checkout.');
+        throw new Error(data?.error || (isId ? 'Gagal membuat checkout QRIS.' : 'Could not create QRIS checkout.'));
       }
 
       setCheckout({
@@ -370,7 +389,13 @@ export function BoostProjectModal({
       setNow(Date.now());
       setStep('qris');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Checkout could not be processed.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Checkout tidak dapat diproses.'
+            : 'Checkout could not be processed.'
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -382,7 +407,13 @@ export function BoostProjectModal({
       setError(null);
       await refreshRef.current();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Payment verification failed.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Verifikasi pembayaran gagal.'
+            : 'Payment verification failed.'
+      );
     } finally {
       setIsChecking(false);
     }
@@ -415,36 +446,52 @@ export function BoostProjectModal({
         <SpotlightCard className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-gold)]">
-                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
+                <Zap className="h-3 w-3" aria-hidden="true" />
                 {catalog.promoLabel} · {catalog.discountBadge}
-              </p>
+              </div>
               <h2
                 id="boost-project-modal-title"
                 className="text-balance text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl"
               >
                 {step === 'qris'
-                  ? 'Scan QRIS to activate 7-day boost'
+                  ? isId
+                    ? 'Pindai QRIS untuk aktifkan boost 7 hari'
+                    : 'Scan QRIS to activate 7-day boost'
                   : step === 'paid'
-                    ? 'Your 7-day project boost is active'
+                    ? isId
+                      ? 'Boost proyek 7 hari kamu kini aktif'
+                      : 'Your 7-day project boost is active'
                     : alreadyBoosted
-                      ? 'Extend project boost (+7 days)'
-                      : 'Boost this project'}
+                      ? isId
+                        ? 'Perpanjang boost proyek (+7 hari)'
+                        : 'Extend project boost (+7 days)'
+                      : isId
+                        ? 'Sorot proyek ini'
+                        : 'Boost this project'}
               </h2>
               <p className="mt-1.5 max-w-xl text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
                 {step === 'qris'
-                  ? 'Pay with any Indonesian banking app or e-wallet that supports QRIS. Verification runs automatically.'
+                  ? isId
+                    ? 'Bayar lewat aplikasi bank Indonesia atau e-wallet yang mendukung QRIS. Verifikasi berjalan otomatis.'
+                    : 'Pay with any Indonesian banking app or e-wallet that supports QRIS. Verification runs automatically.'
                   : step === 'paid'
-                    ? `${project.title} is pinned at the top of Explore and Opportunities${
-                        nextExpiryLabel ? ` until ${nextExpiryLabel}` : ' for 7 days'
-                      }.`
-                    : `Pin "${project.title}" to the top of campus feeds for 7 days to reach more builders fast.`}
+                    ? isId
+                      ? `${project.title} disematkan di paling atas Jelajahi dan Peluang${
+                          nextExpiryLabel ? ` hingga ${nextExpiryLabel}` : ' selama 7 hari'
+                        }.`
+                      : `${project.title} is pinned at the top of Explore and Opportunities${
+                          nextExpiryLabel ? ` until ${nextExpiryLabel}` : ' for 7 days'
+                        }.`
+                    : isId
+                      ? `Sematkan "${project.title}" di paling atas feed kampus selama 7 hari untuk menjangkau lebih banyak builder dengan cepat.`
+                      : `Pin "${project.title}" to the top of campus feeds for 7 days to reach more builders fast.`}
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close project boost dialog"
+              aria-label={isId ? 'Tutup dialog boost proyek' : 'Close project boost dialog'}
               className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] active:scale-[0.98]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -456,14 +503,18 @@ export function BoostProjectModal({
               <div className="rounded-xl border border-amber-500/45 bg-amber-500/[0.06] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-[var(--text-muted)]">Project</p>
+                    <p className="text-xs font-medium text-[var(--text-muted)]">
+                      {isId ? 'Proyek' : 'Project'}
+                    </p>
                     <p className="mt-0.5 truncate text-sm font-bold text-[var(--text-primary)]">
                       {project.title}
                     </p>
                     {alreadyBoosted && currentExpiryLabel && (
                       <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--sf-gold)]">
                         <Zap className="h-3 w-3" aria-hidden="true" />
-                        Currently boosted until {currentExpiryLabel} (extends +7 days)
+                        {isId
+                          ? `Sedang disorot hingga ${currentExpiryLabel} (perpanjang +7 hari)`
+                          : `Currently boosted until ${currentExpiryLabel} (extends +7 days)`}
                       </p>
                     )}
                   </div>
@@ -477,13 +528,17 @@ export function BoostProjectModal({
                       </span>
                     </div>
                     <p className="text-[11px] font-medium text-[var(--text-muted)]">
-                      {isAdmin ? 'Admin complimentary · 7 days' : catalog.periodLabel}
+                      {isAdmin
+                        ? isId
+                          ? 'Gratis admin · 7 hari'
+                          : 'Admin complimentary · 7 days'
+                        : catalog.periodLabel}
                     </p>
                   </div>
                 </div>
 
                 <ul className="mt-4 space-y-2 border-t border-amber-500/20 pt-3">
-                  {BOOST_BENEFITS.map((benefit) => (
+                  {(isId ? BOOST_BENEFITS_ID : BOOST_BENEFITS_EN).map((benefit) => (
                     <li
                       key={benefit}
                       className="flex items-start gap-2 text-xs leading-snug text-[var(--text-secondary)]"
@@ -501,15 +556,16 @@ export function BoostProjectModal({
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-bold text-[var(--text-primary)]">
-                    {catalog.itemName} · QRIS
+                    {catalog.name} · QRIS
                   </p>
                   <p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">
                     {catalog.priceLabel}
                   </p>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  One-time 7-day boost, activated automatically once QRIS payment is verified. All
-                  fees included — you pay exactly {catalog.priceLabel} via QRIS.
+                  {isId
+                    ? `Boost 7 hari sekali bayar, aktif otomatis setelah pembayaran QRIS terverifikasi. Semua biaya sudah termasuk — kamu membayar tepat ${catalog.priceLabel} via QRIS.`
+                    : `One-time 7-day boost, activated automatically once QRIS payment is verified. All fees included — you pay exactly ${catalog.priceLabel} via QRIS.`}
                 </p>
 
                 <label className="mt-3 flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
@@ -520,21 +576,21 @@ export function BoostProjectModal({
                     className="mt-0.5 h-4 w-4 accent-[var(--sf-action)]"
                   />
                   <span className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                    I agree to the{' '}
+                    {isId ? 'Saya menyetujui ' : 'I agree to the '}
                     <Link
                       href="/terms"
                       className="font-semibold text-[var(--sf-action)] hover:underline"
                     >
-                      Transaction Terms
+                      {isId ? 'Ketentuan Transaksi' : 'Transaction Terms'}
                     </Link>
                     ,{' '}
                     <Link
                       href="/terms#refund"
                       className="font-semibold text-[var(--sf-action)] hover:underline"
                     >
-                      Refund Policy
+                      {isId ? 'Kebijakan Pengembalian Dana' : 'Refund Policy'}
                     </Link>
-                    , and QRIS payment processing.
+                    {isId ? ', serta pemrosesan pembayaran QRIS.' : ', and QRIS payment processing.'}
                   </span>
                 </label>
 
@@ -556,14 +612,24 @@ export function BoostProjectModal({
                   {isProcessing ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      {isAdmin ? 'Activating free boost…' : 'Generating QRIS…'}
+                      {isAdmin
+                        ? isId
+                          ? 'Mengaktifkan boost gratis…'
+                          : 'Activating free boost…'
+                        : isId
+                          ? 'Membuat QRIS…'
+                          : 'Generating QRIS…'}
                     </>
                   ) : (
                     <>
                       <Zap className="h-4 w-4" aria-hidden="true" />
                       {isAdmin
-                        ? 'Activate Free Admin Boost · Rp 0'
-                        : `Pay via QRIS · ${catalog.priceLabel}`}
+                        ? isId
+                          ? 'Aktifkan Boost Admin Gratis · Rp 0'
+                          : 'Activate Free Admin Boost · Rp 0'
+                        : isId
+                          ? `Bayar via QRIS · ${catalog.priceLabel}`
+                          : `Pay via QRIS · ${catalog.priceLabel}`}
                     </>
                   )}
                 </button>
@@ -572,7 +638,9 @@ export function BoostProjectModal({
                     className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]"
                     aria-hidden="true"
                   />
-                  Instant QRIS checkout · automatic 7-day boost activation
+                  {isId
+                    ? 'Checkout QRIS instan · aktivasi boost 7 hari otomatis'
+                    : 'Instant QRIS checkout · automatic 7-day boost activation'}
                 </p>
               </div>
             </div>
@@ -584,7 +652,7 @@ export function BoostProjectModal({
                 <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white p-3">
                   {isRenderingQr ? (
                     <div
-                      aria-label="Rendering QRIS code"
+                      aria-label={isId ? 'Membuat kode QRIS' : 'Rendering QRIS code'}
                       className="flex h-[220px] w-[220px] items-center justify-center rounded-lg bg-slate-100 animate-pulse"
                     >
                       <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden="true" />
@@ -593,7 +661,7 @@ export function BoostProjectModal({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={localQrDataUrl}
-                      alt="QRIS payment code"
+                      alt={isId ? 'Kode pembayaran QRIS' : 'QRIS payment code'}
                       width={240}
                       height={240}
                       className="h-[220px] w-[220px] rounded-lg object-contain"
@@ -602,33 +670,42 @@ export function BoostProjectModal({
                     <div className="flex h-[220px] w-[220px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
                       <QrCode className="h-8 w-8 text-slate-500" aria-hidden="true" />
                       <p className="text-xs font-semibold text-slate-600">
-                        Open the payment page below to view your QRIS code
+                        {isId
+                          ? 'Buka halaman pembayaran di bawah untuk melihat kode QRIS kamu'
+                          : 'Open the payment page below to view your QRIS code'}
                       </p>
                     </div>
                   )}
                   <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
-                    QRIS checkout
+                    {isId ? 'Pembayaran QRIS' : 'QRIS checkout'}
                   </p>
                 </div>
 
                 <div className="min-w-0 space-y-3">
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                     <p className="text-xs font-semibold text-[var(--text-muted)]">
-                      Transfer amount
+                      {isId ? 'Nominal transfer' : 'Transfer amount'}
                     </p>
                     <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
                       {formatIdr(checkout.final_amount_idr)}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      All fees included — you pay exactly {formatIdr(checkout.final_amount_idr)}{' '}
-                      via QRIS. Verification completes automatically once paid.
+                      {isId
+                        ? `Semua biaya sudah termasuk — bayar tepat ${formatIdr(checkout.final_amount_idr)} via QRIS. Verifikasi selesai otomatis setelah dibayar.`
+                        : `All fees included — you pay exactly ${formatIdr(checkout.final_amount_idr)} via QRIS. Verification completes automatically once paid.`}
                     </p>
                   </div>
 
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
                     <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                       <LivePulseDot tone={isExpired ? 'amber' : 'emerald'} pulse={!isExpired} />
-                      {isExpired ? 'QRIS expired' : 'Waiting for QRIS payment...'}
+                      {isExpired
+                        ? isId
+                          ? 'QRIS kedaluwarsa'
+                          : 'QRIS expired'
+                        : isId
+                          ? 'Menunggu pembayaran QRIS...'
+                          : 'Waiting for QRIS payment...'}
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
                       <Clock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
@@ -641,7 +718,7 @@ export function BoostProjectModal({
                       {checkout.order_id}
                     </p>
                     <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
-                      Invoice: {checkout.invoice}
+                      {isId ? 'Faktur:' : 'Invoice:'} {checkout.invoice}
                     </p>
                   </div>
 
@@ -653,7 +730,7 @@ export function BoostProjectModal({
                         rel="noopener noreferrer"
                         className="sf-btn-secondary h-10 w-full rounded-lg text-xs"
                       >
-                        Open payment page
+                        {isId ? 'Buka halaman pembayaran' : 'Open payment page'}
                         <ExternalLink className="h-4 w-4" aria-hidden="true" />
                       </a>
                     )}
@@ -666,8 +743,10 @@ export function BoostProjectModal({
                       {isChecking ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          Checking status…
+                          {isId ? 'Memeriksa status…' : 'Checking status…'}
                         </>
+                      ) : isId ? (
+                        'Saya Sudah Bayar / Cek Status'
                       ) : (
                         'I Have Paid / Check Status'
                       )}
@@ -677,7 +756,7 @@ export function BoostProjectModal({
                       onClick={resetCheckout}
                       className="text-xs font-semibold text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
                     >
-                      Start a new QRIS
+                      {isId ? 'Buat QRIS baru' : 'Start a new QRIS'}
                     </button>
                   </div>
                 </div>
@@ -685,7 +764,9 @@ export function BoostProjectModal({
 
               {paymentStatus !== 'pending' && paymentStatus !== 'paid' && (
                 <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-[var(--sf-gold)]">
-                  QRIS status: {paymentStatus}. Generate a fresh code if this invoice has expired.
+                  {isId
+                    ? `Status QRIS: ${paymentStatus}. Buat kode baru jika faktur ini sudah kedaluwarsa.`
+                    : `QRIS status: ${paymentStatus}. Generate a fresh code if this invoice has expired.`}
                 </p>
               )}
 
@@ -703,7 +784,9 @@ export function BoostProjectModal({
                   className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]"
                   aria-hidden="true"
                 />
-                SkillForge never stores card details or banking credentials.
+                {isId
+                  ? 'SkillForge tidak pernah menyimpan detail kartu atau kredensial perbankan.'
+                  : 'SkillForge never stores card details or banking credentials.'}
               </p>
             </div>
           )}
@@ -714,16 +797,20 @@ export function BoostProjectModal({
                 <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
               </span>
               <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">
-                QRIS payment verified
+                {isId ? 'Pembayaran QRIS terverifikasi' : 'QRIS payment verified'}
               </h3>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
-                {project.title} now has an active 7-day Project Boost
-                {nextExpiryLabel ? ` (expires ${nextExpiryLabel})` : ''}. Your amber Boosted badge
-                and top-of-feed placement are live.
+                {isId
+                  ? `${project.title} kini memiliki Boost Proyek aktif selama 7 hari${
+                      nextExpiryLabel ? ` (berakhir ${nextExpiryLabel})` : ''
+                    }. Lencana Disorot dan penempatan teratas sudah aktif.`
+                  : `${project.title} now has an active 7-day Project Boost${
+                      nextExpiryLabel ? ` (expires ${nextExpiryLabel})` : ''
+                    }. Your amber Boosted badge and top-of-feed placement are live.`}
               </p>
               <div className="mt-4 grid w-full max-w-sm gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-left text-xs">
                 <div className="flex justify-between gap-3">
-                  <span className="text-[var(--text-muted)]">Order ID</span>
+                  <span className="text-[var(--text-muted)]">{isId ? 'ID Pesanan' : 'Order ID'}</span>
                   <span className="truncate font-mono text-[var(--text-primary)]">
                     {checkout?.order_id || '-'}
                   </span>
@@ -731,7 +818,7 @@ export function BoostProjectModal({
                 <div className="flex justify-between gap-3">
                   <span className="text-[var(--text-muted)]">Item</span>
                   <span className="truncate font-medium text-[var(--text-primary)]">
-                    {catalog.shortLabel} (7 days)
+                    {catalog.shortLabel} ({isId ? '7 hari' : '7 days'})
                   </span>
                 </div>
                 <div className="flex justify-between gap-3">
@@ -741,7 +828,7 @@ export function BoostProjectModal({
                   </span>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <span className="text-[var(--text-muted)]">Method</span>
+                  <span className="text-[var(--text-muted)]">{isId ? 'Metode' : 'Method'}</span>
                   <span className="font-semibold text-[var(--text-primary)]">QRIS</span>
                 </div>
               </div>
@@ -750,18 +837,20 @@ export function BoostProjectModal({
                 onClick={onClose}
                 className="sf-btn-primary mt-5 h-10 min-w-40 rounded-lg text-xs"
               >
-                Done
+                {isId ? 'Selesai' : 'Done'}
               </button>
             </div>
           )}
 
           <div className="mt-5 flex items-center justify-between gap-3 pt-2">
-            <p className="text-xs text-[var(--text-muted)]">7-day one-time QRIS boost</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              {isId ? 'Boost QRIS 7 hari sekali bayar' : '7-day one-time QRIS boost'}
+            </p>
             <Link
               href="/contact"
               className="text-xs font-semibold text-[var(--sf-action)] hover:underline"
             >
-              Need payment help?
+              {isId ? 'Butuh bantuan pembayaran?' : 'Need payment help?'}
             </Link>
           </div>
         </SpotlightCard>

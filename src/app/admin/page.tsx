@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import {
+  AlertTriangle,
   BadgeCheck,
+  Ban,
   Briefcase,
   CheckCircle2,
   ClipboardList,
@@ -25,6 +27,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { getLocaleTag, translateCategory, translateTierLabel } from '@/lib/i18n';
 import { supabase } from '@/lib/supabaseClient';
 import { isProjectBoosted } from '@/lib/subscription';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
@@ -59,79 +63,134 @@ type AdminTab = 'projects' | 'users' | 'committees' | 'announcements' | 'moderat
 
 const MODERATION_ACTION_META: Record<
   ModerationActionKind,
-  { label: string; toneClass: string; dotClass: string; description: string }
+  {
+    label: string;
+    labelId: string;
+    toneClass: string;
+    description: string;
+    descriptionId: string;
+  }
 > = {
   warn: {
     label: 'Warn',
-    toneClass: 'text-[var(--sf-gold)]',
-    dotClass: 'bg-[var(--sf-gold)]',
+    labelId: 'Peringatkan',
+    toneClass: 'border-amber-500/40 bg-amber-500/12 text-[var(--sf-gold)]',
     description: 'Sends a formal warning banner and increments warning count.',
+    descriptionId: 'Mengirim spanduk peringatan resmi dan menambah jumlah peringatan.',
   },
   restrict: {
     label: 'Restrict',
-    toneClass: 'text-[var(--sf-action)]',
-    dotClass: 'bg-[var(--sf-action)]',
+    labelId: 'Batasi',
+    toneClass: 'border-orange-500/40 bg-orange-500/12 text-orange-400',
     description: 'Disables selected capabilities (posting, applying, messaging) for a set duration.',
+    descriptionId: 'Menonaktifkan fitur tertentu (posting, melamar, pesan) selama durasi tertentu.',
   },
   suspend: {
     label: 'Suspend',
-    toneClass: 'text-[var(--sf-maroon)]',
-    dotClass: 'bg-[var(--sf-maroon)]',
+    labelId: 'Tangguhkan',
+    toneClass: 'border-rose-500/40 bg-rose-500/12 text-rose-400',
     description: 'Temporarily locks the account out of SkillForge until the timer expires.',
+    descriptionId: 'Mengunci akun sementara dari SkillForge hingga durasi berakhir.',
   },
   ban: {
     label: 'Ban',
-    toneClass: 'text-[var(--sf-maroon)]',
-    dotClass: 'bg-[var(--sf-maroon)]',
+    labelId: 'Blokir',
+    toneClass: 'border-rose-600/60 bg-rose-600/20 text-rose-300',
     description: 'Permanently bans the account at both the profile and Supabase Auth layers.',
+    descriptionId: 'Memblokir akun secara permanen di lapisan profil maupun Supabase Auth.',
   },
   restore: {
     label: 'Restore / Unban',
-    toneClass: 'text-[var(--sf-emerald-soft)]',
-    dotClass: 'bg-[var(--sf-emerald)]',
+    labelId: 'Pulihkan / Buka Blokir',
+    toneClass: 'border-emerald-500/40 bg-emerald-500/12 text-[var(--sf-emerald-soft)]',
     description: 'Clears active restrictions, suspensions, or bans and restores full access.',
+    descriptionId: 'Menghapus pembatasan, penangguhan, atau pemblokiran aktif dan memulihkan akses penuh.',
+  },
+};
+
+const REASON_TEMPLATE_LABELS_ID: Record<string, string> = {
+  spam_mlm: 'Spam, MLM, atau promosi komersial tanpa izin',
+  fake_identity: 'Identitas mahasiswa palsu atau penyamaran',
+  harassment_hate: 'Pelecehan, perundungan, atau ujaran kebencian (SARA)',
+  defamation_doxxing: 'Pencemaran nama baik atau penyebaran data kontak pribadi',
+  academic_fraud: 'Kecurangan akademik atau joki tugas',
+  scam_phishing: 'Penipuan, phishing, atau akses tidak sah',
+  inappropriate_media: 'Media profil/proyek tidak pantas atau tidak aman',
+  custom: 'Alasan administratif khusus',
+};
+
+const DURATION_LABELS_ID: Record<string, string> = {
+  '24': '24 jam',
+  '72': '3 hari',
+  '168': '7 hari',
+  '336': '14 hari',
+  '720': '30 hari',
+  indefinite: 'Tidak terbatas (hingga dipulihkan)',
+};
+
+const RESTRICTED_ACTION_ID: Record<RestrictedAction, { label: string; hint: string }> = {
+  post_project: {
+    label: 'Buat & edit proyek',
+    hint: 'Memblokir penerbitan papan proyek baru',
+  },
+  apply_role: {
+    label: 'Lamar ke peran terbuka',
+    hint: 'Memblokir pengiriman lamaran peran baru',
+  },
+  send_message: {
+    label: 'Kirim pesan obrolan',
+    hint: 'Memblokir pengiriman pesan di utas terenkripsi',
   },
 };
 
 function ModerationStatusPill({ profile }: { profile: Profile }) {
+  const { language, isId } = useLanguage();
   const state = getEffectiveModerationState(profile);
   if (state.status === 'active') return null;
 
   if (state.status === 'banned') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-maroon)]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-maroon)]" aria-hidden="true" />
-        Banned
+      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-400">
+        <Ban className="h-2.5 w-2.5" />
+        {isId ? 'Diblokir' : 'Banned'}
       </span>
     );
   }
   if (state.status === 'suspended') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-maroon)]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-maroon)]" aria-hidden="true" />
-        Suspended
-        {state.until ? ` · until ${new Date(state.until).toLocaleDateString()}` : ''}
+      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
+        <ShieldAlert className="h-2.5 w-2.5" />
+        {isId ? 'Ditangguhkan' : 'Suspended'}
+        {state.until
+          ? isId
+            ? ` · hingga ${new Date(state.until).toLocaleDateString(getLocaleTag(language))}`
+            : ` · until ${new Date(state.until).toLocaleDateString(getLocaleTag(language))}`
+          : ''}
       </span>
     );
   }
   if (state.status === 'restricted') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-action)]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-action)]" aria-hidden="true" />
-        Restricted ({state.restrictedActions.length})
+      <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/40 bg-orange-500/10 px-2 py-0.5 text-[10px] font-semibold text-orange-400">
+        <ShieldAlert className="h-2.5 w-2.5" />
+        {isId
+          ? `Dibatasi (${state.restrictedActions.length})`
+          : `Restricted (${state.restrictedActions.length})`}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-gold)]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
-      Warned{state.warningCount > 0 ? ` (${state.warningCount})` : ''}
+    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+      <AlertTriangle className="h-2.5 w-2.5" />
+      {isId ? 'Diperingatkan' : 'Warned'}
+      {state.warningCount > 0 ? ` (${state.warningCount})` : ''}
     </span>
   );
 }
 
 export default function AdminDashboardPage() {
   const { user, isAdmin, isLoading: isAuthLoading } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
 
   const [tab, setTab] = useState<AdminTab>('projects');
@@ -201,15 +260,19 @@ export default function AdminDashboardPage() {
   const [modScopes, setModScopes] = useState<RestrictedAction[]>(['post_project', 'apply_role']);
   const [modSubmitting, setModSubmitting] = useState(false);
 
-  const getToken = async (): Promise<string> => {
+  const getToken = useCallback(async (): Promise<string> => {
     const {
       data: { session },
     } = await supabase.auth.getSession();
     if (!session?.access_token) {
-      throw new Error('Admin session expired. Please sign in again.');
+      throw new Error(
+        isId
+          ? 'Sesi admin telah berakhir. Silakan masuk kembali.'
+          : 'Admin session expired. Please sign in again.'
+      );
     }
     return session.access_token;
-  };
+  }, [isId]);
 
   const adminPost = async (payload: Record<string, unknown>) => {
     const token = await getToken();
@@ -222,7 +285,7 @@ export default function AdminDashboardPage() {
       body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(data?.error || 'Admin action failed.');
+    if (!res.ok) throw new Error(data?.error || (isId ? 'Aksi admin gagal.' : 'Admin action failed.'));
     return data;
   };
 
@@ -240,7 +303,7 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(data?.error || 'Could not load admin data.');
+        throw new Error(data?.error || (isId ? 'Tidak dapat memuat data admin.' : 'Could not load admin data.'));
       }
       setProjects((data?.projects || []) as ProjectWithRoles[]);
       setProfiles((data?.profiles || []) as Profile[]);
@@ -252,14 +315,14 @@ export default function AdminDashboardPage() {
       }
     } catch (err) {
       notify({
-        title: 'Could not load admin panel',
-        description: err instanceof Error ? err.message : 'Please try again.',
+        title: isId ? 'Tidak dapat memuat panel admin' : 'Could not load admin panel',
+        description: err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.',
         tone: 'error',
       });
     } finally {
       setIsLoading(false);
     }
-  }, [isAdmin, notify, officialPostAs, user]);
+  }, [getToken, isAdmin, isId, notify, officialPostAs, user]);
 
   useEffect(() => {
     if (!isAuthLoading) {
@@ -303,8 +366,12 @@ export default function AdminDashboardPage() {
         setProjects((prev) => [data.project as ProjectWithRoles, ...prev]);
       }
       notify({
-        title: 'Official post published',
-        description: officialPinned ? 'Pinned to top of Explore & Opportunities.' : undefined,
+        title: isId ? 'Postingan resmi dipublikasikan' : 'Official post published',
+        description: officialPinned
+          ? isId
+            ? 'Disematkan di atas Jelajah & Peluang.'
+            : 'Pinned to top of Explore & Opportunities.'
+          : undefined,
         tone: 'success',
       });
       setOfficialModalOpen(false);
@@ -312,8 +379,8 @@ export default function AdminDashboardPage() {
       setOfficialDescription('');
     } catch (err) {
       notify({
-        title: 'Could not publish official post',
-        description: err instanceof Error ? err.message : 'Please try again.',
+        title: isId ? 'Tidak dapat memublikasikan postingan resmi' : 'Could not publish official post',
+        description: err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.',
         tone: 'error',
       });
     } finally {
@@ -333,14 +400,25 @@ export default function AdminDashboardPage() {
         prev.map((p) => (p.id === project.id ? { ...p, is_pinned: nextPinned } : p))
       );
       notify({
-        title: nextPinned ? 'Project pinned to top' : 'Project unpinned',
+        title: nextPinned
+          ? isId
+            ? 'Proyek disematkan di atas'
+            : 'Project pinned to top'
+          : isId
+            ? 'Semat proyek dilepas'
+            : 'Project unpinned',
         description: project.title,
         tone: 'success',
       });
     } catch (err) {
       notify({
-        title: 'Pin toggle failed',
-        description: err instanceof Error ? err.message : 'Run the latest SQL migration first.',
+        title: isId ? 'Gagal mengubah sematan' : 'Pin toggle failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Jalankan migrasi SQL terbaru terlebih dahulu.'
+              : 'Run the latest SQL migration first.',
         tone: 'error',
       });
     }
@@ -364,14 +442,25 @@ export default function AdminDashboardPage() {
         )
       );
       notify({
-        title: nextOfficial ? 'Marked as Official' : 'Official badge removed',
+        title: nextOfficial
+          ? isId
+            ? 'Ditandai sebagai Resmi'
+            : 'Marked as Official'
+          : isId
+            ? 'Lencana Resmi dihapus'
+            : 'Official badge removed',
         description: project.title,
         tone: 'success',
       });
     } catch (err) {
       notify({
-        title: 'Update failed',
-        description: err instanceof Error ? err.message : 'Run the latest SQL migration first.',
+        title: isId ? 'Gagal memperbarui' : 'Update failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Jalankan migrasi SQL terbaru terlebih dahulu.'
+              : 'Run the latest SQL migration first.',
         tone: 'error',
       });
     }
@@ -408,14 +497,21 @@ export default function AdminDashboardPage() {
       setDeclineTarget(null);
       setDeclineReason('');
       notify({
-        title: decision === 'approved' ? 'Committee approved' : 'Committee declined',
+        title:
+          decision === 'approved'
+            ? isId
+              ? 'Komite disetujui'
+              : 'Committee approved'
+            : isId
+              ? 'Komite ditolak'
+              : 'Committee declined',
         description: req.committee_name,
         tone: decision === 'approved' ? 'success' : 'info',
       });
     } catch (err) {
       notify({
-        title: 'Review failed',
-        description: err instanceof Error ? err.message : 'Please try again.',
+        title: isId ? 'Tinjauan gagal' : 'Review failed',
+        description: err instanceof Error ? err.message : isId ? 'Silakan coba lagi.' : 'Please try again.',
         tone: 'error',
       });
     } finally {
@@ -448,11 +544,19 @@ export default function AdminDashboardPage() {
       setAnnBody('');
       setAnnLinkLabel('');
       setAnnLinkHref('');
-      notify({ title: 'Site announcement published', tone: 'success' });
+      notify({
+        title: isId ? 'Pengumuman situs dipublikasikan' : 'Site announcement published',
+        tone: 'success',
+      });
     } catch (err) {
       notify({
-        title: 'Could not publish announcement',
-        description: err instanceof Error ? err.message : 'Run the latest SQL migration first.',
+        title: isId ? 'Tidak dapat memublikasikan pengumuman' : 'Could not publish announcement',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Jalankan migrasi SQL terbaru terlebih dahulu.'
+              : 'Run the latest SQL migration first.',
         tone: 'error',
       });
     } finally {
@@ -477,8 +581,13 @@ export default function AdminDashboardPage() {
       }
     } catch (err) {
       notify({
-        title: 'Update failed',
-        description: err instanceof Error ? err.message : 'Could not update announcement.',
+        title: isId ? 'Gagal memperbarui' : 'Update failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Tidak dapat memperbarui pengumuman.'
+              : 'Could not update announcement.',
         tone: 'error',
       });
     }
@@ -488,11 +597,16 @@ export default function AdminDashboardPage() {
     try {
       await adminPost({ action: 'delete_announcement', announcementId: ann.id });
       setAnnouncements((prev) => prev.filter((item) => item.id !== ann.id));
-      notify({ title: 'Announcement deleted', tone: 'success' });
+      notify({ title: isId ? 'Pengumuman dihapus' : 'Announcement deleted', tone: 'success' });
     } catch (err) {
       notify({
-        title: 'Delete failed',
-        description: err instanceof Error ? err.message : 'Could not delete announcement.',
+        title: isId ? 'Gagal menghapus' : 'Delete failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Tidak dapat menghapus pengumuman.'
+              : 'Could not delete announcement.',
         tone: 'error',
       });
     }
@@ -540,16 +654,20 @@ export default function AdminDashboardPage() {
     if (!modTarget) return;
     if (modAction !== 'restore' && !modReasonText.trim()) {
       notify({
-        title: 'Reason required',
-        description: 'Select a template reason or write a custom reason.',
+        title: isId ? 'Alasan wajib diisi' : 'Reason required',
+        description: isId
+          ? 'Pilih templat alasan atau tulis alasan khusus.'
+          : 'Select a template reason or write a custom reason.',
         tone: 'error',
       });
       return;
     }
     if (modAction === 'restrict' && modScopes.length === 0) {
       notify({
-        title: 'Select at least one restriction',
-        description: 'Choose which actions to restrict on this account.',
+        title: isId ? 'Pilih minimal satu pembatasan' : 'Select at least one restriction',
+        description: isId
+          ? 'Pilih tindakan apa saja yang dibatasi pada akun ini.'
+          : 'Choose which actions to restrict on this account.',
         tone: 'error',
       });
       return;
@@ -580,16 +698,24 @@ export default function AdminDashboardPage() {
         setModerationLogs((prev) => [data.log as ModerationLogEntry, ...prev]);
       }
 
+      const meta = MODERATION_ACTION_META[modAction];
       notify({
-        title: `${MODERATION_ACTION_META[modAction].label} applied`,
-        description: `${modTarget.full_name || modTarget.college_email} updated.`,
+        title: isId ? `${meta.labelId} diterapkan` : `${meta.label} applied`,
+        description: isId
+          ? `${modTarget.full_name || modTarget.college_email} diperbarui.`
+          : `${modTarget.full_name || modTarget.college_email} updated.`,
         tone: modAction === 'restore' ? 'success' : 'info',
       });
       setModTarget(null);
     } catch (err) {
       notify({
-        title: 'Moderation failed',
-        description: err instanceof Error ? err.message : 'Could not apply moderation action.',
+        title: isId ? 'Moderasi gagal' : 'Moderation failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Tidak dapat menerapkan tindakan moderasi.'
+              : 'Could not apply moderation action.',
         tone: 'error',
       });
     } finally {
@@ -599,18 +725,29 @@ export default function AdminDashboardPage() {
 
   const handleDeleteProject = async (project: ProjectWithRoles) => {
     const confirmed = window.confirm(
-      `Permanently delete "${project.title}" and all its roles/applications?`
+      isId
+        ? `Hapus permanen "${project.title}" beserta seluruh peran dan lamarannya?`
+        : `Permanently delete "${project.title}" and all its roles/applications?`
     );
     if (!confirmed) return;
     try {
       setDeletingProjectId(project.id);
       await adminPost({ action: 'delete_project', projectId: project.id });
       setProjects((prev) => prev.filter((p) => p.id !== project.id));
-      notify({ title: 'Project deleted', description: project.title, tone: 'success' });
+      notify({
+        title: isId ? 'Proyek dihapus' : 'Project deleted',
+        description: project.title,
+        tone: 'success',
+      });
     } catch (err) {
       notify({
-        title: 'Delete failed',
-        description: err instanceof Error ? err.message : 'Could not delete project.',
+        title: isId ? 'Gagal menghapus' : 'Delete failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Tidak dapat menghapus proyek.'
+              : 'Could not delete project.',
         tone: 'error',
       });
     } finally {
@@ -629,14 +766,21 @@ export default function AdminDashboardPage() {
         prev.map((p) => (p.id === targetProfile.id ? { ...p, subscription_tier: nextTier } : p))
       );
       notify({
-        title: 'Tier updated',
-        description: `${targetProfile.full_name || targetProfile.college_email} is now ${nextTier.toUpperCase()}.`,
+        title: isId ? 'Paket diperbarui' : 'Tier updated',
+        description: isId
+          ? `${targetProfile.full_name || targetProfile.college_email} kini ${translateTierLabel(nextTier, language)}.`
+          : `${targetProfile.full_name || targetProfile.college_email} is now ${nextTier.toUpperCase()}.`,
         tone: 'success',
       });
     } catch (err) {
       notify({
-        title: 'Tier update failed',
-        description: err instanceof Error ? err.message : 'Could not update tier.',
+        title: isId ? 'Gagal memperbarui paket' : 'Tier update failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Tidak dapat memperbarui paket.'
+              : 'Could not update tier.',
         tone: 'error',
       });
     }
@@ -674,11 +818,16 @@ export default function AdminDashboardPage() {
       );
       setEditingProfile(null);
       setProfileDraft(null);
-      notify({ title: 'Profile updated', tone: 'success' });
+      notify({ title: isId ? 'Profil diperbarui' : 'Profile updated', tone: 'success' });
     } catch (err) {
       notify({
-        title: 'Update failed',
-        description: err instanceof Error ? err.message : 'Could not update profile.',
+        title: isId ? 'Gagal memperbarui' : 'Update failed',
+        description:
+          err instanceof Error
+            ? err.message
+            : isId
+              ? 'Tidak dapat memperbarui profil.'
+              : 'Could not update profile.',
         tone: 'error',
       });
     } finally {
@@ -725,9 +874,13 @@ export default function AdminDashboardPage() {
           : p.id === user?.id
             ? `Admin · ${p.full_name || user.email}`
             : `${p.full_name || p.college_email || p.id.slice(0, 8)}`,
-        hint: p.is_verified_committee ? 'Verified Committee' : p.college_email || undefined,
+        hint: p.is_verified_committee
+          ? isId
+            ? 'Komite Terverifikasi'
+            : 'Verified Committee'
+          : p.college_email || undefined,
       })),
-    [profiles, user?.email, user?.id]
+    [isId, profiles, user]
   );
 
   const stats = useMemo(() => {
@@ -762,17 +915,21 @@ export default function AdminDashboardPage() {
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-action)]">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </span>
-          <h1 className="text-xl font-medium text-[var(--text-primary)]">Admin access required</h1>
+          <h1 className="text-xl font-medium text-[var(--text-primary)]">
+            {isId ? 'Akses admin diperlukan' : 'Admin access required'}
+          </h1>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            This console is restricted to the SkillForge super-admin account (
+            {isId
+              ? 'Konsol ini terbatas hanya untuk akun super-admin SkillForge ('
+              : 'This console is restricted to the SkillForge super-admin account ('}
             <code className="font-mono text-[var(--text-primary)]">na.bonafena@gmail.com</code>).
           </p>
           <div className="flex justify-center gap-2 pt-2">
             <Link href="/login" className="sf-btn-primary h-9 px-4 text-xs">
-              Sign in
+              {isId ? 'Masuk' : 'Sign in'}
             </Link>
             <Link href="/dashboard" className="sf-btn-secondary h-9 px-4 text-xs">
-              Back to Dashboard
+              {isId ? 'Kembali ke Dasbor' : 'Back to Dashboard'}
             </Link>
           </div>
         </div>
@@ -788,13 +945,15 @@ export default function AdminDashboardPage() {
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-action)]">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              Super-Admin Console · {user.email}
+              {isId ? 'Konsol Super-Admin' : 'Super-Admin Console'} · {user.email}
             </div>
             <h1 className="mt-1 text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-3xl">
-              Platform Administration
+              {isId ? 'Administrasi Platform' : 'Platform Administration'}
             </h1>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Publish official &amp; pinned posts, approve committees, broadcast site announcements, and moderate accounts.
+              {isId
+                ? 'Terbitkan postingan resmi & tersemat, setujui komite, siarkan pengumuman situs, dan moderasi akun.'
+                : 'Publish official & pinned posts, approve committees, broadcast site announcements, and moderate accounts.'}
             </p>
           </div>
 
@@ -806,7 +965,7 @@ export default function AdminDashboardPage() {
               className="sf-btn-secondary h-9 px-3 text-xs cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              Refresh
+              {isId ? 'Muat Ulang' : 'Refresh'}
             </button>
             <button
               type="button"
@@ -817,7 +976,7 @@ export default function AdminDashboardPage() {
               className="sf-btn-primary h-9 px-4 text-xs cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              Post Official
+              {isId ? 'Buat Post Resmi' : 'Post Official'}
             </button>
           </div>
         </div>
@@ -825,34 +984,45 @@ export default function AdminDashboardPage() {
         {/* Metrics */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs text-[var(--text-muted)]">Projects</p>
+            <p className="text-xs text-[var(--text-muted)]">{isId ? 'Proyek' : 'Projects'}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
               {stats.totalProjects}
             </p>
             <p className="mt-0.5 text-[11px] tabular-nums text-[var(--text-secondary)]">
-              {stats.pinnedCount} pinned · {stats.officialCount} official
+              {stats.pinnedCount} {isId ? 'disematkan' : 'pinned'} · {stats.officialCount}{' '}
+              {isId ? 'resmi' : 'official'}
             </p>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs text-[var(--text-muted)]">Committee requests</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              {isId ? 'Permintaan komite' : 'Committee requests'}
+            </p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--sf-gold)]">
               {stats.pendingCommitteesCount}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">Pending review</p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+              {isId ? 'Menunggu tinjauan' : 'Pending review'}
+            </p>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs text-[var(--text-muted)]">Live announcements</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              {isId ? 'Pengumuman aktif' : 'Live announcements'}
+            </p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--sf-action)]">
               {stats.activeAnnouncements}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">Site-wide banners</p>
+            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+              {isId ? 'Spanduk seluruh situs' : 'Site-wide banners'}
+            </p>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs text-[var(--text-muted)]">Accounts</p>
+            <p className="text-xs text-[var(--text-muted)]">{isId ? 'Akun' : 'Accounts'}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
               {stats.totalUsers}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--sf-emerald-soft)]">Rp 0 admin billing</p>
+            <p className="mt-0.5 text-[11px] text-[var(--sf-emerald-soft)]">
+              {isId ? 'Tagihan admin Rp 0' : 'Rp 0 admin billing'}
+            </p>
           </div>
         </div>
 
@@ -869,7 +1039,7 @@ export default function AdminDashboardPage() {
               }`}
             >
               <Briefcase className="h-3.5 w-3.5" />
-              Projects ({projects.length})
+              {isId ? `Proyek (${projects.length})` : `Projects (${projects.length})`}
             </button>
             <button
               type="button"
@@ -881,7 +1051,7 @@ export default function AdminDashboardPage() {
               }`}
             >
               <Users className="h-3.5 w-3.5" />
-              Users ({profiles.length})
+              {isId ? `Pengguna (${profiles.length})` : `Users (${profiles.length})`}
             </button>
             <button
               type="button"
@@ -893,9 +1063,9 @@ export default function AdminDashboardPage() {
               }`}
             >
               <BadgeCheck className="h-3.5 w-3.5" />
-              Committees
+              {isId ? 'Komite' : 'Committees'}
               {pendingCommitteesCount > 0 && (
-                <span className="rounded-[4px] bg-[var(--sf-gold)]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--sf-gold)]">
+                <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--sf-gold)]">
                   {pendingCommitteesCount}
                 </span>
               )}
@@ -910,7 +1080,9 @@ export default function AdminDashboardPage() {
               }`}
             >
               <Megaphone className="h-3.5 w-3.5" />
-              Announcements ({announcements.length})
+              {isId
+                ? `Pengumuman (${announcements.length})`
+                : `Announcements (${announcements.length})`}
             </button>
             <button
               type="button"
@@ -922,7 +1094,7 @@ export default function AdminDashboardPage() {
               }`}
             >
               <ClipboardList className="h-3.5 w-3.5" />
-              Mod Log ({moderationLogs.length})
+              {isId ? `Log Moderasi (${moderationLogs.length})` : `Mod Log (${moderationLogs.length})`}
             </button>
           </div>
 
@@ -934,7 +1106,13 @@ export default function AdminDashboardPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={
-                  tab === 'projects' ? 'Search projects...' : 'Search users or status...'
+                  tab === 'projects'
+                    ? isId
+                      ? 'Cari proyek...'
+                      : 'Search projects...'
+                    : isId
+                      ? 'Cari pengguna atau status...'
+                      : 'Search users or status...'
                 }
                 className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-9 pr-3 text-xs"
               />
@@ -956,7 +1134,7 @@ export default function AdminDashboardPage() {
           <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             {filteredProjects.length === 0 ? (
               <div className="p-10 text-center text-xs text-[var(--text-muted)]">
-                No matching projects.
+                {isId ? 'Tidak ada proyek yang cocok.' : 'No matching projects.'}
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
@@ -977,24 +1155,30 @@ export default function AdminDashboardPage() {
                           </Link>
                           <StatusBadge status={project.status} size="sm" />
                           {project.is_pinned && (
-                            <span className="text-[11px] font-medium text-[var(--sf-action)]">
-                              · Pinned
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
+                              <Pin className="h-2.5 w-2.5" />
+                              {isId ? 'Disematkan' : 'Pinned'}
                             </span>
                           )}
                           {project.is_official && (
-                            <span className="text-[11px] font-medium text-[var(--sf-emerald-soft)]">
-                              · {project.official_label || 'Official'}
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
+                              <BadgeCheck className="h-2.5 w-2.5" />
+                              {project.official_label || (isId ? 'Resmi' : 'Official')}
                             </span>
                           )}
                           {boosted && (
-                            <span className="text-[11px] font-medium text-[var(--sf-gold)]">
-                              · Boosted
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+                              <Zap className="h-2.5 w-2.5" />
+                              {isId ? 'Di-boost' : 'Boosted'}
                             </span>
                           )}
                         </div>
                         <p className="text-xs text-[var(--text-muted)]">
-                          {project.category} · Lead: {project.creator?.full_name || 'Unknown'} ·{' '}
-                          {project.roles.length} {project.roles.length === 1 ? 'role' : 'roles'}
+                          {translateCategory(project.category, language)} ·{' '}
+                          {isId ? 'Ketua:' : 'Lead:'}{' '}
+                          {project.creator?.full_name || (isId ? 'Tidak diketahui' : 'Unknown')} ·{' '}
+                          {project.roles.length}{' '}
+                          {isId ? 'peran' : project.roles.length === 1 ? 'role' : 'roles'}
                         </p>
                       </div>
 
@@ -1009,7 +1193,13 @@ export default function AdminDashboardPage() {
                           }`}
                         >
                           <Pin className="h-3.5 w-3.5" />
-                          {project.is_pinned ? 'Unpin' : 'Pin'}
+                          {project.is_pinned
+                            ? isId
+                              ? 'Lepas Semat'
+                              : 'Unpin'
+                            : isId
+                              ? 'Sematkan'
+                              : 'Pin'}
                         </button>
                         <button
                           type="button"
@@ -1021,7 +1211,13 @@ export default function AdminDashboardPage() {
                           }`}
                         >
                           <BadgeCheck className="h-3.5 w-3.5" />
-                          {project.is_official ? 'Official' : 'Mark Official'}
+                          {project.is_official
+                            ? isId
+                              ? 'Resmi'
+                              : 'Official'
+                            : isId
+                              ? 'Tandai Resmi'
+                              : 'Mark Official'}
                         </button>
                         <button
                           type="button"
@@ -1034,7 +1230,7 @@ export default function AdminDashboardPage() {
                           }`}
                         >
                           <Palette className="h-3.5 w-3.5" />
-                          Style
+                          {isId ? 'Gaya' : 'Style'}
                         </button>
                         <button
                           type="button"
@@ -1056,6 +1252,7 @@ export default function AdminDashboardPage() {
                           type="button"
                           disabled={deletingProjectId === project.id}
                           onClick={() => void handleDeleteProject(project)}
+                          aria-label={isId ? `Hapus ${project.title}` : `Delete ${project.title}`}
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-xs font-medium text-rose-400 transition-colors hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1071,7 +1268,7 @@ export default function AdminDashboardPage() {
           <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             {filteredProfiles.length === 0 ? (
               <div className="p-10 text-center text-xs text-[var(--text-muted)]">
-                No matching users.
+                {isId ? 'Tidak ada pengguna yang cocok.' : 'No matching users.'}
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
@@ -1096,25 +1293,25 @@ export default function AdminDashboardPage() {
                               href={`/profile/${person.id}`}
                               className="truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--sf-action)] hover:underline"
                             >
-                              {person.full_name || 'Unnamed User'}
+                              {person.full_name || (isId ? 'Pengguna Tanpa Nama' : 'Unnamed User')}
                             </Link>
                             <TierBadge tier={person.subscription_tier ?? 'free'} showFree />
                             {person.is_verified_committee && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-emerald-soft)]">
-                                <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-                                {person.committee_name || 'Committee'}
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
+                                <BadgeCheck className="h-2.5 w-2.5" />
+                                {person.committee_name || (isId ? 'Komite' : 'Committee')}
                               </span>
                             )}
                             <ModerationStatusPill profile={person} />
                           </div>
                           <p className="truncate text-xs text-[var(--text-muted)]">
                             {person.college_email || person.id.slice(0, 8)} ·{' '}
-                            {person.university?.short_name || 'No campus'} ·{' '}
-                            {person.major || 'No major'}
+                            {person.university?.short_name || (isId ? 'Tanpa kampus' : 'No campus')} ·{' '}
+                            {person.major || (isId ? 'Tanpa jurusan' : 'No major')}
                           </p>
                           {modState.status !== 'active' && modState.reason && (
                             <p className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
-                              Note: {modState.reason}
+                              {isId ? 'Catatan:' : 'Note:'} {modState.reason}
                             </p>
                           )}
                         </div>
@@ -1130,11 +1327,15 @@ export default function AdminDashboardPage() {
                               void handleQuickTierChange(person, val as SubscriptionTier)
                             }
                             options={[
-                              { value: 'free', label: 'Free' },
-                              { value: 'plus', label: 'Plus' },
-                              { value: 'pro', label: 'Pro' },
+                              { value: 'free', label: translateTierLabel('free', language) },
+                              { value: 'plus', label: translateTierLabel('plus', language) },
+                              { value: 'pro', label: translateTierLabel('pro', language) },
                             ]}
-                            ariaLabel={`Change tier for ${person.full_name}`}
+                            ariaLabel={
+                              isId
+                                ? `Ubah paket untuk ${person.full_name}`
+                                : `Change tier for ${person.full_name}`
+                            }
                           />
                         </div>
                         {!isSelf && (
@@ -1148,7 +1349,7 @@ export default function AdminDashboardPage() {
                             }`}
                           >
                             <ShieldAlert className="h-3.5 w-3.5" />
-                            Moderate
+                            {isId ? 'Moderasi' : 'Moderate'}
                           </button>
                         )}
                         <button
@@ -1170,7 +1371,9 @@ export default function AdminDashboardPage() {
           <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             {committeeRequests.length === 0 ? (
               <div className="p-10 text-center text-xs text-[var(--text-muted)]">
-                No official committee admission requests yet. Committees can apply from their Settings page.
+                {isId
+                  ? 'Belum ada permintaan penerimaan komite resmi. Komite dapat mengajukan dari halaman Pengaturan mereka.'
+                  : 'No official committee admission requests yet. Committees can apply from their Settings page.'}
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
@@ -1184,32 +1387,30 @@ export default function AdminDashboardPage() {
                         <span className="text-sm font-semibold text-[var(--text-primary)]">
                           {req.committee_name}
                         </span>
-                        <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                          · {req.organization_type}
+                        <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                          {req.organization_type}
                         </span>
                         {req.status === 'pending' && (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-gold)]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
-                            Pending
+                          <span className="rounded-full border border-amber-500/40 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+                            {isId ? 'Menunggu' : 'Pending'}
                           </span>
                         )}
                         {req.status === 'approved' && (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-emerald-soft)]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
-                            Approved
+                          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
+                            {isId ? 'Disetujui' : 'Approved'}
                           </span>
                         )}
                         {req.status === 'declined' && (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-maroon)]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-maroon)]" aria-hidden="true" />
-                            Declined
+                          <span className="rounded-full border border-rose-500/40 bg-rose-500/12 px-2 py-0.5 text-[10px] font-semibold text-rose-400">
+                            {isId ? 'Ditolak' : 'Declined'}
                           </span>
                         )}
                       </div>
                       <p className="text-xs text-[var(--text-muted)]">
-                        Requested by {req.requester?.full_name || 'Student'} (
+                        {isId ? 'Diajukan oleh' : 'Requested by'}{' '}
+                        {req.requester?.full_name || (isId ? 'Mahasiswa' : 'Student')} (
                         {req.requester?.college_email || req.user_id.slice(0, 8)}) ·{' '}
-                        {new Date(req.created_at).toLocaleDateString()}
+                        {new Date(req.created_at).toLocaleDateString(getLocaleTag(language))}
                       </p>
                       <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                         {req.description}
@@ -1221,12 +1422,13 @@ export default function AdminDashboardPage() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sf-action)] hover:underline"
                         >
-                          Verify proof link <ExternalLink className="h-3 w-3" />
+                          {isId ? 'Verifikasi tautan bukti' : 'Verify proof link'}{' '}
+                          <ExternalLink className="h-3 w-3" />
                         </a>
                       )}
                       {req.admin_reason && (
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          Review note: {req.admin_reason}
+                          {isId ? 'Catatan tinjauan:' : 'Review note:'} {req.admin_reason}
                         </p>
                       )}
                     </div>
@@ -1240,7 +1442,7 @@ export default function AdminDashboardPage() {
                           className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Approve
+                          {isId ? 'Setujui' : 'Approve'}
                         </button>
                         <button
                           type="button"
@@ -1252,7 +1454,7 @@ export default function AdminDashboardPage() {
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/12 px-3 text-xs font-semibold text-rose-400 transition-colors hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
                         >
                           <XCircle className="h-3.5 w-3.5" />
-                          Decline
+                          {isId ? 'Tolak' : 'Decline'}
                         </button>
                       </div>
                     )}
@@ -1269,51 +1471,67 @@ export default function AdminDashboardPage() {
             >
               <div>
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Publish site-wide announcement
+                  {isId ? 'Publikasikan pengumuman seluruh situs' : 'Publish site-wide announcement'}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Appears across the top of SkillForge. Pinned announcements stay visible and cannot be dismissed.
+                  {isId
+                    ? 'Tampil di bagian atas SkillForge. Pengumuman yang disematkan tetap terlihat dan tidak dapat ditutup.'
+                    : 'Appears across the top of SkillForge. Pinned announcements stay visible and cannot be dismissed.'}
                 </p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="space-y-1 text-xs sm:col-span-2">
-                  <span className="font-medium text-[var(--text-secondary)]">Headline</span>
+                  <span className="font-medium text-[var(--text-secondary)]">
+                    {isId ? 'Judul Utama' : 'Headline'}
+                  </span>
                   <input
                     type="text"
                     required
                     value={annTitle}
                     onChange={(e) => setAnnTitle(e.target.value)}
-                    placeholder="e.g. National Campus Hackathon 2026 Open"
+                    placeholder={
+                      isId
+                        ? 'mis. Hackathon Kampus Nasional 2026 Dibuka'
+                        : 'e.g. National Campus Hackathon 2026 Open'
+                    }
                     className="h-9 w-full rounded-xl border border-[var(--border-subtle)] px-3 text-xs"
                   />
                 </label>
                 <label className="space-y-1 text-xs">
-                  <span className="font-medium text-[var(--text-secondary)]">Tone</span>
+                  <span className="font-medium text-[var(--text-secondary)]">
+                    {isId ? 'Nada' : 'Tone'}
+                  </span>
                   <CustomSelect
                     size="sm"
                     searchable={false}
                     value={annTone}
                     onChange={(val) => setAnnTone(val as AnnouncementTone)}
                     options={[
-                      { value: 'info', label: 'Info (Blue)' },
-                      { value: 'success', label: 'Success (Green)' },
-                      { value: 'warning', label: 'Warning (Amber)' },
-                      { value: 'urgent', label: 'Urgent (Red)' },
+                      { value: 'info', label: isId ? 'Info (Biru)' : 'Info (Blue)' },
+                      { value: 'success', label: isId ? 'Sukses (Hijau)' : 'Success (Green)' },
+                      { value: 'warning', label: isId ? 'Peringatan (Kuning)' : 'Warning (Amber)' },
+                      { value: 'urgent', label: isId ? 'Mendesak (Merah)' : 'Urgent (Red)' },
                     ]}
-                    ariaLabel="Announcement tone"
+                    ariaLabel={isId ? 'Nada pengumuman' : 'Announcement tone'}
                   />
                 </label>
               </div>
 
               <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Message</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Pesan' : 'Message'}
+                </span>
                 <input
                   type="text"
                   required
                   value={annBody}
                   onChange={(e) => setAnnBody(e.target.value)}
-                  placeholder="Short announcement details shown beside the headline..."
+                  placeholder={
+                    isId
+                      ? 'Detail singkat pengumuman yang tampil di samping judul...'
+                      : 'Short announcement details shown beside the headline...'
+                  }
                   className="h-9 w-full rounded-xl border border-[var(--border-subtle)] px-3 text-xs"
                 />
               </label>
@@ -1321,25 +1539,25 @@ export default function AdminDashboardPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1 text-xs">
                   <span className="font-medium text-[var(--text-secondary)]">
-                    Link label (optional)
+                    {isId ? 'Label tautan (opsional)' : 'Link label (optional)'}
                   </span>
                   <input
                     type="text"
                     value={annLinkLabel}
                     onChange={(e) => setAnnLinkLabel(e.target.value)}
-                    placeholder="e.g. View details"
+                    placeholder={isId ? 'mis. Lihat detail' : 'e.g. View details'}
                     className="h-9 w-full rounded-xl border border-[var(--border-subtle)] px-3 text-xs"
                   />
                 </label>
                 <label className="space-y-1 text-xs">
                   <span className="font-medium text-[var(--text-secondary)]">
-                    Link URL or route (optional)
+                    {isId ? 'URL atau rute tautan (opsional)' : 'Link URL or route (optional)'}
                   </span>
                   <input
                     type="text"
                     value={annLinkHref}
                     onChange={(e) => setAnnLinkHref(e.target.value)}
-                    placeholder="/opportunities or https://..."
+                    placeholder={isId ? '/opportunities atau https://...' : '/opportunities or https://...'}
                     className="h-9 w-full rounded-xl border border-[var(--border-subtle)] px-3 text-xs"
                   />
                 </label>
@@ -1353,7 +1571,11 @@ export default function AdminDashboardPage() {
                     onChange={(e) => setAnnPinned(e.target.checked)}
                     className="h-4 w-4 accent-[var(--sf-action)]"
                   />
-                  <span>Pin announcement (cannot be dismissed by visitors)</span>
+                  <span>
+                    {isId
+                      ? 'Sematkan pengumuman (tidak dapat ditutup pengunjung)'
+                      : 'Pin announcement (cannot be dismissed by visitors)'}
+                  </span>
                 </label>
                 <button
                   type="submit"
@@ -1361,7 +1583,13 @@ export default function AdminDashboardPage() {
                   className="sf-btn-primary h-9 px-4 text-xs disabled:opacity-50 cursor-pointer"
                 >
                   <Megaphone className="h-3.5 w-3.5" />
-                  {annCreating ? 'Publishing...' : 'Publish announcement'}
+                  {annCreating
+                    ? isId
+                      ? 'Memublikasikan...'
+                      : 'Publishing...'
+                    : isId
+                      ? 'Publikasikan pengumuman'
+                      : 'Publish announcement'}
                 </button>
               </div>
             </form>
@@ -1369,7 +1597,7 @@ export default function AdminDashboardPage() {
             <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
               {announcements.length === 0 ? (
                 <div className="p-8 text-center text-xs text-[var(--text-muted)]">
-                  No announcements yet.
+                  {isId ? 'Belum ada pengumuman.' : 'No announcements yet.'}
                 </div>
               ) : (
                 <div className="divide-y divide-[var(--border-subtle)]">
@@ -1384,23 +1612,24 @@ export default function AdminDashboardPage() {
                             {ann.title}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                               ann.is_active
-                                ? 'text-[var(--sf-emerald-soft)]'
-                                : 'text-[var(--text-muted)]'
+                                ? 'bg-emerald-500/15 text-[var(--sf-emerald-soft)]'
+                                : 'bg-[var(--bg-inset)] text-[var(--text-muted)]'
                             }`}
                           >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                ann.is_active ? 'bg-[var(--sf-emerald)]' : 'bg-[var(--text-muted)]'
-                              }`}
-                              aria-hidden="true"
-                            />
-                            {ann.is_active ? 'Active' : 'Paused'}
+                            {ann.is_active
+                              ? isId
+                                ? 'Aktif'
+                                : 'Active'
+                              : isId
+                                ? 'Dijeda'
+                                : 'Paused'}
                           </span>
                           {ann.is_pinned && (
-                            <span className="text-[11px] font-medium text-[var(--sf-action)]">
-                              · Pinned
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
+                              <Pin className="h-2.5 w-2.5" />
+                              {isId ? 'Disematkan' : 'Pinned'}
                             </span>
                           )}
                         </div>
@@ -1414,7 +1643,13 @@ export default function AdminDashboardPage() {
                           }
                           className="h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                         >
-                          {ann.is_pinned ? 'Unpin' : 'Pin'}
+                          {ann.is_pinned
+                            ? isId
+                              ? 'Lepas Semat'
+                              : 'Unpin'
+                            : isId
+                              ? 'Sematkan'
+                              : 'Pin'}
                         </button>
                         <button
                           type="button"
@@ -1423,13 +1658,19 @@ export default function AdminDashboardPage() {
                           }
                           className="h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                         >
-                          {ann.is_active ? 'Pause' : 'Activate'}
+                          {ann.is_active
+                            ? isId
+                              ? 'Jeda'
+                              : 'Pause'
+                            : isId
+                              ? 'Aktifkan'
+                              : 'Activate'}
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleDeleteAnnouncement(ann)}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer"
-                          aria-label="Delete announcement"
+                          aria-label={isId ? 'Hapus pengumuman' : 'Delete announcement'}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1444,7 +1685,7 @@ export default function AdminDashboardPage() {
           <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             {moderationLogs.length === 0 ? (
               <div className="p-10 text-center text-xs text-[var(--text-muted)]">
-                No moderation actions recorded yet.
+                {isId ? 'Belum ada tindakan moderasi yang tercatat.' : 'No moderation actions recorded yet.'}
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
@@ -1458,10 +1699,9 @@ export default function AdminDashboardPage() {
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${meta.toneClass}`}
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.toneClass}`}
                           >
-                            <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} aria-hidden="true" />
-                            {meta.label}
+                            {isId ? meta.labelId : meta.label}
                           </span>
                           <span className="text-xs font-semibold text-[var(--text-primary)]">
                             {entry.target_user?.full_name || entry.target_user_id.slice(0, 8)}
@@ -1475,12 +1715,13 @@ export default function AdminDashboardPage() {
                         <p className="text-xs text-[var(--text-secondary)]">{entry.reason_text}</p>
                         {entry.expires_at && (
                           <p className="text-[11px] text-[var(--text-muted)]">
-                            Expires: {new Date(entry.expires_at).toLocaleString()}
+                            {isId ? 'Kedaluwarsa:' : 'Expires:'}{' '}
+                            {new Date(entry.expires_at).toLocaleString(getLocaleTag(language))}
                           </p>
                         )}
                       </div>
                       <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                        {new Date(entry.created_at).toLocaleString()}
+                        {new Date(entry.created_at).toLocaleString(getLocaleTag(language))}
                       </span>
                     </div>
                   );
@@ -1509,10 +1750,12 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                  Publish official post
+                  {isId ? 'Publikasikan postingan resmi' : 'Publish official post'}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Post as Admin or on behalf of any verified committee/user with Official &amp; Pin badges.
+                  {isId
+                    ? 'Terbitkan sebagai Admin atau atas nama komite/pengguna terverifikasi mana pun dengan lencana Resmi & Semat.'
+                    : 'Post as Admin or on behalf of any verified committee/user with Official & Pin badges.'}
                 </p>
               </div>
               <button
@@ -1520,13 +1763,15 @@ export default function AdminDashboardPage() {
                 onClick={() => setOfficialModalOpen(false)}
                 className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
-                Close
+                {isId ? 'Tutup' : 'Close'}
               </button>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Post as (Author)</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Terbitkan sebagai (Penulis)' : 'Post as (Author)'}
+                </span>
                 <CustomSelect
                   size="sm"
                   searchable
@@ -1541,59 +1786,80 @@ export default function AdminDashboardPage() {
                     }
                   }}
                   options={postAsOptions}
-                  ariaLabel="Post as author"
+                  ariaLabel={isId ? 'Terbitkan sebagai penulis' : 'Post as author'}
                 />
               </div>
               <div className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Category</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Kategori' : 'Category'}
+                </span>
                 <CustomSelect
                   size="sm"
                   searchable={false}
                   value={officialCategory}
                   onChange={setOfficialCategory}
-                  options={PROJECT_CATEGORIES.map((c) => ({ value: c, label: c }))}
-                  ariaLabel="Project category"
+                  options={PROJECT_CATEGORIES.map((c) => ({
+                    value: c,
+                    label: translateCategory(c, language),
+                  }))}
+                  ariaLabel={isId ? 'Kategori proyek' : 'Project category'}
                 />
               </div>
             </div>
 
             <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">Project / Event title</span>
+              <span className="font-medium text-[var(--text-secondary)]">
+                {isId ? 'Judul Proyek / Acara' : 'Project / Event title'}
+              </span>
               <input
                 type="text"
                 required
                 value={officialTitle}
                 onChange={(e) => setOfficialTitle(e.target.value)}
-                placeholder="e.g. Official Compfest 2026 Engineering Committee"
+                placeholder={
+                  isId
+                    ? 'mis. Panitia Resmi Teknik Compfest 2026'
+                    : 'e.g. Official Compfest 2026 Engineering Committee'
+                }
                 className="h-9 w-full rounded-xl border border-[var(--border-subtle)] px-3 text-xs"
               />
             </label>
 
             <label className="block space-y-1 text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">Description</span>
+              <span className="font-medium text-[var(--text-secondary)]">
+                {isId ? 'Deskripsi' : 'Description'}
+              </span>
               <textarea
                 rows={3}
                 required
                 value={officialDescription}
                 onChange={(e) => setOfficialDescription(e.target.value)}
-                placeholder="Describe the official program, timeline, and goals..."
+                placeholder={
+                  isId
+                    ? 'Jelaskan program resmi, lini masa, dan tujuannya...'
+                    : 'Describe the official program, timeline, and goals...'
+                }
                 className="w-full rounded-xl border border-[var(--border-subtle)] p-3 text-xs"
               />
             </label>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Initial open role</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Peran terbuka awal' : 'Initial open role'}
+                </span>
                 <input
                   type="text"
                   value={officialRoleTitle}
                   onChange={(e) => setOfficialRoleTitle(e.target.value)}
-                  placeholder="e.g. Frontend Developer"
+                  placeholder={isId ? 'mis. Frontend Developer' : 'e.g. Frontend Developer'}
                   className="h-9 w-full rounded-xl border border-[var(--border-subtle)] px-3 text-xs"
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Official badge label</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Label lencana resmi' : 'Official badge label'}
+                </span>
                 <input
                   type="text"
                   disabled={!officialTagEnabled}
@@ -1606,11 +1872,13 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="space-y-1 text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">Role skills</span>
+              <span className="font-medium text-[var(--text-secondary)]">
+                {isId ? 'Keahlian peran' : 'Role skills'}
+              </span>
               <SkillCombobox
                 value={officialRoleSkills}
                 onChange={setOfficialRoleSkills}
-                placeholder="Add required skills..."
+                placeholder={isId ? 'Tambah keahlian yang dibutuhkan...' : 'Add required skills...'}
               />
             </div>
 
@@ -1622,7 +1890,7 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setOfficialTagEnabled(e.target.checked)}
                   className="h-4 w-4 accent-[var(--sf-action)]"
                 />
-                <span>Show Official badge</span>
+                <span>{isId ? 'Tampilkan lencana Resmi' : 'Show Official badge'}</span>
               </label>
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
@@ -1631,7 +1899,7 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setOfficialPinned(e.target.checked)}
                   className="h-4 w-4 accent-[var(--sf-action)]"
                 />
-                <span>Pin to top of boards</span>
+                <span>{isId ? 'Sematkan di atas papan' : 'Pin to top of boards'}</span>
               </label>
             </div>
 
@@ -1641,14 +1909,20 @@ export default function AdminDashboardPage() {
                 onClick={() => setOfficialModalOpen(false)}
                 className="sf-btn-secondary h-9 px-4 text-xs"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="submit"
                 disabled={officialSubmitting}
                 className="sf-btn-primary h-9 px-4 text-xs disabled:opacity-50 cursor-pointer"
               >
-                {officialSubmitting ? 'Publishing...' : 'Publish official post'}
+                {officialSubmitting
+                  ? isId
+                    ? 'Memublikasikan...'
+                    : 'Publishing...'
+                  : isId
+                    ? 'Publikasikan postingan resmi'
+                    : 'Publish official post'}
               </button>
             </div>
           </form>
@@ -1676,10 +1950,13 @@ export default function AdminDashboardPage() {
           >
             <div>
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                Decline committee request
+                {isId ? 'Tolak permintaan komite' : 'Decline committee request'}
               </h2>
               <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                {declineTarget.committee_name} · Provide a clear reason shown to the requester.
+                {declineTarget.committee_name} ·{' '}
+                {isId
+                  ? 'Berikan alasan jelas yang akan ditampilkan kepada pemohon.'
+                  : 'Provide a clear reason shown to the requester.'}
               </p>
             </div>
             <textarea
@@ -1687,7 +1964,11 @@ export default function AdminDashboardPage() {
               required
               value={declineReason}
               onChange={(e) => setDeclineReason(e.target.value)}
-              placeholder="e.g. Please attach a link to your official campus Instagram, website, or SK document."
+              placeholder={
+                isId
+                  ? 'mis. Harap lampirkan tautan ke Instagram resmi kampus, situs web, atau dokumen SK.'
+                  : 'e.g. Please attach a link to your official campus Instagram, website, or SK document.'
+              }
               className="w-full rounded-xl border border-[var(--border-subtle)] p-3 text-xs"
             />
             <div className="flex items-center justify-end gap-2">
@@ -1696,14 +1977,14 @@ export default function AdminDashboardPage() {
                 onClick={() => setDeclineTarget(null)}
                 className="sf-btn-secondary h-9 px-3.5 text-xs"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="submit"
                 disabled={reviewingReqId === declineTarget.id}
                 className="inline-flex h-9 items-center gap-1 rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50 cursor-pointer"
               >
-                Decline request
+                {isId ? 'Tolak permintaan' : 'Decline request'}
               </button>
             </div>
           </form>
@@ -1758,10 +2039,11 @@ export default function AdminDashboardPage() {
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
               <div>
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                  Moderate account
+                  {isId ? 'Moderasi akun' : 'Moderate account'}
                 </h2>
                 <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                  {modTarget.full_name || 'Unnamed User'} · {modTarget.college_email || modTarget.id}
+                  {modTarget.full_name || (isId ? 'Pengguna Tanpa Nama' : 'Unnamed User')} ·{' '}
+                  {modTarget.college_email || modTarget.id}
                 </p>
               </div>
               <button
@@ -1769,12 +2051,14 @@ export default function AdminDashboardPage() {
                 onClick={() => setModTarget(null)}
                 className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
-                Close
+                {isId ? 'Tutup' : 'Close'}
               </button>
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">Action</span>
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Tindakan' : 'Action'}
+              </span>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {(['warn', 'restrict', 'suspend', 'ban', 'restore'] as ModerationActionKind[]).map(
                   (kind) => {
@@ -1806,21 +2090,23 @@ export default function AdminDashboardPage() {
                             : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >
-                        {meta.label}
+                        {isId ? meta.labelId : meta.label}
                       </button>
                     );
                   }
                 )}
               </div>
               <p className="text-[11px] text-[var(--text-muted)]">
-                {MODERATION_ACTION_META[modAction].description}
+                {isId
+                  ? MODERATION_ACTION_META[modAction].descriptionId
+                  : MODERATION_ACTION_META[modAction].description}
               </p>
             </div>
 
             {modAction !== 'restore' && (
               <div className="space-y-1.5">
                 <span className="text-xs font-medium text-[var(--text-secondary)]">
-                  Template reason
+                  {isId ? 'Templat alasan' : 'Template reason'}
                 </span>
                 <CustomSelect
                   size="sm"
@@ -1829,17 +2115,19 @@ export default function AdminDashboardPage() {
                   onChange={handleSelectReasonTemplate}
                   options={MODERATION_REASON_TEMPLATES.map((tpl) => ({
                     value: tpl.code,
-                    label: tpl.label,
+                    label: isId ? (REASON_TEMPLATE_LABELS_ID[tpl.code] ?? tpl.label) : tpl.label,
                     hint: tpl.legalRef,
                   }))}
-                  ariaLabel="Moderation reason template"
+                  ariaLabel={isId ? 'Templat alasan moderasi' : 'Moderation reason template'}
                 />
               </div>
             )}
 
             {(modAction === 'suspend' || modAction === 'restrict') && (
               <div className="space-y-1.5">
-                <span className="text-xs font-medium text-[var(--text-secondary)]">Duration</span>
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Durasi' : 'Duration'}
+                </span>
                 <CustomSelect
                   size="sm"
                   searchable={false}
@@ -1847,9 +2135,9 @@ export default function AdminDashboardPage() {
                   onChange={setModDuration}
                   options={MODERATION_DURATION_OPTIONS.map((d) => ({
                     value: d.value,
-                    label: d.label,
+                    label: isId ? (DURATION_LABELS_ID[d.value] ?? d.label) : d.label,
                   }))}
-                  ariaLabel="Moderation duration"
+                  ariaLabel={isId ? 'Durasi moderasi' : 'Moderation duration'}
                 />
               </div>
             )}
@@ -1857,7 +2145,7 @@ export default function AdminDashboardPage() {
             {modAction === 'restrict' && (
               <div className="space-y-1.5">
                 <span className="text-xs font-medium text-[var(--text-secondary)]">
-                  Restricted actions
+                  {isId ? 'Tindakan yang dibatasi' : 'Restricted actions'}
                 </span>
                 <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
                   {RESTRICTED_ACTION_OPTIONS.map((opt) => (
@@ -1873,9 +2161,11 @@ export default function AdminDashboardPage() {
                       />
                       <span>
                         <strong className="block font-medium text-[var(--text-primary)]">
-                          {opt.label}
+                          {isId ? RESTRICTED_ACTION_ID[opt.value].label : opt.label}
                         </strong>
-                        <span className="text-[11px] text-[var(--text-muted)]">{opt.hint}</span>
+                        <span className="text-[11px] text-[var(--text-muted)]">
+                          {isId ? RESTRICTED_ACTION_ID[opt.value].hint : opt.hint}
+                        </span>
                       </span>
                     </label>
                   ))}
@@ -1885,14 +2175,18 @@ export default function AdminDashboardPage() {
 
             <label className="block space-y-1.5 text-xs">
               <span className="font-medium text-[var(--text-secondary)]">
-                Message shown to user &amp; logged in audit trail
+                {isId
+                  ? 'Pesan yang ditampilkan ke pengguna & dicatat di log audit'
+                  : 'Message shown to user & logged in audit trail'}
               </span>
               <textarea
                 rows={3}
                 required={modAction !== 'restore'}
                 value={modReasonText}
                 onChange={(e) => setModReasonText(e.target.value)}
-                placeholder="Explain the policy or legal reason..."
+                placeholder={
+                  isId ? 'Jelaskan alasan kebijakan atau hukum...' : 'Explain the policy or legal reason...'
+                }
                 className="w-full rounded-xl border border-[var(--border-subtle)] p-3 text-xs"
               />
             </label>
@@ -1903,7 +2197,7 @@ export default function AdminDashboardPage() {
                 onClick={() => setModTarget(null)}
                 className="sf-btn-secondary h-9 px-4 text-xs"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="submit"
@@ -1922,8 +2216,12 @@ export default function AdminDashboardPage() {
                   <ShieldAlert className="h-3.5 w-3.5" />
                 )}
                 {modSubmitting
-                  ? 'Applying...'
-                  : `Apply ${MODERATION_ACTION_META[modAction].label}`}
+                  ? isId
+                    ? 'Menerapkan...'
+                    : 'Applying...'
+                  : isId
+                    ? `Terapkan ${MODERATION_ACTION_META[modAction].labelId}`
+                    : `Apply ${MODERATION_ACTION_META[modAction].label}`}
               </button>
             </div>
           </form>
@@ -1952,7 +2250,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                  Edit user profile
+                  {isId ? 'Edit profil pengguna' : 'Edit user profile'}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
                   {editingProfile.college_email || editingProfile.id}
@@ -1966,13 +2264,15 @@ export default function AdminDashboardPage() {
                 }}
                 className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
-                Close
+                {isId ? 'Tutup' : 'Close'}
               </button>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Full name</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Nama lengkap' : 'Full name'}
+                </span>
                 <input
                   type="text"
                   required
@@ -1982,7 +2282,9 @@ export default function AdminDashboardPage() {
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Major</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Jurusan' : 'Major'}
+                </span>
                 <input
                   type="text"
                   value={profileDraft.major}
@@ -1991,7 +2293,9 @@ export default function AdminDashboardPage() {
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Faculty</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Fakultas' : 'Faculty'}
+                </span>
                 <input
                   type="text"
                   value={profileDraft.faculty}
@@ -2000,7 +2304,9 @@ export default function AdminDashboardPage() {
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Tier</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Paket' : 'Tier'}
+                </span>
                 <CustomSelect
                   size="sm"
                   searchable={false}
@@ -2009,11 +2315,11 @@ export default function AdminDashboardPage() {
                     setProfileDraft({ ...profileDraft, subscription_tier: val as SubscriptionTier })
                   }
                   options={[
-                    { value: 'free', label: 'Free' },
-                    { value: 'plus', label: 'Plus' },
-                    { value: 'pro', label: 'Pro' },
+                    { value: 'free', label: translateTierLabel('free', language) },
+                    { value: 'plus', label: translateTierLabel('plus', language) },
+                    { value: 'pro', label: translateTierLabel('pro', language) },
                   ]}
-                  ariaLabel="Subscription tier"
+                  ariaLabel={isId ? 'Paket langganan' : 'Subscription tier'}
                 />
               </label>
             </div>
@@ -2029,11 +2335,13 @@ export default function AdminDashboardPage() {
             </label>
 
             <div className="space-y-1 text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">Skills</span>
+              <span className="font-medium text-[var(--text-secondary)]">
+                {isId ? 'Keahlian' : 'Skills'}
+              </span>
               <SkillCombobox
                 value={profileDraft.skill_tags}
                 onChange={(skills) => setProfileDraft({ ...profileDraft, skill_tags: skills })}
-                placeholder="Edit user skills..."
+                placeholder={isId ? 'Edit keahlian pengguna...' : 'Edit user skills...'}
               />
             </div>
 
@@ -2046,14 +2354,20 @@ export default function AdminDashboardPage() {
                 }}
                 className="sf-btn-secondary h-9 px-4 text-xs"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="submit"
                 disabled={profileSaving}
                 className="sf-btn-primary h-9 px-4 text-xs disabled:opacity-50"
               >
-                {profileSaving ? 'Saving...' : 'Save changes'}
+                {profileSaving
+                  ? isId
+                    ? 'Menyimpan...'
+                    : 'Saving...'
+                  : isId
+                    ? 'Simpan perubahan'
+                    : 'Save changes'}
               </button>
             </div>
           </form>

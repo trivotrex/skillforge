@@ -13,6 +13,7 @@ html.light {
   --sf-canvas: #f7f4ee;
   --sf-rail: #f2eee6;
   --sf-surface: #fdfbf7;
+  --sf-surface-subtle: #f3efe7;
   --sf-surface-glass: rgba(247, 244, 238, 0.9);
   --sf-inset: #f3efe7;
   --sf-raised: #efe9df;
@@ -28,6 +29,7 @@ html.light {
   --sf-action: #d94826;
   --sf-action-hover: #b93a1d;
   --sf-action-subtle: #fbe7df;
+  --sf-on-action: #ffffff;
   --sf-accent: #d94826;
   --sf-accent-soft: #b93a1d;
   --sf-indigo: #d94826;
@@ -63,6 +65,7 @@ html.dark {
   --sf-canvas: #161513;
   --sf-rail: #12110f;
   --sf-surface: #1c1a18;
+  --sf-surface-subtle: #141311;
   --sf-surface-glass: rgba(22, 21, 19, 0.88);
   --sf-inset: #141311;
   --sf-raised: #262421;
@@ -78,6 +81,7 @@ html.dark {
   --sf-action: #ff5e3a;
   --sf-action-hover: #e04826;
   --sf-action-subtle: #2a1a17;
+  --sf-on-action: #161513;
   --sf-accent: #ff5e3a;
   --sf-accent-soft: #ff8c72;
   --sf-indigo: #ff5e3a;
@@ -113,6 +117,7 @@ html.dark {
   --color-sf-canvas: var(--sf-canvas);
   --color-sf-rail: var(--sf-rail);
   --color-sf-surface: var(--sf-surface);
+  --color-sf-surface-subtle: var(--sf-surface-subtle);
   --color-sf-inset: var(--sf-inset);
   --color-sf-raised: var(--sf-raised);
   --color-sf-border: var(--sf-border);
@@ -215,16 +220,15 @@ html.dark .sf-surface {
 .sf-button-primary {
   background-image: none;
   background-color: var(--sf-action);
-  color: #ffffff;
+  color: var(--sf-on-action);
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, filter 160ms ease;
 }
 
 .sf-button-primary:hover:not(:disabled) {
   background-color: var(--sf-action-hover);
   filter: brightness(1.02);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .sf-button-primary:active:not(:disabled) {
@@ -241,6 +245,10 @@ html.dark .sf-surface {
   opacity: 0.5;
 }
 
+.sf-on-action {
+  color: var(--sf-on-action) !important;
+}
+
 /* Three-tier marketing action system. */
 .sf-btn-primary {
   display: inline-flex;
@@ -248,20 +256,19 @@ html.dark .sf-surface {
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.5rem;
-  border-radius: 12px;
-  padding: 0.6rem 1.1rem;
+  border-radius: 6px;
+  padding: 0.55rem 1rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--sf-on-action);
   background-color: var(--sf-action);
   background-image: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, filter 160ms ease;
 }
 
 .sf-btn-primary:hover:not(:disabled) {
   background-color: var(--sf-action-hover);
   filter: brightness(1.02);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .sf-btn-primary:active:not(:disabled) {
@@ -284,12 +291,12 @@ html.dark .sf-surface {
   justify-content: center;
   gap: 0.4rem;
   min-height: 2.5rem;
-  border-radius: 12px;
-  padding: 0.55rem 1rem;
+  border-radius: 6px;
+  padding: 0.5rem 0.95rem;
   font-weight: 600;
   color: var(--sf-foreground);
   background-color: transparent;
-  border: 1px solid var(--sf-border);
+  border: 1px solid var(--sf-border-strong);
   transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -355,28 +362,43 @@ html.dark .sf-surface {
   box-shadow: 0 18px 44px -34px rgb(0 0 0 / 45%);
 }
 
-/* Category labels: neutral editorial ink, no pastel pill tints. */
-.sf-cat-amber,
-.sf-cat-emerald,
-.sf-cat-violet,
-.sf-cat-sky {
+/* Category pills: neutral semantic base, no competing tints or status dots. */
+.sf-cat-amber {
   color: var(--text-secondary);
-  background-color: transparent;
-  border-color: transparent;
+  background-color: var(--bg-inset);
+  border-color: var(--border-subtle);
 }
 
-/* Pro tier surface. Restrained warm gold hairline without glow. */
+.sf-cat-emerald {
+  color: var(--sf-emerald-soft);
+  background-color: color-mix(in srgb, var(--sf-emerald) 10%, transparent);
+  border-color: color-mix(in srgb, var(--sf-emerald) 24%, transparent);
+}
+
+.sf-cat-violet {
+  color: var(--text-secondary);
+  background-color: var(--bg-inset);
+  border-color: var(--border-subtle);
+}
+
+.sf-cat-sky {
+  color: var(--text-secondary);
+  background-color: var(--bg-inset);
+  border-color: var(--border-subtle);
+}
+
+/* Pro tier surface. Amber Gold reserved strictly for Pro highlights. */
 .sf-pro-card {
   background-color: var(--bg-surface);
-  border-color: color-mix(in srgb, var(--sf-gold) 32%, transparent);
+  border-color: color-mix(in srgb, var(--sf-gold) 45%, transparent);
 }
 
 .sf-pro-glow {
-  border-color: color-mix(in srgb, var(--sf-gold) 36%, transparent) !important;
+  border-color: color-mix(in srgb, var(--sf-gold) 55%, transparent) !important;
 }
 
 .sf-pro-card:hover {
-  border-color: color-mix(in srgb, var(--sf-gold) 55%, transparent);
+  border-color: color-mix(in srgb, var(--sf-gold) 80%, transparent);
 }
 
 .sf-hero-accent {
@@ -761,6 +783,29 @@ body {
 
 ::view-transition-new(root) {
   z-index: 9999;
+}
+
+.sf-theme-orbit {
+  animation: sf-theme-orbit 4.5s linear infinite;
+}
+
+@keyframes sf-theme-orbit {
+  to { transform: rotate(360deg); }
+}
+
+.sf-theme-star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 9999px;
+  background: #fcd34d;
+  box-shadow: 0 0 4px rgba(245, 158, 11, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-theme-orbit {
+    animation: none !important;
+  }
 }
 
 /* Marquee */

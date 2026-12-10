@@ -6,7 +6,7 @@ export const metadata: Metadata = buildSocialMetadata({
   description:
     'Discover verified .ac.id and .edu student developers, designers, and operators ready to join campus squads.',
   path: '/talent',
-  imagePath: '/og/talent.png',
+  imagePath: '/og/talent-v4.jpg',
   imageAlt: 'SkillForge Talent Directory — Recruit verified student builders across campuses',
 });
 

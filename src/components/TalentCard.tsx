@@ -10,6 +10,7 @@ import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProfileAvatar, ProfileBanner } from '@/components/profile/ProfileMedia';
 import { BlurFade } from '@/components/ui/magic-primitives';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface TalentCardProps {
   profile: Profile;
@@ -32,6 +33,7 @@ export function TalentCard({
   onInvite,
   onPortfolio,
 }: TalentCardProps) {
+  const { isId } = useLanguage();
   const tier = profile.subscription_tier ?? 'free';
   const pro = tier === 'pro';
   const university =
@@ -55,7 +57,7 @@ export function TalentCard({
       <div className="flex items-start gap-3">
         <Link
           href={`/profile/${profile.id}`}
-          aria-label={`View ${profile.full_name}'s profile`}
+          aria-label={isId ? `Lihat profil ${profile.full_name}` : `View ${profile.full_name}'s profile`}
           className={`shrink-0 rounded-2xl transition-opacity hover:opacity-90 ${avatarRing(tier)}`}
         >
           <ProfileAvatar
@@ -74,56 +76,58 @@ export function TalentCard({
             >
               {profile.full_name}
             </Link>
-            <TierBadge tier={tier} variant="compact" proAsBuilder />
+            <TierBadge tier={tier} proAsBuilder />
             {isViewer && (
-              <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                (you)
+              <span className="rounded-full border border-sf-border bg-sf-raised px-1.5 py-0.5 text-[10px] font-medium text-sf-muted">
+                {isId ? 'Kamu' : 'You'}
               </span>
             )}
           </div>
           <p className="mt-0.5 truncate text-xs text-sf-muted">
-            {profile.major || 'Undergraduate'}
-            {profile.cohort_year ? ` · Class of ${profile.cohort_year}` : ''}
+            {profile.major || (isId ? 'Mahasiswa S1' : 'Undergraduate')}
+            {profile.cohort_year ? (isId ? ` · Angkatan ${profile.cohort_year}` : ` · Class of ${profile.cohort_year}`) : ''}
           </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
             <CampusStamp code={university?.short_name} />
-            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
             {profile.trust_score != null && (profile.vouch_count ?? 0) > 0 ? (
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                 {profile.trust_score}% ({profile.vouch_count})
               </span>
             ) : (
               <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                New builder
+                {isId ? 'Builder baru' : 'New builder'}
               </span>
             )}
             {profile.is_available_for_workmates !== false && (
-              <>
-                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                <span className="font-medium text-sf-emerald-soft">
-                  Available
-                </span>
-              </>
+              <span className="font-medium text-sf-emerald-soft">
+                {isId ? 'Tersedia' : 'Available'}
+              </span>
             )}
           </div>
         </div>
       </div>
 
       <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-sf-muted">
-        {profile.bio || 'Verified campus builder.'}
+        {profile.bio || (isId ? 'Builder kampus terverifikasi.' : 'Verified campus builder.')}
       </p>
 
-      {skills.length > 0 && (
-        <p className="mt-3 truncate text-xs text-[var(--text-secondary)]">
-          {skills.slice(0, 3).join(' · ')}
-          {skills.length > 3 && (
-            <span className="tabular-nums text-[var(--text-muted)]">
-              {' '}· +{skills.length - 3}
-            </span>
-          )}
-        </p>
-      )}
+      <div className="mt-3 flex items-center gap-1.5 overflow-hidden">
+        {skills.slice(0, 3).map((skill) => (
+          <span
+            key={skill}
+            title={skill}
+            className="max-w-[118px] shrink-0 truncate rounded-md border border-sf-border bg-sf-inset px-2 py-1 text-xs font-medium text-sf-muted sm:max-w-[140px] sm:py-0.5"
+          >
+            {skill}
+          </span>
+        ))}
+        {skills.length > 3 && (
+          <span className="shrink-0 rounded-md border border-sf-border/60 bg-sf-raised px-2 py-1 text-xs font-semibold tabular-nums text-sf-quiet sm:border-transparent sm:bg-transparent sm:py-0.5">
+            +{skills.length - 3}
+          </span>
+        )}
+      </div>
 
       <div
         className={`mt-auto pt-4 sm:pt-5 ${
@@ -140,14 +144,14 @@ export function TalentCard({
           >
             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
-              {profile.portfolio_url ? 'Portfolio' : profile.github_url ? 'GitHub' : 'CV'}
+              {profile.portfolio_url ? (isId ? 'Portofolio' : 'Portfolio') : profile.github_url ? 'GitHub' : 'CV'}
             </span>
           </button>
         )}
 
         {isViewer ? (
           <Link href="/profile" className="sf-btn-secondary h-11 w-full text-xs sm:h-9 sm:w-auto">
-            Your profile
+            {isId ? 'Profil kamu' : 'Your profile'}
           </Link>
         ) : (
           <button
@@ -157,7 +161,13 @@ export function TalentCard({
               isPlusOrHigher ? 'sf-btn-primary' : 'sf-btn-secondary'
             }`}
           >
-            {isPlusOrHigher ? 'Invite to role' : 'Invite · Plus'}
+            {isPlusOrHigher
+              ? isId
+                ? 'Undang ke peran'
+                : 'Invite to role'
+              : isId
+                ? 'Undang · Plus'
+                : 'Invite · Plus'}
           </button>
         )}
       </div>

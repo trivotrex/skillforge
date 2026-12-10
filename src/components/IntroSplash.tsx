@@ -9,8 +9,10 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { motion } from 'motion/react';
+import { motion as motionBase } from 'motion/react';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
+
+const motion = motionBase as any;
 
 type IntroPhase = 'assemble' | 'dock' | 'done';
 

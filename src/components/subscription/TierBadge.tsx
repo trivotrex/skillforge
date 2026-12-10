@@ -2,7 +2,8 @@
 
 import React from 'react';
 import type { SubscriptionTier } from '@/types/database';
-import { tierBadgeLabel } from '@/lib/subscription';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateTierBadgeLabel } from '@/lib/i18n';
 
 interface TierBadgeProps {
   tier: SubscriptionTier;
@@ -21,20 +22,25 @@ export function TierBadge({
   proAsBuilder = false,
   className = '',
 }: TierBadgeProps) {
+  const { language, isId } = useLanguage();
   if (tier === 'free' && !showFree) return null;
 
-  const isPill = variant === 'pill';
-  const baseClasses = isPill
-    ? 'inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-transparent px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-tight'
-    : 'inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-medium tracking-tight';
+  const size =
+    variant === 'compact'
+      ? 'px-1.5 py-0.5 text-[10px]'
+      : 'px-2 py-0.5 text-xs';
 
   if (tier === 'pro') {
     return (
       <span
-        title="Pro member — priority visibility across SkillForge"
-        className={`${baseClasses} text-[var(--sf-gold)] ${className}`}
+        title={
+          isId
+            ? 'Anggota Pro — visibilitas prioritas di seluruh SkillForge'
+            : 'Pro member — priority visibility across SkillForge'
+        }
+        className={`inline-flex shrink-0 items-center gap-1 rounded border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 font-medium text-[var(--sf-gold)] ${size} ${className}`}
       >
-        {tierBadgeLabel('pro', proAsBuilder)}
+        {translateTierBadgeLabel('pro', language, proAsBuilder)}
       </span>
     );
   }
@@ -42,17 +48,23 @@ export function TierBadge({
   if (tier === 'plus') {
     return (
       <span
-        title="Plus member — full builder access"
-        className={`${baseClasses} text-[var(--sf-action)] ${className}`}
+        title={
+          isId
+            ? 'Anggota Plus — akses builder penuh'
+            : 'Plus member — full builder access'
+        }
+        className={`inline-flex shrink-0 items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 font-medium text-[var(--sf-action)] ${size} ${className}`}
       >
-        {tierBadgeLabel('plus')}
+        {translateTierBadgeLabel('plus', language)}
       </span>
     );
   }
 
   return (
-    <span className={`${baseClasses} text-[var(--text-muted)] ${className}`}>
-      {tierBadgeLabel('free')}
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded border border-sf-border bg-sf-raised font-medium text-sf-muted ${size} ${className}`}
+    >
+      {translateTierBadgeLabel('free', language)}
     </span>
   );
 }

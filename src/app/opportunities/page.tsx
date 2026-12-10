@@ -3,9 +3,11 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Check, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, FileImage, Search, SlidersHorizontal, X } from 'lucide-react';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateCategory, translateRoleFilter } from '@/lib/i18n';
 import type { ProjectWithRoles } from '@/types/database';
 import { ProjectCard } from '@/components/ProjectCard';
 import { NumberTicker } from '@/components/ui/magic-primitives';
@@ -21,22 +23,34 @@ import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 import { PROJECT_CATEGORIES, matchesCategoryFilter } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
-const SORT_OPTIONS: SelectOption[] = [
-  { value: 'recommended', label: 'Recommended' },
-  { value: 'match', label: 'Highest match' },
-  { value: 'newest', label: 'Newest' },
-  { value: 'closing', label: 'Closing soon' },
-];
-
 function normalizeSkillToken(value: string): string {
   return value.toLowerCase().trim().replace(/[.\s_-]/g, '');
 }
 
 function OpportunitiesContent() {
   const { profile } = useAuth();
+  const { language, isId } = useLanguage();
   const searchParams = useSearchParams();
   const campusParam = searchParams.get('campus');
   const roleParam = searchParams.get('role');
+
+  const sortOptions = useMemo<SelectOption[]>(
+    () =>
+      isId
+        ? [
+            { value: 'recommended', label: 'Direkomendasikan' },
+            { value: 'match', label: 'Kecocokan tertinggi' },
+            { value: 'newest', label: 'Terbaru' },
+            { value: 'closing', label: 'Segera tutup' },
+          ]
+        : [
+            { value: 'recommended', label: 'Recommended' },
+            { value: 'match', label: 'Highest match' },
+            { value: 'newest', label: 'Newest' },
+            { value: 'closing', label: 'Closing soon' },
+          ],
+    [isId]
+  );
 
   const [projects, setProjects] = useState<ProjectWithRoles[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -50,6 +64,7 @@ function OpportunitiesContent() {
   );
   const [bestMatch, setBestMatch] = useState(false);
   const [openOnly, setOpenOnly] = useState(true);
+  const [posterOnly, setPosterOnly] = useState(false);
   const [sortBy, setSortBy] = useState<BoardSort>('recommended');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -105,18 +120,21 @@ function OpportunitiesContent() {
 
   const campusSelectOptions = useMemo<SelectOption[]>(
     () => [
-      { value: 'all', label: 'All campuses' },
-      ...(userUniversityId ? [{ value: 'my-campus', label: 'My campus' }] : []),
+      { value: 'all', label: isId ? 'Semua kampus' : 'All campuses' },
+      ...(userUniversityId ? [{ value: 'my-campus', label: isId ? 'Kampus saya' : 'My campus' }] : []),
       ...campusOptions.map(({ university, count }) => ({
         value: university.id,
         label: `${university.short_name} (${count})`,
       })),
     ],
-    [campusOptions, userUniversityId]
+    [campusOptions, userUniversityId, isId]
   );
 
   const categoryOptions = useMemo<SelectOption[]>(() => {
-    const base: SelectOption[] = PROJECT_CATEGORIES.map((cat) => ({ value: cat, label: cat }));
+    const base: SelectOption[] = PROJECT_CATEGORIES.map((cat) => ({
+      value: cat,
+      label: translateCategory(cat, language),
+    }));
     const extras: SelectOption[] = [];
     const seen = new Set<string>();
     for (const project of projects ?? []) {
@@ -125,16 +143,25 @@ function OpportunitiesContent() {
       const covered = PROJECT_CATEGORIES.some((cat) => matchesCategoryFilter(raw, cat));
       if (!covered && !seen.has(raw.toLowerCase())) {
         seen.add(raw.toLowerCase());
-        extras.push({ value: raw, label: raw });
+        extras.push({ value: raw, label: translateCategory(raw, language) });
       }
     }
-    return [{ value: 'All', label: 'All categories' }, ...base, ...extras];
-  }, [projects]);
+    return [{ value: 'All', label: isId ? 'Semua kategori' : 'All categories' }, ...base, ...extras];
+  }, [projects, isId, language]);
 
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
     const filtered = projects.filter((project) => {
-      if (project.status !== 'Open') return false;
+      if (openOnly && (project.status !== 'Open' || !project.roles.some((role) => role.status === 'Open'))) {
+        return false;
+      }
+
+      if (
+        posterOnly &&
+        !(typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim()))
+      ) {
+        return false;
+      }
 
       if (campusFilter === 'my-campus') {
         if (!userUniversityId || project.university_id !== userUniversityId) return false;
@@ -145,8 +172,6 @@ function OpportunitiesContent() {
       if (categoryFilter !== 'All' && !matchesCategoryFilter(project.category, categoryFilter)) {
         return false;
       }
-
-      if (openOnly && !project.roles.some((role) => role.status === 'Open')) return false;
 
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
@@ -204,7 +229,7 @@ function OpportunitiesContent() {
     });
 
     return sortProjectsForBoard(filtered, sortBy, userSkills);
-  }, [bestMatch, campusFilter, canMatch, categoryFilter, openOnly, projects, roleFilter, searchQuery, selectedSkills, sortBy, userSkills, userUniversityId]);
+  }, [bestMatch, campusFilter, canMatch, categoryFilter, openOnly, posterOnly, projects, roleFilter, searchQuery, selectedSkills, sortBy, userSkills, userUniversityId]);
 
   const featuredProjects = sortProjectsForBoard(
     filteredProjects.filter((project) => isProjectBoosted(project) || isProjectPro(project)),
@@ -224,6 +249,7 @@ function OpportunitiesContent() {
     Number(selectedSkills.length > 0) +
     Number(bestMatch) +
     Number(!openOnly) +
+    Number(posterOnly) +
     Number(sortBy !== 'recommended');
 
   const mobileSheetFilterCount =
@@ -232,6 +258,7 @@ function OpportunitiesContent() {
     Number(selectedSkills.length > 0) +
     Number(bestMatch) +
     Number(!openOnly) +
+    Number(posterOnly) +
     Number(sortBy !== 'recommended');
 
   const resetFilters = () => {
@@ -243,6 +270,7 @@ function OpportunitiesContent() {
     setSelectedSkills([]);
     setBestMatch(false);
     setOpenOnly(true);
+    setPosterOnly(false);
     setSortBy('recommended');
   };
 
@@ -252,15 +280,16 @@ function OpportunitiesContent() {
         <div className="container mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-7 sm:pt-8">
           <div className="flex flex-wrap items-end justify-between gap-5 sm:gap-6">
             <div>
-              <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-                Campus opportunities
-              </p>
+              <div className="mb-2.5 inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
+                <span>{isId ? 'Peluang kampus' : 'Campus opportunities'}</span>
+              </div>
               <h1 className="sf-hero-heading max-w-[22ch] text-[clamp(1.9rem,7.5vw,3.4rem)] leading-[1.05] text-[var(--text-primary)] sm:leading-[1.02]">
-                Open roles hiring across campuses
+                {isId ? 'Peran terbuka lintas kampus' : 'Open roles hiring across campuses'}
               </h1>
               <p className="mt-2.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-3">
-                Every verified team looking for a builder right now, sorted by Pro priority, fit, and
-                freshness.
+                {isId
+                  ? 'Semua tim terverifikasi yang sedang mencari talenta saat ini, diurutkan berdasarkan prioritas Pro, kecocokan, dan terbaru.'
+                  : 'Every verified team looking for a builder right now, sorted by Pro priority, fit, and freshness.'}
               </p>
             </div>
 
@@ -275,7 +304,7 @@ function OpportunitiesContent() {
                 />
               )}
               <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Projects
+                {isId ? 'Proyek' : 'Projects'}
               </p>
             </div>
             <div>
@@ -288,7 +317,7 @@ function OpportunitiesContent() {
                 />
               )}
               <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Open roles
+                {isId ? 'Peran terbuka' : 'Open roles'}
               </p>
             </div>
             <div>
@@ -301,11 +330,11 @@ function OpportunitiesContent() {
                 />
               )}
               <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Campuses
+                {isId ? 'Kampus' : 'Campuses'}
               </p>
             </div>
             <Link href="/projects/create" className="sf-btn-primary h-10 text-xs">
-              Post a project
+              {isId ? 'Buat proyek' : 'Post a project'}
             </Link>
           </div>
         </div>
@@ -323,16 +352,16 @@ function OpportunitiesContent() {
                   type="search"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search projects, roles, skills"
-                  aria-label="Search opportunities"
-                  className="h-11 w-full rounded-xl border border-sf-border bg-sf-surface py-2 pl-9 pr-9 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[#FF5E3A] focus:outline-none"
+                  placeholder={isId ? 'Cari proyek, peran, skill' : 'Search projects, roles, skills'}
+                  aria-label={isId ? 'Cari peluang' : 'Search opportunities'}
+                  className="h-11 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] py-2 pl-9 pr-9 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[var(--sf-action)] focus:outline-none"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={() => setSearchInput('')}
-                    aria-label="Clear search"
-                    className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-sf-muted hover:text-sf-foreground"
+                    aria-label={isId ? 'Hapus pencarian' : 'Clear search'}
+                    className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-sf-muted hover:text-sf-foreground"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -341,46 +370,46 @@ function OpportunitiesContent() {
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
+                className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-md border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
                   mobileSheetFilterCount > 0
-                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
                     : 'border-sf-border bg-sf-surface text-sf-foreground'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-                <span className="tabular-nums">
-                  Filters{mobileSheetFilterCount > 0 ? ` · ${mobileSheetFilterCount}` : ''}
-                </span>
+                <span>{isId ? 'Filter' : 'Filters'}</span>
+                {mobileSheetFilterCount > 0 && (
+                  <span className="sf-on-action inline-flex h-5 min-w-5 items-center justify-center rounded bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums">
+                    {mobileSheetFilterCount}
+                  </span>
+                )}
               </button>
             </div>
 
-            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] px-4">
-              {ROLE_FILTERS.map((filter) => {
-                const active = roleFilter === filter.label;
-                return (
-                  <button
-                    key={filter.label}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setRoleFilter(filter.label)}
-                    className={`relative inline-flex h-10 shrink-0 snap-start items-center px-2.5 text-xs transition-colors ${
-                      active
-                        ? 'font-semibold text-[var(--text-primary)] after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-[var(--sf-action)]'
-                        : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                );
-              })}
+            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-4 pb-0.5">
+              {ROLE_FILTERS.map((filter) => (
+                <button
+                  key={filter.label}
+                  type="button"
+                  aria-pressed={roleFilter === filter.label}
+                  onClick={() => setRoleFilter(filter.label)}
+                  className={`inline-flex h-10 shrink-0 snap-start items-center rounded-md border px-3.5 text-xs font-medium transition-colors ${
+                    roleFilter === filter.label
+                      ? 'border-sf-action/45 bg-sf-action/12 text-sf-foreground'
+                      : 'border-sf-border bg-sf-surface text-sf-muted'
+                  }`}
+                >
+                  {translateRoleFilter(filter.label, language)}
+                </button>
+              ))}
               {activeFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 px-2.5 text-xs font-medium text-sf-muted"
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 rounded-md border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reset ({activeFilterCount})
+                  {isId ? 'Atur ulang' : 'Reset'} ({activeFilterCount})
                 </button>
               )}
             </div>
@@ -395,9 +424,9 @@ function OpportunitiesContent() {
                   type="text"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search projects, roles, or skills"
-                  aria-label="Search opportunities"
-                  className="h-10 w-full rounded-xl border border-sf-border bg-sf-surface py-2 pl-9 pr-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[#FF5E3A] focus:outline-none"
+                  placeholder={isId ? 'Cari proyek, peran, atau skill' : 'Search projects, roles, or skills'}
+                  aria-label={isId ? 'Cari peluang' : 'Search opportunities'}
+                  className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] py-2 pl-9 pr-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[var(--sf-action)] focus:outline-none"
                 />
               </div>
 
@@ -406,8 +435,8 @@ function OpportunitiesContent() {
                 value={campusFilter}
                 onChange={setCampusFilter}
                 options={campusSelectOptions}
-                searchPlaceholder="Search campuses..."
-                ariaLabel="Filter by campus"
+                searchPlaceholder={isId ? 'Cari kampus...' : 'Search campuses...'}
+                ariaLabel={isId ? 'Filter berdasarkan kampus' : 'Filter by campus'}
               />
 
               <SearchableSelect
@@ -415,8 +444,8 @@ function OpportunitiesContent() {
                 value={categoryFilter}
                 onChange={setCategoryFilter}
                 options={categoryOptions}
-                searchPlaceholder="Search categories..."
-                ariaLabel="Filter by category"
+                searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
+                ariaLabel={isId ? 'Filter berdasarkan kategori' : 'Filter by category'}
               />
 
               <button
@@ -424,29 +453,50 @@ function OpportunitiesContent() {
                 aria-pressed={bestMatch}
                 disabled={!canMatch}
                 onClick={() => setBestMatch((value) => !value)}
-                title={canMatch ? 'Filter by skill match' : 'Add skills to your profile to use this'}
-                className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                title={
+                  canMatch
+                    ? isId
+                      ? 'Filter berdasarkan kecocokan skill'
+                      : 'Filter by skill match'
+                    : isId
+                      ? 'Tambahkan skill di profilmu untuk memakai ini'
+                      : 'Add skills to your profile to use this'
+                }
+                className={`h-10 rounded-md border px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   bestMatch
-                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                    ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
                     : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
                 }`}
               >
-                {bestMatch && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />}
-                Best match
+                {isId ? 'Paling cocok' : 'Best match'}
               </button>
 
               <button
                 type="button"
                 aria-pressed={openOnly}
                 onClick={() => setOpenOnly((value) => !value)}
-                className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+                className={`inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
                   openOnly
-                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                    ? 'border-sf-emerald/35 bg-sf-emerald/10 text-sf-emerald-soft'
                     : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
                 }`}
               >
-                {openOnly && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />}
-                Open roles
+                {openOnly && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                {isId ? 'Proyek terbuka' : 'Open projects'}
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={posterOnly}
+                onClick={() => setPosterOnly((value) => !value)}
+                className={`inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                  posterOnly
+                    ? 'border-sf-action/45 bg-sf-action/12 text-sf-foreground'
+                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                }`}
+              >
+                <FileImage className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {isId ? 'Hanya poster' : 'Posters only'}
               </button>
 
               <CustomSelect
@@ -454,55 +504,48 @@ function OpportunitiesContent() {
                 searchable={false}
                 value={sortBy}
                 onChange={(val) => setSortBy(val as BoardSort)}
-                options={SORT_OPTIONS}
-                ariaLabel="Sort opportunities"
+                options={sortOptions}
+                ariaLabel={isId ? 'Urutkan peluang' : 'Sort opportunities'}
               />
             </div>
 
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
-              <div className="flex flex-wrap items-center gap-1">
-                {ROLE_FILTERS.map((filter) => {
-                  const active = roleFilter === filter.label;
-                  return (
-                    <button
-                      key={filter.label}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setRoleFilter(filter.label)}
-                      className={`relative inline-flex h-9 items-center px-2.5 text-xs transition-colors ${
-                        active
-                          ? 'font-semibold text-[var(--text-primary)] after:absolute after:inset-x-1 after:bottom-0 after:h-[2px] after:bg-[var(--sf-action)]'
-                          : 'font-medium text-sf-muted hover:text-sf-foreground'
-                      }`}
-                    >
-                      {filter.label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {ROLE_FILTERS.map((filter) => (
+                <button
+                  key={filter.label}
+                  type="button"
+                  aria-pressed={roleFilter === filter.label}
+                  onClick={() => setRoleFilter(filter.label)}
+                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    roleFilter === filter.label
+                      ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
+                      : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                  }`}
+                >
+                  {translateRoleFilter(filter.label, language)}
+                </button>
+              ))}
 
-              <div className="flex items-center gap-2">
-                <SkillCombobox
-                  compact
-                  maxChipsPreview={2}
-                  value={selectedSkills}
-                  onChange={setSelectedSkills}
-                  placeholder="Filter by skills..."
-                  ariaLabel="Filter opportunities by skills"
-                  className="w-full sm:w-72"
-                />
+              <SkillCombobox
+                compact
+                maxChipsPreview={2}
+                value={selectedSkills}
+                onChange={setSelectedSkills}
+                placeholder={isId ? 'Filter berdasarkan skill...' : 'Filter by skills...'}
+                ariaLabel={isId ? 'Filter peluang berdasarkan skill' : 'Filter opportunities by skills'}
+                className="w-full sm:w-72"
+              />
 
-                {activeFilterCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    Reset ({activeFilterCount})
-                  </button>
-                )}
-              </div>
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isId ? 'Atur ulang' : 'Reset'} ({activeFilterCount})
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -516,11 +559,15 @@ function OpportunitiesContent() {
             ))}
           </div>
         ) : filteredProjects.length === 0 ? (
-          <div className="rounded-2xl border border-sf-border bg-sf-surface p-10 text-center">
-            <h2 className="text-base font-semibold text-sf-foreground">No opportunities match these filters</h2>
-            <p className="mt-1 text-sm text-sf-muted">Reset the filters or search a different role.</p>
+          <div className="rounded-lg border border-sf-border bg-sf-surface p-10 text-center">
+            <h2 className="text-base font-semibold text-sf-foreground">
+              {isId ? 'Tidak ada peluang yang cocok dengan filter ini' : 'No opportunities match these filters'}
+            </h2>
+            <p className="mt-1 text-sm text-sf-muted">
+              {isId ? 'Atur ulang filter atau cari peran yang berbeda.' : 'Reset the filters or search a different role.'}
+            </p>
             <button type="button" onClick={resetFilters} className="sf-btn-secondary mt-5 h-9 text-xs">
-              Reset filters
+              {isId ? 'Atur ulang filter' : 'Reset filters'}
             </button>
           </div>
         ) : (
@@ -530,7 +577,13 @@ function OpportunitiesContent() {
                 <div className="mb-3 flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
                   <h2 className="text-sm font-semibold text-[var(--sf-gold)]">
-                    {hasBoostedProjects ? 'Boosted & Featured Pro projects' : 'Featured Pro projects'}
+                    {hasBoostedProjects
+                      ? isId
+                        ? 'Proyek Boost & Unggulan Pro'
+                        : 'Boosted & Featured Pro projects'
+                      : isId
+                        ? 'Proyek Unggulan Pro'
+                        : 'Featured Pro projects'}
                   </h2>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
@@ -545,7 +598,9 @@ function OpportunitiesContent() {
               <section>
                 {featuredProjects.length > 0 && (
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-sf-muted">All opportunities</h2>
+                    <h2 className="text-sm font-semibold text-sf-muted">
+                      {isId ? 'Semua peluang' : 'All opportunities'}
+                    </h2>
                     <span className="font-mono text-xs tabular-nums text-sf-quiet">{standardProjects.length}</span>
                   </div>
                 )}
@@ -563,8 +618,12 @@ function OpportunitiesContent() {
         open={mobileFiltersOpen}
         onClose={() => setMobileFiltersOpen(false)}
         variant="bottom"
-        title="Filter opportunities"
-        subtitle={`${filteredProjects.length} matching ${filteredProjects.length === 1 ? 'project' : 'projects'}`}
+        title={isId ? 'Filter peluang' : 'Filter opportunities'}
+        subtitle={
+          isId
+            ? `${filteredProjects.length} proyek cocok`
+            : `${filteredProjects.length} matching ${filteredProjects.length === 1 ? 'project' : 'projects'}`
+        }
         footer={
           <div className="grid grid-cols-[auto_1fr] gap-2.5">
             <button
@@ -572,54 +631,62 @@ function OpportunitiesContent() {
               onClick={resetFilters}
               className="sf-btn-secondary h-11 px-4 text-xs"
             >
-              Reset
+              {isId ? 'Atur ulang' : 'Reset'}
             </button>
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(false)}
               className="sf-btn-primary h-11 w-full text-xs"
             >
-              Show {filteredProjects.length} {filteredProjects.length === 1 ? 'project' : 'projects'}
+              {isId
+                ? `Tampilkan ${filteredProjects.length} proyek`
+                : `Show ${filteredProjects.length} ${filteredProjects.length === 1 ? 'project' : 'projects'}`}
             </button>
           </div>
         }
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">Campus</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Kampus' : 'Campus'}
+            </label>
             <SearchableSelect
               size="md"
               value={campusFilter}
               onChange={setCampusFilter}
               options={campusSelectOptions}
-              searchPlaceholder="Search campuses..."
-              ariaLabel="Filter by campus"
+              searchPlaceholder={isId ? 'Cari kampus...' : 'Search campuses...'}
+              ariaLabel={isId ? 'Filter berdasarkan kampus' : 'Filter by campus'}
               className="w-full"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">Category</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Kategori' : 'Category'}
+            </label>
             <SearchableSelect
               size="md"
               value={categoryFilter}
               onChange={setCategoryFilter}
               options={categoryOptions}
-              searchPlaceholder="Search categories..."
-              ariaLabel="Filter by category"
+              searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
+              ariaLabel={isId ? 'Filter berdasarkan kategori' : 'Filter by category'}
               className="w-full"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">Sort by</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Urutkan' : 'Sort by'}
+            </label>
             <CustomSelect
               size="md"
               searchable={false}
               value={sortBy}
               onChange={(val) => setSortBy(val as BoardSort)}
-              options={SORT_OPTIONS}
-              ariaLabel="Sort opportunities"
+              options={sortOptions}
+              ariaLabel={isId ? 'Urutkan peluang' : 'Sort opportunities'}
               className="w-full"
             />
           </div>
@@ -629,14 +696,28 @@ function OpportunitiesContent() {
               type="button"
               aria-pressed={openOnly}
               onClick={() => setOpenOnly((value) => !value)}
-              className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+              className={`inline-flex h-11 items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold transition-colors ${
                 openOnly
-                  ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                  ? 'border-sf-emerald/40 bg-sf-emerald/12 text-sf-emerald-soft'
                   : 'border-sf-border bg-sf-inset text-sf-muted'
               }`}
             >
-              {openOnly && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />}
-              Open roles only
+              {openOnly && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              {isId ? 'Proyek terbuka' : 'Open projects'}
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={posterOnly}
+              onClick={() => setPosterOnly((value) => !value)}
+              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
+                posterOnly
+                  ? 'border-sf-action/45 bg-sf-action/12 text-sf-foreground'
+                  : 'border-sf-border bg-sf-inset text-sf-muted'
+              }`}
+            >
+              <FileImage className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {isId ? 'Hanya poster' : 'Posters only'}
             </button>
 
             <button
@@ -644,26 +725,27 @@ function OpportunitiesContent() {
               aria-pressed={bestMatch}
               disabled={!canMatch}
               onClick={() => setBestMatch((value) => !value)}
-              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
+              className={`col-span-2 inline-flex h-11 items-center justify-center rounded-md border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
                 bestMatch
-                  ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                  ? 'border-sf-action/45 bg-sf-action/12 text-sf-foreground'
                   : 'border-sf-border bg-sf-inset text-sf-muted'
               }`}
             >
-              {bestMatch && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />}
-              Best match
+              {isId ? 'Paling cocok' : 'Best match'}
             </button>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[var(--text-secondary)]">Skills</label>
+            <label className="text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Skill' : 'Skills'}
+            </label>
             <SkillCombobox
               compact
               maxChipsPreview={3}
               value={selectedSkills}
               onChange={setSelectedSkills}
-              placeholder="Filter by skills..."
-              ariaLabel="Filter opportunities by skills"
+              placeholder={isId ? 'Filter berdasarkan skill...' : 'Filter by skills...'}
+              ariaLabel={isId ? 'Filter peluang berdasarkan skill' : 'Filter opportunities by skills'}
               className="w-full"
             />
           </div>

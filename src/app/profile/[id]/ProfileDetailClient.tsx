@@ -19,6 +19,7 @@ import {
 import type { Profile, ProjectWithRoles, SubscriptionTier } from '@/types/database';
 import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useToast } from '@/components/ui/ToastProvider';
 import { SkillCombobox } from '@/components/ui/SkillCombobox';
@@ -38,6 +39,7 @@ export default function PublicProfilePage() {
   const profileId = typeof params?.id === 'string' ? params.id : Array.isArray(params?.id) ? params.id[0] : '';
 
   const { user, profile: viewerProfile, isAdmin } = useAuth();
+  const { isId } = useLanguage();
   const { isPlusOrHigher, openUpgradeModal } = useSubscription();
   const { notify } = useToast();
 
@@ -58,6 +60,28 @@ export default function PublicProfilePage() {
     subscription_tier: SubscriptionTier;
     is_available_for_workmates: boolean;
   } | null>(null);
+
+  const effectivePerson = useMemo(() => {
+    if (!person) return null;
+    if (viewerProfile && viewerProfile.id === person.id) {
+      return {
+        ...person,
+        ...viewerProfile,
+        avatar_url: viewerProfile.avatar_url || person.avatar_url || '',
+        banner_url: viewerProfile.banner_url || person.banner_url || '',
+      };
+    }
+    return person;
+  }, [person, viewerProfile]);
+
+  const university = useMemo(() => {
+    if (!effectivePerson) return null;
+    return (
+      effectivePerson.university ||
+      PRESEEDED_UNIVERSITIES.find((item) => item.id === effectivePerson.university_id) ||
+      null
+    );
+  }, [effectivePerson]);
 
   const openAdminEditor = () => {
     if (!effectivePerson) return;
@@ -84,7 +108,11 @@ export default function PublicProfilePage() {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session?.access_token) {
-        throw new Error('Admin session expired. Please sign in again.');
+        throw new Error(
+          isId
+            ? 'Sesi admin berakhir. Silakan masuk kembali.'
+            : 'Admin session expired. Please sign in again.'
+        );
       }
       const res = await fetch('/api/admin/manage', {
         method: 'POST',
@@ -99,18 +127,19 @@ export default function PublicProfilePage() {
         }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.error || 'Could not update profile.');
+      if (!res.ok) throw new Error(data?.error || (isId ? 'Gagal memperbarui profil.' : 'Could not update profile.'));
       if (data?.profile) {
         setPerson(data.profile as Profile);
       } else {
         setPerson((prev) => (prev ? { ...prev, ...adminDraft } : prev));
       }
       setAdminEditOpen(false);
-      notify({ title: 'Profile updated (Admin)', tone: 'success' });
+      notify({ title: isId ? 'Profil diperbarui (Admin)' : 'Profile updated (Admin)', tone: 'success' });
     } catch (err) {
       notify({
-        title: 'Admin update failed',
-        description: err instanceof Error ? err.message : 'Could not update profile.',
+        title: isId ? 'Pembaruan admin gagal' : 'Admin update failed',
+        description:
+          err instanceof Error ? err.message : isId ? 'Gagal memperbarui profil.' : 'Could not update profile.',
         tone: 'error',
       });
     } finally {
@@ -148,28 +177,6 @@ export default function PublicProfilePage() {
     };
   }, [profileId]);
 
-  const effectivePerson = useMemo(() => {
-    if (!person) return null;
-    if (viewerProfile && viewerProfile.id === person.id) {
-      return {
-        ...person,
-        ...viewerProfile,
-        avatar_url: viewerProfile.avatar_url || person.avatar_url || '',
-        banner_url: viewerProfile.banner_url || person.banner_url || '',
-      };
-    }
-    return person;
-  }, [person, viewerProfile]);
-
-  const university = useMemo(() => {
-    if (!effectivePerson) return null;
-    return (
-      effectivePerson.university ||
-      PRESEEDED_UNIVERSITIES.find((item) => item.id === effectivePerson.university_id) ||
-      null
-    );
-  }, [effectivePerson]);
-
   const isOwnProfile = Boolean(user?.id && effectivePerson?.id && user.id === effectivePerson.id);
   const tier = effectivePerson?.subscription_tier ?? 'free';
 
@@ -181,10 +188,11 @@ export default function PublicProfilePage() {
     }
     if (!isPlusOrHigher) {
       openUpgradeModal({
-        feature: 'Direct Invite to Squad',
-        title: 'Invite workmates with Plus',
-        description:
-          'Plus (Rp 15.000/mo) unlocks direct Invite to role on every student profile. Pick one of your open roles and send the invite.',
+        feature: isId ? 'Undang Langsung ke Tim' : 'Direct Invite to Squad',
+        title: isId ? 'Undang rekan kerja dengan Plus' : 'Invite workmates with Plus',
+        description: isId
+          ? 'Plus (Rp 15.000/bln) membuka fitur Undang ke peran langsung di setiap profil mahasiswa. Pilih salah satu peran terbukamu dan kirim undangan.'
+          : 'Plus (Rp 15.000/mo) unlocks direct Invite to role on every student profile. Pick one of your open roles and send the invite.',
         recommendedTier: 'plus',
       });
       return;
@@ -225,14 +233,16 @@ export default function PublicProfilePage() {
       <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
         <div className="container mx-auto max-w-2xl px-4 py-16 text-center space-y-4">
           <h1 className="text-2xl font-medium text-[var(--text-primary)]">
-            Student profile not found
+            {isId ? 'Profil mahasiswa tidak ditemukan' : 'Student profile not found'}
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            This account may have been removed or hasn&apos;t completed campus setup yet.
+            {isId
+              ? 'Akun ini mungkin telah dihapus atau belum menyelesaikan pengaturan profil kampus.'
+              : "This account may have been removed or hasn't completed campus setup yet."}
           </p>
           <div className="pt-2">
             <Link href="/talent" className="sf-btn-primary text-xs">
-              Browse talent directory
+              {isId ? 'Jelajahi direktori talenta' : 'Browse talent directory'}
             </Link>
           </div>
         </div>
@@ -240,7 +250,8 @@ export default function PublicProfilePage() {
     );
   }
 
-  const firstName = effectivePerson.full_name?.split(' ')[0] || 'this student';
+  const firstName =
+    effectivePerson.full_name?.split(' ')[0] || (isId ? 'mahasiswa ini' : 'this student');
   const skills = effectivePerson.skill_tags ?? [];
 
   return (
@@ -253,13 +264,13 @@ export default function PublicProfilePage() {
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back
+            {isId ? 'Kembali' : 'Back'}
           </button>
           <Link
             href="/talent"
             className="text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--sf-action)]"
           >
-            Talent directory
+            {isId ? 'Direktori talenta' : 'Talent directory'}
           </Link>
         </div>
 
@@ -281,14 +292,14 @@ export default function PublicProfilePage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-3xl">
-                      {effectivePerson.full_name || 'Campus Student'}
+                      {effectivePerson.full_name || (isId ? 'Mahasiswa Kampus' : 'Campus Student')}
                     </h1>
                     <TierBadge tier={tier} proAsBuilder />
                   </div>
 
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                     <GraduationCap className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                    <span>{effectivePerson.major || 'Undergraduate'}</span>
+                    <span>{effectivePerson.major || (isId ? 'Mahasiswa S1' : 'Undergraduate')}</span>
                     {effectivePerson.faculty && (
                       <>
                         <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
@@ -298,39 +309,39 @@ export default function PublicProfilePage() {
                     {effectivePerson.cohort_year && (
                       <>
                         <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                        <span>Class of {effectivePerson.cohort_year}</span>
+                        <span>
+                          {isId ? `Angkatan ${effectivePerson.cohort_year}` : `Class of ${effectivePerson.cohort_year}`}
+                        </span>
                       </>
                     )}
                   </p>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
                     {university && (
-                      <Link
-                        href={`/opportunities?campus=${encodeURIComponent(university.id)}`}
-                        className="transition-colors hover:text-[var(--sf-action)]"
-                      >
-                        <CampusStamp code={university.short_name} />
+                      <Link href={`/opportunities?campus=${encodeURIComponent(university.id)}`}>
+                        <CampusStamp
+                          code={university.short_name}
+                          className="cursor-pointer transition-colors hover:border-[var(--sf-action)]"
+                        />
                       </Link>
                     )}
-                    {university && <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>}
                     {effectivePerson.trust_score != null && (effectivePerson.vouch_count ?? 0) > 0 ? (
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
-                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        {effectivePerson.trust_score}% trust ({effectivePerson.vouch_count})
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                        {isId
+                          ? `${effectivePerson.trust_score}% Kepercayaan (${effectivePerson.vouch_count})`
+                          : `${effectivePerson.trust_score}% Trust (${effectivePerson.vouch_count})`}
                       </span>
                     ) : (
                       <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                        New builder
+                        {isId ? 'Pembangun baru' : 'New builder'}
                       </span>
                     )}
                     {effectivePerson.is_available_for_workmates !== false && (
-                      <>
-                        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--sf-emerald-soft)]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
-                          Available for squads
-                        </span>
-                      </>
+                      <span className="inline-flex items-center gap-1 font-medium text-[var(--sf-emerald-soft)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald)]" aria-hidden="true" />
+                        {isId ? 'Tersedia untuk tim' : 'Available for squads'}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -340,7 +351,7 @@ export default function PublicProfilePage() {
                 {isOwnProfile ? (
                   <Link href="/profile" className="sf-btn-primary h-9 px-4 text-xs">
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    Edit profile
+                    {isId ? 'Edit profil' : 'Edit profile'}
                   </Link>
                 ) : (
                   <>
@@ -351,7 +362,7 @@ export default function PublicProfilePage() {
                         className="sf-btn-secondary h-9 px-3.5 text-xs cursor-pointer"
                       >
                         <Pencil className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                        Edit Profile (Admin)
+                        {isId ? 'Edit Profil (Admin)' : 'Edit Profile (Admin)'}
                       </button>
                     )}
                     <button
@@ -360,7 +371,13 @@ export default function PublicProfilePage() {
                       className="sf-btn-primary h-9 px-4 text-xs cursor-pointer"
                     >
                       <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                      {isPlusOrHigher ? 'Invite to squad' : 'Invite · Plus'}
+                      {isPlusOrHigher
+                        ? isId
+                          ? 'Undang ke tim'
+                          : 'Invite to squad'
+                        : isId
+                          ? 'Undang · Plus'
+                          : 'Invite · Plus'}
                     </button>
                   </>
                 )}
@@ -372,7 +389,7 @@ export default function PublicProfilePage() {
                     className="sf-btn-secondary h-9 px-3 text-xs cursor-pointer"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    Portfolio
+                    {isId ? 'Portofolio' : 'Portfolio'}
                   </button>
                 )}
 
@@ -413,9 +430,14 @@ export default function PublicProfilePage() {
 
             {/* Bio */}
             <div className="mt-6 border-t border-[var(--border-subtle)] pt-6">
-              <h2 className="text-xs font-medium text-[var(--text-muted)]">About</h2>
+              <h2 className="text-xs font-medium text-[var(--text-muted)]">
+                {isId ? 'Tentang' : 'About'}
+              </h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-                {effectivePerson.bio || 'Verified campus builder on SkillForge.'}
+                {effectivePerson.bio ||
+                  (isId
+                    ? 'Pembangun kampus terverifikasi di SkillForge.'
+                    : 'Verified campus builder on SkillForge.')}
               </p>
             </div>
 
@@ -423,7 +445,7 @@ export default function PublicProfilePage() {
             {skills.length > 0 && (
               <div className="mt-6 border-t border-[var(--border-subtle)] pt-6">
                 <h2 className="text-xs font-medium text-[var(--text-muted)]">
-                  Skills &amp; proficiencies ({skills.length})
+                  {isId ? `Skill & keahlian (${skills.length})` : `Skills & proficiencies (${skills.length})`}
                 </h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {skills.map((skill) => (
@@ -445,17 +467,17 @@ export default function PublicProfilePage() {
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-medium text-[var(--text-primary)]">
               <Briefcase className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-              Projects led by {firstName}
+              {isId ? `Proyek yang dipimpin oleh ${firstName}` : `Projects led by ${firstName}`}
             </h2>
             <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-              {ledProjects.length} active
+              {ledProjects.length} {isId ? 'aktif' : 'active'}
             </span>
           </div>
 
           {ledProjects.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-8 text-center">
               <p className="text-sm text-[var(--text-secondary)]">
-                No active recruitment posts right now.
+                {isId ? 'Belum ada postingan rekrutmen aktif saat ini.' : 'No active recruitment posts right now.'}
               </p>
             </div>
           ) : (
@@ -490,10 +512,11 @@ export default function PublicProfilePage() {
                     </div>
                     <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs">
                       <span className="font-mono tabular-nums text-[var(--text-muted)]">
-                        {openRolesCount} {openRolesCount === 1 ? 'open role' : 'open roles'}
+                        {openRolesCount}{' '}
+                        {isId ? 'peran terbuka' : openRolesCount === 1 ? 'open role' : 'open roles'}
                       </span>
                       <span className="inline-flex items-center gap-1 font-medium text-[var(--sf-action)]">
-                        View project
+                        {isId ? 'Lihat proyek' : 'View project'}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </div>
@@ -530,10 +553,10 @@ export default function PublicProfilePage() {
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
                 <h2 className="text-base font-bold text-[var(--text-primary)]">
-                  Admin Profile Editor
+                  {isId ? 'Editor Profil Admin' : 'Admin Profile Editor'}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Editing {effectivePerson.full_name} ({effectivePerson.id.slice(0, 8)}…)
+                  {isId ? 'Mengedit' : 'Editing'} {effectivePerson.full_name} ({effectivePerson.id.slice(0, 8)}…)
                 </p>
               </div>
               <button
@@ -541,13 +564,15 @@ export default function PublicProfilePage() {
                 onClick={() => setAdminEditOpen(false)}
                 className="rounded-lg px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
-                Close
+                {isId ? 'Tutup' : 'Close'}
               </button>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Full name</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Nama lengkap' : 'Full name'}
+                </span>
                 <input
                   type="text"
                   required
@@ -557,7 +582,9 @@ export default function PublicProfilePage() {
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Major</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Jurusan' : 'Major'}
+                </span>
                 <input
                   type="text"
                   value={adminDraft.major}
@@ -566,7 +593,9 @@ export default function PublicProfilePage() {
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Faculty</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Fakultas' : 'Faculty'}
+                </span>
                 <input
                   type="text"
                   value={adminDraft.faculty}
@@ -575,7 +604,9 @@ export default function PublicProfilePage() {
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-secondary)]">Subscription tier</span>
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Paket langganan' : 'Subscription tier'}
+                </span>
                 <CustomSelect
                   size="sm"
                   searchable={false}
@@ -584,11 +615,11 @@ export default function PublicProfilePage() {
                     setAdminDraft({ ...adminDraft, subscription_tier: val as SubscriptionTier })
                   }
                   options={[
-                    { value: 'free', label: 'Free' },
+                    { value: 'free', label: isId ? 'Gratis' : 'Free' },
                     { value: 'plus', label: 'Plus' },
                     { value: 'pro', label: 'Pro' },
                   ]}
-                  ariaLabel="Subscription tier"
+                  ariaLabel={isId ? 'Paket langganan' : 'Subscription tier'}
                 />
               </label>
             </div>
@@ -604,11 +635,11 @@ export default function PublicProfilePage() {
             </label>
 
             <div className="space-y-1 text-xs">
-              <span className="font-medium text-[var(--text-secondary)]">Skills</span>
+              <span className="font-medium text-[var(--text-secondary)]">Skill</span>
               <SkillCombobox
                 value={adminDraft.skill_tags}
                 onChange={(skills) => setAdminDraft({ ...adminDraft, skill_tags: skills })}
-                placeholder="Edit student skills..."
+                placeholder={isId ? 'Edit skill mahasiswa...' : 'Edit student skills...'}
               />
             </div>
 
@@ -618,14 +649,20 @@ export default function PublicProfilePage() {
                 onClick={() => setAdminEditOpen(false)}
                 className="sf-btn-secondary h-9 px-4 text-xs"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="submit"
                 disabled={adminSaving}
                 className="sf-btn-primary h-9 px-4 text-xs disabled:opacity-50"
               >
-                {adminSaving ? 'Saving…' : 'Save Changes'}
+                {adminSaving
+                  ? isId
+                    ? 'Menyimpan…'
+                    : 'Saving…'
+                  : isId
+                    ? 'Simpan Perubahan'
+                    : 'Save Changes'}
               </button>
             </div>
           </form>

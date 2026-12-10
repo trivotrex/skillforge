@@ -170,6 +170,7 @@ export interface PaymentTransaction {
   status: PaymentStatus;
   expires_at?: string | null;
   customer_consent_at?: string;
+  metadata?: Record<string, unknown> | null;
   raw_webhook_payload?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
@@ -191,6 +192,7 @@ export interface Project {
   filled_roles_count?: number;
   cover_seed?: string;
   banner_url?: string | null;
+  poster_url?: string | null;
   owner_tier?: SubscriptionTier;
   is_pro_highlighted?: boolean;
   is_boosted?: boolean;

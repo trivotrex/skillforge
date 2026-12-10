@@ -21,7 +21,13 @@ import { isProjectPro } from '@/lib/subscription';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { glideToId } from '@/lib/motion';
 import type { Profile, ProjectWithRoles } from '@/types/database';
-import { EXPLORE_GROUPS, EXPLORE_MENU, type ExploreMenuItem } from './menuItems';
+import {
+  EXPLORE_GROUPS,
+  EXPLORE_GROUP_LABELS_ID,
+  EXPLORE_MENU,
+  type ExploreMenuItem,
+} from './menuItems';
+import { translateCategory, translateRoleFilter } from '@/lib/i18n';
 
 const TALENT_TRACKS = ['Frontend', 'Backend', 'UI/UX', 'AI/Data', 'Product/Biz', 'Mobile'];
 
@@ -40,7 +46,7 @@ function universityFor(universityId?: string | null, embedded?: ProjectWithRoles
 
 export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' | 'mobile' }) {
   const { user } = useAuth();
-  const { language, setLanguage } = useLanguage();
+  const { language, isId, setLanguage } = useLanguage();
   const { reduced } = useMotionPreference();
   const router = useRouter();
   const pathname = usePathname();
@@ -192,15 +198,15 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
     return EXPLORE_GROUPS.map((group) => {
       const groupItems = items.filter((item) => item.group === group);
       return {
-        label: group,
+        label: isId ? EXPLORE_GROUP_LABELS_ID[group] : group,
         children: groupItems.map((item) => ({
           value: item.href,
-          label: item.label,
+          label: isId ? item.labelId : item.label,
           icon: item.icon,
         })),
       };
     }).filter((section) => (section.children?.length ?? 0) > 0);
-  }, [items]);
+  }, [isId, items]);
 
   const trimmedQuery = query.trim().toLowerCase();
 
@@ -217,7 +223,9 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
     const destinations = items.filter(
       (item) =>
         item.label.toLowerCase().includes(trimmedQuery) ||
-        item.description.toLowerCase().includes(trimmedQuery)
+        item.labelId.toLowerCase().includes(trimmedQuery) ||
+        item.description.toLowerCase().includes(trimmedQuery) ||
+        item.descriptionId.toLowerCase().includes(trimmedQuery)
     );
     const campuses = campusCounts
       .filter(
@@ -322,11 +330,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  Opportunities board
+                  {isId ? 'Papan peluang' : 'Opportunities board'}
                 </h3>
                 <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  {openProjects.length} active projects · {openRoleTotal} open roles across{' '}
-                  {activeCampuses.length} campuses
+                  {isId
+                    ? `${openProjects.length} proyek aktif · ${openRoleTotal} peran terbuka di ${activeCampuses.length} kampus`
+                    : `${openProjects.length} active projects · ${openRoleTotal} open roles across ${activeCampuses.length} campuses`}
                 </p>
               </div>
               <button
@@ -334,7 +343,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 onClick={() => navigate('/opportunities')}
                 className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
               >
-                Open board
+                {isId ? 'Buka papan' : 'Open board'}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -342,7 +351,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
             {activeCampuses.length > 0 && (
               <div>
                 <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-                  Jump directly to a campus
+                  {isId ? 'Langsung ke kampus' : 'Jump directly to a campus'}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {activeCampuses.slice(0, 8).map((campus) => (
@@ -366,7 +375,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
 
             <div>
               <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-                Hiring right now
+                {isId ? 'Sedang merekrut saat ini' : 'Hiring right now'}
               </p>
               {loadingData && openProjects.length === 0 ? (
                 <div className="space-y-2">
@@ -379,7 +388,9 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 </div>
               ) : openProjects.length === 0 ? (
                 <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 text-xs text-[var(--text-muted)]">
-                  No open roles loaded yet. Open the full board to refresh.
+                  {isId
+                    ? 'Belum ada peran terbuka yang dimuat. Buka papan lengkap untuk menyegarkan.'
+                    : 'No open roles loaded yet. Open the full board to refresh.'}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -399,11 +410,11 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                           </p>
                           <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
                             <CampusStamp code={campus?.short_name} />
-                            <span>{project.category}</span>
+                            <span>{translateCategory(project.category, language)}</span>
                           </div>
                         </div>
                         <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-                          {rolesCount} {rolesCount === 1 ? 'role' : 'roles'}
+                          {rolesCount} {isId ? 'peran' : rolesCount === 1 ? 'role' : 'roles'}
                         </span>
                       </button>
                     );
@@ -423,10 +434,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  Talent directory
+                  {isId ? 'Direktori talenta' : 'Talent directory'}
                 </h3>
                 <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  {availableTalent.length} verified students available for campus teams
+                  {isId
+                    ? `${availableTalent.length} mahasiswa terverifikasi siap bergabung ke tim kampus`
+                    : `${availableTalent.length} verified students available for campus teams`}
                 </p>
               </div>
               <button
@@ -434,14 +447,14 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 onClick={() => navigate('/talent')}
                 className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
               >
-                Open directory
+                {isId ? 'Buka direktori' : 'Open directory'}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
 
             <div>
               <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-                Browse by track
+                {isId ? 'Jelajahi per jalur' : 'Browse by track'}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {TALENT_TRACKS.map((track) => (
@@ -451,7 +464,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     onClick={() => navigate(`/talent?role=${encodeURIComponent(track)}`)}
                     className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                   >
-                    {track}
+                    {translateRoleFilter(track, language)}
                   </button>
                 ))}
               </div>
@@ -459,7 +472,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
 
             <div>
               <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-                Available builders
+                {isId ? 'Builder tersedia' : 'Available builders'}
               </p>
               <div className="space-y-2">
                 {availableTalent.slice(0, 3).map((person) => {
@@ -483,7 +496,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                             {person.full_name}
                           </p>
                           <p className="truncate text-[11px] text-[var(--text-muted)]">
-                            {person.major || 'Undergraduate'}
+                            {person.major || (isId ? 'Mahasiswa S1' : 'Undergraduate')}
                           </p>
                         </div>
                       </div>
@@ -504,10 +517,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                Featured roles this week
+                {isId ? 'Peran unggulan minggu ini' : 'Featured roles this week'}
               </h3>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Open positions sorted by Pro priority and freshness
+                {isId
+                  ? 'Posisi terbuka diurutkan berdasarkan prioritas Pro dan terbaru'
+                  : 'Open positions sorted by Pro priority and freshness'}
               </p>
             </div>
             <button
@@ -515,7 +530,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
               onClick={() => navigate('/#featured-roles')}
               className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
             >
-              Jump to section
+              {isId ? 'Ke bagian ini' : 'Jump to section'}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
@@ -562,10 +577,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                How campus matching works
+                {isId ? 'Cara kerja pencocokan kampus' : 'How campus matching works'}
               </h3>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                From campus verification to private shortlist chat
+                {isId
+                  ? 'Dari verifikasi kampus hingga obrolan shortlist privat'
+                  : 'From campus verification to private shortlist chat'}
               </p>
             </div>
             <button
@@ -573,28 +590,47 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
               onClick={() => navigate('/#how-it-works')}
               className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
             >
-              Jump to section
+              {isId ? 'Ke bagian ini' : 'Jump to section'}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           <ol className="space-y-2.5">
-            {[
-              {
-                num: '01',
-                title: 'Verify your campus email',
-                body: 'Sign in with a recognised .ac.id or .edu address so every member maps to a real student.',
-              },
-              {
-                num: '02',
-                title: 'Build your skill profile',
-                body: 'Add your major, cohort, and skills to see honest overlap scores on every open role.',
-              },
-              {
-                num: '03',
-                title: 'Pitch and unlock squad chat',
-                body: 'Send a short pitch. WhatsApp and in-app threads unlock only when shortlisted or accepted.',
-              },
-            ].map((step) => (
+            {(isId
+              ? [
+                  {
+                    num: '01',
+                    title: 'Verifikasi email kampusmu',
+                    body: 'Masuk dengan alamat .ac.id atau .edu resmi agar setiap anggota terhubung ke mahasiswa asli.',
+                  },
+                  {
+                    num: '02',
+                    title: 'Lengkapi profil skill kamu',
+                    body: 'Tambahkan jurusan, angkatan, dan keahlian untuk melihat skor kecocokan jujur di setiap peran terbuka.',
+                  },
+                  {
+                    num: '03',
+                    title: 'Ajukan diri dan buka obrolan tim',
+                    body: 'Kirim ringkasan singkat. WhatsApp dan utas pesan hanya terbuka setelah kamu terpilih atau diterima.',
+                  },
+                ]
+              : [
+                  {
+                    num: '01',
+                    title: 'Verify your campus email',
+                    body: 'Sign in with a recognised .ac.id or .edu address so every member maps to a real student.',
+                  },
+                  {
+                    num: '02',
+                    title: 'Build your skill profile',
+                    body: 'Add your major, cohort, and skills to see honest overlap scores on every open role.',
+                  },
+                  {
+                    num: '03',
+                    title: 'Pitch and unlock squad chat',
+                    body: 'Send a short pitch. WhatsApp and in-app threads unlock only when shortlisted or accepted.',
+                  },
+                ]
+            ).map((step) => (
               <li
                 key={step.num}
                 className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
@@ -621,10 +657,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                Post a project
+                {isId ? 'Buat proyek' : 'Post a project'}
               </h3>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Open a verified recruitment listing for your campus or across universities
+                {isId
+                  ? 'Buka rekrutmen terverifikasi untuk kampusmu atau lintas universitas'
+                  : 'Open a verified recruitment listing for your campus or across universities'}
               </p>
             </div>
             <button
@@ -632,16 +670,23 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
               onClick={() => navigate('/projects/create')}
               className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
             >
-              Start posting
+              {isId ? 'Mulai posting' : 'Start posting'}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           <div className="space-y-2.5">
-            {[
-              { num: '01', label: 'Project summary & campus scope', detail: 'Choose Hackathon, UKM, Startup, Event, or Student Project.' },
-              { num: '02', label: 'Open roles & required skills', detail: 'List roles so students see skill compatibility before pitching.' },
-              { num: '03', label: 'Shortlist in Dashboard', detail: 'Review incoming pitches and unlock direct squad chat.' },
-            ].map((row) => (
+            {(isId
+              ? [
+                  { num: '01', label: 'Ringkasan proyek & cakupan kampus', detail: 'Pilih Hackathon, UKM, Startup, Acara, atau Proyek Mahasiswa.' },
+                  { num: '02', label: 'Peran terbuka & skill yang dibutuhkan', detail: 'Cantumkan peran agar mahasiswa melihat kecocokan skill sebelum melamar.' },
+                  { num: '03', label: 'Shortlist di Dasbor', detail: 'Tinjau lamaran masuk dan buka obrolan tim secara langsung.' },
+                ]
+              : [
+                  { num: '01', label: 'Project summary & campus scope', detail: 'Choose Hackathon, UKM, Startup, Event, or Student Project.' },
+                  { num: '02', label: 'Open roles & required skills', detail: 'List roles so students see skill compatibility before pitching.' },
+                  { num: '03', label: 'Shortlist in Dashboard', detail: 'Review incoming pitches and unlock direct squad chat.' },
+                ]
+            ).map((row) => (
               <div
                 key={row.num}
                 className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
@@ -664,10 +709,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                Simple student pricing
+                {isId ? 'Harga mahasiswa yang sederhana' : 'Simple student pricing'}
               </h3>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                30-day memberships with VAT included and zero hidden fees
+                {isId
+                  ? 'Keanggotaan 30 hari sudah termasuk PPN tanpa biaya tersembunyi'
+                  : '30-day memberships with VAT included and zero hidden fees'}
               </p>
             </div>
             <button
@@ -675,16 +722,23 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
               onClick={() => navigate('/pricing')}
               className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
             >
-              Compare plans
+              {isId ? 'Bandingkan paket' : 'Compare plans'}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)]">
-            {[
-              { name: 'Free', price: 'Rp 0', note: 'Browse all campuses, 2 active applications, 1 project' },
-              { name: 'Plus', price: 'Rp 15.000/mo', note: 'Unlimited applications, skill-gap breakdown, direct invites' },
-              { name: 'Pro', price: 'Rp 25.000/mo', note: 'Unlimited projects, priority placement, Pro Builder boost' },
-            ].map((plan) => (
+            {(isId
+              ? [
+                  { name: 'Gratis', price: 'Rp 0', note: 'Jelajahi semua kampus, 2 lamaran aktif, 1 proyek' },
+                  { name: 'Plus', price: 'Rp 15.000/bln', note: 'Lamaran tak terbatas, rincian celah skill, undangan langsung' },
+                  { name: 'Pro', price: 'Rp 25.000/bln', note: 'Proyek tak terbatas, penempatan prioritas, sorotan Builder Pro' },
+                ]
+              : [
+                  { name: 'Free', price: 'Rp 0', note: 'Browse all campuses, 2 active applications, 1 project' },
+                  { name: 'Plus', price: 'Rp 15.000/mo', note: 'Unlimited applications, skill-gap breakdown, direct invites' },
+                  { name: 'Pro', price: 'Rp 25.000/mo', note: 'Unlimited projects, priority placement, Pro Builder boost' },
+                ]
+            ).map((plan) => (
               <div key={plan.name} className="flex items-center justify-between gap-4 px-4 py-3">
                 <div>
                   <p className="text-xs font-semibold text-[var(--text-primary)]">{plan.name}</p>
@@ -706,10 +760,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                About SkillForge
+                {isId ? 'Tentang SkillForge' : 'About SkillForge'}
               </h3>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Verified recruitment and skill-matching built for Indonesian university teams
+                {isId
+                  ? 'Rekrutmen terverifikasi dan pencocokan skill untuk tim mahasiswa Indonesia'
+                  : 'Verified recruitment and skill-matching built for Indonesian university teams'}
               </p>
             </div>
             <button
@@ -717,15 +773,15 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
               onClick={() => navigate('/about')}
               className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
             >
-              Read story
+              {isId ? 'Baca selengkapnya' : 'Read story'}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           <div className="grid grid-cols-3 gap-2.5">
             {[
-              { label: 'Campuses', value: PRESEEDED_UNIVERSITIES.length },
-              { label: 'Open roles', value: openRoleTotal },
-              { label: 'Cross-campus', value: crossCampusCount },
+              { label: isId ? 'Kampus' : 'Campuses', value: PRESEEDED_UNIVERSITIES.length },
+              { label: isId ? 'Peran terbuka' : 'Open roles', value: openRoleTotal },
+              { label: isId ? 'Lintas kampus' : 'Cross-campus', value: crossCampusCount },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -748,10 +804,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                Help &amp; FAQ
+                {isId ? 'Bantuan & FAQ' : 'Help & FAQ'}
               </h3>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Answers on campus verification, skill matching, and privacy
+                {isId
+                  ? 'Jawaban seputar verifikasi kampus, pencocokan skill, dan privasi'
+                  : 'Answers on campus verification, skill matching, and privacy'}
               </p>
             </div>
             <button
@@ -759,16 +817,23 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
               onClick={() => navigate('/help')}
               className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
             >
-              Open FAQ
+              {isId ? 'Buka FAQ' : 'Open FAQ'}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           <div className="space-y-2">
-            {[
-              'Why is a .ac.id or .edu email required to join?',
-              'How is the skill compatibility score calculated?',
-              'Who can see my WhatsApp number or personal contact?',
-            ].map((question) => (
+            {(isId
+              ? [
+                  'Mengapa email .ac.id atau .edu wajib untuk bergabung?',
+                  'Bagaimana skor kecocokan skill dihitung?',
+                  'Siapa yang dapat melihat nomor WhatsApp atau kontak pribadi saya?',
+                ]
+              : [
+                  'Why is a .ac.id or .edu email required to join?',
+                  'How is the skill compatibility score calculated?',
+                  'Who can see my WhatsApp number or personal contact?',
+                ]
+            ).map((question) => (
               <button
                 key={question}
                 type="button"
@@ -784,15 +849,18 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
       );
     }
 
+    const activeLabel = isId ? activeDestination.labelId : activeDestination.label;
+    const activeDesc = isId ? activeDestination.descriptionId : activeDestination.description;
+
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              {activeDestination.label}
+              {activeLabel}
             </h3>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              {activeDestination.description}
+              {activeDesc}
             </p>
           </div>
           <button
@@ -800,12 +868,14 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
             onClick={() => navigate(activeDestination.href)}
             className="sf-btn-primary h-8 rounded-lg px-3 text-xs"
           >
-            Open page
+            {isId ? 'Buka halaman' : 'Open page'}
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
-          Press Enter or click Open page to jump straight to {activeDestination.label}.
+          {isId
+            ? `Tekan Enter atau klik Buka halaman untuk langsung membuka ${activeLabel}.`
+            : `Press Enter or click Open page to jump straight to ${activeLabel}.`}
         </div>
       </div>
     );
@@ -821,7 +891,15 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        title={variant === 'navbar' ? 'Explore SkillForge (Ctrl+K)' : 'Explore SkillForge'}
+        title={
+          variant === 'navbar'
+            ? isId
+              ? 'Jelajahi SkillForge (Ctrl+K)'
+              : 'Explore SkillForge (Ctrl+K)'
+            : isId
+              ? 'Jelajahi SkillForge'
+              : 'Explore SkillForge'
+        }
         className={
           variant === 'mobile'
             ? 'flex flex-col items-center gap-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]'
@@ -832,7 +910,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           className={variant === 'mobile' ? 'h-4 w-4' : 'h-4 w-4 text-[var(--text-muted)]'}
           aria-hidden="true"
         />
-        <span>Explore</span>
+        <span>{isId ? 'Jelajahi' : 'Explore'}</span>
       </button>
 
       {open &&
@@ -841,7 +919,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Explore SkillForge"
+            aria-label={isId ? 'Jelajahi SkillForge' : 'Explore SkillForge'}
             data-lenis-prevent
             className={`fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto overscroll-contain bg-[var(--bg-canvas)]/80 p-4 backdrop-blur-sm sm:p-6 ${
               reduced ? '' : 'animate-fadeIn'
@@ -867,8 +945,8 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                   type="text"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search pages, campuses, or open roles"
-                  aria-label="Search pages, campuses, or open roles"
+                  placeholder={isId ? 'Cari halaman, kampus, atau peran terbuka' : 'Search pages, campuses, or open roles'}
+                  aria-label={isId ? 'Cari halaman, kampus, atau peran terbuka' : 'Search pages, campuses, or open roles'}
                   className="sf-input-plain h-8 flex-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
                 />
                 {query && (
@@ -878,7 +956,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                       setQuery('');
                       searchInputRef.current?.focus();
                     }}
-                    aria-label="Clear search"
+                    aria-label={isId ? 'Hapus pencarian' : 'Clear search'}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -886,7 +964,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 )}
                 <div
                   role="group"
-                  aria-label="Language"
+                  aria-label={isId ? 'Bahasa' : 'Language'}
                   className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[11px] font-semibold"
                 >
                   <Globe className="ml-1 h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
@@ -916,7 +994,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  aria-label="Close explore menu"
+                  aria-label={isId ? 'Tutup menu jelajahi' : 'Close explore menu'}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -929,14 +1007,16 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                   {searchResults.flatHrefs.length === 0 ? (
                     <div className="py-10 text-center">
                       <p className="text-sm font-medium text-[var(--text-primary)]">
-                        No matching pages, campuses, or roles
+                        {isId
+                          ? 'Tidak ada halaman, kampus, atau peran yang cocok'
+                          : 'No matching pages, campuses, or roles'}
                       </p>
                       <button
                         type="button"
                         onClick={() => setQuery('')}
                         className="sf-btn-secondary mt-4 h-8 text-xs"
                       >
-                        Clear search
+                        {isId ? 'Hapus pencarian' : 'Clear search'}
                       </button>
                     </div>
                   ) : (
@@ -944,7 +1024,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                       {searchResults.destinations.length > 0 && (
                         <div>
                           <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-                            Pages
+                            {isId ? 'Halaman' : 'Pages'}
                           </p>
                           <div className="space-y-1">
                             {searchResults.destinations.map((item, idx) => {
@@ -966,10 +1046,10 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                                     <Icon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                                     <span className="min-w-0">
                                       <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
-                                        {item.label}
+                                        {isId ? item.labelId : item.label}
                                       </span>
                                       <span className="block truncate text-[11px] text-[var(--text-muted)]">
-                                        {item.description}
+                                        {isId ? item.descriptionId : item.description}
                                       </span>
                                     </span>
                                   </span>
@@ -984,7 +1064,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                       {searchResults.campuses.length > 0 && (
                         <div>
                           <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-                            Campuses
+                            {isId ? 'Kampus' : 'Campuses'}
                           </p>
                           <div className="space-y-1">
                             {searchResults.campuses.map((campus, campusIdx) => {
@@ -1011,7 +1091,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                                     </span>
                                   </span>
                                   <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                                    {campus.count} {campus.count === 1 ? 'role' : 'roles'}
+                                    {campus.count} {isId ? 'peran' : campus.count === 1 ? 'role' : 'roles'}
                                   </span>
                                 </button>
                               );
@@ -1023,7 +1103,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                       {searchResults.projects.length > 0 && (
                         <div>
                           <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-                            Open projects
+                            {isId ? 'Proyek terbuka' : 'Open projects'}
                           </p>
                           <div className="space-y-1">
                             {searchResults.projects.map((project, projectIdx) => {
@@ -1055,7 +1135,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                                     </span>
                                   </span>
                                   <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                                    {count} open
+                                    {count} {isId ? 'terbuka' : 'open'}
                                   </span>
                                 </button>
                               );
@@ -1103,22 +1183,22 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
                       ↓
                     </kbd>
-                    <span>navigate</span>
+                    <span>{isId ? 'navigasi' : 'navigate'}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
                       ↵
                     </kbd>
-                    <span>open</span>
+                    <span>{isId ? 'buka' : 'open'}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
                       Esc
                     </kbd>
-                    <span>close</span>
+                    <span>{isId ? 'tutup' : 'close'}</span>
                   </span>
                 </div>
-                <span className="font-mono text-[11px]">Campus Compass</span>
+                <span className="font-mono text-[11px]">{isId ? 'Kompas Kampus' : 'Campus Compass'}</span>
               </div>
             </div>
           </div>,

@@ -1,13 +1,18 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { FlaskConical, LogOut } from 'lucide-react';
 import { dataService, isSandboxCookieActive } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { PLAN_ORDER } from '@/lib/subscription';
+import { translateTierLabel } from '@/lib/i18n';
 import type { SubscriptionTier } from '@/types/database';
+
+function getDemoTierExpiryIso(): string {
+  return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+}
 
 export function SandboxBanner() {
   const [active, setActive] = useState(false);
@@ -20,30 +25,34 @@ export function SandboxBanner() {
     setActive(isSandboxCookieActive());
   }, []);
 
-  if (!active) return null;
-
   const exitSandbox = () => {
     document.cookie = 'sf_sandbox=; path=/; max-age=0; SameSite=Lax';
     window.location.href = '/';
   };
 
-  const switchDemoTier = async (nextTier: SubscriptionTier) => {
-    if (!user || nextTier === subscriptionTier) return;
-    await dataService.upsertProfile({
-      id: user.id,
-      subscription_tier: nextTier,
-      subscription_expires_at:
-        nextTier === 'free'
-          ? null
-          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    });
-    await refreshProfile();
-    notify({
-      title: `Switched to ${nextTier.toUpperCase()}`,
-      description: 'Demo plan updated across your sandbox session.',
-      tone: 'success',
-    });
-  };
+  const switchDemoTier = useCallback(
+    async (nextTier: SubscriptionTier) => {
+      if (!user || nextTier === subscriptionTier) return;
+      await dataService.upsertProfile({
+        id: user.id,
+        subscription_tier: nextTier,
+        subscription_expires_at: nextTier === 'free' ? null : getDemoTierExpiryIso(),
+      });
+      await refreshProfile();
+      notify({
+        title: isId
+          ? `Beralih ke ${translateTierLabel(nextTier, language).toUpperCase()}`
+          : `Switched to ${nextTier.toUpperCase()}`,
+        description: isId
+          ? 'Paket demo diperbarui untuk sesi sandbox kamu.'
+          : 'Demo plan updated across your sandbox session.',
+        tone: 'success',
+      });
+    },
+    [isId, language, notify, refreshProfile, subscriptionTier, user]
+  );
+
+  if (!active) return null;
 
   return (
     <div className="sticky top-0 z-[120] border-b border-[var(--sf-action)]/30 bg-[var(--sf-rail)]/95 px-4 py-2 text-xs backdrop-blur-md">
@@ -62,7 +71,7 @@ export function SandboxBanner() {
           {user && (
             <div
               role="group"
-              aria-label="Demo plan switcher"
+              aria-label={isId ? 'Pengalih paket demo' : 'Demo plan switcher'}
               className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[11px] font-semibold"
             >
               {PLAN_ORDER.map((plan) => {
@@ -78,7 +87,7 @@ export function SandboxBanner() {
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    {plan}
+                    {translateTierLabel(plan, language)}
                   </button>
                 );
               })}

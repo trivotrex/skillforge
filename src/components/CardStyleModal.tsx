@@ -12,6 +12,7 @@ import {
 } from '@/lib/cardThemes';
 import { formatIdr } from '@/lib/pricing';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { supabase } from '@/lib/supabaseClient';
 import { ModalPortal } from '@/components/ui/ModalPortal';
@@ -31,6 +32,7 @@ export function CardStyleModal({
   onApplied,
 }: CardStyleModalProps) {
   const { isAdmin } = useAuth();
+  const { isId } = useLanguage();
   const { notify } = useToast();
 
   const [theme, setTheme] = useState<CardThemeId>('default');
@@ -39,6 +41,7 @@ export function CardStyleModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
   const [appliedSuccess, setAppliedSuccess] = useState(false);
 
   useEffect(() => {
@@ -48,8 +51,59 @@ export function CardStyleModal({
     setConsent(true);
     setError(null);
     setPaymentUrl(null);
+    setPendingOrderId(null);
     setAppliedSuccess(false);
   }, [isOpen, project]);
+
+  useEffect(() => {
+    if (!isOpen || !project || !pendingOrderId || appliedSuccess) return;
+    let cancelled = false;
+
+    const pollStatus = async () => {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session?.access_token || cancelled) return;
+
+        const res = await fetch(
+          `/api/payments/status?order_id=${encodeURIComponent(pendingOrderId)}`,
+          {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+            cache: 'no-store',
+          }
+        );
+        if (!res.ok || cancelled) return;
+        const payload = (await res.json()) as { status?: string };
+        if (payload.status === 'paid' || payload.status === 'settled') {
+          setAppliedSuccess(true);
+          setPendingOrderId(null);
+          setPaymentUrl(null);
+          onApplied?.(project.id, theme, effects);
+          window.dispatchEvent(new Event('skillforge:payment-updated'));
+          notify({
+            title: isId ? 'Gaya kartu diaktifkan!' : 'Card style activated!',
+            description: isId
+              ? 'Pembayaran QRIS terverifikasi dan gaya kartu proyekmu sudah aktif.'
+              : 'Your QRIS payment was verified and your project card style is live.',
+            tone: 'success',
+          });
+          window.setTimeout(() => onClose(), 800);
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void pollStatus();
+    }, 4000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [isOpen, project, pendingOrderId, appliedSuccess, theme, effects, onApplied, onClose, notify, isId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -74,7 +128,11 @@ export function CardStyleModal({
       const accessToken = session?.access_token;
 
       if (!accessToken) {
-        throw new Error('Please sign in to apply or purchase card styles.');
+        throw new Error(
+          isId
+            ? 'Silakan masuk untuk menerapkan atau membeli gaya kartu.'
+            : 'Please sign in to apply or purchase card styles.'
+        );
       }
 
       const res = await fetch('/api/payments/checkout', {
@@ -95,36 +153,57 @@ export function CardStyleModal({
       const payload = (await res.json()) as {
         error?: string;
         alreadyActive?: boolean;
+        order_id?: string;
         paymentUrl?: string | null;
       };
 
       if (!res.ok) {
-        throw new Error(payload.error || 'Could not apply card style.');
+        throw new Error(payload.error || (isId ? 'Gagal menerapkan gaya kartu.' : 'Could not apply card style.'));
       }
 
       if (payload.alreadyActive || isAdmin || totalIdr === 0) {
         setAppliedSuccess(true);
         onApplied?.(project.id, theme, effects);
         notify({
-          title: isAdmin ? 'Card style applied (Free · Admin)' : 'Card style updated',
+          title: isAdmin
+            ? isId
+              ? 'Gaya kartu diterapkan (Gratis · Admin)'
+              : 'Card style applied (Free · Admin)'
+            : isId
+              ? 'Gaya kartu diperbarui'
+              : 'Card style updated',
           tone: 'success',
         });
         window.setTimeout(() => onClose(), 650);
         return;
       }
 
+      if (payload.order_id) {
+        setPendingOrderId(payload.order_id);
+      }
       if (payload.paymentUrl) {
         setPaymentUrl(payload.paymentUrl);
         notify({
-          title: 'QRIS checkout ready',
-          description: 'Complete payment to activate your card theme & FX add-ons.',
+          title: isId ? 'Checkout QRIS siap' : 'QRIS checkout ready',
+          description: isId
+            ? 'Selesaikan pembayaran untuk mengaktifkan tema kartu & add-on FX.'
+            : 'Complete payment to activate your card theme & FX add-ons.',
           tone: 'info',
         });
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not update card style.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal memperbarui gaya kartu.'
+            : 'Could not update card style.';
       setError(message);
-      notify({ title: 'Card style update failed', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal memperbarui gaya kartu' : 'Card style update failed',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -143,7 +222,7 @@ export function CardStyleModal({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Customize project card style"
+          aria-label={isId ? 'Sesuaikan gaya kartu proyek' : 'Customize project card style'}
           className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl"
         >
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
@@ -153,7 +232,7 @@ export function CardStyleModal({
               </span>
               <div>
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                  Customize Card Style
+                  {isId ? 'Sesuaikan Gaya Kartu' : 'Customize Card Style'}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)] truncate max-w-md">
                   {project.title}
@@ -163,7 +242,7 @@ export function CardStyleModal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close card style modal"
+              aria-label={isId ? 'Tutup modal gaya kartu' : 'Close card style modal'}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <X className="h-4 w-4" />
@@ -180,7 +259,7 @@ export function CardStyleModal({
               previewTitle={project.title}
               previewCategory={project.category}
               previewOfficial={Boolean(project.is_official)}
-              previewOfficialLabel={project.official_label || 'Official'}
+              previewOfficialLabel={project.official_label || (isId ? 'Resmi' : 'Official')}
             />
 
             {!isAdmin && totalIdr > 0 && (
@@ -192,7 +271,9 @@ export function CardStyleModal({
                   className="mt-0.5"
                 />
                 <span>
-                  I agree to the one-time digital add-on purchase ({formatIdr(totalIdr)} via QRIS) for this project card.
+                  {isId
+                    ? `Saya setuju dengan pembelian add-on digital sekali bayar (${formatIdr(totalIdr)} via QRIS) untuk kartu proyek ini.`
+                    : `I agree to the one-time digital add-on purchase (${formatIdr(totalIdr)} via QRIS) for this project card.`}
                 </span>
               </label>
             )}
@@ -200,7 +281,9 @@ export function CardStyleModal({
             {paymentUrl && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs">
                 <span className="font-medium text-[var(--text-primary)]">
-                  QRIS invoice generated. Open checkout to complete activation.
+                  {isId
+                    ? 'Invoice QRIS dibuat. Buka checkout untuk menyelesaikan aktivasi.'
+                    : 'QRIS invoice generated. Open checkout to complete activation.'}
                 </span>
                 <a
                   href={paymentUrl}
@@ -209,7 +292,7 @@ export function CardStyleModal({
                   className="sf-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-xs"
                 >
                   <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                  Open QRIS Checkout
+                  {isId ? 'Buka Checkout QRIS' : 'Open QRIS Checkout'}
                 </a>
               </div>
             )}
@@ -217,7 +300,7 @@ export function CardStyleModal({
             {appliedSuccess && (
               <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs font-medium text-[var(--sf-emerald-soft)]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Card theme &amp; animations activated!
+                {isId ? 'Tema kartu & animasi diaktifkan!' : 'Card theme & animations activated!'}
               </div>
             )}
 
@@ -236,13 +319,13 @@ export function CardStyleModal({
               {isAdmin ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--sf-emerald-soft)]">
                   <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-                  Admin complimentary unlock (Rp 0)
+                  {isId ? 'Akses gratis Admin (Rp 0)' : 'Admin complimentary unlock (Rp 0)'}
                 </span>
               ) : (
                 <span>
                   Total:{' '}
                   <strong className="font-mono tabular-nums text-[var(--text-primary)]">
-                    {totalIdr > 0 ? formatIdr(totalIdr) : 'Rp 0 (Free)'}
+                    {totalIdr > 0 ? formatIdr(totalIdr) : isId ? 'Rp 0 (Gratis)' : 'Rp 0 (Free)'}
                   </strong>
                 </span>
               )}
@@ -253,7 +336,7 @@ export function CardStyleModal({
                 onClick={onClose}
                 className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -263,8 +346,12 @@ export function CardStyleModal({
               >
                 {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 {isAdmin || totalIdr === 0
-                  ? 'Apply Card Style'
-                  : `Unlock via QRIS · ${formatIdr(totalIdr)}`}
+                  ? isId
+                    ? 'Terapkan Gaya Kartu'
+                    : 'Apply Card Style'
+                  : isId
+                    ? `Buka via QRIS · ${formatIdr(totalIdr)}`
+                    : `Unlock via QRIS · ${formatIdr(totalIdr)}`}
               </button>
             </div>
           </div>

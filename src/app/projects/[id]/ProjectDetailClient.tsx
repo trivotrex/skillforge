@@ -6,9 +6,12 @@ import Link from 'next/link';
 import { ProjectWithRoles, RoleNeeded, Application } from '@/types/database';
 import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { getLocaleTag } from '@/lib/i18n';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProjectEditorModal } from '@/components/ProjectEditorModal';
 import { ModalPortal } from '@/components/ui/ModalPortal';
+import { PosterLightboxModal } from '@/components/ui/PosterLightboxModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -18,6 +21,7 @@ import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { BoostProjectModal } from '@/components/BoostProjectModal';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
+import { CampusStamp } from '@/components/ui/CampusStamp';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { DashboardListSkeleton, ProfileHeaderSkeleton } from '@/components/ui/skeletons';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -34,7 +38,6 @@ import {
   ExternalLink,
   CheckCircle,
   Globe2,
-  Building2,
   Send,
   ArrowRight,
   Trash2,
@@ -42,6 +45,10 @@ import {
   Lock,
   Settings,
   Zap,
+  BadgeCheck,
+  Pin,
+  Maximize2,
+  FileImage,
 } from 'lucide-react';
 
 function ProjectDetailContent() {
@@ -50,6 +57,7 @@ function ProjectDetailContent() {
 
   const router = useRouter();
   const { user, profile, isAdmin } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
   const { isPlusOrHigher, openUpgradeModal } = useSubscription();
   const cachedProject = getCachedProject(id);
@@ -59,11 +67,12 @@ function ProjectDetailContent() {
   const [userApplications, setUserApplications] = useState<Application[]>([]);
   const [isLoading, setIsLoading] = useState(!cachedProject);
 
-  // Apply modal
+  // Modals
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [isProjectEditorOpen, setIsProjectEditorOpen] = useState(false);
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
+  const [isPosterLightboxOpen, setIsPosterLightboxOpen] = useState(false);
 
   const loadProject = useCallback(async () => {
     if (!id) return;
@@ -80,8 +89,6 @@ function ProjectDetailContent() {
         setProject(data);
         clearCachedProject(id);
       } else if (cached) {
-        // A just-published project can be readable a beat later; keep showing
-        // the cached record instead of flashing a 404.
         setProject(cached);
       }
     } catch (err) {
@@ -94,7 +101,6 @@ function ProjectDetailContent() {
 
   const loadUserApps = useCallback(async () => {
     if (!user) {
-      // Signing out must clear per-user application state on an open page.
       setUserApplications([]);
       return;
     }
@@ -120,7 +126,11 @@ function ProjectDetailContent() {
           data: { session },
         } = await supabase.auth.getSession();
         if (!session?.access_token) {
-          throw new Error('Admin session expired. Please sign in again.');
+          throw new Error(
+            isId
+              ? 'Sesi admin berakhir. Silakan masuk kembali.'
+              : 'Admin session expired. Please sign in again.'
+          );
         }
         const res = await fetch('/api/admin/manage', {
           method: 'POST',
@@ -135,22 +145,24 @@ function ProjectDetailContent() {
         });
         if (!res.ok) {
           const data = await res.json().catch(() => null);
-          throw new Error(data?.error || 'Admin delete failed.');
+          throw new Error(data?.error || (isId ? 'Penghapusan admin gagal.' : 'Admin delete failed.'));
         }
       } else {
         await dataService.deleteProject(project.id);
       }
       notify({
-        title: 'Project deleted',
-        description: `${project.title} and its application history were removed.`,
+        title: isId ? 'Proyek dihapus' : 'Project deleted',
+        description: isId
+          ? `${project.title} dan riwayat lamarannya telah dihapus.`
+          : `${project.title} and its application history were removed.`,
         tone: 'success',
       });
       router.push('/dashboard');
     } catch (err) {
       console.error('Failed to delete project', err);
       notify({
-        title: 'Could not delete project',
-        description: 'Please try again in a moment.',
+        title: isId ? 'Gagal menghapus proyek' : 'Could not delete project',
+        description: isId ? 'Silakan coba lagi sebentar lagi.' : 'Please try again in a moment.',
         tone: 'error',
       });
       setIsDeleting(false);
@@ -159,8 +171,8 @@ function ProjectDetailContent() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
-        <div className="container mx-auto px-4 max-w-4xl py-10 space-y-6">
+      <div className="min-h-screen flex-1 bg-[var(--sf-canvas)] text-[var(--sf-foreground)]">
+        <div className="container mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
           <ProfileHeaderSkeleton />
           <DashboardListSkeleton rows={3} />
         </div>
@@ -170,21 +182,22 @@ function ProjectDetailContent() {
 
   if (!project) {
     return (
-      <div className="flex-1 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
-        <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center mx-auto border border-[var(--border-subtle)]">
-            <AlertCircle className="w-6 h-6" />
+      <div className="min-h-screen flex-1 bg-[var(--sf-canvas)] text-[var(--sf-foreground)]">
+        <div className="container mx-auto max-w-lg space-y-4 px-4 py-16 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface)] text-[var(--sf-text-muted)]">
+            <AlertCircle className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold text-[var(--text-primary)]">Project Not Found</h2>
-          <p className="text-xs text-[var(--text-secondary)]">
-            The requested recruitment post may have been removed or does not exist.
+          <h2 className="text-xl font-medium text-[var(--sf-foreground)]">
+            {isId ? 'Proyek Tidak Ditemukan' : 'Project Not Found'}
+          </h2>
+          <p className="text-xs text-[var(--sf-text-muted)]">
+            {isId
+              ? 'Postingan rekrutmen yang diminta mungkin telah dihapus atau tidak ada.'
+              : 'The requested recruitment post may have been removed or does not exist.'}
           </p>
-          <Link
-            href="/opportunities"
-            className="sf-btn-primary h-10 text-xs"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Back to Projects Board
+          <Link href="/opportunities" className="sf-btn-primary h-10 rounded-md text-xs">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            {isId ? 'Kembali ke Papan Proyek' : 'Back to Projects Board'}
           </Link>
         </div>
       </div>
@@ -199,12 +212,14 @@ function ProjectDetailContent() {
     return userApplications.find((a) => a.role_id === roleId);
   };
 
-  const univ = project.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === project.university_id);
+  const univ =
+    project.university || PRESEEDED_UNIVERSITIES.find((u) => u.id === project.university_id);
   const boostedProject = isProjectBoosted(project);
   const proProject = isProjectPro(project);
+  const localeTag = getLocaleTag(language);
   const boostExpiryLabel =
     boostedProject && project.boosted_until
-      ? new Date(project.boosted_until).toLocaleDateString('en-US', {
+      ? new Date(project.boosted_until).toLocaleDateString(localeTag, {
           month: 'short',
           day: 'numeric',
           year: 'numeric',
@@ -212,486 +227,648 @@ function ProjectDetailContent() {
       : null;
   const creatorTier = project.owner_tier ?? project.creator?.subscription_tier ?? 'free';
   const deadlineLabel = project.application_deadline
-    ? new Date(project.application_deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    : 'Open rolling';
+    ? new Date(project.application_deadline).toLocaleDateString(localeTag, {
+        month: 'short',
+        day: 'numeric',
+      })
+    : isId
+      ? 'Terbuka bergulir'
+      : 'Open rolling';
+
+  const remoteBannerUrl = [project.banner_url, project.cover_seed].find(
+    (candidate) => typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
+  );
+  const remotePosterUrl =
+    typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim())
+      ? project.poster_url.trim()
+      : null;
 
   return (
-    <div className="sf-project-settle container mx-auto px-4 max-w-4xl py-8 space-y-8 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
-      {/* Back Link */}
-      <Link
-        href="/opportunities"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--sf-action)] transition-colors"
-      >
-        <ChevronLeft className="w-4 h-4" />
-        Back to Projects Board
-      </Link>
+    <div className="sf-project-settle min-h-screen bg-[var(--sf-canvas)] text-[var(--sf-foreground)]">
+      <div className="container mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+        {/* Back Link */}
+        <Link
+          href="/opportunities"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-action)]"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          {isId ? 'Kembali ke Papan Proyek' : 'Back to Projects Board'}
+        </Link>
 
-      {/* Project Overview Card */}
-      <ScrollReveal>
-      <div
-        className={`sf-highlight-panel space-y-6 rounded-2xl p-6 shadow-xl sm:p-8 ${
-          boostedProject
-            ? 'border border-amber-500/50 bg-amber-500/[0.04]'
-            : proProject
-              ? 'sf-pro-card'
-              : ''
-        }`}
-      >
-        {(project.is_pinned || project.is_official || boostedProject || proProject) && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-1.5 font-medium">
-              {project.is_pinned && (
-                <span className="text-[var(--sf-action)]">Pinned</span>
-              )}
-              {project.is_official && (
-                <>
-                  {project.is_pinned && <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>}
-                  <span className="text-[var(--sf-emerald-soft)]">
-                    {project.official_label || 'Official'}
+        {/* Editorial Top Header & Optional Cover Banner */}
+        <ScrollReveal>
+          <article className="mt-6 space-y-6">
+            {/* Highlight / Status Notice Line (flat) */}
+            {(project.is_pinned || project.is_official || boostedProject || proProject) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {project.is_pinned && (
+                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-action)]">
+                    <Pin className="h-3 w-3" aria-hidden="true" />
+                    {isId ? 'Disematkan' : 'Pinned'}
                   </span>
-                </>
-              )}
-              {boostedProject && (
-                <>
-                  {(project.is_pinned || project.is_official) && (
-                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                  )}
-                  <span className="text-[var(--sf-gold)]">Boosted</span>
-                </>
-              )}
-              {proProject && (
-                <>
-                  {(project.is_pinned || project.is_official || boostedProject) && (
-                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                  )}
-                  <ProProjectPill />
-                </>
-              )}
-            </div>
-            <span className="text-[11px] text-sf-muted">
-              {boostedProject
-                ? `Pinned at the top of Explore & Opportunities${boostExpiryLabel ? ` until ${boostExpiryLabel}` : ''}.`
-                : 'Boosted into Featured Roles and pinned above standard projects.'}
-            </span>
-          </div>
-        )}
-        <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
-          <ProjectCover
-            seed={project.banner_url || project.cover_seed || project.id}
-            bannerUrl={project.banner_url}
-            alt={project.title}
-            campusCode={univ?.short_name}
-            category={project.category}
-            className="aspect-[16/5] w-full"
-          />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {univ && (
-              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
-                <Building2 className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                <span>{univ.name}</span>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-primary)]">
-                  ({univ.short_name})
+                )}
+                {project.is_official && (
+                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-emerald)]/40 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-emerald-soft)]">
+                    <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+                    {project.official_label || (isId ? 'Resmi' : 'Official')}
+                  </span>
+                )}
+                {boostedProject && (
+                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/45 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-xs font-medium text-[var(--sf-gold)]">
+                    <Zap className="h-3 w-3" aria-hidden="true" />
+                    {isId ? 'Di-boost' : 'Boosted'}
+                  </span>
+                )}
+                {proProject && <ProProjectPill />}
+                <span className="text-xs text-[var(--sf-text-muted)]">
+                  {boostedProject
+                    ? isId
+                      ? `Disematkan di bagian atas Jelajahi & Peluang${boostExpiryLabel ? ` hingga ${boostExpiryLabel}` : ''}`
+                      : `Pinned at the top of Explore & Opportunities${boostExpiryLabel ? ` until ${boostExpiryLabel}` : ''}`
+                    : isId
+                      ? 'Didorong ke Peran Unggulan di atas proyek standar'
+                      : 'Highlighted in Featured Roles above standard projects'}
                 </span>
+              </div>
+            )}
+
+            {/* Cover Banner (only render wide cover when banner exists OR neither banner nor poster exists) */}
+            {(remoteBannerUrl || !remotePosterUrl) && (
+              <div className="overflow-hidden rounded-lg border border-[var(--sf-border)]">
+                <ProjectCover
+                  seed={project.banner_url || project.cover_seed || project.id}
+                  bannerUrl={project.banner_url}
+                  alt={project.title}
+                  campusCode={univ?.short_name}
+                  category={project.category}
+                  className="aspect-[16/5] w-full"
+                />
+              </div>
+            )}
+
+            {/* Metadata Badges + Posted Date */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {univ && <CampusStamp code={univ.short_name} city={univ.name} size="md" />}
+                {project.is_cross_campus && (
+                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-action)]">
+                    <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    {isId ? 'Lintas Kampus' : 'Cross-Campus'}
+                  </span>
+                )}
+                <CategoryPill category={project.category} />
+                <StatusBadge status={project.status} size="md" />
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-[var(--sf-text-muted)]">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                {isId ? 'Diposting' : 'Posted'}{' '}
+                {new Date(project.created_at).toLocaleDateString(localeTag)}
               </span>
-            )}
-            {project.is_cross_campus && (
-              <>
-                {univ && <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>}
-                <span className="inline-flex items-center gap-1 font-medium text-[var(--sf-action)]">
-                  <Globe2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  Inter-University Scope
-                </span>
-              </>
-            )}
-            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-            <CategoryPill category={project.category} />
-            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-            <StatusBadge status={project.status} size="md" />
-          </div>
+            </div>
 
-          <span className="text-xs text-slate-400 flex items-center gap-1.5">
-            <Calendar className="w-4 h-4" />
-            Posted {new Date(project.created_at).toLocaleDateString()}
-          </span>
-        </div>
+            {/* Title & Flat Inline Creator Byline */}
+            <div className="space-y-4">
+              <h1 className="text-2xl font-medium leading-tight tracking-tight text-[var(--sf-foreground)] sm:text-4xl">
+                {project.title}
+              </h1>
 
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)] leading-tight">
-            {project.title}
-          </h1>
-
-          {/* Project Creator Card */}
-          <div className="mt-4 flex items-center gap-3 p-3.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] max-w-md">
-            <Link
-              href={`/profile/${project.creator_id}`}
-              aria-label={`View ${project.creator?.full_name || 'creator'}'s profile`}
-              className="shrink-0 transition-opacity hover:opacity-90"
-            >
-              <ProfileAvatar
-                url={
-                  profile?.id === project.creator_id
-                    ? profile.avatar_url || project.creator?.avatar_url
-                    : project.creator?.avatar_url
-                }
-                name={project.creator?.full_name}
-                size={44}
-                className="rounded-xl"
-              />
-            </Link>
-            <div className="text-xs">
-              <span className="flex flex-wrap items-center gap-2 text-sm">
+              {/* Flat Byline Row (No Nested Card) */}
+              <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href={`/profile/${project.creator_id}`}
-                  className="font-bold text-[var(--text-primary)] transition-colors hover:text-[var(--sf-action)] hover:underline"
+                  aria-label={
+                    isId
+                      ? `Lihat profil ${project.creator?.full_name || 'pembuat'}`
+                      : `View ${project.creator?.full_name || 'creator'}'s profile`
+                  }
+                  className="shrink-0 transition-opacity hover:opacity-90"
                 >
-                  {project.creator?.full_name || 'Campus Student'}
+                  <ProfileAvatar
+                    url={
+                      profile?.id === project.creator_id
+                        ? profile.avatar_url || project.creator?.avatar_url
+                        : project.creator?.avatar_url
+                    }
+                    name={project.creator?.full_name}
+                    size={36}
+                    className="rounded-full"
+                  />
                 </Link>
-                <TierBadge tier={creatorTier} />
-              </span>
-              <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-secondary)] mt-0.5">
-                <span>{project.creator?.major || 'University Student'}</span>
-                {project.creator?.cohort_year && (
-                  <>
-                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                    <span>Class of {project.creator.cohort_year}</span>
-                  </>
-                )}
-              </div>
-              {project.creator?.portfolio_url && (
-                <a
-                  href={project.creator.portfolio_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] text-[var(--sf-action)] hover:underline font-medium mt-0.5"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  Portfolio
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Project Description */}
-        <div className="pt-2">
-          <p className="text-sm sm:text-base text-[var(--text-secondary)] whitespace-pre-line leading-relaxed font-normal">
-            {project.description}
-          </p>
-        </div>
-
-        {/* Timeline & team breakdown */}
-        <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-3">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
-            <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-              <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Apply by
-            </span>
-            <span className="mt-1 block text-sm font-semibold text-[var(--text-primary)]">{deadlineLabel}</span>
-          </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
-            <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Commitment
-            </span>
-            <span className="mt-1 block text-sm font-semibold text-[var(--text-primary)]">{project.time_commitment ?? 'Flexible'}</span>
-          </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
-            <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" /> Team
-            </span>
-            <span className="mt-1 block text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-              {project.team_size ? `${project.team_size} students` : 'Small team'}
-            </span>
-          </div>
-        </div>
-
-        {/* Creator / Admin Management Notice */}
-        {canManageProject && (
-          <div className="p-4 rounded-2xl bg-blue-950/40 border border-blue-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-2 text-[var(--text-primary)]">
-              <Briefcase className="w-4 h-4 text-[var(--sf-action)] shrink-0" />
-              <span>
-                {isCreator ? (
-                  <>
-                    <strong>You are the project leader.</strong> Manage incoming candidate applications in your dashboard.
-                  </>
-                ) : (
-                  <>
-                    <strong>Admin Override active.</strong> You can edit, boost for free, or delete this project.
-                  </>
-                )}
-              </span>
-              {boostedProject && (
-                <span className="text-xs font-medium text-[var(--sf-gold)]">
-                  · {boostExpiryLabel ? `Boosted until ${boostExpiryLabel}` : 'Boosted'}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              {project.status === 'Open' && (
-                <button
-                  type="button"
-                  onClick={() => setIsBoostModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/20 text-[var(--sf-gold)] font-bold text-xs transition-colors cursor-pointer"
-                >
-                  <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-                  {isAdmin
-                    ? boostedProject
-                      ? 'Extend Boost · Free (Admin)'
-                      : 'Boost Project · Free (Admin)'
-                    : boostedProject
-                      ? 'Extend Boost · Rp 20.000'
-                      : 'Boost Project · Rp 20.000'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsProjectEditorOpen(true)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-950/60 hover:bg-sky-900 text-sky-300 border border-sky-800/80 font-bold text-xs transition-colors cursor-pointer"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                Edit Project
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(true)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/80 font-bold text-xs transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Delete Project
-              </button>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1 font-bold text-sky-400 hover:text-sky-300 underline"
-              >
-                Go to Leader Dashboard <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-        )}
-      </div>
-      </ScrollReveal>
-
-      {/* Roles Needed Section */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              <Briefcase className="w-5 h-5 text-sky-400" />
-              Open roles
-            </h2>
-          </div>
-          <span className="font-mono text-xs font-medium tabular-nums text-[var(--text-muted)]">
-            {project.roles.length} Position{project.roles.length === 1 ? '' : 's'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4">
-          {project.roles.map((role, index) => {
-            const existingApplication = getApplicationForRole(role.id);
-            const isProjectOpen = project.status === 'Open';
-            const isRoleOpen = isProjectOpen && role.status === 'Open';
-
-            return (
-              <ScrollReveal key={role.id} delay={(index % 4) * 55}>
-              <div className="sf-interactive-card flex flex-col justify-between gap-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-md sm:p-6 md:flex-row md:items-center">
-                <div className="space-y-3 flex-1">
-                  <div className="flex items-center gap-2.5">
-                    <h3 className="text-base sm:text-lg font-bold text-white">
-                      {role.role_title}
-                    </h3>
-<StatusBadge status={!isProjectOpen ? 'Closed' : role.status} size="sm" />
+                <div className="min-w-0 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/profile/${project.creator_id}`}
+                      className="text-sm font-semibold text-[var(--sf-foreground)] transition-colors hover:text-[var(--sf-action)] hover:underline"
+                    >
+                      {project.creator?.full_name || (isId ? 'Mahasiswa Kampus' : 'Campus Student')}
+                    </Link>
+                    <TierBadge tier={creatorTier} />
                   </div>
-
-                  {/* Required Skills & Breakdown */}
-                  <div>
-                    <span className="text-xs font-semibold text-slate-400 block mb-1.5">
-                      Required Skills:
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[var(--sf-text-muted)]">
+                    <span>
+                      {project.creator?.major ||
+                        (isId ? 'Mahasiswa Universitas' : 'University Student')}
                     </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {role.required_skills.map((skill) => (
-                        <span
-                          key={skill}
-                          className="text-xs px-2.5 py-1 rounded-xl bg-[var(--bg-elevated)] text-slate-200 border border-[var(--border-strong)] font-medium"
-                        >
-                          {skill}
+                    {project.creator?.cohort_year && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">
+                          {isId
+                            ? `Angkatan ${project.creator.cohort_year}`
+                            : `Class of ${project.creator.cohort_year}`}
                         </span>
-                      ))}
-                    </div>
+                      </>
+                    )}
+                    {project.creator?.portfolio_url && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <a
+                          href={project.creator.portfolio_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-[var(--sf-action)] hover:underline"
+                        >
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          {isId ? 'Portofolio' : 'Portfolio'}
+                        </a>
+                      </>
+                    )}
                   </div>
+                </div>
+              </div>
+            </div>
 
-                  {/* Smart Match Breakdown */}
-                  {user && (
-                    <div className="pt-2">
-                      <span className="text-xs font-semibold text-slate-400 block mb-1">
-                        Your Compatibility:
-                      </span>
-                      {isPlusOrHigher ? (
-                        <SmartMatchBadge
-                          userSkills={userSkills}
-                          requiredSkills={role.required_skills}
-                          showBreakdown
-                        />
+            {/* Creator / Admin Management Strip (flat tonal bar, preserves BAYAR GG QRIS Boost) */}
+            {canManageProject && (
+              <div className="flex flex-col justify-between gap-3 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-4 py-3.5 text-xs sm:flex-row sm:items-center">
+                <div className="flex flex-wrap items-center gap-2 text-[var(--sf-foreground)]">
+                  <Briefcase className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
+                  <span>
+                    {isCreator ? (
+                      isId ? (
+                        <>
+                          <strong className="font-semibold">Kamu adalah pemimpin proyek ini.</strong>{' '}
+                          Kelola lamaran masuk di dasbormu.
+                        </>
                       ) : (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <SmartMatchBadge
-                            userSkills={userSkills}
-                            requiredSkills={role.required_skills}
-                            compact
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openUpgradeModal({
-                                feature: 'Skill-gap & role-fit breakdown',
-                                title: 'See exactly what this role needs',
-                                description:
-                                  'Plus (Rp 15.000/bulan) unlocks matched skills, missing skills to learn, pitch tips, and the full breakdown on every role.',
-                                recommendedTier: 'plus',
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-sf-border bg-sf-inset px-2 py-1 text-[10.5px] font-bold text-sf-muted transition-colors hover:text-sf-foreground"
-                          >
-                            <Lock className="h-3 w-3" aria-hidden="true" />
-                            See full skill-gap breakdown · Plus
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                        <>
+                          <strong className="font-semibold">You are the project leader.</strong>{' '}
+                          Manage incoming applications in your dashboard.
+                        </>
+                      )
+                    ) : isId ? (
+                      <>
+                        <strong className="font-semibold">Akses Override Admin aktif.</strong> Kamu
+                        dapat mengedit, mem-boost gratis, atau menghapus proyek ini.
+                      </>
+                    ) : (
+                      <>
+                        <strong className="font-semibold">Admin Override active.</strong> You can
+                        edit, boost for free, or delete this project.
+                      </>
+                    )}
+                  </span>
+                  {boostedProject && (
+                    <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/45 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
+                      <Zap className="h-3 w-3" aria-hidden="true" />
+                      {boostExpiryLabel
+                        ? isId
+                          ? `Di-boost hingga ${boostExpiryLabel}`
+                          : `Boosted until ${boostExpiryLabel}`
+                        : isId
+                          ? 'Di-boost'
+                          : 'Boosted'}
+                    </span>
                   )}
                 </div>
 
-                {/* Right Action Column */}
-                <div className="shrink-0 flex flex-col sm:items-end justify-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-[var(--border-subtle)]">
-                  {existingApplication && existingApplication.status !== 'Withdrawn' ? (
-                    <div className="flex flex-col items-start sm:items-end gap-1">
-                      <div className="flex items-center gap-1.5 text-xs font-bold">
-                        <CheckCircle className="w-4 h-4 text-emerald-400" />
-                        <span className="text-slate-200">Applied</span>
-<StatusBadge status={existingApplication.status} size="sm" />
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {project.status === 'Open' && (
+                    <button
+                      type="button"
+                      onClick={() => setIsBoostModalOpen(true)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--sf-gold)]/45 bg-[var(--sf-gold)]/12 px-3 text-xs font-semibold text-[var(--sf-gold)] transition-colors hover:bg-[var(--sf-gold)]/20 cursor-pointer"
+                    >
+                      <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isAdmin
+                        ? boostedProject
+                          ? isId
+                            ? 'Perpanjang Boost · Gratis'
+                            : 'Extend Boost · Free'
+                          : isId
+                            ? 'Boost Proyek · Gratis'
+                            : 'Boost Project · Free'
+                        : boostedProject
+                          ? isId
+                            ? 'Perpanjang Boost · Rp 20.000'
+                            : 'Extend Boost · Rp 20.000'
+                          : isId
+                            ? 'Boost Proyek · Rp 20.000'
+                            : 'Boost Project · Rp 20.000'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsProjectEditorOpen(true)}
+                    className="sf-btn-secondary h-8 rounded-md bg-[var(--sf-surface)] px-3 text-xs cursor-pointer"
+                  >
+                    <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                    {isId ? 'Edit Proyek' : 'Edit Project'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-[var(--sf-maroon)]/35 bg-[var(--sf-maroon)]/10 px-3 text-xs font-semibold text-[var(--sf-maroon)] transition-colors hover:bg-[var(--sf-maroon)]/18 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    {isId ? 'Hapus' : 'Delete'}
+                  </button>
+                  <Link
+                    href="/dashboard"
+                    className="sf-link-inline px-1 text-xs text-[var(--sf-action)]"
+                  >
+                    {isId ? 'Dasbor' : 'Dashboard'}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {/* Main Brief + Optional Uncropped Portrait Poster Split */}
+            <div
+              className={`border-t border-[var(--sf-border)] pt-6 ${
+                remotePosterUrl ? 'grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start' : ''
+              }`}
+            >
+              <div className="space-y-6">
+                {/* Description */}
+                <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--sf-text-muted)] sm:text-base">
+                  {project.description}
+                </p>
+
+                {/* Flat Hairline Metadata Grid (zero nested tiles) */}
+                <dl className="grid grid-cols-2 divide-y divide-[var(--sf-border)] border-y border-[var(--sf-border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  <div className="py-3.5 pr-4">
+                    <dt className="flex items-center gap-1.5 text-xs text-[var(--sf-text-muted)]">
+                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isId ? 'Daftar sebelum' : 'Apply by'}
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-[var(--sf-foreground)]">
+                      {deadlineLabel}
+                    </dd>
+                  </div>
+                  <div className="py-3.5 sm:px-4">
+                    <dt className="flex items-center gap-1.5 text-xs text-[var(--sf-text-muted)]">
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isId ? 'Komitmen' : 'Commitment'}
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-[var(--sf-foreground)]">
+                      {project.time_commitment || (isId ? 'Fleksibel' : 'Flexible')}
+                    </dd>
+                  </div>
+                  <div className="col-span-2 py-3.5 sm:col-span-1 sm:pl-4">
+                    <dt className="flex items-center gap-1.5 text-xs text-[var(--sf-text-muted)]">
+                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isId ? 'Ukuran tim' : 'Team size'}
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium tabular-nums text-[var(--sf-foreground)]">
+                      {project.team_size
+                        ? isId
+                          ? `${project.team_size} mahasiswa`
+                          : `${project.team_size} students`
+                        : isId
+                          ? 'Tim kecil'
+                          : 'Small team'}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Uncropped Portrait Poster Frame with Click-to-Zoom Lightbox */}
+              {remotePosterUrl && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs text-[var(--sf-text-muted)]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[var(--sf-foreground)]">
+                      <FileImage className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                      {isId ? 'Poster / Flyer' : 'Event Poster / Flyer'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsPosterLightboxOpen(true)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sf-action)] hover:underline cursor-pointer"
+                    >
+                      <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                      {isId ? 'Perbesar' : 'Zoom'}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsPosterLightboxOpen(true)}
+                    aria-label={
+                      isId
+                        ? `Perbesar poster ${project.title}`
+                        : `Zoom in on ${project.title} poster`
+                    }
+                    className="group relative block w-full overflow-hidden rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] p-2 text-left transition-colors hover:border-[var(--sf-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)] cursor-zoom-in"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={remotePosterUrl}
+                      alt={`${project.title} poster`}
+                      className="mx-auto max-h-[460px] w-full rounded object-contain"
+                    />
+                    <span className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-medium text-[var(--sf-text-muted)] transition-colors group-hover:text-[var(--sf-foreground)]">
+                      <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                      {isId ? 'Klik untuk baca layar penuh' : 'Click to inspect full-screen'}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </article>
+        </ScrollReveal>
+
+        {/* Open Roles Section — Flattened Hairline Editorial List */}
+        <section className="mt-12 space-y-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-xl font-medium text-[var(--sf-foreground)]">
+              {isId ? 'Peran terbuka' : 'Open roles'}
+            </h2>
+            <span className="font-mono text-xs tabular-nums text-[var(--sf-text-muted)]">
+              {project.roles.length}{' '}
+              {isId ? 'posisi' : project.roles.length === 1 ? 'position' : 'positions'}
+            </span>
+          </div>
+
+          <div className="divide-y divide-[var(--sf-border)] border-y border-[var(--sf-border)]">
+            {project.roles.map((role, index) => {
+              const existingApplication = getApplicationForRole(role.id);
+              const isProjectOpen = project.status === 'Open';
+              const isRoleOpen = isProjectOpen && role.status === 'Open';
+
+              return (
+                <ScrollReveal key={role.id} delay={(index % 4) * 45}>
+                  <div className="flex flex-col justify-between gap-5 py-6 md:flex-row md:items-center">
+                    <div className="min-w-0 flex-1 space-y-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h3 className="text-base font-semibold text-[var(--sf-foreground)] sm:text-lg">
+                          {role.role_title}
+                        </h3>
+                        <StatusBadge status={!isProjectOpen ? 'Closed' : role.status} size="sm" />
                       </div>
-                      <span className="text-[11px] text-slate-400">
-                        Submitted {new Date(existingApplication.created_at).toLocaleDateString()}
-                      </span>
+
+                      {/* Required Skills */}
+                      {role.required_skills.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="mr-1 text-xs text-[var(--sf-text-quiet)]">
+                            {isId ? 'Skill:' : 'Skills:'}
+                          </span>
+                          {role.required_skills.map((skill) => (
+                            <span
+                              key={skill}
+                              className="rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--sf-foreground)]"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Smart Match Breakdown */}
+                      {user && (
+                        <div className="pt-1">
+                          {isPlusOrHigher ? (
+                            <SmartMatchBadge
+                              userSkills={userSkills}
+                              requiredSkills={role.required_skills}
+                              showBreakdown
+                            />
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <SmartMatchBadge
+                                userSkills={userSkills}
+                                requiredSkills={role.required_skills}
+                                compact
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openUpgradeModal({
+                                    feature: isId
+                                      ? 'Rincian celah skill & kecocokan peran'
+                                      : 'Skill-gap & role-fit breakdown',
+                                    title: isId
+                                      ? 'Lihat persis apa yang dibutuhkan peran ini'
+                                      : 'See exactly what this role needs',
+                                    description: isId
+                                      ? 'Plus (Rp 15.000/bulan) membuka skill yang cocok, skill yang perlu dipelajari, tips pitch, dan rincian lengkap di setiap peran.'
+                                      : 'Plus (Rp 15.000/bulan) unlocks matched skills, missing skills to learn, pitch tips, and the full breakdown on every role.',
+                                    recommendedTier: 'plus',
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-foreground)] cursor-pointer"
+                              >
+                                <Lock className="h-3 w-3" aria-hidden="true" />
+                                {isId
+                                  ? 'Rincian celah skill · Plus'
+                                  : 'Skill-gap breakdown · Plus'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  ) : existingApplication?.status === 'Withdrawn' ? (
-                    <div className="flex flex-col items-start sm:items-end gap-2">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
-                        <Undo2 className="w-4 h-4 text-slate-500" />
-                        <span>Withdrawn</span>
-                        <StatusBadge status="Withdrawn" size="sm" />
-                      </div>
-                      {isRoleOpen ? (
+
+                    {/* Right Action Column */}
+                    <div className="flex shrink-0 flex-col justify-center gap-2 sm:items-end">
+                      {existingApplication && existingApplication.status !== 'Withdrawn' ? (
+                        <div className="flex flex-col items-start gap-1 sm:items-end">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold">
+                            <CheckCircle
+                              className="h-4 w-4 text-[var(--sf-emerald-soft)]"
+                              aria-hidden="true"
+                            />
+                            <span className="text-[var(--sf-foreground)]">
+                              {isId ? 'Dilamar' : 'Applied'}
+                            </span>
+                            <StatusBadge status={existingApplication.status} size="sm" />
+                          </div>
+                          <span className="text-[11px] tabular-nums text-[var(--sf-text-muted)]">
+                            {isId ? 'Dikirim' : 'Submitted'}{' '}
+                            {new Date(existingApplication.created_at).toLocaleDateString(localeTag)}
+                          </span>
+                        </div>
+                      ) : existingApplication?.status === 'Withdrawn' ? (
+                        <div className="flex flex-col items-start gap-2 sm:items-end">
+                          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sf-text-muted)]">
+                            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{isId ? 'Ditarik' : 'Withdrawn'}</span>
+                            <StatusBadge status="Withdrawn" size="sm" />
+                          </div>
+                          {isRoleOpen ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedRole(role);
+                                setIsApplyModalOpen(true);
+                              }}
+                              className="sf-btn-secondary h-9 rounded-md px-3.5 text-xs cursor-pointer"
+                            >
+                              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                              {isId ? 'Lamar Ulang' : 'Re-apply for Role'}
+                            </button>
+                          ) : (
+                            <span className="rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--sf-text-muted)]">
+                              {!isProjectOpen
+                                ? isId
+                                  ? 'Proyek Ditutup'
+                                  : 'Project Closed'
+                                : isId
+                                  ? 'Posisi Terisi'
+                                  : 'Position Filled'}
+                            </span>
+                          )}
+                        </div>
+                      ) : isCreator ? (
+                        <span className="rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--sf-text-muted)]">
+                          {isId ? 'Peran Proyekmu' : 'Your Project Role'}
+                        </span>
+                      ) : !isRoleOpen ? (
+                        <span className="rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--sf-text-muted)]">
+                          {!project || project.status !== 'Open'
+                            ? isId
+                              ? 'Proyek Ditutup'
+                              : 'Project Closed'
+                            : isId
+                              ? 'Posisi Terisi'
+                              : 'Position Filled'}
+                        </span>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => {
                             setSelectedRole(role);
                             setIsApplyModalOpen(true);
                           }}
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-sky-700/60 bg-sky-950/40 text-sky-300 hover:bg-sky-900/60 text-xs font-bold transition-colors cursor-pointer"
+                          className="sf-btn-primary h-10 rounded-md px-4 text-xs cursor-pointer"
                         >
-                          <Send className="w-3.5 h-3.5" />
-                          Re-apply for this Role
+                          <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                          {isId ? 'Lamar Peran Ini' : 'Apply for Role'}
                         </button>
-                      ) : (
-                        <span className="text-xs font-medium text-slate-400 bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl">
-                          {!isProjectOpen ? 'Project Closed' : 'Position Filled'}
-                        </span>
                       )}
                     </div>
-                  ) : isCreator ? (
-                    <span className="text-xs font-medium text-slate-400 bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl">
-                      Your Project Role
-                    </span>
-                  ) : !isRoleOpen ? (
-                    <span className="text-xs font-medium text-slate-400 bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-xl">
-                      {!project || project.status !== 'Open' ? 'Project Closed' : 'Position Filled'}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedRole(role);
-                        setIsApplyModalOpen(true);
-                      }}
-                      className="sf-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs cursor-pointer"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      Apply for this Role
-                    </button>
-                  )}
+                  </div>
+                </ScrollReveal>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Delete Confirmation Modal */}
+        {showDeleteConfirm && (
+          <ModalPortal>
+            <div
+              className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 backdrop-blur-sm sm:p-6"
+              data-lenis-prevent
+            >
+              <div className="my-auto w-full max-w-md space-y-4 rounded-lg border border-[var(--sf-maroon)]/40 bg-[var(--sf-surface)] p-6 shadow-xl">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md border border-[var(--sf-maroon)]/35 bg-[var(--sf-maroon)]/10 text-[var(--sf-maroon)]">
+                  <Trash2 className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-medium text-[var(--sf-foreground)]">
+                    {isId ? 'Hapus proyek?' : 'Delete project?'}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--sf-text-muted)]">
+                    {isId ? (
+                      <>
+                        Yakin ingin menghapus{' '}
+                        <strong className="font-semibold text-[var(--sf-foreground)]">
+                          &ldquo;{project.title}&rdquo;
+                        </strong>
+                        ? Tindakan ini akan menghapus permanen seluruh peran terkait dan catatan
+                        pelamar.
+                      </>
+                    ) : (
+                      <>
+                        Are you sure you want to delete{' '}
+                        <strong className="font-semibold text-[var(--sf-foreground)]">
+                          &ldquo;{project.title}&rdquo;
+                        </strong>
+                        ? This permanently removes all associated roles and applicant records.
+                      </>
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center justify-end gap-2 border-t border-[var(--sf-border)] pt-4">
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={() => setShowDeleteConfirm(false)}
+                    className="sf-btn-secondary h-9 rounded-md px-3.5 text-xs cursor-pointer"
+                  >
+                    {isId ? 'Batal' : 'Cancel'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={handleDeleteProject}
+                    className="h-9 rounded-md bg-rose-600 px-3.5 text-xs font-semibold [color:#ffffff] transition-colors hover:bg-rose-500 cursor-pointer disabled:opacity-50"
+                  >
+                    {isDeleting
+                      ? isId
+                        ? 'Menghapus...'
+                        : 'Deleting...'
+                      : isId
+                        ? 'Konfirmasi Hapus'
+                        : 'Confirm Delete'}
+                  </button>
                 </div>
               </div>
-              </ScrollReveal>
-            );
-          })}
-        </div>
+            </div>
+          </ModalPortal>
+        )}
+
+        {/* Poster Full-Screen Lightbox */}
+        {remotePosterUrl && (
+          <PosterLightboxModal
+            isOpen={isPosterLightboxOpen}
+            src={remotePosterUrl}
+            alt={`${project.title} poster`}
+            title={project.title}
+            onClose={() => setIsPosterLightboxOpen(false)}
+          />
+        )}
+
+        {/* Role Application Modal */}
+        <RoleApplyModal
+          isOpen={isApplyModalOpen}
+          onClose={() => {
+            setIsApplyModalOpen(false);
+            setSelectedRole(null);
+          }}
+          role={selectedRole}
+          project={project}
+          onSuccess={() => {
+            loadUserApps();
+          }}
+        />
+
+        <ProjectEditorModal
+          isOpen={isProjectEditorOpen}
+          project={project}
+          onClose={() => setIsProjectEditorOpen(false)}
+          onSaved={loadProject}
+        />
+
+        <BoostProjectModal
+          isOpen={isBoostModalOpen}
+          project={project}
+          onClose={() => setIsBoostModalOpen(false)}
+          onBoosted={() => void loadProject()}
+        />
       </div>
-
-      {/* Delete Confirmation Modal */}
-      {showDeleteConfirm && (
-        <ModalPortal>
-        <div className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain p-4 bg-black/80 backdrop-blur-sm sm:p-6" data-lenis-prevent>
-          <div className="my-auto bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-900/60 p-6 shadow-2xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-950 text-rose-400 border border-rose-800/80 flex items-center justify-center">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-white">Delete Project?</h3>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Are you sure you want to delete <strong className="text-white">&ldquo;{project.title}&rdquo;</strong>? This action will permanently remove all associated roles and applicant records.
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => setShowDeleteConfirm(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleDeleteProject}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer"
-              >
-                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-        </ModalPortal>
-      )}
-
-      {/* Role Application Modal */}
-      <RoleApplyModal
-        isOpen={isApplyModalOpen}
-        onClose={() => {
-          setIsApplyModalOpen(false);
-          setSelectedRole(null);
-        }}
-        role={selectedRole}
-        project={project}
-        onSuccess={() => {
-          loadUserApps();
-        }}
-      />
-
-      <ProjectEditorModal
-        isOpen={isProjectEditorOpen}
-        project={project}
-        onClose={() => setIsProjectEditorOpen(false)}
-        onSaved={loadProject}
-      />
-
-      <BoostProjectModal
-        isOpen={isBoostModalOpen}
-        project={project}
-        onClose={() => setIsBoostModalOpen(false)}
-        onBoosted={() => void loadProject()}
-      />
     </div>
   );
 }
@@ -700,10 +877,10 @@ export default function ProjectDetailPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="container mx-auto px-4 max-w-4xl py-12 animate-pulse space-y-6 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
-          <div className="h-6 w-32 bg-[var(--bg-elevated)] rounded" />
-          <div className="h-10 w-2/3 bg-[var(--bg-elevated)] rounded" />
-          <div className="h-32 bg-[var(--bg-surface)] rounded-3xl border border-[var(--border-subtle)] p-6" />
+        <div className="container mx-auto min-h-screen max-w-5xl animate-pulse space-y-6 bg-[var(--sf-canvas)] px-4 py-12 text-[var(--sf-foreground)] sm:px-6">
+          <div className="h-5 w-36 rounded bg-[var(--bg-elevated)]" />
+          <div className="h-10 w-2/3 rounded bg-[var(--bg-elevated)]" />
+          <div className="h-36 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface)] p-6" />
         </div>
       }
     >

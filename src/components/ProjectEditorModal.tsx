@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Check, ImagePlus, Loader2, Plus, Trash2, Users, X } from 'lucide-react';
+import { AlertCircle, Check, Plus, Trash2, Users, X } from 'lucide-react';
 import type { Profile, ProjectCategory, ProjectStatus, ProjectWithRoles, RoleNeeded, RoleStatus } from '@/types/database';
 import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
-import { MEDIA_SPECS, prepareImageForCrop, uploadProjectBanner } from '@/lib/mediaUpload';
-import { ImageCropper } from '@/components/profile/ImageCropper';
+import { useLanguage } from '@/context/LanguageContext';
+import { translateCategory } from '@/lib/i18n';
+import { ProjectMediaUploader } from '@/components/ProjectMediaUploader';
 import { CardStylePicker } from '@/components/CardStylePicker';
 import {
   normalizeCardEffects,
@@ -19,16 +20,6 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import { SkillCombobox } from '@/components/ui/SkillCombobox';
-
-const STATUS_OPTIONS: SelectOption[] = [
-  { value: 'Open', label: 'Open' },
-  { value: 'Closed', label: 'Closed' },
-];
-
-const ROLE_STATUS_OPTIONS: SelectOption[] = [
-  { value: 'Open', label: 'Open' },
-  { value: 'Filled', label: 'Filled' },
-];
 
 type EditableRole = RoleNeeded & { skillsText: string; isNew?: boolean };
 
@@ -46,10 +37,30 @@ export function ProjectEditorModal({
   onSaved,
 }: ProjectEditorModalProps) {
   const { user, isAdmin } = useAuth();
+  const { language, isId } = useLanguage();
   const { notify } = useToast();
+
+  const statusOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: 'Open', label: isId ? 'Terbuka' : 'Open' },
+      { value: 'Closed', label: isId ? 'Ditutup' : 'Closed' },
+    ],
+    [isId]
+  );
+
+  const roleStatusOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: 'Open', label: isId ? 'Terbuka' : 'Open' },
+      { value: 'Filled', label: isId ? 'Terisi' : 'Filled' },
+    ],
+    [isId]
+  );
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<ProjectCategory>('Student Project');
+  const [customCategory, setCustomCategory] = useState('');
+  const customCategoryInputRef = useRef<HTMLInputElement | null>(null);
   const [status, setStatus] = useState<ProjectStatus>('Open');
   const [deadline, setDeadline] = useState('');
   const [commitment, setCommitment] = useState('');
@@ -61,9 +72,8 @@ export function ProjectEditorModal({
   const [cardTheme, setCardTheme] = useState<CardThemeId>('default');
   const [cardEffects, setCardEffects] = useState<CardEffectId[]>([]);
   const [bannerUrl, setBannerUrl] = useState('');
-  const [bannerCropSrc, setBannerCropSrc] = useState<string | null>(null);
-  const [isUploadingBanner, setIsUploadingBanner] = useState(false);
-  const bannerInputRef = useRef<HTMLInputElement>(null);
+  const [posterUrl, setPosterUrl] = useState('');
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [roles, setRoles] = useState<EditableRole[]>([]);
   const [deletedRoleIds, setDeletedRoleIds] = useState<string[]>([]);
   const [candidates, setCandidates] = useState<Profile[]>([]);
@@ -73,11 +83,28 @@ export function ProjectEditorModal({
   const [isTransferring, setIsTransferring] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isOtherCategory = category.trim().toLowerCase() === 'other';
+  const resolvedCategory: ProjectCategory = isOtherCategory
+    ? customCategory.trim() || 'Other'
+    : category;
+
   useEffect(() => {
     if (!isOpen || !project) return;
     setTitle(project.title);
     setDescription(project.description);
-    setCategory(project.category);
+    const knownCategory = PROJECT_CATEGORIES.some(
+      (item) => item.toLowerCase() === (project.category || '').trim().toLowerCase()
+    );
+    if (knownCategory) {
+      setCategory(project.category);
+      setCustomCategory('');
+    } else if (project.category?.trim()) {
+      setCategory('Other');
+      setCustomCategory(project.category.trim());
+    } else {
+      setCategory('Web App');
+      setCustomCategory('');
+    }
     setStatus(project.status);
     setDeadline(project.application_deadline ? project.application_deadline.slice(0, 10) : '');
     setCommitment(project.time_commitment ?? '');
@@ -92,8 +119,13 @@ export function ProjectEditorModal({
       [project.banner_url, project.cover_seed].find(
         (candidate) => typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
       ) ?? '';
+    const initialPoster =
+      typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim())
+        ? project.poster_url.trim()
+        : '';
     setBannerUrl(initialBanner);
-    setIsUploadingBanner(false);
+    setPosterUrl(initialPoster);
+    setIsUploadingMedia(false);
     setRoles(
       project.roles.map((role) => ({
         ...role,
@@ -105,6 +137,12 @@ export function ProjectEditorModal({
     setConfirmTransfer(false);
     setError(null);
   }, [isOpen, project]);
+
+  useEffect(() => {
+    if (isOtherCategory && isOpen) {
+      requestAnimationFrame(() => customCategoryInputRef.current?.focus());
+    }
+  }, [isOtherCategory, isOpen]);
 
   useEffect(() => {
     if (!isOpen || !project) return;
@@ -147,30 +185,22 @@ export function ProjectEditorModal({
     };
   }, [isOpen, project]);
 
-  const categoryOptions = useMemo<SelectOption[]>(() => {
-    const base: SelectOption[] = PROJECT_CATEGORIES.map((item) => ({
-      value: item,
-      label: item,
-    }));
-    const extras: SelectOption[] = [];
-    const seen = new Set(PROJECT_CATEGORIES.map((item) => item.toLowerCase()));
-    for (const candidate of [project?.category, category]) {
-      const trimmed = candidate?.trim();
-      if (trimmed && !seen.has(trimmed.toLowerCase())) {
-        seen.add(trimmed.toLowerCase());
-        extras.push({ value: trimmed, label: trimmed });
-      }
-    }
-    return [...extras, ...base];
-  }, [category, project?.category]);
+  const categoryOptions = useMemo<SelectOption[]>(
+    () =>
+      PROJECT_CATEGORIES.map((item) => ({
+        value: item,
+        label: translateCategory(item, language),
+      })),
+    [language]
+  );
 
   const transferOptions = useMemo<SelectOption[]>(
     () =>
       candidates.map((candidate) => ({
         value: candidate.id,
-        label: `${candidate.full_name} · ${candidate.major || 'Student'}`,
+        label: `${candidate.full_name} · ${candidate.major || (isId ? 'Mahasiswa' : 'Student')}`,
       })),
-    [candidates]
+    [candidates, isId]
   );
 
   if (!isOpen || !project) return null;
@@ -185,7 +215,7 @@ export function ProjectEditorModal({
     setRoles((current) => [
       ...current,
       {
-        id: `new-${Date.now()}`,
+        id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         project_id: project.id,
         role_title: '',
         required_skills: [],
@@ -203,60 +233,30 @@ export function ProjectEditorModal({
     setRoles((current) => current.filter((item) => item.id !== role.id));
   };
 
-  const uploadCroppedBanner = async (fileOrDataUrl: File | string) => {
-    if (!project) return;
-    setError(null);
-    setIsUploadingBanner(true);
-    try {
-      const publicUrl = await uploadProjectBanner(project.creator_id, fileOrDataUrl, project.id);
-      setBannerUrl(publicUrl);
-      notify({ title: 'Project banner updated', tone: 'success' });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not upload project banner.';
-      setError(message);
-      notify({ title: 'Banner upload failed', description: message, tone: 'error' });
-    } finally {
-      setIsUploadingBanner(false);
-    }
-  };
-
-  const handleBannerUpload = async (file?: File) => {
-    if (!file || !project) return;
-    setError(null);
-    setIsUploadingBanner(true);
-    const prepared = await prepareImageForCrop(file, 'project-banner');
-    setIsUploadingBanner(false);
-
-    if (!prepared.ok) {
-      setError(prepared.error);
-      notify({ title: 'Banner upload blocked', description: prepared.error, tone: 'error' });
-      return;
-    }
-
-    if (prepared.mode === 'gif') {
-      await uploadCroppedBanner(prepared.file);
-      return;
-    }
-
-    setBannerCropSrc(prepared.dataUrl);
-  };
-
-  const handleRemoveBanner = () => {
-    setBannerUrl('');
-  };
-
   const handleSave = async () => {
-    if (isUploadingBanner) {
-      setError('Please wait for the banner upload to finish.');
+    if (isUploadingMedia) {
+      setError(
+        isId
+          ? 'Tunggu unggahan media selesai terlebih dahulu.'
+          : 'Please wait for the media upload to finish.'
+      );
       return;
     }
     if (!title.trim() || !description.trim()) {
-      setError('Project title and description are required.');
+      setError(
+        isId
+          ? 'Judul dan deskripsi proyek wajib diisi.'
+          : 'Project title and description are required.'
+      );
       return;
     }
     const emptyRole = roles.find((role) => !role.role_title.trim());
     if (emptyRole) {
-      setError('Every role needs a title, or remove the empty row.');
+      setError(
+        isId
+          ? 'Setiap peran memerlukan judul, atau hapus baris yang kosong.'
+          : 'Every role needs a title, or remove the empty row.'
+      );
       return;
     }
 
@@ -286,13 +286,14 @@ export function ProjectEditorModal({
             projectData: {
               title: title.trim(),
               description: description.trim(),
-              category,
+              category: resolvedCategory,
               status,
               application_deadline: deadline ? new Date(deadline).toISOString() : null,
               time_commitment: commitment.trim(),
               team_size: Math.max(1, Number(teamSize) || 1),
               is_cross_campus: crossCampus,
               banner_url: bannerUrl || null,
+              poster_url: posterUrl || null,
               cover_seed: bannerUrl || null,
               ...(isAdmin
                 ? {
@@ -340,12 +341,13 @@ export function ProjectEditorModal({
         await dataService.updateProject(project.id, {
           title: title.trim(),
           description: description.trim(),
-          category,
+          category: resolvedCategory,
           application_deadline: deadline ? new Date(deadline).toISOString() : null,
           time_commitment: commitment.trim(),
           team_size: Math.max(1, Number(teamSize) || 1),
           is_cross_campus: crossCampus,
           banner_url: bannerUrl || null,
+          poster_url: posterUrl || null,
           cover_seed: bannerUrl || null,
           ...(isAdmin
             ? {
@@ -365,13 +367,22 @@ export function ProjectEditorModal({
         }
       }
 
-      notify({ title: 'Project updated', tone: 'success' });
+      notify({ title: isId ? 'Proyek diperbarui' : 'Project updated', tone: 'success' });
       onSaved();
       onClose();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not save this project.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal menyimpan proyek ini.'
+            : 'Could not save this project.';
       setError(message);
-      notify({ title: 'Could not update project', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal memperbarui proyek' : 'Could not update project',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -387,7 +398,11 @@ export function ProjectEditorModal({
           data: { session },
         } = await supabase.auth.getSession();
         if (!session?.access_token) {
-          throw new Error('Admin session expired. Please sign in again.');
+          throw new Error(
+            isId
+              ? 'Sesi admin berakhir. Silakan masuk kembali.'
+              : 'Admin session expired. Please sign in again.'
+          );
         }
         const res = await fetch('/api/admin/manage', {
           method: 'POST',
@@ -402,17 +417,27 @@ export function ProjectEditorModal({
           }),
         });
         const data = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(data?.error || 'Admin transfer failed.');
+        if (!res.ok)
+          throw new Error(data?.error || (isId ? 'Transfer admin gagal.' : 'Admin transfer failed.'));
       } else {
         await dataService.transferProjectOwnership(project.id, transferTarget);
       }
-      notify({ title: 'Ownership transferred', tone: 'success' });
+      notify({ title: isId ? 'Kepemilikan dipindahkan' : 'Ownership transferred', tone: 'success' });
       onSaved();
       onClose();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not transfer ownership.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal memindahkan kepemilikan.'
+            : 'Could not transfer ownership.';
       setError(message);
-      notify({ title: 'Transfer failed', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Transfer gagal' : 'Transfer failed',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsTransferring(false);
     }
@@ -420,445 +445,482 @@ export function ProjectEditorModal({
 
   return (
     <ModalPortal>
-    <div
-      className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-md sm:p-6"
-      data-lenis-prevent
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-sf-border bg-sf-surface shadow-2xl">
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-sf-border px-5 py-4">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-sf-foreground">Edit project</h2>
-            <p className="mt-0.5 text-[11px] text-sf-muted">
-              Update details, roles, slots, and ownership.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sf-border bg-sf-inset text-sf-muted transition-colors hover:text-sf-foreground"
-            aria-label="Close project editor"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+      <div
+        className="fixed inset-0 z-[150] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-sm sm:p-6"
+        data-lenis-prevent
+        role="presentation"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <div className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] shadow-2xl">
+          {/* Header */}
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--sf-border)] px-5 py-4">
+            <div>
+              <h2 className="text-lg font-medium tracking-tight text-[var(--sf-foreground)]">
+                {isId ? 'Edit proyek' : 'Edit project'}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
+                {isId
+                  ? 'Perbarui detail, media poster, peran, kuota, dan kepemilikan.'
+                  : 'Update details, poster media, roles, slots, and ownership.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-foreground)] cursor-pointer"
+              aria-label={isId ? 'Tutup editor proyek' : 'Close project editor'}
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
 
-          <section className="space-y-3">
-            <h3 className="text-xs font-medium text-sf-muted">Project banner</h3>
-            <div className="flex flex-col gap-3 rounded-2xl border border-sf-border bg-sf-inset p-3.5 sm:flex-row sm:items-center">
-              <div className="relative aspect-[16/5] w-full shrink-0 overflow-hidden rounded-xl border border-sf-border bg-sf-surface sm:w-56">
-                {bannerUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={bannerUrl}
-                    alt={`${title || project.title} banner`}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-1 text-sf-muted">
-                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                    <span className="text-[11px] font-medium">No banner</span>
-                  </div>
-                )}
-                {isUploadingBanner && (
-                  <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-sf-canvas/80 text-xs font-medium text-sf-foreground backdrop-blur-sm">
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Uploading...
-                  </div>
-                )}
-              </div>
-              <div className="space-y-2">
-                <input
-                  ref={bannerInputRef}
-                  type="file"
-                  disabled={isUploadingBanner || isSaving}
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  className="sr-only"
-                  onChange={(event) => {
-                    void handleBannerUpload(event.target.files?.[0]);
-                    event.target.value = '';
-                  }}
-                />
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={isUploadingBanner || isSaving}
-                    onClick={() => bannerInputRef.current?.click()}
-                    className="sf-btn-secondary h-9 rounded-xl text-xs disabled:opacity-60"
-                  >
-                    {isUploadingBanner ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    {isUploadingBanner ? 'Uploading...' : 'Upload banner'}
-                  </button>
-                  {bannerUrl && !isUploadingBanner && (
-                    <button
-                      type="button"
-                      disabled={isSaving}
-                      onClick={handleRemoveBanner}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-muted transition-colors hover:text-rose-400 disabled:opacity-60"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Remove banner
-                    </button>
-                  )}
+          {/* Flat Hairline-Separated Body */}
+          <div className="min-h-0 flex-1 divide-y divide-[var(--sf-border)] overflow-y-auto px-5">
+            {error && (
+              <div className="py-4">
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-md border border-[var(--sf-maroon)]/40 bg-[var(--sf-maroon)]/10 px-3 py-2.5 text-xs font-medium text-[var(--sf-maroon)]"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{error}</span>
                 </div>
-                <p className="text-[11px] text-sf-muted">
-                  JPG, PNG, WebP, or GIF (max 5MB).
-                </p>
               </div>
-            </div>
-          </section>
+            )}
 
-          <section className="space-y-3">
-            <h3 className="text-xs font-medium text-sf-muted">Project details</h3>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 sm:col-span-2">
-                <span className="text-[11px] font-semibold text-sf-muted">Title</span>
-                <input
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  className="h-10 w-full rounded-xl border border-sf-border bg-sf-inset px-3 text-sm text-sf-foreground focus:border-sf-action focus:outline-none"
-                />
-              </label>
-              <label className="space-y-1 sm:col-span-2">
-                <span className="text-[11px] font-semibold text-sf-muted">Description</span>
-                <textarea
-                  rows={4}
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  className="w-full resize-none rounded-xl border border-sf-border bg-sf-inset p-3 text-sm text-sf-foreground focus:border-sf-action focus:outline-none"
-                />
-              </label>
-              <div className="space-y-1">
-                <span className="block text-[11px] font-semibold text-sf-muted">Category</span>
-                <SearchableSelect
-                  value={category}
-                  onChange={(val) => setCategory(val as ProjectCategory)}
-                  options={categoryOptions}
-                  allowCustom={true}
-                  customOptionLabel="Other (enter custom category)..."
-                  variant="inset"
-                  size="md"
-                  className="w-full"
-                  placeholder="Select category..."
-                  searchPlaceholder="Search categories or type custom..."
-                  ariaLabel="Project category"
-                />
-              </div>
-              <div className="space-y-1">
-                <span className="block text-[11px] font-semibold text-sf-muted">Status</span>
-                <CustomSelect
-                  value={status}
-                  onChange={(val) => setStatus(val as ProjectStatus)}
-                  options={STATUS_OPTIONS}
-                  searchable={false}
-                  variant="inset"
-                  size="md"
-                  className="w-full"
-                  ariaLabel="Project status"
-                />
-              </div>
-              <label className="space-y-1">
-                <span className="text-[11px] font-semibold text-sf-muted">Apply by</span>
-                <input
-                  type="date"
-                  value={deadline}
-                  onChange={(event) => setDeadline(event.target.value)}
-                  className="h-10 w-full rounded-xl border border-sf-border bg-sf-inset px-3 text-sm text-sf-foreground focus:border-sf-action focus:outline-none"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-[11px] font-semibold text-sf-muted">Commitment</span>
-                <input
-                  value={commitment}
-                  onChange={(event) => setCommitment(event.target.value)}
-                  placeholder="e.g. 8–10 hrs/week"
-                  className="h-10 w-full rounded-xl border border-sf-border bg-sf-inset px-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-sf-action focus:outline-none"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-[11px] font-semibold text-sf-muted">Team size</span>
-                <input
-                  type="number"
-                  min={1}
-                  value={teamSize}
-                  onChange={(event) => setTeamSize(Number(event.target.value))}
-                  className="h-10 w-full rounded-xl border border-sf-border bg-sf-inset px-3 text-sm text-sf-foreground focus:border-sf-action focus:outline-none"
-                />
-              </label>
-              <label className="flex items-center gap-2 rounded-xl border border-sf-border bg-sf-inset px-3 py-2 sm:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={crossCampus}
-                  onChange={(event) => setCrossCampus(event.target.checked)}
-                  className="h-4 w-4 accent-[var(--sf-action)]"
-                />
-                <span className="text-xs font-medium text-sf-foreground">
-                  Open this project to other campuses
-                </span>
-              </label>
-            </div>
-          </section>
+            {/* 1. Media & Poster */}
+            <section className="space-y-3 py-5">
+              <h3 className="text-xs font-semibold text-[var(--sf-foreground)]">
+                {isId ? 'Media & Poster' : 'Media & Poster'}
+              </h3>
+              <ProjectMediaUploader
+                userId={user?.id || project.creator_id}
+                projectId={project.id}
+                bannerUrl={bannerUrl}
+                posterUrl={posterUrl}
+                onChangeBannerUrl={setBannerUrl}
+                onChangePosterUrl={setPosterUrl}
+                onUploadingChange={setIsUploadingMedia}
+                disabled={isSaving}
+                onError={setError}
+              />
+            </section>
 
-          {isAdmin && (
-            <section className="space-y-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.05] p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-[var(--sf-emerald-soft)]">
-                  Admin Controls · Official Post &amp; Pin
-                </h3>
-                <span className="text-[10px] font-medium text-[var(--text-muted)]">
-                  Admin only
-                </span>
+            {/* 2. Project Details */}
+            <section className="space-y-3 py-5">
+              <h3 className="text-xs font-semibold text-[var(--sf-foreground)]">
+                {isId ? 'Detail proyek' : 'Project details'}
+              </h3>
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <label className="space-y-1.5 sm:col-span-2">
+                  <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                    {isId ? 'Judul' : 'Title'}
+                  </span>
+                  <input
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] focus:border-[var(--sf-action)] focus:outline-none"
+                  />
+                </label>
+
+                <label className="space-y-1.5 sm:col-span-2">
+                  <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                    {isId ? 'Deskripsi' : 'Description'}
+                  </span>
+                  <textarea
+                    rows={4}
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    className="w-full resize-y rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] p-3 text-sm text-[var(--sf-foreground)] focus:border-[var(--sf-action)] focus:outline-none"
+                  />
+                </label>
+
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-medium text-[var(--sf-text-muted)]">
+                    {isId ? 'Kategori' : 'Category'}
+                  </span>
+                  <SearchableSelect
+                    value={category}
+                    onChange={(val) => {
+                      setCategory(val as ProjectCategory);
+                      if (val.trim().toLowerCase() !== 'other') {
+                        setCustomCategory('');
+                      }
+                    }}
+                    options={categoryOptions}
+                    allowCustom={true}
+                    otherInlineMode={true}
+                    customOptionLabel={
+                      isId ? 'Lainnya (tulis kategori kustom)' : 'Other (enter custom category)'
+                    }
+                    variant="inset"
+                    size="md"
+                    className="w-full"
+                    placeholder={isId ? 'Pilih kategori' : 'Select category'}
+                    searchPlaceholder={
+                      isId ? 'Cari kategori atau ketik kustom' : 'Search categories or type custom'
+                    }
+                    ariaLabel={isId ? 'Kategori proyek' : 'Project category'}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-medium text-[var(--sf-text-muted)]">
+                    Status
+                  </span>
+                  <CustomSelect
+                    value={status}
+                    onChange={(val) => setStatus(val as ProjectStatus)}
+                    options={statusOptions}
+                    searchable={false}
+                    variant="inset"
+                    size="md"
+                    className="w-full"
+                    ariaLabel={isId ? 'Status proyek' : 'Project status'}
+                  />
+                </div>
+
+                {isOtherCategory && (
+                  <label className="space-y-1.5 sm:col-span-2">
+                    <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                      {isId ? 'Kategori kustom' : 'Custom category'}
+                    </span>
+                    <input
+                      ref={customCategoryInputRef}
+                      type="text"
+                      value={customCategory}
+                      onChange={(event) => setCustomCategory(event.target.value)}
+                      placeholder={
+                        isId
+                          ? 'mis., Kepanitiaan Fakultas, Riset Bioteknologi'
+                          : 'e.g., Faculty Committee, Biotech Research'
+                      }
+                      className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none"
+                    />
+                  </label>
+                )}
+
+                <label className="space-y-1.5">
+                  <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                    {isId ? 'Batas lamaran' : 'Apply by'}
+                  </span>
+                  <input
+                    type="date"
+                    value={deadline}
+                    onChange={(event) => setDeadline(event.target.value)}
+                    className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] focus:border-[var(--sf-action)] focus:outline-none"
+                  />
+                </label>
+
+                <label className="space-y-1.5">
+                  <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                    {isId ? 'Komitmen waktu' : 'Commitment'}
+                  </span>
+                  <input
+                    value={commitment}
+                    onChange={(event) => setCommitment(event.target.value)}
+                    placeholder={isId ? 'mis. 8–10 jam/minggu' : 'e.g. 8–10 hrs/week'}
+                    className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none"
+                  />
+                </label>
+
+                <label className="space-y-1.5">
+                  <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                    {isId ? 'Ukuran tim' : 'Team size'}
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    value={teamSize}
+                    onChange={(event) => setTeamSize(Number(event.target.value))}
+                    className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm tabular-nums text-[var(--sf-foreground)] focus:border-[var(--sf-action)] focus:outline-none"
+                  />
+                </label>
+
+                <div className="flex items-end pb-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--sf-foreground)]">
+                    <input
+                      type="checkbox"
+                      checked={crossCampus}
+                      onChange={(event) => setCrossCampus(event.target.checked)}
+                      className="h-4 w-4 rounded accent-[var(--sf-action)]"
+                    />
+                    <span>
+                      {isId ? 'Buka untuk kampus lain' : 'Open to other campuses'}
+                    </span>
+                  </label>
+                </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="flex items-center gap-2 rounded-xl border border-sf-border bg-sf-surface px-3 py-2.5">
-                  <input
-                    type="checkbox"
-                    checked={isOfficial}
-                    onChange={(event) => setIsOfficial(event.target.checked)}
-                    className="h-4 w-4 accent-[var(--sf-action)]"
-                  />
-                  <span className="text-xs font-medium text-sf-foreground">
-                    Enable Official Post badge
+            </section>
+
+            {/* 3. Admin Controls (flat) */}
+            {isAdmin && (
+              <section className="space-y-3 py-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-[var(--sf-emerald-soft)]">
+                    {isId ? 'Kontrol Admin · Post Resmi & Sematkan' : 'Admin Controls · Official Post & Pin'}
+                  </h3>
+                  <span className="text-xs text-[var(--sf-text-quiet)]">
+                    {isId ? 'Khusus Admin' : 'Admin only'}
                   </span>
-                </label>
-                <label className="flex items-center gap-2 rounded-xl border border-sf-border bg-sf-surface px-3 py-2.5">
-                  <input
-                    type="checkbox"
-                    checked={isPinned}
-                    onChange={(event) => setIsPinned(event.target.checked)}
-                    className="h-4 w-4 accent-[var(--sf-action)]"
-                  />
-                  <span className="text-xs font-medium text-sf-foreground">
-                    Pin to top of Opportunities
-                  </span>
-                </label>
+                </div>
+                <div className="flex flex-wrap gap-6">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--sf-foreground)]">
+                    <input
+                      type="checkbox"
+                      checked={isOfficial}
+                      onChange={(event) => setIsOfficial(event.target.checked)}
+                      className="h-4 w-4 rounded accent-[var(--sf-action)]"
+                    />
+                    <span>{isId ? 'Aktifkan lencana Post Resmi' : 'Enable Official Post badge'}</span>
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--sf-foreground)]">
+                    <input
+                      type="checkbox"
+                      checked={isPinned}
+                      onChange={(event) => setIsPinned(event.target.checked)}
+                      className="h-4 w-4 rounded accent-[var(--sf-action)]"
+                    />
+                    <span>{isId ? 'Sematkan di atas Peluang' : 'Pin to top of Opportunities'}</span>
+                  </label>
+                </div>
                 {isOfficial && (
-                  <label className="space-y-1 sm:col-span-2">
-                    <span className="text-[11px] font-semibold text-sf-muted">
-                      Official Badge Label
+                  <label className="block max-w-sm space-y-1.5 pt-1">
+                    <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                      {isId ? 'Label Lencana Resmi' : 'Official Badge Label'}
                     </span>
                     <input
                       value={officialLabel}
                       onChange={(event) => setOfficialLabel(event.target.value)}
-                      placeholder="e.g. Official, SkillForge Core, BEM UI"
-                      className="h-9 w-full rounded-xl border border-sf-border bg-sf-surface px-3 text-xs text-sf-foreground focus:border-sf-action focus:outline-none"
+                      placeholder={
+                        isId ? 'mis. Resmi, SkillForge Core, BEM UI' : 'e.g. Official, SkillForge Core, BEM UI'
+                      }
+                      className="h-9 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-xs text-[var(--sf-foreground)] focus:border-[var(--sf-action)] focus:outline-none"
                     />
                   </label>
                 )}
-              </div>
-            </section>
-          )}
-
-          <section className="space-y-3 rounded-2xl border border-sf-border bg-sf-inset/40 p-4">
-            <CardStylePicker
-              theme={cardTheme}
-              effects={cardEffects}
-              onChangeTheme={setCardTheme}
-              onChangeEffects={setCardEffects}
-              isAdmin={isAdmin}
-              previewTitle={title || project.title}
-              previewCategory={category}
-              previewOfficial={isOfficial}
-              previewOfficialLabel={officialLabel}
-              compact
-            />
-          </section>
-
-          <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-medium text-sf-muted">
-                Roles &amp; slots ({roles.length})
-              </h3>
-              <button type="button" onClick={addRole} className="sf-btn-secondary h-9 text-xs">
-                <Plus className="h-3.5 w-3.5" />
-                Add role
-              </button>
-            </div>
-
-            {roles.length === 0 && (
-              <p className="rounded-xl border border-dashed border-sf-border p-4 text-center text-xs text-sf-muted">
-                No roles yet. Add the first position to keep recruiting.
-              </p>
+              </section>
             )}
 
-            {roles.map((role) => (
-              <div key={role.id} className="rounded-2xl border border-sf-border bg-sf-inset/60 p-3">
-                <div className="grid gap-2 sm:grid-cols-[1fr_100px_110px_36px]">
-                  <input
-                    value={role.role_title}
-                    onChange={(event) => updateRole(role.id, { role_title: event.target.value })}
-                    placeholder="Role title"
-                    className="h-9 rounded-xl border border-sf-border bg-sf-surface px-3 text-xs text-sf-foreground placeholder:text-sf-quiet focus:border-sf-action focus:outline-none"
-                  />
-                  <label className="relative">
-                    <span className="sr-only">Open slots</span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={role.open_slots ?? 1}
-                      onChange={(event) =>
-                        updateRole(role.id, { open_slots: Number(event.target.value) })
-                      }
-                      className="h-9 w-full rounded-xl border border-sf-border bg-sf-surface px-2 text-xs text-sf-foreground focus:border-sf-action focus:outline-none"
-                    />
-                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-sf-quiet">
-                      slots
-                    </span>
-                  </label>
-                  <CustomSelect
-                    value={role.status}
-                    onChange={(val) => updateRole(role.id, { status: val as RoleStatus })}
-                    options={ROLE_STATUS_OPTIONS}
-                    searchable={false}
-                    variant="surface"
-                    size="sm"
-                    className="w-full"
-                    ariaLabel={`Status for ${role.role_title || 'role'}`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeRole(role)}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sf-border bg-sf-surface text-sf-muted transition-colors hover:border-rose-500/40 hover:text-rose-400"
-                    aria-label={`Delete ${role.role_title || 'role'}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                  <SkillCombobox
-                    value={role.required_skills}
-                    onChange={(next) =>
-                      updateRole(role.id, {
-                        required_skills: next,
-                        skillsText: next.join(', '),
-                      })
-                    }
-                    placeholder="Add required skills..."
-                    className="sm:col-span-4"
-                    ariaLabel={`Required skills for ${role.role_title || 'role'}`}
-                  />
+            {/* 4. Card Theme & FX (flat) */}
+            <section className="py-5">
+              <CardStylePicker
+                theme={cardTheme}
+                effects={cardEffects}
+                onChangeTheme={setCardTheme}
+                onChangeEffects={setCardEffects}
+                isAdmin={isAdmin}
+                previewTitle={title || project.title}
+                previewCategory={resolvedCategory}
+                previewOfficial={isOfficial}
+                previewOfficialLabel={officialLabel}
+                compact
+              />
+            </section>
+
+            {/* 5. Roles & Slots (flat hairline-divided rows) */}
+            <section className="space-y-3 py-5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold text-[var(--sf-foreground)]">
+                  {isId ? `Peran & kuota (${roles.length})` : `Roles & slots (${roles.length})`}
+                </h3>
+                <button
+                  type="button"
+                  onClick={addRole}
+                  className="sf-btn-secondary h-8 rounded-md px-3 text-xs cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isId ? 'Tambah peran' : 'Add role'}
+                </button>
+              </div>
+
+              {roles.length === 0 ? (
+                <p className="rounded-md border border-dashed border-[var(--sf-border-strong)] p-4 text-center text-xs text-[var(--sf-text-muted)]">
+                  {isId
+                    ? 'Belum ada peran. Tambahkan posisi pertama untuk terus merekrut.'
+                    : 'No roles yet. Add the first position to keep recruiting.'}
+                </p>
+              ) : (
+                <div className="divide-y divide-[var(--sf-border)] border-t border-[var(--sf-border)]">
+                  {roles.map((role) => (
+                    <div key={role.id} className="py-3.5">
+                      <div className="grid gap-2 sm:grid-cols-[1fr_96px_110px_36px]">
+                        <input
+                          value={role.role_title}
+                          onChange={(event) => updateRole(role.id, { role_title: event.target.value })}
+                          placeholder={isId ? 'Judul peran' : 'Role title'}
+                          className="h-9 rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-xs text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none"
+                        />
+                        <label className="relative">
+                          <span className="sr-only">{isId ? 'Kuota terbuka' : 'Open slots'}</span>
+                          <input
+                            type="number"
+                            min={1}
+                            value={role.open_slots ?? 1}
+                            onChange={(event) =>
+                              updateRole(role.id, { open_slots: Number(event.target.value) })
+                            }
+                            className="h-9 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-2 text-xs tabular-nums text-[var(--sf-foreground)] focus:border-[var(--sf-action)] focus:outline-none"
+                          />
+                          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[var(--sf-text-quiet)]">
+                            {isId ? 'kuota' : 'slots'}
+                          </span>
+                        </label>
+                        <CustomSelect
+                          value={role.status}
+                          onChange={(val) => updateRole(role.id, { status: val as RoleStatus })}
+                          options={roleStatusOptions}
+                          searchable={false}
+                          variant="surface"
+                          size="sm"
+                          className="w-full"
+                          ariaLabel={
+                            isId
+                              ? `Status untuk ${role.role_title || 'peran'}`
+                              : `Status for ${role.role_title || 'role'}`
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeRole(role)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] text-[var(--sf-text-muted)] transition-colors hover:border-[var(--sf-maroon)]/45 hover:text-[var(--sf-maroon)] cursor-pointer"
+                          aria-label={
+                            isId
+                              ? `Hapus ${role.role_title || 'peran'}`
+                              : `Delete ${role.role_title || 'role'}`
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <SkillCombobox
+                          value={role.required_skills}
+                          onChange={(next) =>
+                            updateRole(role.id, {
+                              required_skills: next,
+                              skillsText: next.join(', '),
+                            })
+                          }
+                          placeholder={
+                            isId ? 'Tambah skill yang dibutuhkan' : 'Add required skills'
+                          }
+                          className="sm:col-span-4"
+                          ariaLabel={
+                            isId
+                              ? `Skill yang dibutuhkan untuk ${role.role_title || 'peran'}`
+                              : `Required skills for ${role.role_title || 'role'}`
+                          }
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* 6. Transfer Ownership (flat) */}
+            <section className="space-y-3 py-5">
+              <div className="flex items-start gap-2">
+                <Users className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sf-gold)]" aria-hidden="true" />
+                <div>
+                  <h3 className="text-xs font-semibold text-[var(--sf-gold)]">
+                    {isId ? 'Pindahkan kepemilikan' : 'Transfer ownership'}
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--sf-text-muted)]">
+                    {isId
+                      ? 'Pemilik baru mendapat akses edit penuh. Kamu akan menjadi anggota biasa.'
+                      : 'The new owner gets full editing access. You will become a regular member.'}
+                  </p>
                 </div>
               </div>
-            ))}
-          </section>
 
-          <section className="space-y-3 rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
-            <div className="flex items-start gap-2">
-              <Users className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              <div>
-                <h3 className="text-xs font-medium text-[var(--sf-gold)]">
-                  Transfer ownership
-                </h3>
-                <p className="mt-1 text-[11px] leading-relaxed text-sf-muted">
-                  The new owner gets full editing access. You will become a regular member.
+              {candidates.length === 0 ? (
+                <p className="text-xs text-[var(--sf-text-muted)]">
+                  {isId
+                    ? 'Belum ada rekan tim. Pilih atau terima pelamar terlebih dahulu.'
+                    : 'No teammates available yet. Shortlist or accept an applicant first.'}
                 </p>
-              </div>
-            </div>
-
-            {candidates.length === 0 ? (
-              <p className="text-[11px] text-sf-muted">
-                No teammates available yet. Shortlist or accept an applicant first.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <SearchableSelect
-                  value={transferTarget}
-                  onChange={(val) => {
-                    setTransferTarget(val);
-                    setConfirmTransfer(false);
-                  }}
-                  options={transferOptions}
-                  variant="surface"
-                  size="sm"
-                  className="min-w-0 flex-1"
-                  placeholder="Choose a teammate"
-                  searchPlaceholder="Search teammates..."
-                  ariaLabel="Choose a teammate for ownership transfer"
-                />
-                {confirmTransfer ? (
-                  <div className="flex gap-2">
+              ) : (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <SearchableSelect
+                    value={transferTarget}
+                    onChange={(val) => {
+                      setTransferTarget(val);
+                      setConfirmTransfer(false);
+                    }}
+                    options={transferOptions}
+                    variant="surface"
+                    size="sm"
+                    className="min-w-0 flex-1"
+                    placeholder={isId ? 'Pilih rekan tim' : 'Choose a teammate'}
+                    searchPlaceholder={isId ? 'Cari rekan tim...' : 'Search teammates...'}
+                    ariaLabel={
+                      isId
+                        ? 'Pilih rekan tim untuk pemindahan kepemilikan'
+                        : 'Choose a teammate for ownership transfer'
+                    }
+                  />
+                  {confirmTransfer ? (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmTransfer(false)}
+                        className="sf-btn-secondary h-9 rounded-md px-3 text-xs cursor-pointer"
+                      >
+                        {isId ? 'Batal' : 'Cancel'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleTransfer}
+                        disabled={isTransferring}
+                        className="h-9 rounded-md bg-amber-500 px-3 text-xs font-semibold text-[#1b1208] cursor-pointer disabled:opacity-60"
+                      >
+                        {isTransferring
+                          ? isId
+                            ? 'Memindahkan...'
+                            : 'Transferring...'
+                          : isId
+                            ? 'Konfirmasi pemindahan'
+                            : 'Confirm transfer'}
+                      </button>
+                    </div>
+                  ) : (
                     <button
                       type="button"
-                      onClick={() => setConfirmTransfer(false)}
-                      className="h-9 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-semibold text-sf-muted"
+                      disabled={!transferTarget}
+                      onClick={() => setConfirmTransfer(true)}
+                      className="h-9 rounded-md border border-[var(--sf-gold)]/45 bg-[var(--sf-gold)]/12 px-3 text-xs font-semibold text-[var(--sf-gold)] transition-colors hover:bg-[var(--sf-gold)]/20 cursor-pointer disabled:opacity-40"
                     >
-                      Cancel
+                      {isId ? 'Pindahkan' : 'Transfer'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleTransfer}
-                      disabled={isTransferring}
-                      className="h-9 rounded-xl bg-amber-500 px-3 text-xs font-bold disabled:opacity-60"
-                    >
-                      {isTransferring ? 'Transferring...' : 'Confirm transfer'}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={!transferTarget}
-                    onClick={() => setConfirmTransfer(true)}
-                    className="h-9 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 text-xs font-bold text-amber-300 disabled:opacity-40"
-                  >
-                    Transfer
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
-        </div>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-sf-border bg-sf-surface px-5 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-10 rounded-xl border border-sf-border bg-sf-inset px-4 text-xs font-semibold text-sf-muted transition-colors hover:text-sf-foreground"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            className="sf-button-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold disabled:opacity-60"
-          >
-            <Check className="h-3.5 w-3.5" />
-            {isSaving ? 'Saving...' : 'Save project'}
-          </button>
+          {/* Footer */}
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--sf-border)] bg-[var(--sf-surface)] px-5 py-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="sf-btn-secondary h-9 rounded-md px-4 text-xs cursor-pointer"
+            >
+              {isId ? 'Batal' : 'Cancel'}
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isSaving || isUploadingMedia}
+              className="sf-btn-primary h-9 rounded-md px-4 text-xs cursor-pointer disabled:opacity-60"
+            >
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              {isSaving ? (isId ? 'Menyimpan...' : 'Saving...') : isId ? 'Simpan proyek' : 'Save project'}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-    {bannerCropSrc && (
-      <ImageCropper
-        src={bannerCropSrc}
-        aspect={MEDIA_SPECS['project-banner'].aspect}
-        title="Crop project banner"
-        outputWidth={MEDIA_SPECS['project-banner'].outputWidth}
-        minWidth={MEDIA_SPECS['project-banner'].minWidth}
-        minHeight={MEDIA_SPECS['project-banner'].minHeight}
-        onCancel={() => setBannerCropSrc(null)}
-        onSave={(croppedDataUrl) => {
-          setBannerCropSrc(null);
-          void uploadCroppedBanner(croppedDataUrl);
-        }}
-      />
-    )}
     </ModalPortal>
   );
 }

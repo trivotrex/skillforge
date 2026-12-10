@@ -143,11 +143,16 @@ input[type="radio"] {
   color: var(--sf-text-subtle) !important;
 }
 
-/* Accent buttons keep white type on the darkened ember fill. */
+/* Accent buttons keep >= 4.5:1 ink contrast on both Warm Campus Press and Cosmic Forge fills. */
 .sf-btn-primary,
 .sf-button-primary,
 .sf-btn-primary *,
 .sf-button-primary *,
+.sf-on-action,
+.sf-on-action * {
+  color: var(--sf-on-action) !important;
+}
+
 [class~="bg-blue-600"],
 [class~="bg-blue-500"],
 [class~="bg-rose-600"],

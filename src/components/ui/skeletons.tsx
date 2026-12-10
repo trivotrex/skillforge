@@ -5,22 +5,23 @@ const BASE = 'animate-pulse rounded bg-[var(--bg-elevated)]';
 export function ProjectCardSkeleton({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`flex h-full min-h-[280px] flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 ${className}`}
+      className={`flex h-full min-h-[280px] flex-col rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 ${className}`}
       aria-hidden="true"
     >
       <div className="flex items-center gap-2">
-        <div className={`${BASE} h-3.5 w-32`} />
+        <div className={`${BASE} h-5 w-20 rounded`} />
+        <div className={`${BASE} h-5 w-16 rounded`} />
       </div>
       <div className={`${BASE} mt-4 h-6 w-4/5`} />
       <div className={`${BASE} mt-2 h-4 w-full`} />
       <div className={`${BASE} mt-2 h-4 w-11/12`} />
       <div className="mt-5 flex gap-2">
-        <div className={`${BASE} h-7 w-24 rounded-xl`} />
-        <div className={`${BASE} h-7 w-20 rounded-xl`} />
+        <div className={`${BASE} h-7 w-24 rounded`} />
+        <div className={`${BASE} h-7 w-20 rounded`} />
       </div>
       <div className="mt-auto flex items-center justify-between gap-3 pt-6">
         <div className={`${BASE} h-5 w-24`} />
-        <div className={`${BASE} h-9 w-24 rounded-xl`} />
+        <div className={`${BASE} h-9 w-24 rounded-md`} />
       </div>
     </div>
   );

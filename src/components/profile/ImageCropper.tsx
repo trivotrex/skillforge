@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Minus, Move, Plus, RotateCcw, X } from 'lucide-react';
 import { ModalPortal } from '@/components/ui/ModalPortal';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface ImageCropperProps {
   src: string;
@@ -43,6 +44,7 @@ export function ImageCropper({
   onCancel,
   onSave,
 }: ImageCropperProps) {
+  const { isId } = useLanguage();
   const previewRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -367,7 +369,12 @@ export function ImageCropper({
           return;
         }
         image.onload = () => resolve();
-        image.onerror = () => reject(new Error('Could not decode image for cropping.'));
+        image.onerror = () =>
+          reject(
+            new Error(
+              isId ? 'Gagal menguraikan gambar untuk dipotong.' : 'Could not decode image for cropping.'
+            )
+          );
       });
 
       const imgW = image.naturalWidth || image.width;
@@ -412,7 +419,9 @@ export function ImageCropper({
 
       onSave(canvas.toDataURL('image/jpeg', 0.9));
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Could not crop image.');
+      setSaveError(
+        err instanceof Error ? err.message : isId ? 'Gagal memotong gambar.' : 'Could not crop image.'
+      );
     } finally {
       setIsSaving(false);
     }
@@ -442,7 +451,9 @@ export function ImageCropper({
             <div>
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
               <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                Drag to position · Pinch or scroll to zoom · Matches mobile &amp; desktop exactly
+                {isId
+                  ? 'Seret untuk memposisikan · Cubit atau gulir untuk memperbesar · Sama persis di seluler & desktop'
+                  : 'Drag to position · Pinch or scroll to zoom · Matches mobile & desktop exactly'}
               </p>
             </div>
             <button
@@ -450,7 +461,7 @@ export function ImageCropper({
               onClick={onCancel}
               disabled={isSaving}
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
-              aria-label="Cancel crop"
+              aria-label={isId ? 'Batal potong gambar' : 'Cancel crop'}
             >
               <X className="h-4 w-4" />
             </button>
@@ -462,22 +473,24 @@ export function ImageCropper({
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums">
                 {naturalSize && (
                   <span>
-                    Source: <strong className="text-[var(--text-primary)]">{naturalSize.width}×{naturalSize.height}</strong>
+                    {isId ? 'Sumber:' : 'Source:'}{' '}
+                    <strong className="text-[var(--text-primary)]">{naturalSize.width}×{naturalSize.height}</strong>
                   </span>
                 )}
                 <span>
-                  Output: <strong className="text-[var(--text-primary)]">{outputWidth}×{outputHeight}</strong> ({aspectLabel})
+                  {isId ? 'Hasil:' : 'Output:'}{' '}
+                  <strong className="text-[var(--text-primary)]">{outputWidth}×{outputHeight}</strong> ({aspectLabel})
                 </span>
               </div>
               {effectiveSource?.lowSharpness ? (
                 <span className="inline-flex items-center gap-1 font-medium text-[var(--sf-gold)]">
                   <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  Zoomed past native pixels
+                  {isId ? 'Diperbesar melewati piksel asli' : 'Zoomed past native pixels'}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 font-medium text-[var(--sf-emerald-soft)]">
                   <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  Sharp crop
+                  {isId ? 'Potongan tajam' : 'Sharp crop'}
                 </span>
               )}
             </div>
@@ -572,9 +585,9 @@ export function ImageCropper({
 
                 {/* Quiet drag cue badge when untouched */}
                 {!isInteracting && zoom === 1 && pan.x === 0 && pan.y === 0 && (
-                  <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-md bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+                  <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
                     <Move className="h-3 w-3" aria-hidden="true" />
-                    <span>Drag to frame</span>
+                    <span>{isId ? 'Seret untuk membingkai' : 'Drag to frame'}</span>
                   </div>
                 )}
               </div>
@@ -586,7 +599,7 @@ export function ImageCropper({
                 type="button"
                 onClick={() => applyZoom(zoom - 0.15)}
                 disabled={zoom <= 1}
-                aria-label="Zoom out"
+                aria-label={isId ? 'Perkecil' : 'Zoom out'}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
               >
                 <Minus className="h-3.5 w-3.5" />
@@ -599,13 +612,13 @@ export function ImageCropper({
                 value={zoom}
                 onChange={(event) => applyZoom(Number(event.target.value))}
                 className="sf-input-plain accent-[var(--sf-action)] h-1.5 w-full cursor-pointer"
-                aria-label="Zoom image"
+                aria-label={isId ? 'Perbesar atau perkecil gambar' : 'Zoom image'}
               />
               <button
                 type="button"
                 onClick={() => applyZoom(zoom + 0.15)}
                 disabled={zoom >= 3}
-                aria-label="Zoom in"
+                aria-label={isId ? 'Perbesar' : 'Zoom in'}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -618,10 +631,10 @@ export function ImageCropper({
                 onClick={handleReset}
                 disabled={zoom === 1 && pan.x === 0 && pan.y === 0}
                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-                title="Reset crop"
+                title={isId ? 'Atur ulang potongan' : 'Reset crop'}
               >
                 <RotateCcw className="h-3 w-3" />
-                Reset
+                {isId ? 'Atur ulang' : 'Reset'}
               </button>
             </div>
 
@@ -637,7 +650,9 @@ export function ImageCropper({
             {/* Footer Actions */}
             <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
               <span className="hidden text-[11px] text-[var(--text-muted)] sm:inline">
-                Use arrow keys to nudge · Esc to cancel
+                {isId
+                  ? 'Gunakan tombol panah untuk menggeser · Esc untuk batal'
+                  : 'Use arrow keys to nudge · Esc to cancel'}
               </span>
               <div className="ml-auto flex items-center gap-2">
                 <button
@@ -646,7 +661,7 @@ export function ImageCropper({
                   disabled={isSaving}
                   className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
                 >
-                  Cancel
+                  {isId ? 'Batal' : 'Cancel'}
                 </button>
                 <button
                   type="button"
@@ -654,7 +669,13 @@ export function ImageCropper({
                   disabled={isSaving}
                   className="sf-btn-primary h-9 rounded-lg px-4 text-xs font-semibold disabled:opacity-60 cursor-pointer"
                 >
-                  {isSaving ? 'Saving...' : 'Apply crop'}
+                  {isSaving
+                    ? isId
+                      ? 'Menyimpan...'
+                      : 'Saving...'
+                    : isId
+                      ? 'Terapkan potongan'
+                      : 'Apply crop'}
                 </button>
               </div>
             </div>

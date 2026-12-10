@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion as motionBase } from 'motion/react';
 import { ChevronRight, Hammer, Layers, RotateCcw, X } from 'lucide-react';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
+
+const motion = motionBase as any;
 
 export interface LogoOriginRect {
   left: number;
@@ -297,7 +299,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: explicitReduced ? 0.01 : 0.24, ease: EASE_EDITORIAL }}
-            onClick={(event) => {
+            onClick={(event: React.MouseEvent) => {
               if (event.target === event.currentTarget) onClose();
             }}
             data-lenis-prevent
@@ -358,7 +360,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                   role="button"
                   tabIndex={0}
                   onClick={triggerForgeStrike}
-                  onKeyDown={(event) => {
+                  onKeyDown={(event: React.KeyboardEvent) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
                       triggerForgeStrike();
@@ -484,7 +486,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                         viewBox="0 0 32 32"
                         fill="none"
                         role="img"
-                        aria-label="SkillForge mark geometry"
+                        aria-label={isId ? 'Geometri logo SkillForge' : 'SkillForge mark geometry'}
                         className="shrink-0 overflow-visible"
                       >
                         {/* Local specimen crosshair */}
@@ -557,7 +559,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                           transition={explicitReduced ? { duration: 0.01 } : SPRING_TACTILE}
                           onMouseEnter={() => setHoveredPart('upper')}
                           onMouseLeave={() => setHoveredPart(null)}
-                          onClick={(event) => {
+                          onClick={(event: React.MouseEvent) => {
                             event.stopPropagation();
                             setSelectedPart((curr) => (curr === 'upper' ? null : 'upper'));
                           }}
@@ -584,7 +586,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                           }
                           onMouseEnter={() => setHoveredPart('lower')}
                           onMouseLeave={() => setHoveredPart(null)}
-                          onClick={(event) => {
+                          onClick={(event: React.MouseEvent) => {
                             event.stopPropagation();
                             setSelectedPart((curr) => (curr === 'lower' ? null : 'lower'));
                           }}
@@ -616,7 +618,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                           }
                           onMouseEnter={() => setHoveredPart('keystone')}
                           onMouseLeave={() => setHoveredPart(null)}
-                          onClick={(event) => {
+                          onClick={(event: React.MouseEvent) => {
                             event.stopPropagation();
                             setSelectedPart((curr) => (curr === 'keystone' ? null : 'keystone'));
                           }}

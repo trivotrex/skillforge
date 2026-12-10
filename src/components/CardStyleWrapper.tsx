@@ -101,7 +101,7 @@ export function CardStyleWrapper({
       data-sf-card-theme={normalizedTheme}
       data-sf-card-effects={normalizedEffects.join(',')}
       style={styleVars}
-      className={`sf-card-styled relative flex h-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border ${
+      className={`sf-card-styled relative flex h-full min-w-0 max-w-full flex-col overflow-hidden rounded-lg border ${
         normalizedTheme !== 'default' ? spec.surfaceClass : ''
       } ${effectSet.has('neon-glow') && animateFx ? 'sf-fx-neon-glow' : ''} ${className}`}
     >

@@ -1,0 +1,451 @@
+'use client';
+
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { FileImage, ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import {
+  MEDIA_SPECS,
+  prepareImageForCrop,
+  preparePosterForUpload,
+  uploadProjectBanner,
+  uploadProjectPoster,
+} from '@/lib/mediaUpload';
+import { ImageCropper } from '@/components/profile/ImageCropper';
+import { useLanguage } from '@/context/LanguageContext';
+import { useToast } from '@/components/ui/ToastProvider';
+
+export type ProjectMediaMode = 'banner' | 'poster' | 'both';
+
+interface ProjectMediaUploaderProps {
+  userId: string;
+  projectId?: string;
+  bannerUrl: string;
+  posterUrl: string;
+  onChangeBannerUrl: (next: string) => void;
+  onChangePosterUrl: (next: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
+  disabled?: boolean;
+  onError?: (message: string | null) => void;
+}
+
+function inferInitialMode(bannerUrl: string, posterUrl: string): ProjectMediaMode {
+  if (bannerUrl && posterUrl) return 'both';
+  if (posterUrl) return 'poster';
+  return 'banner';
+}
+
+/**
+ * Flat, segmented project media uploader supporting:
+ * - Wide 16:5 Cover Banner (cropped cleanly via ImageCropper)
+ * - Uncropped vertical Event / Oprec Poster (natural portrait ratio preserved via object-contain)
+ * - Both simultaneously
+ */
+export function ProjectMediaUploader({
+  userId,
+  projectId,
+  bannerUrl,
+  posterUrl,
+  onChangeBannerUrl,
+  onChangePosterUrl,
+  onUploadingChange,
+  disabled = false,
+  onError,
+}: ProjectMediaUploaderProps) {
+  const { isId } = useLanguage();
+  const { notify } = useToast();
+  const bannerInputId = useId();
+  const posterInputId = useId();
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+  const posterInputRef = useRef<HTMLInputElement>(null);
+
+  const [mode, setMode] = useState<ProjectMediaMode>(() =>
+    inferInitialMode(bannerUrl, posterUrl)
+  );
+  const [bannerCropSrc, setBannerCropSrc] = useState<string | null>(null);
+  const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  const [isUploadingPoster, setIsUploadingPoster] = useState(false);
+
+  // Sync mode when editing an existing project whose URLs hydrate asynchronously
+  useEffect(() => {
+    if (bannerUrl && posterUrl) {
+      setMode('both');
+    } else if (posterUrl && !bannerUrl && mode === 'banner') {
+      setMode('poster');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(bannerUrl), Boolean(posterUrl)]);
+
+  useEffect(() => {
+    onUploadingChange?.(isUploadingBanner || isUploadingPoster);
+  }, [isUploadingBanner, isUploadingPoster, onUploadingChange]);
+
+  const uploadPreparedBanner = async (fileOrDataUrl: File | string) => {
+    if (!userId) return;
+    onError?.(null);
+    setIsUploadingBanner(true);
+    try {
+      const publicUrl = await uploadProjectBanner(userId, fileOrDataUrl, projectId);
+      onChangeBannerUrl(publicUrl);
+      notify({
+        title: isId ? 'Spanduk proyek diunggah' : 'Cover banner uploaded',
+        tone: 'success',
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal mengunggah spanduk proyek.'
+            : 'Could not upload cover banner.';
+      onError?.(message);
+      notify({
+        title: isId ? 'Unggah spanduk gagal' : 'Banner upload failed',
+        description: message,
+        tone: 'error',
+      });
+    } finally {
+      setIsUploadingBanner(false);
+    }
+  };
+
+  const handleBannerFile = async (file?: File) => {
+    if (!file || !userId) return;
+    onError?.(null);
+    setIsUploadingBanner(true);
+    const prepared = await prepareImageForCrop(file, 'project-banner');
+    setIsUploadingBanner(false);
+
+    if (!prepared.ok) {
+      onError?.(prepared.error);
+      notify({
+        title: isId ? 'Unggahan spanduk diblokir' : 'Banner upload blocked',
+        description: prepared.error,
+        tone: 'error',
+      });
+      return;
+    }
+
+    if (prepared.mode === 'gif') {
+      await uploadPreparedBanner(prepared.file);
+      return;
+    }
+
+    setBannerCropSrc(prepared.dataUrl);
+  };
+
+  const handlePosterFile = async (file?: File) => {
+    if (!file || !userId) return;
+    onError?.(null);
+    setIsUploadingPoster(true);
+    try {
+      const prepared = await preparePosterForUpload(file);
+      if (!prepared.ok) {
+        onError?.(prepared.error);
+        notify({
+          title: isId ? 'Unggahan poster diblokir' : 'Poster upload blocked',
+          description: prepared.error,
+          tone: 'error',
+        });
+        return;
+      }
+
+      const publicUrl = await uploadProjectPoster(userId, prepared.file, projectId);
+      onChangePosterUrl(publicUrl);
+      notify({
+        title: isId ? 'Poster proyek diunggah' : 'Event poster uploaded',
+        tone: 'success',
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal mengunggah poster proyek.'
+            : 'Could not upload project poster.';
+      onError?.(message);
+      notify({
+        title: isId ? 'Unggah poster gagal' : 'Poster upload failed',
+        description: message,
+        tone: 'error',
+      });
+    } finally {
+      setIsUploadingPoster(false);
+    }
+  };
+
+  const showBanner = mode === 'banner' || mode === 'both';
+  const showPoster = mode === 'poster' || mode === 'both';
+
+  const modeOptions: Array<{ id: ProjectMediaMode; label: string; attached?: boolean }> = [
+    {
+      id: 'banner',
+      label: isId ? 'Spanduk Sampul' : 'Cover Banner',
+      attached: Boolean(bannerUrl),
+    },
+    {
+      id: 'poster',
+      label: isId ? 'Poster Acara / Oprec' : 'Event / Oprec Poster',
+      attached: Boolean(posterUrl),
+    },
+    {
+      id: 'both',
+      label: isId ? 'Keduanya' : 'Both',
+      attached: Boolean(bannerUrl && posterUrl),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      {/* Flat Segmented Media Mode Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="group"
+          aria-label={isId ? 'Pilihan media proyek' : 'Project media format'}
+          className="inline-flex rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] p-1"
+        >
+          {modeOptions.map((option) => {
+            const active = mode === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={active}
+                disabled={disabled}
+                onClick={() => setMode(option.id)}
+                className={`inline-flex h-8 items-center gap-1.5 rounded px-3 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[var(--sf-surface)] text-[var(--sf-foreground)] shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-[var(--sf-border-strong)]'
+                    : 'text-[var(--sf-text-muted)] hover:text-[var(--sf-foreground)]'
+                }`}
+              >
+                <span>{option.label}</span>
+                {option.attached && (
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--sf-action)]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="text-xs text-[var(--sf-text-muted)]">
+          {isId ? 'Opsional · Maks 5 MB' : 'Optional · Max 5 MB'}
+        </span>
+      </div>
+
+      {/* Upload Panes — Flat Layout with Hairline Separators */}
+      <div className={showBanner && showPoster ? 'divide-y divide-[var(--sf-border)]' : ''}>
+        {showBanner && (
+          <div className={showPoster ? 'pb-5' : ''}>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="relative aspect-[16/5] w-full shrink-0 overflow-hidden rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] sm:w-64">
+                {bannerUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={bannerUrl}
+                    alt={isId ? 'Pratinjau spanduk sampul' : 'Cover banner preview'}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-1 text-[var(--sf-text-muted)]">
+                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                    <span className="text-xs font-medium">
+                      {isId ? 'Spanduk 16:5' : '16:5 cover banner'}
+                    </span>
+                  </div>
+                )}
+                {isUploadingBanner && (
+                  <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-[var(--sf-canvas)]/85 text-xs font-medium text-[var(--sf-foreground)]">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    {isId ? 'Mengunggah...' : 'Uploading...'}
+                  </div>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-2">
+                <div>
+                  <p className="text-xs font-medium text-[var(--sf-foreground)]">
+                    {isId ? 'Spanduk Sampul Lebar' : 'Wide Cover Banner'}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--sf-text-muted)]">
+                    {MEDIA_SPECS['project-banner'].requirementHint} ·{' '}
+                    {isId ? 'JPG, PNG, WebP, atau GIF' : 'JPG, PNG, WebP, or GIF'}
+                  </p>
+                </div>
+
+                <input
+                  ref={bannerInputRef}
+                  id={bannerInputId}
+                  type="file"
+                  disabled={disabled || isUploadingBanner}
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="sr-only"
+                  onChange={(event) => {
+                    void handleBannerFile(event.target.files?.[0]);
+                    event.target.value = '';
+                  }}
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={disabled || isUploadingBanner}
+                    onClick={() => bannerInputRef.current?.click()}
+                    className="sf-btn-secondary h-9 rounded-md px-3 text-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {isUploadingBanner ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {isUploadingBanner
+                      ? isId
+                        ? 'Mengunggah...'
+                        : 'Uploading...'
+                      : bannerUrl
+                        ? isId
+                          ? 'Ganti spanduk'
+                          : 'Replace banner'
+                        : isId
+                          ? 'Unggah spanduk'
+                          : 'Upload banner'}
+                  </button>
+
+                  {bannerUrl && !isUploadingBanner && (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => onChangeBannerUrl('')}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-maroon)] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isId ? 'Hapus' : 'Remove'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showPoster && (
+          <div className={showBanner ? 'pt-5' : ''}>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              <div className="relative flex h-56 w-44 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] p-1.5">
+                {posterUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={posterUrl}
+                    alt={isId ? 'Pratinjau poster proyek' : 'Event poster preview'}
+                    className="h-full w-full rounded object-contain"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-1.5 px-3 text-center text-[var(--sf-text-muted)]">
+                    <FileImage className="h-5 w-5" aria-hidden="true" />
+                    <span className="text-xs font-medium">
+                      {isId ? 'Poster 3:4 / A4' : '3:4 / 4:5 / A4'}
+                    </span>
+                    <span className="text-[11px] text-[var(--sf-text-quiet)]">
+                      {isId ? 'Rasio asli terjaga' : 'Uncropped portrait'}
+                    </span>
+                  </div>
+                )}
+                {isUploadingPoster && (
+                  <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-[var(--sf-canvas)]/85 text-xs font-medium text-[var(--sf-foreground)]">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    {isId ? 'Mengunggah...' : 'Uploading...'}
+                  </div>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-2 sm:pt-1">
+                <div>
+                  <p className="text-xs font-medium text-[var(--sf-foreground)]">
+                    {isId ? 'Poster / Flyer Vertikal' : 'Vertical Poster / Flyer'}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--sf-text-muted)]">
+                    {isId
+                      ? 'Ideal untuk poster oprec kepanitiaan, lomba, atau acara kampus. Ditampilkan penuh tanpa terpotong dengan zoom layar penuh.'
+                      : 'Built for committee oprec, competition, or campus event flyers. Displayed uncropped at natural portrait ratio with click-to-zoom.'}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--sf-text-quiet)]">
+                    {MEDIA_SPECS['project-poster'].requirementHint} ·{' '}
+                    {isId ? 'JPG, PNG, atau WebP (maks 5 MB)' : 'JPG, PNG, or WebP (max 5 MB)'}
+                  </p>
+                </div>
+
+                <input
+                  ref={posterInputRef}
+                  id={posterInputId}
+                  type="file"
+                  disabled={disabled || isUploadingPoster}
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(event) => {
+                    void handlePosterFile(event.target.files?.[0]);
+                    event.target.value = '';
+                  }}
+                />
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={disabled || isUploadingPoster}
+                    onClick={() => posterInputRef.current?.click()}
+                    className="sf-btn-secondary h-9 rounded-md px-3 text-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {isUploadingPoster ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <FileImage className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {isUploadingPoster
+                      ? isId
+                        ? 'Mengunggah...'
+                        : 'Uploading...'
+                      : posterUrl
+                        ? isId
+                          ? 'Ganti poster'
+                          : 'Replace poster'
+                        : isId
+                          ? 'Unggah poster'
+                          : 'Upload poster'}
+                  </button>
+
+                  {posterUrl && !isUploadingPoster && (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => onChangePosterUrl('')}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-maroon)] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isId ? 'Hapus' : 'Remove'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {bannerCropSrc && (
+        <ImageCropper
+          src={bannerCropSrc}
+          aspect={MEDIA_SPECS['project-banner'].aspect}
+          title={isId ? 'Potong spanduk proyek' : 'Crop project banner'}
+          outputWidth={MEDIA_SPECS['project-banner'].outputWidth}
+          minWidth={MEDIA_SPECS['project-banner'].minWidth}
+          minHeight={MEDIA_SPECS['project-banner'].minHeight}
+          onCancel={() => setBannerCropSrc(null)}
+          onSave={(croppedDataUrl) => {
+            setBannerCropSrc(null);
+            void uploadPreparedBanner(croppedDataUrl);
+          }}
+        />
+      )}
+    </div>
+  );
+}

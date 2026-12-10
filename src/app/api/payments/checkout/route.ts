@@ -168,10 +168,11 @@ export async function POST(request: Request) {
         );
       }
 
-      const orderId = `SF-STYLE-${Date.now()}`;
+      const orderId = `SF-STYLE-${Date.now()}-${auth.user.id.slice(0, 6)}`;
       const siteUrl = (
-        process.env.NEXT_PUBLIC_SITE_URL || 'https://skillforge.my.id'
+        process.env.NEXT_PUBLIC_SITE_URL || 'https://www.skillforge.my.id'
       ).replace(/\/+$/, '');
+      const paymentMethod = process.env.BAYARGG_PAYMENT_METHOD || 'qris';
       const gatewayAmountIdr = Math.max(1000, Math.round(totalIdr / 1.03));
       const bayarRes = await fetch(BAYARGG_CREATE_PAYMENT_URL, {
         method: 'POST',
@@ -182,7 +183,7 @@ export async function POST(request: Request) {
         },
         body: JSON.stringify({
           amount: gatewayAmountIdr,
-          payment_method: process.env.BAYARGG_PAYMENT_METHOD || 'qris',
+          payment_method: paymentMethod,
           description: `${orderId} - SkillForge Card Style (${normalizedTheme}${
             normalizedEffects.length ? ` + ${normalizedEffects.join(',')}` : ''
           })`,
@@ -203,22 +204,93 @@ export async function POST(request: Request) {
         (raw.data as BayarGgRecord | undefined) ??
         (raw.result as BayarGgRecord | undefined) ??
         raw;
+      const gatewayInvoiceId = pickString(dataObj, [
+        'invoice',
+        'invoice_id',
+        'invoice_number',
+        'gateway_invoice_id',
+        'id',
+      ]);
+      if (!gatewayInvoiceId) {
+        return NextResponse.json(
+          { error: 'BAYAR GG did not return a valid invoice ID for card style.' },
+          { status: 502 }
+        );
+      }
+
       const rawUrl = pickString(dataObj, ['payment_url', 'checkout_url', 'invoice_url', 'url']);
       const paymentUrl = rawUrl
         ? rawUrl.startsWith('/')
           ? `https://www.bayar.gg${rawUrl}`
           : rawUrl
         : null;
+      const qrString =
+        pickString(dataObj, [
+          'qr_string',
+          'qr_code',
+          'qris_string',
+          'qr_content',
+          'qr_data',
+        ]) || pickString(dataObj, ['qr_url', 'qris_url', 'qr_image']);
+      const finalAmount =
+        pickNumber(dataObj, [
+          'final_amount',
+          'total_amount',
+          'grand_total',
+          'amount_total',
+          'total',
+          'amount',
+          'nominal',
+        ]) ?? totalIdr;
+      const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+
+      const { error: txError } = await admin.from('payment_transactions').insert({
+        order_id: orderId,
+        gateway_invoice_id: gatewayInvoiceId,
+        user_id: auth.user.id,
+        payment_type: 'card_style',
+        plan_tier: 'card_style',
+        project_id: project.id,
+        amount_idr: totalIdr,
+        final_amount_idr: finalAmount,
+        currency: 'IDR',
+        payment_method: paymentMethod,
+        payment_url: paymentUrl,
+        qr_string: qrString,
+        status: 'pending',
+        expires_at: expiresAt,
+        customer_consent_at: new Date().toISOString(),
+        metadata: {
+          cardTheme: normalizedTheme,
+          cardEffects: normalizedEffects,
+        },
+      });
+
+      if (txError) {
+        console.error('Could not record card_style payment transaction:', txError);
+        return NextResponse.json(
+          {
+            error:
+              'Payment database migration is required for Card Style orders. Run the latest SQL migration in Supabase.',
+          },
+          { status: 500 }
+        );
+      }
 
       return NextResponse.json({
         status: 'pending',
         order_id: orderId,
+        invoice: gatewayInvoiceId,
         payment_type: 'card_style',
         project_id: project.id,
         cardTheme: normalizedTheme,
         cardEffects: normalizedEffects,
         amount_idr: totalIdr,
+        final_amount_idr: finalAmount,
         paymentUrl,
+        payment_url: paymentUrl,
+        qr_string: qrString,
+        expires_at: expiresAt,
       });
     }
 

@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, FileImage, Pin, ShieldCheck, Zap } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage, type AppLanguage } from '@/context/LanguageContext';
+import { getLocaleTag } from '@/lib/i18n';
 import { RoleApplyModal } from './RoleApplyModal';
 import { CardStyleWrapper } from './CardStyleWrapper';
 import { CategoryPill } from './ui/CategoryPill';
@@ -22,32 +24,38 @@ interface ProjectCardProps {
   matchSkills?: string[];
 }
 
-function formatStaticDate(iso: string): string {
+function formatStaticDate(iso: string, language: AppLanguage): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return date.toLocaleDateString(getLocaleTag(language), {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
-function formatRelativeTime(iso: string, nowMs: number): string {
+function formatRelativeTime(iso: string, nowMs: number, isId: boolean): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const minutes = Math.max(1, Math.round((nowMs - date.getTime()) / 60_000));
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return isId ? `${minutes} mnt lalu` : `${minutes}m ago`;
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return isId ? `${hours} jam lalu` : `${hours}h ago`;
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return `${Math.round(days / 30)}mo ago`;
+  if (days < 30) return isId ? `${days} hr lalu` : `${days}d ago`;
+  const months = Math.round(days / 30);
+  return isId ? `${months} bln lalu` : `${months}mo ago`;
 }
 
 function summarize(text: string): string {
   const clean = text.replace(/\s+/g, ' ').trim();
-  if (clean.length <= 110) return clean;
-  return `${clean.slice(0, 107).trimEnd()}…`;
+  if (clean.length <= 120) return clean;
+  return `${clean.slice(0, 117).trimEnd()}…`;
 }
 
 export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const { profile } = useAuth();
+  const { language, isId } = useLanguage();
   const userSkills = matchSkills ?? profile?.skill_tags ?? [];
   const hasMatchContext = userSkills.length > 0;
   const boostedProject = isProjectBoosted(project);
@@ -55,7 +63,6 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const openRoles = project.roles.filter((role) => role.status === 'Open');
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
   const [nowMs, setNowMs] = useState<number | null>(null);
-  const roleRowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setNowMs(Date.now());
@@ -65,41 +72,8 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
 
   const postedLabel =
     nowMs === null
-      ? formatStaticDate(project.created_at)
-      : formatRelativeTime(project.created_at, nowMs);
-  const roleDragRef = useRef<{ x: number; left: number } | null>(null);
-  const roleMovedRef = useRef(false);
-
-  const scrollRoles = () => {
-    const element = roleRowRef.current;
-    if (!element) return;
-    const atEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 4;
-    element.scrollTo({
-      left: atEnd ? 0 : element.scrollLeft + 240,
-      behavior: 'smooth',
-    });
-  };
-
-  const handleRolePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'touch') return;
-    const element = roleRowRef.current;
-    if (!element) return;
-    roleDragRef.current = { x: event.clientX, left: element.scrollLeft };
-    roleMovedRef.current = false;
-  };
-
-  const handleRolePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    const element = roleRowRef.current;
-    const drag = roleDragRef.current;
-    if (!element || !drag) return;
-    const delta = event.clientX - drag.x;
-    if (Math.abs(delta) > 4) roleMovedRef.current = true;
-    element.scrollLeft = drag.left - delta;
-  };
-
-  const handleRolePointerUp = () => {
-    roleDragRef.current = null;
-  };
+      ? formatStaticDate(project.created_at, language)
+      : formatRelativeTime(project.created_at, nowMs, isId);
 
   const best = openRoles
     .map((role) => ({
@@ -114,221 +88,235 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const bannerSrc = [project.banner_url, project.cover_seed].find(
     (candidate) => typeof candidate === 'string' && /^https?:\/\//i.test(candidate.trim())
   );
+  const posterSrc =
+    typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim())
+      ? project.poster_url.trim()
+      : null;
 
   return (
     <BlurFade className="h-full min-w-0">
-    <CardStyleWrapper
-      themeId={project.card_theme}
-      effects={project.card_effects}
-      className={`p-4 sm:p-5 sf-card-hover ${
-        boostedProject || proProject
-          ? 'sf-pro-card'
-          : 'border-sf-border bg-sf-surface'
-      }`}
-    >
-      <div className="min-w-0">
-        {bannerSrc && (
-          <Link
-            href={`/projects/${project.id}`}
-            className="mb-3 block aspect-[16/5] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)]"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={bannerSrc}
-              alt={`${project.title} banner`}
-              loading="lazy"
-              className="h-full w-full object-cover object-center"
-            />
-          </Link>
-        )}
+      <CardStyleWrapper
+        themeId={project.card_theme}
+        effects={project.card_effects}
+        className={`p-5 sf-card-hover ${
+          boostedProject
+            ? 'border-amber-500/50 bg-amber-500/[0.04]'
+            : proProject
+              ? 'sf-pro-card sf-pro-glow'
+              : 'border-sf-border bg-sf-surface'
+        }`}
+      >
+        <div className="min-w-0">
+          {/* Media Preview: wide Banner OR cleanly framed uncropped Poster preview (same 16:5 height so grid stays aligned) */}
+          {bannerSrc ? (
+            <Link
+              href={`/projects/${project.id}`}
+              className="mb-3.5 block aspect-[16/5] w-full overflow-hidden rounded-md bg-[var(--sf-surface-subtle)]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={bannerSrc}
+                alt={`${project.title} banner`}
+                loading="lazy"
+                className="h-full w-full object-cover object-center"
+              />
+            </Link>
+          ) : posterSrc ? (
+            <Link
+              href={`/projects/${project.id}`}
+              className="relative mb-3.5 flex aspect-[16/5] w-full items-center justify-center overflow-hidden rounded-md bg-[var(--sf-surface-subtle)] p-1.5"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={posterSrc}
+                alt={`${project.title} poster`}
+                loading="lazy"
+                className="h-full w-full rounded object-contain"
+              />
+              <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)]">
+                <FileImage className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
+                Poster
+              </span>
+            </Link>
+          ) : null}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <CampusStamp code={university?.short_name} />
-            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-            <CategoryPill category={project.category} />
-            <span className="tabular-nums text-[var(--text-muted)]" suppressHydrationWarning>
-              · {postedLabel}
-            </span>
-          </div>
-          {(project.is_pinned || project.is_official || boostedProject || proProject) && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <CampusStamp code={university?.short_name} />
+              <CategoryPill category={project.category} />
+              {bannerSrc && posterSrc && (
+                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-text-muted)]">
+                  <FileImage className="h-3 w-3" aria-hidden="true" />
+                  Poster
+                </span>
+              )}
+              <span
+                className="text-xs tabular-nums text-[var(--sf-text-muted)]"
+                suppressHydrationWarning
+              >
+                · {postedLabel}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
               {project.is_pinned && (
-                <span className="text-[var(--sf-action)]">Pinned</span>
+                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-action)]">
+                  <Pin className="h-3 w-3" aria-hidden="true" />
+                  {isId ? 'Disematkan' : 'Pinned'}
+                </span>
               )}
               {project.is_official && (
-                <>
-                  {project.is_pinned && <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>}
-                  <span className="text-[var(--sf-emerald-soft)]">
-                    {project.official_label || 'Official'}
-                  </span>
-                </>
+                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-emerald)]/40 bg-[var(--sf-emerald)]/10 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-emerald-soft)]">
+                  <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+                  {project.official_label || (isId ? 'Resmi' : 'Official')}
+                </span>
               )}
               {boostedProject && (
-                <>
-                  {(project.is_pinned || project.is_official) && (
-                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                  )}
-                  <span className="text-[var(--sf-gold)]">Boosted</span>
-                </>
+                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/45 bg-[var(--sf-gold)]/12 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                  <Zap className="h-3 w-3" aria-hidden="true" />
+                  {isId ? 'Disorot' : 'Boosted'}
+                </span>
               )}
-              {proProject && (
-                <>
-                  {(project.is_pinned || project.is_official || boostedProject) && (
-                    <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                  )}
-                  <ProProjectPill compact />
-                </>
-              )}
+              {proProject && <ProProjectPill compact />}
             </div>
-          )}
+          </div>
         </div>
-      </div>
 
-      <Link
-        href={`/projects/${project.id}`}
-        className="mt-3 line-clamp-2 min-w-0 text-lg font-bold leading-snug text-sf-foreground transition-colors hover:text-sf-action"
-      >
-        {project.title}
-      </Link>
+        <Link
+          href={`/projects/${project.id}`}
+          className="mt-3 line-clamp-2 min-w-0 text-lg font-semibold leading-snug text-sf-foreground transition-colors hover:text-sf-action"
+        >
+          {project.title}
+        </Link>
 
-      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-sf-muted">
-        {summarize(project.description)}
-      </p>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-sf-muted">
+          {summarize(project.description)}
+        </p>
 
-      <div className="relative mt-4 min-w-0">
-        {openRoles.length === 0 ? (
-          <p className="text-xs text-sf-quiet">No open roles right now.</p>
-        ) : (
-          <>
-            <div
-              ref={roleRowRef}
-              onPointerDown={handleRolePointerDown}
-              onPointerMove={handleRolePointerMove}
-              onPointerUp={handleRolePointerUp}
-              onPointerCancel={handleRolePointerUp}
-              className={`sf-no-scrollbar flex snap-x snap-mandatory cursor-grab touch-pan-x select-none gap-2 overflow-x-auto pb-1 active:cursor-grabbing ${
-                openRoles.length > 2
-                  ? 'pr-8 [mask-image:linear-gradient(to_right,black_0%,black_calc(100%-32px),transparent_100%)]'
-                  : ''
-              }`}
-            >
+        {/* Flattened Hairline-Separated Open Roles (zero cards inside cards) */}
+        <div className="mt-4 min-w-0 border-t border-[var(--sf-border)] pt-2">
+          {openRoles.length === 0 ? (
+            <p className="py-1.5 text-xs text-sf-quiet">
+              {isId ? 'Belum ada peran terbuka saat ini.' : 'No open roles right now.'}
+            </p>
+          ) : (
+            <div className="divide-y divide-[var(--sf-border)]">
               {openRoles.slice(0, 3).map((role) => (
                 <button
                   key={role.id}
                   type="button"
-                  onClick={() => {
-                    if (roleMovedRef.current) {
-                      roleMovedRef.current = false;
-                      return;
-                    }
-                    setSelectedRole(role);
-                  }}
-                  className="group/role flex w-[220px] shrink-0 snap-start items-center justify-between gap-3 rounded-lg border border-sf-border bg-sf-canvas/50 px-3 py-2.5 text-left transition-colors hover:border-sf-border-strong hover:bg-sf-raised sm:py-2"
+                  onClick={() => setSelectedRole(role)}
+                  className="group/role flex w-full items-center justify-between gap-3 py-2 text-left transition-colors hover:text-[var(--sf-action)] cursor-pointer"
                 >
-                  <span className="min-w-0">
-                    <span className="block truncate text-xs font-semibold text-sf-foreground">
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold text-sf-foreground transition-colors group-hover/role:text-[var(--sf-action)]">
                       {role.role_title}
                     </span>
-                    <span className="mt-1 block truncate text-[11px] text-sf-muted">
-                      {role.required_skills.length > 0 ? (
-                        <>
-                          {role.required_skills.slice(0, 3).join(' · ')}
-                          {role.required_skills.length > 3 && ` · +${role.required_skills.length - 3}`}
-                        </>
-                      ) : (
-                        'Open to all skill backgrounds'
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      {role.required_skills.slice(0, 4).map((skill) => (
+                        <span
+                          key={skill}
+                          className="max-w-[160px] truncate rounded bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--sf-text-muted)]"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                      {role.required_skills.length > 4 && (
+                        <span className="px-1 text-[11px] font-medium tabular-nums text-[var(--sf-text-quiet)]">
+                          +{role.required_skills.length - 4}
+                        </span>
                       )}
-                    </span>
-                  </span>
+                      {role.required_skills.length === 0 && (
+                        <span className="text-[11px] text-[var(--sf-text-quiet)]">
+                          {isId
+                            ? 'Terbuka untuk semua latar belakang skill'
+                            : 'Open to all skill backgrounds'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                   <ArrowRight
-                    className="h-3.5 w-3.5 shrink-0 text-sf-quiet transition-colors group-hover/role:text-sf-action"
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--sf-text-quiet)] transition-transform group-hover/role:translate-x-0.5 group-hover/role:text-[var(--sf-action)]"
                     aria-hidden="true"
                   />
                 </button>
               ))}
             </div>
-            {openRoles.length > 2 && (
+          )}
+          {openRoles.length > 3 && (
+            <p className="pt-1 text-xs tabular-nums text-[var(--sf-text-quiet)]">
+              {isId ? `+${openRoles.length - 3} peran lainnya` : `+${openRoles.length - 3} more roles`}
+            </p>
+          )}
+        </div>
+
+        {/* Clean Typographic Footer */}
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--sf-border)] pt-3.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <Link
+              href={`/profile/${project.creator_id}`}
+              className="group flex min-w-0 items-center gap-2"
+            >
+              <ProfileAvatar
+                url={
+                  profile?.id === project.creator_id
+                    ? profile.avatar_url || project.creator?.avatar_url
+                    : project.creator?.avatar_url
+                }
+                name={project.creator?.full_name}
+                size={24}
+                className="shrink-0 rounded-full"
+              />
+              <span className="min-w-0 truncate text-xs text-[var(--sf-text-muted)] transition-colors group-hover:text-[var(--sf-action)] group-hover:underline">
+                {project.creator?.full_name || (isId ? 'Mahasiswa Kampus' : 'Campus Student')}
+              </span>
+            </Link>
+            {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                {project.creator.trust_score}%
+              </span>
+            )}
+            <TierBadge
+              tier={project.owner_tier ?? project.creator?.subscription_tier ?? 'free'}
+              variant="compact"
+            />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {hasMatchContext && best && openRoles.length > 0 && (
+              <span className="rounded border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                {isId ? `${best.match.scorePercentage}% cocok` : `${best.match.scorePercentage}% match`}
+              </span>
+            )}
+            {quickRole ? (
               <button
                 type="button"
-                onClick={scrollRoles}
-                aria-label="Scroll roles"
-                className="absolute right-0 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg border border-sf-border bg-sf-surface text-sf-muted shadow-xs transition-colors hover:text-sf-foreground"
+                onClick={() => setSelectedRole(quickRole)}
+                className="sf-btn-primary h-9 rounded-md px-3.5 text-xs cursor-pointer"
               >
-                <ArrowRight className="h-3.5 w-3.5" />
+                {isId ? 'Lamar' : 'Apply'}
               </button>
+            ) : (
+              <Link
+                href={`/projects/${project.id}`}
+                className="sf-btn-secondary h-9 rounded-md px-3.5 text-xs"
+              >
+                {isId ? 'Lihat' : 'View'}
+              </Link>
             )}
-          </>
-        )}
-        {openRoles.length > 3 && (
-          <p className="mt-1 text-[11px] text-sf-quiet">+{openRoles.length - 3} more roles</p>
-        )}
-      </div>
+          </div>
+        </div>
 
-      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-        <div className="flex min-w-0 items-center gap-2">
-          <Link
-            href={`/profile/${project.creator_id}`}
-            className="group flex min-w-0 items-center gap-2"
-          >
-            <ProfileAvatar
-              url={
-                profile?.id === project.creator_id
-                  ? profile.avatar_url || project.creator?.avatar_url
-                  : project.creator?.avatar_url
-              }
-              name={project.creator?.full_name}
-              size={24}
-              className="shrink-0 rounded-full"
-            />
-            <span className="min-w-0 truncate text-xs text-[var(--text-secondary)] transition-colors group-hover:text-[var(--sf-action)] group-hover:underline">
-              {project.creator?.full_name || 'Campus Student'}
-            </span>
-          </Link>
-          {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
-            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
-              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-              {project.creator.trust_score}%
-            </span>
-          )}
-          <TierBadge
-            tier={project.owner_tier ?? project.creator?.subscription_tier ?? 'free'}
-            variant="compact"
+        {selectedRole && (
+          <RoleApplyModal
+            isOpen
+            role={selectedRole}
+            project={project}
+            onClose={() => setSelectedRole(null)}
+            onSuccess={() => setSelectedRole(null)}
           />
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          {hasMatchContext && best && openRoles.length > 0 && (
-            <span className="font-mono text-xs font-semibold tabular-nums text-sf-emerald-soft">
-              {best.match.scorePercentage}% match
-            </span>
-          )}
-          {quickRole ? (
-            <button
-              type="button"
-              onClick={() => setSelectedRole(quickRole)}
-              className="sf-btn-primary h-11 rounded-lg px-4 text-xs sm:h-9 sm:px-3.5"
-            >
-              Apply
-            </button>
-          ) : (
-            <Link href={`/projects/${project.id}`} className="sf-btn-secondary h-11 rounded-lg px-4 text-xs sm:h-9 sm:px-3.5">
-              View
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {selectedRole && (
-        <RoleApplyModal
-          isOpen
-          role={selectedRole}
-          project={project}
-          onClose={() => setSelectedRole(null)}
-          onSuccess={() => setSelectedRole(null)}
-        />
-      )}
-    </CardStyleWrapper>
+        )}
+      </CardStyleWrapper>
     </BlurFade>
   );
 }

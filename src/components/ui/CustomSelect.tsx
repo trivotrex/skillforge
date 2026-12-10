@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Plus, Search } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface SelectOption {
   value: string;
@@ -34,6 +35,8 @@ export interface CustomSelectProps {
   searchPlaceholder?: string;
   allowCustom?: boolean;
   customOptionLabel?: string;
+  /** When true, selecting "Other" commits "Other" directly instead of opening the cramped popover input, allowing a parent form to reveal an inline input. */
+  otherInlineMode?: boolean;
   size?: 'sm' | 'md';
   variant?: 'surface' | 'inset';
   className?: string;
@@ -99,11 +102,12 @@ export function CustomSelect({
   onChange,
   options,
   groups,
-  placeholder = 'Select an option',
+  placeholder,
   searchable,
-  searchPlaceholder = 'Search options...',
+  searchPlaceholder,
   allowCustom = false,
-  customOptionLabel = 'Enter custom value...',
+  customOptionLabel,
+  otherInlineMode = false,
   size = 'md',
   variant = 'surface',
   className = '',
@@ -112,6 +116,10 @@ export function CustomSelect({
   ariaLabel,
   id,
 }: CustomSelectProps) {
+  const { isId } = useLanguage();
+  const resolvedPlaceholder = placeholder ?? (isId ? 'Pilih opsi' : 'Select an option');
+  const resolvedSearchPlaceholder = searchPlaceholder ?? (isId ? 'Cari opsi...' : 'Search options...');
+  const resolvedCustomOptionLabel = customOptionLabel ?? (isId ? 'Masukkan nilai kustom...' : 'Enter custom value...');
   const listboxId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -158,8 +166,8 @@ export function CustomSelect({
   const displayLabel = useMemo(() => {
     if (selectedOption) return selectedOption.label;
     if (value && value.trim().length > 0) return value;
-    return placeholder;
-  }, [placeholder, selectedOption, value]);
+    return resolvedPlaceholder;
+  }, [resolvedPlaceholder, selectedOption, value]);
 
   const isPlaceholderShown = !selectedOption && (!value || value.trim().length === 0);
 
@@ -352,7 +360,7 @@ export function CustomSelect({
       }
       if (item.option.disabled) return;
 
-      if (allowCustom && item.option.value.trim().toLowerCase() === 'other') {
+      if (allowCustom && !otherInlineMode && item.option.value.trim().toLowerCase() === 'other') {
         const seedDraft =
           !selectedOption && value && value.trim().toLowerCase() !== 'other' ? value : '';
         setCustomDraft(seedDraft);
@@ -366,7 +374,7 @@ export function CustomSelect({
       onChange(item.option.value);
       closeMenu(true);
     },
-    [allowCustom, closeMenu, onChange, selectedOption, value]
+    [allowCustom, closeMenu, onChange, otherInlineMode, selectedOption, value]
   );
 
   const commitCustomDraft = useCallback(() => {
@@ -482,7 +490,7 @@ export function CustomSelect({
               bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
               transformOrigin: coords.placedAbove ? 'bottom center' : 'top center',
             }}
-            className={`z-[240] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 text-[var(--text-primary)] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] transition-[opacity,transform] duration-150 ease-out ${
+            className={`z-[240] rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1 text-[var(--text-primary)] shadow-[0_14px_34px_-12px_rgba(0,0,0,0.32)] transition-[opacity,transform] duration-150 ease-out ${
               isVisible
                 ? 'translate-y-0 scale-100 opacity-100'
                 : coords.placedAbove
@@ -494,7 +502,7 @@ export function CustomSelect({
               <div className="space-y-2 p-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                    Custom value
+                    {isId ? 'Nilai kustom' : 'Custom value'}
                   </span>
                   <button
                     type="button"
@@ -506,7 +514,7 @@ export function CustomSelect({
                     }}
                     className="text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                   >
-                    Back to list
+                    {isId ? 'Kembali ke daftar' : 'Back to list'}
                   </button>
                 </div>
                 <input
@@ -525,8 +533,8 @@ export function CustomSelect({
                       closeMenu(false);
                     }
                   }}
-                  placeholder={customOptionLabel}
-                  className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#FF5E3A] focus:outline-none focus:ring-2 focus:ring-[#FF5E3A]/20"
+                  placeholder={resolvedCustomOptionLabel}
+                  className="h-9 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/20"
                 />
                 <div className="flex items-center justify-end gap-1.5">
                   <button
@@ -535,16 +543,16 @@ export function CustomSelect({
                       onChange('Other');
                       closeMenu(true);
                     }}
-                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]"
+                    className="rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]"
                   >
-                    Use &ldquo;Other&rdquo;
+                    {isId ? 'Gunakan "Lainnya"' : 'Use “Other”'}
                   </button>
                   <button
                     type="button"
                     onClick={commitCustomDraft}
-                    className="rounded-lg bg-[#FF5E3A] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-95"
+                    className="sf-on-action rounded-md bg-[var(--sf-action)] px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--sf-action-hover)]"
                   >
-                    Apply
+                    {isId ? 'Terapkan' : 'Apply'}
                   </button>
                 </div>
               </div>
@@ -566,11 +574,11 @@ export function CustomSelect({
                           setActiveIndex(0);
                         }}
                         onKeyDown={handleSearchKeyDown}
-                        placeholder={searchPlaceholder}
-                        aria-label={searchPlaceholder}
+                        placeholder={resolvedSearchPlaceholder}
+                        aria-label={resolvedSearchPlaceholder}
                         aria-controls={listboxId}
                         aria-activedescendant={activeOptionId}
-                        className="h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] pl-8 pr-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#FF5E3A] focus:outline-none focus:ring-2 focus:ring-[#FF5E3A]/20"
+                        className="h-8 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] pl-8 pr-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/20"
                       />
                     </div>
                   </div>
@@ -579,12 +587,12 @@ export function CustomSelect({
                 <div
                   id={listboxId}
                   role="listbox"
-                  aria-label={ariaLabel || placeholder}
+                  aria-label={ariaLabel || resolvedPlaceholder}
                   className="max-h-64 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]"
                 >
                   {navItems.length === 0 ? (
                     <div className="px-2.5 py-4 text-center text-xs text-[var(--text-muted)]">
-                      No matching options
+                      {isId ? 'Tidak ada opsi yang cocok' : 'No matching options'}
                     </div>
                   ) : (
                     <>
@@ -621,12 +629,12 @@ export function CustomSelect({
                                     groupLabel: section.label,
                                   })
                                 }
-                                className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                                className={`flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                                   option.disabled
                                     ? 'cursor-not-allowed opacity-45'
                                     : isHighlighted
-                                      ? 'bg-[#FF5E3A]/12 text-[var(--text-primary)]'
-                                      : 'text-[var(--text-secondary)] hover:bg-[#FF5E3A]/12 hover:text-[var(--text-primary)]'
+                                      ? 'bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                                      : 'text-[var(--text-secondary)] hover:bg-[var(--sf-action)]/10 hover:text-[var(--text-primary)]'
                                 }`}
                               >
                                 <span className="min-w-0 flex-1">
@@ -641,7 +649,7 @@ export function CustomSelect({
                                 </span>
                                 {isSelected && (
                                   <Check
-                                    className="h-3.5 w-3.5 shrink-0 text-[#FF5E3A]"
+                                    className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]"
                                     aria-hidden="true"
                                   />
                                 )}
@@ -666,15 +674,15 @@ export function CustomSelect({
                               customValue: trimmedQuery,
                             })
                           }
-                          className={`mt-1 flex w-full items-center gap-2 rounded-lg border-t border-[var(--border-subtle)] px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                          className={`mt-1 flex w-full items-center gap-2 rounded border-t border-[var(--border-subtle)] px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                             customCreateIndex === activeIndex
-                              ? 'bg-[#FF5E3A]/12 text-[var(--text-primary)]'
-                              : 'text-[var(--text-secondary)] hover:bg-[#FF5E3A]/12 hover:text-[var(--text-primary)]'
+                              ? 'bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                              : 'text-[var(--text-secondary)] hover:bg-[var(--sf-action)]/10 hover:text-[var(--text-primary)]'
                           }`}
                         >
-                          <Plus className="h-3.5 w-3.5 shrink-0 text-[#FF5E3A]" aria-hidden="true" />
+                          <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                           <span className="truncate">
-                            Use &ldquo;{trimmedQuery}&rdquo;
+                            {isId ? `Gunakan "${trimmedQuery}"` : `Use “${trimmedQuery}”`}
                           </span>
                         </button>
                       )}
@@ -706,7 +714,7 @@ export function CustomSelect({
           else openMenu();
         }}
         onKeyDown={handleTriggerKeyDown}
-        className={`inline-flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] px-3 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:border-[#FF5E3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5E3A]/25 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClass} ${variantClass} ${className}`}
+        className={`inline-flex items-center justify-between gap-2 rounded-md border border-[var(--sf-field-border)] px-3 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:border-[var(--sf-action)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sf-action)]/25 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClass} ${variantClass} ${className}`}
       >
         <span
           className={`truncate ${

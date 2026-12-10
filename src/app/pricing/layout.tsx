@@ -6,7 +6,7 @@ export const metadata: Metadata = buildSocialMetadata({
   description:
     'Start free as a campus explorer, or upgrade to Plus, Pro Builder, Project Boosts, and custom Card Themes via instant QRIS.',
   path: '/pricing',
-  imagePath: '/og/pricing.png',
+  imagePath: '/og/pricing-v4.jpg',
   imageAlt: 'SkillForge Pricing & Card Studio — Boost recruitment and customize your project card',
 });
 

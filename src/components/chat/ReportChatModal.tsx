@@ -5,6 +5,7 @@ import { ModalPortal } from '@/components/ui/ModalPortal';
 import { CHAT_REPORT_REASONS } from '@/lib/chatSecurity';
 import { chatClient } from '@/lib/chatClient';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useLanguage } from '@/context/LanguageContext';
 import type { ChatReportReason } from '@/types/database';
 import { Flag, X, ShieldAlert, Loader2 } from 'lucide-react';
 
@@ -17,6 +18,28 @@ interface ReportChatModalProps {
   reportedName?: string | null;
 }
 
+const REPORT_REASONS_ID: Record<
+  ChatReportReason,
+  { label: string; description: string }
+> = {
+  scam_phishing: {
+    label: 'Penipuan / Phishing',
+    description: 'Tautan mencurigakan, pencurian kredensial, atau permintaan bayaran di muka.',
+  },
+  harassment: {
+    label: 'Pelecehan',
+    description: 'Perilaku kasar, mengancam, atau tidak menghormati.',
+  },
+  spam: {
+    label: 'Spam',
+    description: 'Promosi tanpa izin, banjir pesan berulang, atau penawaran di luar topik.',
+  },
+  unpaid_misleading_scope: {
+    label: 'Skup Menyesatkan / Tidak Dibayar',
+    description: 'Ketentuan peran berubah-ubah, biaya tersembunyi, atau deskripsi proyek tidak jujur.',
+  },
+};
+
 export function ReportChatModal({
   isOpen,
   onClose,
@@ -26,6 +49,7 @@ export function ReportChatModal({
   reportedName,
 }: ReportChatModalProps) {
   const { notify } = useToast();
+  const { isId } = useLanguage();
   const [reason, setReason] = useState<ChatReportReason>('scam_phishing');
   const [details, setDetails] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -45,14 +69,21 @@ export function ReportChatModal({
         details: details.trim() || undefined,
       });
       notify({
-        title: 'Report submitted',
-        description: 'Our Trust & Safety team has logged this report for review.',
+        title: isId ? 'Laporan terkirim' : 'Report submitted',
+        description: isId
+          ? 'Tim Keamanan & Kepercayaan kami telah mencatat laporan ini untuk ditinjau.'
+          : 'Our Trust & Safety team has logged this report for review.',
         tone: 'success',
       });
       setDetails('');
       onClose();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not submit report.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal mengirim laporan.'
+            : 'Could not submit report.';
       setError(msg);
     } finally {
       setIsSubmitting(false);
@@ -76,17 +107,29 @@ export function ReportChatModal({
               </div>
               <div>
                 <h3 id="report-chat-title" className="text-sm font-bold text-[var(--text-primary)]">
-                  {messageId ? 'Report Message' : 'Report Conversation'}
+                  {messageId
+                    ? isId
+                      ? 'Laporkan Pesan'
+                      : 'Report Message'
+                    : isId
+                      ? 'Laporkan Percakapan'
+                      : 'Report Conversation'}
                 </h3>
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  {reportedName ? `Regarding ${reportedName}` : 'Confidential Trust & Safety report'}
+                  {reportedName
+                    ? isId
+                      ? `Terkait ${reportedName}`
+                      : `Regarding ${reportedName}`
+                    : isId
+                      ? 'Laporan Keamanan & Kepercayaan rahasia'
+                      : 'Confidential Trust & Safety report'}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close report modal"
+              aria-label={isId ? 'Tutup modal laporan' : 'Close report modal'}
               className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -97,7 +140,7 @@ export function ReportChatModal({
             {messagePreview && (
               <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3 text-xs">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Selected message
+                  {isId ? 'Pesan dipilih' : 'Selected message'}
                 </p>
                 <p className="text-[var(--text-secondary)] line-clamp-3 whitespace-pre-wrap">
                   &ldquo;{messagePreview}&rdquo;
@@ -107,10 +150,11 @@ export function ReportChatModal({
 
             <fieldset className="space-y-2">
               <legend className="text-xs font-semibold text-[var(--text-primary)] mb-1">
-                Select a reason
+                {isId ? 'Pilih alasan' : 'Select a reason'}
               </legend>
               {CHAT_REPORT_REASONS.map((option) => {
                 const selected = reason === option.value;
+                const localized = isId ? REPORT_REASONS_ID[option.value] : option;
                 return (
                   <label
                     key={option.value}
@@ -130,10 +174,10 @@ export function ReportChatModal({
                     />
                     <div className="space-y-0.5">
                       <span className="block text-xs font-semibold text-[var(--text-primary)]">
-                        {option.label}
+                        {localized.label}
                       </span>
                       <span className="block text-[11px] text-[var(--text-muted)] leading-snug">
-                        {option.description}
+                        {localized.description}
                       </span>
                     </div>
                   </label>
@@ -146,7 +190,10 @@ export function ReportChatModal({
                 htmlFor="chat-report-details"
                 className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5"
               >
-                Additional context <span className="font-normal text-[var(--text-muted)]">(optional)</span>
+                {isId ? 'Konteks tambahan' : 'Additional context'}{' '}
+                <span className="font-normal text-[var(--text-muted)]">
+                  {isId ? '(opsional)' : '(optional)'}
+                </span>
               </label>
               <textarea
                 id="chat-report-details"
@@ -154,7 +201,11 @@ export function ReportChatModal({
                 maxLength={1000}
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
-                placeholder="Share any relevant details to help moderators investigate..."
+                placeholder={
+                  isId
+                    ? 'Bagikan detail relevan untuk membantu moderator memeriksa...'
+                    : 'Share any relevant details to help moderators investigate...'
+                }
                 className="w-full rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-rose-500/40 resize-none"
               />
             </div>
@@ -173,7 +224,7 @@ export function ReportChatModal({
                 disabled={isSubmitting}
                 className="sf-btn-secondary h-9 px-3.5 text-xs rounded-xl"
               >
-                Cancel
+                {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="submit"
@@ -181,7 +232,7 @@ export function ReportChatModal({
                 className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Submit Report
+                {isId ? 'Kirim Laporan' : 'Submit Report'}
               </button>
             </div>
           </form>

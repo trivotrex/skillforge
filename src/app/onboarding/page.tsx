@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
@@ -62,51 +63,15 @@ const INTL_UNIV_IDS = new Set([
   'univ-cambridge', 'univ-tokyo', 'univ-tsinghua',
 ]);
 
-const UNIVERSITY_GROUPS: SelectOptionGroup[] = [
-  {
-    label: 'Indonesian Public Universities (PTN)',
-    options: PRESEEDED_UNIVERSITIES.filter((u) => PUBLIC_UNIV_IDS.has(u.id)).map((u) => ({
-      value: u.id,
-      label: `${u.name} (${u.short_name})`,
-      hint: u.city,
-    })),
-  },
-  {
-    label: 'Indonesian Private Universities (PTS)',
-    options: PRESEEDED_UNIVERSITIES.filter((u) => PRIVATE_UNIV_IDS.has(u.id)).map((u) => ({
-      value: u.id,
-      label: `${u.name} (${u.short_name})`,
-      hint: u.city,
-    })),
-  },
-  {
-    label: 'International Universities',
-    options: PRESEEDED_UNIVERSITIES.filter((u) => INTL_UNIV_IDS.has(u.id)).map((u) => ({
-      value: u.id,
-      label: `${u.name} (${u.short_name})`,
-      hint: u.city,
-    })),
-  },
-  {
-    label: 'Other / Unlisted',
-    options: [
-      {
-        value: '__other__',
-        label: 'Other / Unlisted Campus (Custom Verification)...',
-      },
-    ],
-  },
-];
-
-const MAJOR_OPTIONS: SelectOption[] = [
-  ...POPULAR_CAMPUS_MAJORS.map((m) => ({ value: m, label: m })),
-  { value: 'Other', label: 'Other / Custom Major...' },
-];
-
-const COHORT_OPTIONS: SelectOption[] = [2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => ({
-  value: String(yr),
-  label: `Class of ${yr}`,
-}));
+const AUTOFILL_KEY_LABELS_ID: Record<AutofillFieldKey, string> = {
+  fullName: 'Nama lengkap',
+  university: 'Universitas',
+  major: 'Jurusan',
+  faculty: 'Fakultas',
+  cohortYear: 'Angkatan',
+  avatarUrl: 'Foto profil',
+  starterSkills: 'Skill awal',
+};
 
 type AutofillDecision = 'pending' | 'accepted' | 'declined';
 
@@ -114,7 +79,66 @@ function OnboardingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, profile, authMetadata, isLoading: isAuthLoading, updateProfile } = useAuth();
+  const { isId } = useLanguage();
   const { notify } = useToast();
+
+  const universityGroups = useMemo<SelectOptionGroup[]>(
+    () => [
+      {
+        label: isId ? 'Universitas Negeri Indonesia (PTN)' : 'Indonesian Public Universities (PTN)',
+        options: PRESEEDED_UNIVERSITIES.filter((u) => PUBLIC_UNIV_IDS.has(u.id)).map((u) => ({
+          value: u.id,
+          label: `${u.name} (${u.short_name})`,
+          hint: u.city,
+        })),
+      },
+      {
+        label: isId ? 'Universitas Swasta Indonesia (PTS)' : 'Indonesian Private Universities (PTS)',
+        options: PRESEEDED_UNIVERSITIES.filter((u) => PRIVATE_UNIV_IDS.has(u.id)).map((u) => ({
+          value: u.id,
+          label: `${u.name} (${u.short_name})`,
+          hint: u.city,
+        })),
+      },
+      {
+        label: isId ? 'Universitas Internasional' : 'International Universities',
+        options: PRESEEDED_UNIVERSITIES.filter((u) => INTL_UNIV_IDS.has(u.id)).map((u) => ({
+          value: u.id,
+          label: `${u.name} (${u.short_name})`,
+          hint: u.city,
+        })),
+      },
+      {
+        label: isId ? 'Lainnya / Belum Terdaftar' : 'Other / Unlisted',
+        options: [
+          {
+            value: '__other__',
+            label: isId
+              ? 'Kampus Lainnya / Belum Terdaftar (Verifikasi Kustom)...'
+              : 'Other / Unlisted Campus (Custom Verification)...',
+          },
+        ],
+      },
+    ],
+    [isId]
+  );
+
+  const majorOptions = useMemo<SelectOption[]>(
+    () => [
+      ...POPULAR_CAMPUS_MAJORS.map((m) => ({ value: m, label: m })),
+      { value: 'Other', label: isId ? 'Lainnya / Jurusan Kustom...' : 'Other / Custom Major...' },
+    ],
+    [isId]
+  );
+
+  const cohortOptions = useMemo<SelectOption[]>(
+    () =>
+      [2027, 2026, 2025, 2024, 2023, 2022, 2021].map((yr) => ({
+        value: String(yr),
+        label: isId ? `Angkatan ${yr}` : `Class of ${yr}`,
+      })),
+    [isId]
+  );
 
   const nextParam = searchParams.get('next');
   const destinationPath =
@@ -312,7 +336,9 @@ function OnboardingContent() {
           domain: emailDomain || autofillResult.university.domains?.[0] || '',
           country: autofillResult.university.city,
           confidence: 'verified_academic_tld',
-          message: `Matched from your verified academic email (@${emailDomain}).`,
+          message: isId
+            ? `Cocok dari email akademik terverifikasimu (@${emailDomain}).`
+            : `Matched from your verified academic email (@${emailDomain}).`,
           university: autofillResult.university,
         });
       }
@@ -341,8 +367,10 @@ function OnboardingContent() {
 
     persistAutofillDecision('accepted');
     notify({
-      title: 'Email details applied',
-      description: 'Review or adjust any field below before saving your profile.',
+      title: isId ? 'Detail email diterapkan' : 'Email details applied',
+      description: isId
+        ? 'Tinjau atau sesuaikan kolom di bawah sebelum menyimpan profilmu.'
+        : 'Review or adjust any field below before saving your profile.',
       tone: 'success',
     });
   };
@@ -368,13 +396,15 @@ function OnboardingContent() {
     } catch (e: unknown) {
       setUnivVerification({
         isReal: false,
-        institutionName: customUnivName || 'Unverified Campus',
+        institutionName: customUnivName || (isId ? 'Kampus Belum Terverifikasi' : 'Unverified Campus'),
         domain: customUnivDomain,
         confidence: 'unverified_commercial',
         message:
           e instanceof Error
             ? e.message
-            : 'Could not verify campus against educational registry.',
+            : isId
+              ? 'Tidak dapat memverifikasi kampus di registri pendidikan.'
+              : 'Could not verify campus against educational registry.',
       });
     } finally {
       setIsVerifyingUniv(false);
@@ -384,20 +414,24 @@ function OnboardingContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
-      setError('Please provide your full name.');
+      setError(isId ? 'Masukkan nama lengkapmu.' : 'Please provide your full name.');
       return;
     }
     if (!selectedUnivId) {
-      setError('Please select your affiliated university.');
+      setError(isId ? 'Pilih universitas asalmu.' : 'Please select your affiliated university.');
       return;
     }
     const finalMajor = major === 'Other' ? customMajor.trim() : major;
     if (!finalMajor) {
-      setError('Please specify your university major.');
+      setError(isId ? 'Tentukan jurusan kuliahmu.' : 'Please specify your university major.');
       return;
     }
     if (selectedSkills.length === 0) {
-      setError('Please select at least 1 skill tag to help match you with open projects.');
+      setError(
+        isId
+          ? 'Pilih minimal 1 tag skill agar kami bisa mencocokkanmu dengan proyek terbuka.'
+          : 'Please select at least 1 skill tag to help match you with open projects.'
+      );
       return;
     }
 
@@ -410,7 +444,11 @@ function OnboardingContent() {
 
       if (selectedUnivId === '__other__') {
         if (!customUnivName.trim() && !customUnivDomain.trim()) {
-          setError('Please provide your institution name or campus email domain.');
+          setError(
+            isId
+              ? 'Masukkan nama institusi atau domain email kampusmu.'
+              : 'Please provide your institution name or campus email domain.'
+          );
           setIsSaving(false);
           return;
         }
@@ -455,15 +493,26 @@ function OnboardingContent() {
       });
 
       notify({
-        title: 'Profile complete',
-        description: 'You can now apply to projects and receive workmate invites.',
+        title: isId ? 'Profil lengkap' : 'Profile complete',
+        description: isId
+          ? 'Kamu kini dapat melamar proyek dan menerima undangan rekan tim.'
+          : 'You can now apply to projects and receive workmate invites.',
         tone: 'success',
       });
       router.push(destinationPath);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to save student profile.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal menyimpan profil mahasiswa.'
+            : 'Failed to save student profile.';
       setError(message);
-      notify({ title: 'Could not save profile', description: message, tone: 'error' });
+      notify({
+        title: isId ? 'Gagal menyimpan profil' : 'Could not save profile',
+        description: message,
+        tone: 'error',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -489,10 +538,12 @@ function OnboardingContent() {
         <div className="space-y-2 text-center">
           <SkillForgeLogo size={48} className="mx-auto" />
           <h1 className="text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-3xl">
-            Complete Your Student Profile
+            {isId ? 'Lengkapi Profil Mahasiswamu' : 'Complete Your Student Profile'}
           </h1>
           <p className="mx-auto max-w-md text-xs text-[var(--text-secondary)] sm:text-sm">
-            Set your campus affiliation, major, and skill tags so our Smart Match algorithm can pair you with projects and teammates
+            {isId
+              ? 'Atur afiliasi kampus, jurusan, dan tag skillmu agar algoritma Pencocokan Cerdas dapat menghubungkanmu dengan proyek dan rekan tim'
+              : 'Set your campus affiliation, major, and skill tags so our Smart Match algorithm can pair you with projects and teammates'}
           </p>
         </div>
 
@@ -509,21 +560,23 @@ function OnboardingContent() {
                 </span>
                 <div className="space-y-0.5">
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                    Recommended autofill from your email
+                    {isId ? 'Saran isi otomatis dari emailmu' : 'Recommended autofill from your email'}
                   </h2>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    We found profile details from{' '}
+                    {isId ? 'Kami menemukan detail profil dari ' : 'We found profile details from '}
                     <span className="font-mono text-[11px] text-[var(--text-primary)]">
                       {autofillResult.email}
                     </span>
-                    . Choose what to apply or decline to fill everything manually.
+                    {isId
+                      ? '. Pilih yang ingin diterapkan atau tolak untuk mengisi manual.'
+                      : '. Choose what to apply or decline to fill everything manually.'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={handleDeclineAutofill}
-                aria-label="Decline email autofill"
+                aria-label={isId ? 'Tolak isi otomatis email' : 'Decline email autofill'}
                 className="cursor-pointer rounded-lg p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -549,14 +602,14 @@ function OnboardingContent() {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={item.value}
-                          alt="Google account photo preview"
+                          alt={isId ? 'Pratinjau foto akun Google' : 'Google account photo preview'}
                           className="h-8 w-8 shrink-0 rounded-lg border border-[var(--border-subtle)] object-cover"
                         />
                       )}
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-baseline gap-x-2">
                           <span className="text-xs font-semibold text-[var(--text-primary)]">
-                            {item.label}
+                            {isId ? AUTOFILL_KEY_LABELS_ID[item.key] || item.label : item.label}
                           </span>
                           <span className="truncate text-xs text-[var(--text-secondary)]">
                             {item.displayValue}
@@ -576,7 +629,7 @@ function OnboardingContent() {
                 onClick={handleDeclineAutofill}
                 className="sf-btn-secondary cursor-pointer px-4 py-2 text-xs font-medium"
               >
-                Decline &amp; enter manually
+                {isId ? 'Tolak & isi manual' : 'Decline & enter manually'}
               </button>
               <button
                 type="button"
@@ -585,7 +638,7 @@ function OnboardingContent() {
                 className="sf-btn-primary cursor-pointer px-4 py-2 text-xs font-semibold"
               >
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                Apply selected
+                {isId ? 'Terapkan pilihan' : 'Apply selected'}
               </button>
             </div>
           </HairlineCard>
@@ -593,13 +646,17 @@ function OnboardingContent() {
 
         {autofillResult.suggestions.length > 0 && autofillDecision === 'declined' && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
-            <span>Email autofill declined — entering profile manually</span>
+            <span>
+              {isId
+                ? 'Isi otomatis email ditolak — mengisi profil secara manual'
+                : 'Email autofill declined — entering profile manually'}
+            </span>
             <button
               type="button"
               onClick={() => persistAutofillDecision('pending')}
               className="cursor-pointer font-semibold text-[var(--sf-action)] hover:underline"
             >
-              Show suggestions
+              {isId ? 'Tampilkan saran' : 'Show suggestions'}
             </button>
           </div>
         )}
@@ -608,14 +665,16 @@ function OnboardingContent() {
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-emerald)_30%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_8%,var(--bg-surface))] px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
             <span className="flex items-center gap-2">
               <Check className="h-3.5 w-3.5 text-[var(--sf-emerald)]" aria-hidden="true" />
-              Email suggestions applied — review or edit any field below
+              {isId
+                ? 'Saran email diterapkan — tinjau atau ubah kolom di bawah'
+                : 'Email suggestions applied — review or edit any field below'}
             </span>
             <button
               type="button"
               onClick={() => persistAutofillDecision('pending')}
               className="cursor-pointer font-semibold text-[var(--sf-action)] hover:underline"
             >
-              Adjust
+              {isId ? 'Sesuaikan' : 'Adjust'}
             </button>
           </div>
         )}
@@ -634,12 +693,12 @@ function OnboardingContent() {
           {/* Full Name */}
           <div className="space-y-1.5">
             <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Full Name <span className="text-[var(--sf-maroon)]">*</span>
+              {isId ? 'Nama Lengkap' : 'Full Name'} <span className="text-[var(--sf-maroon)]">*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="e.g. Adrian Pratama"
+              placeholder={isId ? 'mis. Adrian Pratama' : 'e.g. Adrian Pratama'}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
@@ -651,25 +710,26 @@ function OnboardingContent() {
             <div className="space-y-1.5">
               <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                 <Building2 className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                Affiliated University <span className="text-[var(--sf-maroon)]">*</span>
+                {isId ? 'Universitas Afiliasi' : 'Affiliated University'}{' '}
+                <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <SearchableSelect
                 value={selectedUnivId}
                 onChange={setSelectedUnivId}
-                groups={UNIVERSITY_GROUPS}
+                groups={universityGroups}
                 variant="inset"
                 size="md"
                 className="w-full"
-                placeholder="Select your university..."
-                searchPlaceholder="Search universities..."
-                ariaLabel="Affiliated University"
+                placeholder={isId ? 'Pilih universitasmu...' : 'Select your university...'}
+                searchPlaceholder={isId ? 'Cari universitas...' : 'Search universities...'}
+                ariaLabel={isId ? 'Universitas Afiliasi' : 'Affiliated University'}
               />
             </div>
 
             <div className="space-y-1.5">
               <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                 <Phone className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                WhatsApp (For Accepted Teammates)
+                {isId ? 'WhatsApp (Untuk Rekan Tim Diterima)' : 'WhatsApp (For Accepted Teammates)'}
               </label>
               <input
                 type="text"
@@ -686,20 +746,30 @@ function OnboardingContent() {
             <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                 <Globe className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-                <span>Verify Unlisted or International Campus</span>
+                <span>
+                  {isId
+                    ? 'Verifikasi Kampus Belum Terdaftar atau Internasional'
+                    : 'Verify Unlisted or International Campus'}
+                </span>
               </div>
               <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                SkillForge verifies student affiliations against the global higher-education registry and accredited academic TLDs (.ac.id, .edu, etc.).
+                {isId
+                  ? 'SkillForge memverifikasi afiliasi mahasiswa terhadap registri pendidikan tinggi global dan TLD akademik terakreditasi (.ac.id, .edu, dll.).'
+                  : 'SkillForge verifies student affiliations against the global higher-education registry and accredited academic TLDs (.ac.id, .edu, etc.).'}
               </p>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-[var(--text-secondary)]">
-                    Institution / University Name
+                    {isId ? 'Nama Institusi / Universitas' : 'Institution / University Name'}
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Universitas Ciputra or Monash University"
+                    placeholder={
+                      isId
+                        ? 'mis. Universitas Ciputra atau Monash University'
+                        : 'e.g. Universitas Ciputra or Monash University'
+                    }
                     value={customUnivName}
                     onChange={(e) => setCustomUnivName(e.target.value)}
                     className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] p-2.5 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
@@ -708,12 +778,16 @@ function OnboardingContent() {
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-[var(--text-secondary)]">
-                    Campus Email or Web Domain
+                    {isId ? 'Email Kampus atau Domain Web' : 'Campus Email or Web Domain'}
                   </label>
                   <div className="flex gap-1.5">
                     <input
                       type="text"
-                      placeholder="e.g. ciputra.ac.id or student@monash.edu"
+                      placeholder={
+                        isId
+                          ? 'mis. ciputra.ac.id atau student@monash.edu'
+                          : 'e.g. ciputra.ac.id or student@monash.edu'
+                      }
                       value={customUnivDomain}
                       onChange={(e) => setCustomUnivDomain(e.target.value)}
                       className="flex-1 rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] p-2.5 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
@@ -725,11 +799,11 @@ function OnboardingContent() {
                       className="sf-btn-primary shrink-0 cursor-pointer px-3 py-2 text-[11px] font-semibold disabled:opacity-40"
                     >
                       {isVerifyingUniv ? (
-                        'Checking...'
+                        isId ? 'Memeriksa...' : 'Checking...'
                       ) : (
                         <>
                           <Search className="h-3 w-3" aria-hidden="true" />
-                          Verify
+                          {isId ? 'Verifikasi' : 'Verify'}
                         </>
                       )}
                     </button>
@@ -757,13 +831,15 @@ function OnboardingContent() {
                       {univVerification.isReal && (
                         <span className="inline-flex items-center gap-1 rounded-md border border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_14%,var(--bg-surface))] px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
                           <Check className="h-3 w-3" aria-hidden="true" />
-                          Verified Institution
+                          {isId ? 'Institusi Terverifikasi' : 'Verified Institution'}
                         </span>
                       )}
                     </div>
                     <p className="text-[11px] text-[var(--text-secondary)]">{univVerification.message}</p>
                     {univVerification.country && (
-                      <p className="text-[10px] text-[var(--text-muted)]">Location: {univVerification.country}</p>
+                      <p className="text-[10px] text-[var(--text-muted)]">
+                        {isId ? 'Lokasi:' : 'Location:'} {univVerification.country}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -776,24 +852,25 @@ function OnboardingContent() {
             <div className="space-y-1.5">
               <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                 <GraduationCap className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                University Major <span className="text-[var(--sf-maroon)]">*</span>
+                {isId ? 'Jurusan Kuliah' : 'University Major'}{' '}
+                <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <SearchableSelect
                 value={major}
                 onChange={setMajor}
-                options={MAJOR_OPTIONS}
+                options={majorOptions}
                 variant="inset"
                 size="md"
                 className="w-full"
-                placeholder="Select your major..."
-                searchPlaceholder="Search majors..."
-                ariaLabel="University Major"
+                placeholder={isId ? 'Pilih jurusanmu...' : 'Select your major...'}
+                searchPlaceholder={isId ? 'Cari jurusan...' : 'Search majors...'}
+                ariaLabel={isId ? 'Jurusan Kuliah' : 'University Major'}
               />
 
               {major === 'Other' && (
                 <input
                   type="text"
-                  placeholder="Enter your custom major name..."
+                  placeholder={isId ? 'Masukkan nama jurusanmu...' : 'Enter your custom major name...'}
                   value={customMajor}
                   onChange={(e) => setCustomMajor(e.target.value)}
                   className="mt-2 w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-2.5 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
@@ -805,17 +882,18 @@ function OnboardingContent() {
             <div className="space-y-1.5">
               <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                 <Calendar className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                Cohort Year <span className="text-[var(--sf-maroon)]">*</span>
+                {isId ? 'Tahun Angkatan' : 'Cohort Year'}{' '}
+                <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <CustomSelect
                 value={String(cohortYear)}
                 onChange={(val) => setCohortYear(Number(val))}
-                options={COHORT_OPTIONS}
+                options={cohortOptions}
                 searchable={false}
                 variant="inset"
                 size="md"
                 className="w-full"
-                ariaLabel="Cohort Year"
+                ariaLabel={isId ? 'Tahun Angkatan' : 'Cohort Year'}
               />
             </div>
           </div>
@@ -825,18 +903,24 @@ function OnboardingContent() {
             <div>
               <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                Skill Tags <span className="text-[var(--sf-maroon)]">*</span>
+                {isId ? 'Tag Skill' : 'Skill Tags'} <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <span className="text-xs text-[var(--text-muted)]">
-                Select your skills ({selectedSkills.length} selected)
+                {isId
+                  ? `Pilih skillmu (${selectedSkills.length} dipilih)`
+                  : `Select your skills (${selectedSkills.length} selected)`}
               </span>
             </div>
 
             <SkillCombobox
               value={selectedSkills}
               onChange={setSelectedSkills}
-              placeholder="Search 80+ skills or press Enter to add custom..."
-              ariaLabel="Skill Tags"
+              placeholder={
+                isId
+                  ? 'Cari 80+ skill atau tekan Enter untuk tambah kustom...'
+                  : 'Search 80+ skills or press Enter to add custom...'
+              }
+              ariaLabel={isId ? 'Tag Skill' : 'Skill Tags'}
             />
           </div>
 
@@ -845,11 +929,15 @@ function OnboardingContent() {
             <div className="space-y-1.5">
               <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                 <FileText className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                Short Bio
+                {isId ? 'Bio Singkat' : 'Short Bio'}
               </label>
               <textarea
                 rows={3}
-                placeholder="A couple of sentences about what you study, your past project experiences, or your interests..."
+                placeholder={
+                  isId
+                    ? 'Beberapa kalimat tentang studi, pengalaman proyek sebelumnya, atau minatmu...'
+                    : 'A couple of sentences about what you study, your past project experiences, or your interests...'
+                }
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 className="w-full resize-none rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
@@ -860,7 +948,7 @@ function OnboardingContent() {
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                   <LinkIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                  Portfolio URL
+                  {isId ? 'URL Portofolio' : 'Portfolio URL'}
                 </label>
                 <input
                   type="url"
@@ -874,7 +962,7 @@ function OnboardingContent() {
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                   <LinkIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                  GitHub URL
+                  {isId ? 'URL GitHub' : 'GitHub URL'}
                 </label>
                 <input
                   type="url"
@@ -888,7 +976,7 @@ function OnboardingContent() {
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                   <FileText className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                  CV / Resume URL
+                  {isId ? 'URL CV / Resume' : 'CV / Resume URL'}
                 </label>
                 <input
                   type="url"
@@ -909,10 +997,10 @@ function OnboardingContent() {
               className="sf-btn-primary flex w-full cursor-pointer items-center justify-center gap-2 py-3.5 text-sm disabled:opacity-50"
             >
               {isSaving ? (
-                'Saving Profile...'
+                isId ? 'Menyimpan Profil...' : 'Saving Profile...'
               ) : (
                 <>
-                  Save Profile &amp; Go to Projects Board
+                  {isId ? 'Simpan Profil & Buka Papan Proyek' : 'Save Profile & Go to Projects Board'}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}

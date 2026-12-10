@@ -9,6 +9,8 @@ import { ModalPortal } from '@/components/ui/ModalPortal';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { applicationTier, isApplicationPro } from '@/lib/subscription';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { useLanguage } from '@/context/LanguageContext';
+import { getLocaleTag, translateStatus } from '@/lib/i18n';
 import {
   X,
   Check,
@@ -40,6 +42,7 @@ export function ApplicantReviewModal({
   application,
   onStatusUpdated,
 }: ApplicantReviewModalProps) {
+  const { language, isId } = useLanguage();
   const [isUpdating, setIsUpdating] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState<ApplicationStatus | null>(null);
   const [currentStatus, setCurrentStatus] = useState<ApplicationStatus>(application?.status || 'Pending');
@@ -113,12 +116,25 @@ export function ApplicantReviewModal({
       setPendingChange(null);
       onStatusUpdated(status);
 
-      const messages: Partial<Record<ApplicationStatus, string>> = {
-        Shortlisted: 'Marked as Shortlisted — contact and message thread unlocked. The role stays open until you accept someone.',
-        Accepted: 'Candidate accepted — the role is now filled and contact channels are unlocked.',
-        Declined: 'Application declined. The role stays open for other candidates.',
-      };
-      setConfirmation(messages[status] || `Status updated to ${status}.`);
+      const messages: Partial<Record<ApplicationStatus, string>> = isId
+        ? {
+            Shortlisted:
+              'Ditandai sebagai Terpilih — kontak dan utas pesan terbuka. Peran tetap terbuka hingga kamu menerima kandidat.',
+            Accepted: 'Kandidat diterima — peran kini terisi dan kanal kontak sudah terbuka.',
+            Declined: 'Lamaran ditolak. Peran tetap terbuka untuk kandidat lain.',
+          }
+        : {
+            Shortlisted:
+              'Marked as Shortlisted — contact and message thread unlocked. The role stays open until you accept someone.',
+            Accepted: 'Candidate accepted — the role is now filled and contact channels are unlocked.',
+            Declined: 'Application declined. The role stays open for other candidates.',
+          };
+      setConfirmation(
+        messages[status] ||
+          (isId
+            ? `Status diperbarui menjadi ${translateStatus(status, language)}.`
+            : `Status updated to ${status}.`)
+      );
       if (confirmationTimer.current) clearTimeout(confirmationTimer.current);
       confirmationTimer.current = setTimeout(() => setConfirmation(null), 4500);
     } catch (err: unknown) {
@@ -141,8 +157,12 @@ export function ApplicantReviewModal({
     ? getWhatsAppChatUrl(
         applicant.whatsapp_number,
         isAccepted
-          ? `Hi ${applicant.full_name}, we accepted your application for "${role?.role_title}" in "${project?.title}" on SkillForge.`
-          : `Hi ${applicant.full_name}, your application for "${role?.role_title}" in "${project?.title}" on SkillForge has been shortlisted. Let's talk.`
+          ? isId
+            ? `Halo ${applicant.full_name}, lamaranmu untuk "${role?.role_title}" di "${project?.title}" pada SkillForge telah kami terima.`
+            : `Hi ${applicant.full_name}, we accepted your application for "${role?.role_title}" in "${project?.title}" on SkillForge.`
+          : isId
+            ? `Halo ${applicant.full_name}, lamaranmu untuk "${role?.role_title}" di "${project?.title}" pada SkillForge masuk daftar terpilih. Yuk diskusi lebih lanjut.`
+            : `Hi ${applicant.full_name}, your application for "${role?.role_title}" in "${project?.title}" on SkillForge has been shortlisted. Let's talk.`
       )
     : '';
 
@@ -154,7 +174,11 @@ export function ApplicantReviewModal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={`Review application from ${applicant?.full_name || 'candidate'}`}
+        aria-label={
+          isId
+            ? `Tinjau lamaran dari ${applicant?.full_name || 'kandidat'}`
+            : `Review application from ${applicant?.full_name || 'candidate'}`
+        }
         className="my-auto bg-[var(--bg-surface)] rounded-3xl max-w-lg w-full max-h-[calc(100dvh-2rem)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden flex flex-col animate-scaleUp focus:outline-none"
       >
         {/* Header */}
@@ -164,14 +188,14 @@ export function ApplicantReviewModal({
               <StatusBadge status={currentStatus} size="sm" />
             </div>
             <h3 className="text-lg font-medium text-[var(--text-primary)] mt-1.5">
-              {role?.role_title || 'Role Candidate'}
+              {role?.role_title || (isId ? 'Kandidat Peran' : 'Role Candidate')}
             </h3>
             <p className="text-xs text-slate-400 truncate">{project?.title}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close review dialog"
+            aria-label={isId ? 'Tutup dialog tinjauan' : 'Close review dialog'}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -196,24 +220,26 @@ export function ApplicantReviewModal({
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="font-semibold text-[var(--text-primary)] text-base truncate">
-                  {applicant?.full_name || 'Anonymous Student'}
+                  {applicant?.full_name || (isId ? 'Mahasiswa Anonim' : 'Anonymous Student')}
                 </h4>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <TierBadge tier={candidateTier} proAsBuilder />
                   {applicant?.university && (
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-secondary)] shrink-0">
-                      · {applicant.university.short_name}
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 shrink-0">
+                      {applicant.university.short_name}
                     </span>
                   )}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 mt-0.5">
                 <GraduationCap className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                <span>{applicant?.major || 'Undeclared'}</span>
+                <span>{applicant?.major || (isId ? 'Belum diisi' : 'Undeclared')}</span>
                 {applicant?.cohort_year && (
                   <>
                     <span aria-hidden="true" className="text-slate-600">·</span>
-                    <span>Class of {applicant.cohort_year}</span>
+                    <span>
+                      {isId ? `Angkatan ${applicant.cohort_year}` : `Class of ${applicant.cohort_year}`}
+                    </span>
                   </>
                 )}
               </div>
@@ -225,7 +251,7 @@ export function ApplicantReviewModal({
                   className="inline-flex items-center gap-1 text-xs font-semibold text-blue-400 hover:text-blue-300 mt-2"
                 >
                   <ExternalLink className="w-3 h-3" />
-                  Portfolio / GitHub: {applicant.portfolio_url}
+                  {isId ? 'Portofolio / GitHub:' : 'Portfolio / GitHub:'} {applicant.portfolio_url}
                 </a>
               )}
             </div>
@@ -238,8 +264,12 @@ export function ApplicantReviewModal({
                 <CheckCircle className="w-4 h-4 text-emerald-400" />
                 <span>
                   {isAccepted
-                    ? 'Contact details unlocked — candidate is on your team.'
-                    : 'Shortlisted — contact details unlocked for coordination.'}
+                    ? isId
+                      ? 'Kontak terbuka — kandidat sudah bergabung di timmu.'
+                      : 'Contact details unlocked — candidate is on your team.'
+                    : isId
+                      ? 'Terpilih — detail kontak terbuka untuk koordinasi.'
+                      : 'Shortlisted — contact details unlocked for coordination.'}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -251,11 +281,13 @@ export function ApplicantReviewModal({
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
                   >
                     <Phone className="w-3.5 h-3.5" />
-                    Chat on WhatsApp ({applicant?.whatsapp_number})
+                    {isId ? `Chat di WhatsApp (${applicant?.whatsapp_number})` : `Chat on WhatsApp (${applicant?.whatsapp_number})`}
                   </a>
                 ) : (
                   <span className="text-xs text-slate-300">
-                    Direct contact active via the in-app team thread.
+                    {isId
+                      ? 'Kontak langsung aktif melalui utas pesan tim di aplikasi.'
+                      : 'Direct contact active via the in-app team thread.'}
                   </span>
                 )}
                 {applicant?.telegram_handle && (
@@ -290,10 +322,19 @@ export function ApplicantReviewModal({
                 </span>
               </div>
               <div>
-                <p className="text-xs font-medium text-[var(--sf-gold)]">Priority Pro applicant</p>
+                <p className="text-xs font-medium text-[var(--sf-gold)]">
+                  {isId ? 'Pelamar Prioritas Pro' : 'Priority Pro applicant'}
+                </p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-sf-muted">
-                  Pinned to the top. <strong className="text-amber-300">Top Priority Match</strong> — review this
-                  candidate first.
+                  {isId ? (
+                    <>
+                      Disematkan di atas. <strong className="text-amber-300">Kecocokan Prioritas Utama</strong> — tinjau kandidat ini lebih dulu.
+                    </>
+                  ) : (
+                    <>
+                      Pinned to the top. <strong className="text-amber-300">Top Priority Match</strong> — review this candidate first.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -304,7 +345,7 @@ export function ApplicantReviewModal({
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--sf-action)]" />
-                Compatibility Match Score
+                {isId ? 'Skor Kecocokan Skill' : 'Compatibility Match Score'}
               </span>
               <SmartMatchBadge
                 userSkills={applicant?.skill_tags || []}
@@ -323,14 +364,15 @@ export function ApplicantReviewModal({
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
               <MessageSquare className="w-3.5 h-3.5 text-blue-400" />
-              Applicant Pitch Note:
+              {isId ? 'Catatan Pengajuan Pelamar:' : 'Applicant Pitch Note:'}
             </div>
             <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-sm text-slate-200 whitespace-pre-wrap leading-relaxed">
               {application.message}
             </div>
             <span className="text-[11px] text-slate-500 flex items-center gap-1">
               <Calendar className="w-3 h-3" />
-              Submitted {new Date(application.created_at).toLocaleDateString()}
+              {isId ? 'Dikirim' : 'Submitted'}{' '}
+              {new Date(application.created_at).toLocaleDateString(getLocaleTag(language))}
             </span>
           </div>
 
@@ -359,8 +401,11 @@ export function ApplicantReviewModal({
             {isDecided && !showChangeDecision ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-slate-400">
-                  Decision locked as{' '}
-                  <strong className="text-white">{currentStatus === 'Rejected' ? 'Declined' : currentStatus}</strong>.
+                  {isId ? 'Keputusan dikunci sebagai ' : 'Decision locked as '}
+                  <strong className="text-white">
+                    {translateStatus(currentStatus === 'Rejected' ? 'Declined' : currentStatus, language)}
+                  </strong>
+                  .
                 </p>
                 <div className="flex items-center gap-2">
                   <button
@@ -368,7 +413,7 @@ export function ApplicantReviewModal({
                     onClick={onClose}
                     className="px-3.5 py-2 text-xs font-semibold text-slate-400 hover:text-white hover:bg-[var(--bg-elevated)] rounded-xl transition-colors cursor-pointer"
                   >
-                    Close
+                    {isId ? 'Tutup' : 'Close'}
                   </button>
                   <button
                     type="button"
@@ -376,7 +421,7 @@ export function ApplicantReviewModal({
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/10 text-[var(--sf-gold)] border border-amber-500/30 hover:bg-amber-500/20 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    Change Decision
+                    {isId ? 'Ubah Keputusan' : 'Change Decision'}
                   </button>
                 </div>
               </div>
@@ -384,7 +429,9 @@ export function ApplicantReviewModal({
               <>
                 {isDecided && (
                   <p className="text-[11px] text-amber-300/90">
-                    Changing a locked decision will notify the applicant.
+                    {isId
+                      ? 'Mengubah keputusan yang sudah dikunci akan memberi tahu pelamar.'
+                      : 'Changing a locked decision will notify the applicant.'}
                   </p>
                 )}
                 {pendingChange && (
@@ -393,8 +440,24 @@ export function ApplicantReviewModal({
                     className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-100"
                   >
                     <p>
-                      Change this decision from <strong>{currentStatus === 'Rejected' ? 'Declined' : currentStatus}</strong> to{' '}
-                      <strong>{pendingChange === 'Rejected' ? 'Declined' : pendingChange}</strong>? The applicant will be notified and the role state will update.
+                      {isId ? (
+                        <>
+                          Ubah keputusan dari{' '}
+                          <strong>
+                            {translateStatus(currentStatus === 'Rejected' ? 'Declined' : currentStatus, language)}
+                          </strong>{' '}
+                          menjadi{' '}
+                          <strong>
+                            {translateStatus(pendingChange === 'Rejected' ? 'Declined' : pendingChange, language)}
+                          </strong>
+                          ? Pelamar akan diberi tahu dan status peran akan diperbarui.
+                        </>
+                      ) : (
+                        <>
+                          Change this decision from <strong>{currentStatus === 'Rejected' ? 'Declined' : currentStatus}</strong> to{' '}
+                          <strong>{pendingChange === 'Rejected' ? 'Declined' : pendingChange}</strong>? The applicant will be notified and the role state will update.
+                        </>
+                      )}
                     </p>
                     <div className="mt-2 flex items-center justify-end gap-2">
                       <button
@@ -402,7 +465,7 @@ export function ApplicantReviewModal({
                         onClick={() => setPendingChange(null)}
                         className="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 font-semibold transition-colors cursor-pointer"
                       >
-                        Keep current decision
+                        {isId ? 'Pertahankan keputusan' : 'Keep current decision'}
                       </button>
                       <button
                         type="button"
@@ -410,7 +473,7 @@ export function ApplicantReviewModal({
                         onClick={() => handleUpdateStatus(pendingChange)}
                         className="px-3 py-1.5 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400 transition-colors disabled:opacity-50 cursor-pointer"
                       >
-                        Confirm change
+                        {isId ? 'Konfirmasi perubahan' : 'Confirm change'}
                       </button>
                     </div>
                   </div>
@@ -421,7 +484,7 @@ export function ApplicantReviewModal({
                     onClick={() => (isDecided ? setShowChangeDecision(false) : onClose())}
                     className="px-3.5 py-2 text-xs font-semibold text-slate-400 hover:text-white hover:bg-[var(--bg-elevated)] rounded-xl transition-colors cursor-pointer"
                   >
-                    {isDecided ? 'Cancel' : 'Close'}
+                    {isDecided ? (isId ? 'Batal' : 'Cancel') : isId ? 'Tutup' : 'Close'}
                   </button>
                   <button
                     type="button"
@@ -437,10 +500,16 @@ export function ApplicantReviewModal({
                       <Bookmark className="w-3.5 h-3.5" />
                     )}
                     {updatingStatus === 'Shortlisted'
-                      ? 'Shortlisting...'
+                      ? isId
+                        ? 'Memilih...'
+                        : 'Shortlisting...'
                       : isShortlisted
-                        ? 'Shortlisted'
-                        : 'Shortlist'}
+                        ? isId
+                          ? 'Terpilih'
+                          : 'Shortlisted'
+                        : isId
+                          ? 'Pilih (Shortlist)'
+                          : 'Shortlist'}
                   </button>
                   <button
                     type="button"
@@ -454,10 +523,16 @@ export function ApplicantReviewModal({
                       <XCircle className="w-3.5 h-3.5" />
                     )}
                     {updatingStatus === 'Declined'
-                      ? 'Declining...'
+                      ? isId
+                        ? 'Menolak...'
+                        : 'Declining...'
                       : currentStatus === 'Declined'
-                        ? 'Declined'
-                        : 'Decline'}
+                        ? isId
+                          ? 'Ditolak'
+                          : 'Declined'
+                        : isId
+                          ? 'Tolak'
+                          : 'Decline'}
                   </button>
                   <button
                     type="button"
@@ -471,10 +546,16 @@ export function ApplicantReviewModal({
                       <CheckCircle className="w-3.5 h-3.5" />
                     )}
                     {updatingStatus === 'Accepted'
-                      ? 'Accepting...'
+                      ? isId
+                        ? 'Menerima...'
+                        : 'Accepting...'
                       : isAccepted
-                        ? 'Accepted'
-                        : 'Accept Candidate'}
+                        ? isId
+                          ? 'Diterima'
+                          : 'Accepted'
+                        : isId
+                          ? 'Terima Kandidat'
+                          : 'Accept Candidate'}
                   </button>
                 </div>
               </>

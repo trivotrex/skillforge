@@ -9,16 +9,6 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { glideToTop } from '@/lib/motion';
 
-const FOOTER_LINKS = [
-  { label: 'Opportunities', href: '/opportunities' },
-  { label: 'Talent', href: '/talent' },
-  { label: 'Post project', href: '/projects/create' },
-  { label: 'How it works', href: '/#how-it-works' },
-  { label: 'Help', href: '/help' },
-  { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/contact' },
-];
-
 const focusRing =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sf-accent';
 
@@ -52,7 +42,7 @@ export function Footer() {
           </div>
 
           <nav
-            aria-label="Footer"
+            aria-label={isId ? 'Navigasi footer' : 'Footer'}
             className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-[var(--text-secondary)] md:justify-end"
           >
             {footerLinks.map((link) => (
@@ -81,7 +71,7 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-4 sm:gap-5">
             <div
               role="group"
-              aria-label="Language"
+              aria-label={isId ? 'Bahasa' : 'Language'}
               className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[11px] font-semibold"
             >
               <Globe className="ml-1.5 h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />

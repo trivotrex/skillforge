@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
+import { useLanguage } from '@/context/LanguageContext';
 
 const openSheetStack: string[] = [];
 
@@ -34,6 +35,7 @@ export function MobileSheet({
 }: MobileSheetProps) {
   const sheetId = useId();
   const { reduced } = useMotionPreference();
+  const { isId } = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -126,7 +128,7 @@ export function MobileSheet({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close panel"
+                aria-label={isId ? 'Tutup panel' : 'Close panel'}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] active:scale-[0.97]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />

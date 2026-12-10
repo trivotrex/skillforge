@@ -7,11 +7,14 @@ import {
   Calendar,
   ChevronRight,
   Clock,
+  FileImage,
+  Maximize2,
   Search,
   ShieldCheck,
   SlidersHorizontal,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
@@ -26,29 +29,21 @@ import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { MobileSheet } from '@/components/ui/MobileSheet';
+import { PosterLightboxModal } from '@/components/ui/PosterLightboxModal';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { getLocaleTag, translateCategory, translateHeroTrack, translateRoleFilter } from '@/lib/i18n';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import {
-  HERO_OPPORTUNITY_TRACKS,
   PROJECT_CATEGORIES,
   matchesCategoryFilter,
   matchesHeroTrack,
   type HeroOpportunityTrack,
 } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
-
-const SORT_OPTIONS: SelectOption[] = [
-  { value: 'recommended', label: 'Pro & Recommended' },
-  { value: 'match', label: 'Highest Match' },
-  { value: 'newest', label: 'Newest' },
-];
-
-function normalizeSkillToken(value: string): string {
-  return value.toLowerCase().trim().replace(/[.\s_-]/g, '');
-}
 
 const QUICK_FILTERS = [
   { id: 'Frontend', skills: ['react', 'vue', 'next', 'typescript', 'javascript', 'frontend', 'css', 'tailwind'] },
@@ -57,6 +52,10 @@ const QUICK_FILTERS = [
   { id: 'AI/Data', skills: ['ai', 'ml', 'data', 'pandas', 'tensorflow', 'pytorch', 'sql'] },
   { id: 'Business', skills: ['business', 'marketing', 'sales', 'finance', 'product', 'sponsor'] },
 ] as const;
+
+function normalizeSkillToken(value: string): string {
+  return value.toLowerCase().trim().replace(/[.\s_-]/g, '');
+}
 
 export interface ExploreCampusOption {
   id: string;
@@ -117,6 +116,7 @@ export function ExploreSection({
   onRefresh,
 }: ExploreSectionProps) {
   const { profile: viewerProfile } = useAuth();
+  const { language, isId } = useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
@@ -124,9 +124,12 @@ export function ExploreSection({
   const [heroTrack, setHeroTrack] = useState<HeroOpportunityTrack>('all');
   const [quickFilter, setQuickFilter] = useState<string | null>(null);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [openOnly, setOpenOnly] = useState(false);
+  const [posterOnly, setPosterOnly] = useState(false);
   const [sort, setSort] = useState<'recommended' | 'match' | 'newest'>('recommended');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [posterLightbox, setPosterLightbox] = useState<{ src: string; title: string } | null>(null);
   const [applyTarget, setApplyTarget] = useState<{
     project: ProjectWithRoles;
     role: RoleNeeded;
@@ -147,19 +150,31 @@ export function ExploreSection({
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  const sortOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: 'recommended', label: isId ? 'Pro & Rekomendasi' : 'Pro & Recommended' },
+      { value: 'match', label: isId ? 'Kecocokan Tertinggi' : 'Highest Match' },
+      { value: 'newest', label: isId ? 'Terbaru' : 'Newest' },
+    ],
+    [isId]
+  );
+
   const campusSelectOptions = useMemo<SelectOption[]>(
     () => [
-      { value: '', label: 'All campuses' },
+      { value: '', label: isId ? 'Semua kampus' : 'All campuses' },
       ...campusOptions.map((campus) => ({
         value: campus.id,
         label: `${campus.shortName} (${campus.count})`,
       })),
     ],
-    [campusOptions]
+    [campusOptions, isId]
   );
 
   const categoryOptions = useMemo<SelectOption[]>(() => {
-    const base: SelectOption[] = PROJECT_CATEGORIES.map((cat) => ({ value: cat, label: cat }));
+    const base: SelectOption[] = PROJECT_CATEGORIES.map((cat) => ({
+      value: cat,
+      label: translateCategory(cat, language),
+    }));
     const extras: SelectOption[] = [];
     const seen = new Set<string>();
     for (const project of projects) {
@@ -168,14 +183,21 @@ export function ExploreSection({
       const covered = PROJECT_CATEGORIES.some((cat) => matchesCategoryFilter(raw, cat));
       if (!covered && !seen.has(raw.toLowerCase())) {
         seen.add(raw.toLowerCase());
-        extras.push({ value: raw, label: raw });
+        extras.push({ value: raw, label: translateCategory(raw, language) });
       }
     }
-    return [{ value: 'All', label: 'All categories' }, ...base, ...extras];
-  }, [projects]);
+    return [{ value: 'All', label: isId ? 'Semua kategori' : 'All categories' }, ...base, ...extras];
+  }, [isId, language, projects]);
 
   const filtered = useMemo(() => {
     const list = projects.filter((project) => {
+      if (openOnly && (project.status !== 'Open' || openRoles(project).length === 0)) return false;
+      if (
+        posterOnly &&
+        !(typeof project.poster_url === 'string' && /^https?:\/\//i.test(project.poster_url.trim()))
+      ) {
+        return false;
+      }
       if (heroTrack !== 'all' && !matchesHeroTrack(project.category, heroTrack)) return false;
       if (category !== 'All' && !matchesCategoryFilter(project.category, category)) return false;
       if (quickFilter) {
@@ -239,7 +261,7 @@ export function ExploreSection({
       if (proDiff !== 0) return proDiff;
       return projectMatch(b, matchSkills) - projectMatch(a, matchSkills);
     });
-  }, [category, heroTrack, matchSkills, projects, query, quickFilter, selectedSkills, sort]);
+  }, [category, heroTrack, matchSkills, openOnly, posterOnly, projects, query, quickFilter, selectedSkills, sort]);
 
   useEffect(() => {
     if (filtered.length === 0) {
@@ -274,6 +296,8 @@ export function ExploreSection({
     (category !== 'All' ? 1 : 0) +
     (quickFilter ? 1 : 0) +
     (selectedSkills.length > 0 ? 1 : 0) +
+    (openOnly ? 1 : 0) +
+    (posterOnly ? 1 : 0) +
     (campusName ? 1 : 0) +
     (query ? 1 : 0);
 
@@ -281,6 +305,8 @@ export function ExploreSection({
     (heroTrack !== 'all' ? 1 : 0) +
     (category !== 'All' ? 1 : 0) +
     (selectedSkills.length > 0 ? 1 : 0) +
+    (openOnly ? 1 : 0) +
+    (posterOnly ? 1 : 0) +
     (campusName ? 1 : 0) +
     (sort !== 'recommended' ? 1 : 0);
 
@@ -297,11 +323,8 @@ export function ExploreSection({
   }, [matchSkills, selectedProject]);
 
   const activeHeroTrackLabel = useMemo(
-    () =>
-      heroTrack === 'all'
-        ? null
-        : HERO_OPPORTUNITY_TRACKS.find((item) => item.value === heroTrack)?.label ?? null,
-    [heroTrack]
+    () => (heroTrack === 'all' ? null : translateHeroTrack(heroTrack, language)),
+    [heroTrack, language]
   );
 
   const resetFilters = () => {
@@ -311,6 +334,8 @@ export function ExploreSection({
     setCategory('All');
     setQuickFilter(null);
     setSelectedSkills([]);
+    setOpenOnly(false);
+    setPosterOnly(false);
     setSort('recommended');
     onClearCampus?.();
   };
@@ -321,10 +346,12 @@ export function ExploreSection({
         <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
           <div>
             <h2 className="max-w-[24ch] text-balance text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
-              Open roles hiring across campuses
+              {isId ? 'Peran terbuka lintas kampus' : 'Open roles hiring across campuses'}
             </h2>
             <p className="mt-1.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-2">
-              Filter by campus or track, tap any project to inspect open roles, and pitch without losing your place.
+              {isId
+                ? 'Filter menurut kampus atau jalur, ketuk proyek mana saja untuk melihat peran terbuka, dan lamar tanpa kehilangan posisi.'
+                : 'Filter by campus or track, tap any project to inspect open roles, and pitch without losing your place.'}
             </p>
           </div>
 
@@ -334,24 +361,24 @@ export function ExploreSection({
                 value={filtered.length}
                 className="block text-2xl font-medium leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-xs text-[var(--text-muted)]">Matching</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">{isId ? 'Cocok' : 'Matching'}</p>
             </div>
             <div>
               <NumberTicker
                 value={boardStats.openRoleTotal}
                 className="block text-2xl font-medium leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-xs text-[var(--text-muted)]">Open roles</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">{isId ? 'Peran terbuka' : 'Open roles'}</p>
             </div>
             <div>
               <NumberTicker
                 value={boardStats.campusTotal}
                 className="block text-2xl font-medium leading-none tabular-nums text-[var(--text-primary)]"
               />
-              <p className="mt-1 text-xs text-[var(--text-muted)]">Campuses</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">{isId ? 'Kampus' : 'Campuses'}</p>
             </div>
             <Link href="/opportunities" className="sf-link-inline min-h-[44px] pb-1 text-xs sm:min-h-0">
-              Full board
+              {isId ? 'Lihat semua' : 'Full board'}
               <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
             </Link>
           </div>
@@ -370,16 +397,16 @@ export function ExploreSection({
                   type="search"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Search projects, roles, skills"
-                  aria-label="Search projects, roles, or skills"
-                  className="h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-9 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
+                  placeholder={isId ? 'Cari proyek, peran, skill' : 'Search projects, roles, skills'}
+                  aria-label={isId ? 'Cari proyek, peran, atau skill' : 'Search projects, roles, or skills'}
+                  className="h-11 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] pl-9 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={() => setSearchInput('')}
-                    aria-label="Clear search"
-                    className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    aria-label={isId ? 'Hapus pencarian' : 'Clear search'}
+                    className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -388,27 +415,35 @@ export function ExploreSection({
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
+                className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-md border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
                   mobileSheetFilterCount > 0
-                    ? 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-                <span className="tabular-nums">
-                  Filters{mobileSheetFilterCount > 0 ? ` · ${mobileSheetFilterCount}` : ''}
-                </span>
+                <span>{isId ? 'Filter' : 'Filters'}</span>
+                {mobileSheetFilterCount > 0 && (
+                  <span className="sf-on-action inline-flex h-5 min-w-5 items-center justify-center rounded bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums">
+                    {mobileSheetFilterCount}
+                  </span>
+                )}
               </button>
             </div>
 
-            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] px-4">
-              <TactileCheckPill
-                selected={quickFilter === null}
+            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-4 pb-0.5">
+              <button
+                type="button"
+                aria-pressed={quickFilter === null}
                 onClick={() => setQuickFilter(null)}
-                className="h-10 snap-start"
+                className={`inline-flex h-10 shrink-0 snap-start items-center rounded-md border px-3.5 text-xs font-medium transition-colors ${
+                  quickFilter === null
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                }`}
               >
-                All tracks
-              </TactileCheckPill>
+                {isId ? 'Semua jalur' : 'All tracks'}
+              </button>
               {QUICK_FILTERS.map((filter) => (
                 <TactileCheckPill
                   key={filter.id}
@@ -418,24 +453,24 @@ export function ExploreSection({
                   }
                   className="h-10 snap-start"
                 >
-                  {filter.id}
+                  {filter.id === 'Business' ? (isId ? 'Bisnis' : 'Business') : translateRoleFilter(filter.id, language)}
                 </TactileCheckPill>
               ))}
               {activeHeroTrackLabel && (
                 <button
                   type="button"
                   onClick={() => setHeroTrack('all')}
-                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 px-2.5 text-xs font-medium text-[var(--sf-action)]"
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1.5 rounded-md border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-3 text-xs font-medium text-[var(--text-primary)]"
                 >
                   <span>{activeHeroTrackLabel}</span>
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <X className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                 </button>
               )}
               {activeFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 px-2.5 text-xs font-medium text-[var(--text-secondary)]"
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-medium text-[var(--text-secondary)]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset
@@ -451,7 +486,7 @@ export function ExploreSection({
               value={searchInput}
               onChange={setSearchInput}
               onClear={() => setSearchInput('')}
-              placeholder="Search projects, roles, or skills (press /)"
+              placeholder={isId ? 'Cari proyek, peran, atau skill (tekan /)' : 'Search projects, roles, or skills (press /)'}
               activeFilterCount={activeFilterCount}
             >
               <SearchableSelect
@@ -462,8 +497,8 @@ export function ExploreSection({
                   else onSelectCampus?.(next);
                 }}
                 options={campusSelectOptions}
-                searchPlaceholder="Search campuses..."
-                ariaLabel="Filter by campus"
+                searchPlaceholder={isId ? 'Cari kampus...' : 'Search campuses...'}
+                ariaLabel={isId ? 'Filter berdasarkan kampus' : 'Filter by campus'}
               />
 
               <SearchableSelect
@@ -474,8 +509,8 @@ export function ExploreSection({
                   setHeroTrack('all');
                 }}
                 options={categoryOptions}
-                searchPlaceholder="Search categories..."
-                ariaLabel="Filter by category"
+                searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
+                ariaLabel={isId ? 'Filter berdasarkan kategori' : 'Filter by category'}
               />
 
               <CustomSelect
@@ -483,15 +518,15 @@ export function ExploreSection({
                 searchable={false}
                 value={sort}
                 onChange={(val) => setSort(val as typeof sort)}
-                options={SORT_OPTIONS}
-                ariaLabel="Sort projects"
+                options={sortOptions}
+                ariaLabel={isId ? 'Urutkan proyek' : 'Sort projects'}
               />
 
               {activeFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="inline-flex h-9 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset
@@ -499,45 +534,51 @@ export function ExploreSection({
               )}
             </CommandSearchBar>
 
-            <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
-              <div className="flex flex-wrap items-center gap-1">
+            <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center gap-1.5">
+              {QUICK_FILTERS.map((filter) => (
                 <TactileCheckPill
-                  selected={quickFilter === null}
-                  onClick={() => setQuickFilter(null)}
+                  key={filter.id}
+                  selected={quickFilter === filter.id}
+                  onClick={() =>
+                    setQuickFilter((current) => (current === filter.id ? null : filter.id))
+                  }
                 >
-                  All tracks
+                  {filter.id === 'Business' ? (isId ? 'Bisnis' : 'Business') : translateRoleFilter(filter.id, language)}
                 </TactileCheckPill>
-                {QUICK_FILTERS.map((filter) => (
-                  <TactileCheckPill
-                    key={filter.id}
-                    selected={quickFilter === filter.id}
-                    onClick={() =>
-                      setQuickFilter((current) => (current === filter.id ? null : filter.id))
-                    }
-                  >
-                    {filter.id}
-                  </TactileCheckPill>
-                ))}
-                {activeHeroTrackLabel && (
-                  <button
-                    type="button"
-                    onClick={() => setHeroTrack('all')}
-                    className="ml-2 inline-flex h-8 items-center gap-1 px-2 text-xs font-medium text-[var(--sf-action)] transition-opacity hover:opacity-80"
-                  >
-                    <span>{activeHeroTrackLabel}</span>
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+              ))}
+              <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
               <SkillCombobox
                 compact
                 maxChipsPreview={2}
                 value={selectedSkills}
                 onChange={setSelectedSkills}
-                placeholder="Filter by skills..."
-                ariaLabel="Filter projects by skills"
+                placeholder={isId ? 'Filter berdasarkan skill...' : 'Filter by skills...'}
+                ariaLabel={isId ? 'Filter proyek berdasarkan skill' : 'Filter projects by skills'}
                 className="w-full sm:w-72"
               />
+              <TactileCheckPill
+                selected={openOnly}
+                onClick={() => setOpenOnly((prev) => !prev)}
+              >
+                {isId ? 'Proyek terbuka' : 'Open projects'}
+              </TactileCheckPill>
+              <TactileCheckPill
+                selected={posterOnly}
+                onClick={() => setPosterOnly((prev) => !prev)}
+              >
+                <FileImage className="h-3.5 w-3.5" aria-hidden="true" />
+                {isId ? 'Hanya poster' : 'Posters only'}
+              </TactileCheckPill>
+              {activeHeroTrackLabel && (
+                <button
+                  type="button"
+                  onClick={() => setHeroTrack('all')}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--sf-action)]/16"
+                >
+                  <span>{activeHeroTrackLabel}</span>
+                  <X className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -553,34 +594,38 @@ export function ExploreSection({
             </div>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
+          <div className="mt-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
             {projects.length === 0 && activeFilterCount === 0 ? (
               <>
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  No open roles yet
+                  {isId ? 'Belum ada peran terbuka' : 'No open roles yet'}
                 </h3>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  Post the first opening for your campus committee, organization, or team.
+                  {isId
+                    ? 'Buat lowongan pertama untuk kepanitiaan, organisasi, atau tim kampusmu.'
+                    : 'Post the first opening for your campus committee, organization, or team.'}
                 </p>
                 <Link href="/projects/create" className="sf-btn-primary mt-5 h-10 px-4 text-xs">
-                  Post an Opening
+                  {isId ? 'Buka Lowongan' : 'Post an Opening'}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </>
             ) : (
               <>
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  No projects match those filters
+                  {isId ? 'Tidak ada proyek yang sesuai filter' : 'No projects match those filters'}
                 </h3>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  Try another category, campus, or clear your search query.
+                  {isId
+                    ? 'Coba kategori atau kampus lain, atau hapus kata pencarianmu.'
+                    : 'Try another category, campus, or clear your search query.'}
                 </p>
                 <button
                   type="button"
                   onClick={resetFilters}
                   className="sf-btn-secondary mt-5 h-9 text-xs"
                 >
-                  Reset filters
+                  {isId ? 'Reset filter' : 'Reset filters'}
                 </button>
               </>
             )}
@@ -589,10 +634,10 @@ export function ExploreSection({
           <div className="mt-6 grid gap-5 lg:grid-cols-12 lg:items-start">
             {/* Left Pane: Clean Opportunity List */}
             <div className="lg:col-span-7">
-              <HairlineCard innerClassName="overflow-hidden rounded-[calc(1rem-1px)]">
-                <div className="hidden grid-cols-[minmax(0,1fr)_88px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-2.5 text-xs font-medium text-[var(--text-muted)] sm:grid sm:px-5">
-                  <span>Project &amp; open roles</span>
-                  <span className="text-right">Fit</span>
+              <HairlineCard className="overflow-hidden">
+                <div className="hidden grid-cols-[minmax(0,1fr)_88px] items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--sf-surface-subtle)] px-4 py-2.5 text-xs font-medium text-[var(--text-muted)] sm:grid sm:px-5">
+                  <span>{isId ? 'Proyek & peran terbuka' : 'Project & open roles'}</span>
+                  <span className="text-right">{isId ? 'Cocok' : 'Fit'}</span>
                 </div>
 
                 <div className="divide-y divide-[var(--border-subtle)]">
@@ -616,30 +661,45 @@ export function ExploreSection({
                         }}
                         aria-pressed={isSelected}
                         className={`group relative flex w-full items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 ${
-                          isSelected
-                            ? 'bg-[var(--bg-elevated)]/80'
-                            : 'hover:bg-[var(--bg-elevated)]/45'
+                          boosted
+                            ? isSelected
+                              ? 'bg-amber-500/[0.09]'
+                              : 'bg-amber-500/[0.04] hover:bg-amber-500/[0.08]'
+                            : isSelected
+                              ? 'bg-[var(--bg-elevated)]/80'
+                              : pro
+                                ? 'bg-[var(--sf-gold)]/[0.04] hover:bg-[var(--bg-elevated)]/50'
+                                : 'hover:bg-[var(--bg-elevated)]/45'
                         }`}
                       >
 
                         <span className="min-w-0 flex-1">
-                          <span className="flex items-baseline justify-between gap-2">
+                          <span className="flex flex-wrap items-center gap-2">
                             <span className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)] sm:line-clamp-1 sm:truncate">
                               {project.title}
                             </span>
-                            {(boosted || pro) && (
-                              <span className="shrink-0 text-[11px] font-medium text-[var(--sf-gold)]">
-                                {boosted && pro ? 'Boosted · Pro' : boosted ? 'Boosted' : 'Pro'}
+                            {boosted && (
+                              <span className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                                <Zap className="h-3 w-3" aria-hidden="true" />
+                                {isId ? 'Disorot' : 'Boosted'}
                               </span>
                             )}
-                          </span>
-                          <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                            <CampusStamp code={university?.short_name} />
-                            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                            {pro && <ProProjectPill compact />}
                             <CategoryPill category={project.category} />
-                            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                            {typeof project.poster_url === 'string' &&
+                              /^https?:\/\//i.test(project.poster_url.trim()) && (
+                                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-text-muted)]">
+                                  <FileImage className="h-3 w-3" aria-hidden="true" />
+                                  Poster
+                                </span>
+                              )}
+                          </span>
+                          <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                            <CampusStamp code={university?.short_name} />
                             <span className="tabular-nums">
-                              {roles.length} open {roles.length === 1 ? 'role' : 'roles'}
+                              {isId
+                                ? `${roles.length} peran terbuka`
+                                : `${roles.length} open ${roles.length === 1 ? 'role' : 'roles'}`}
                             </span>
                             {project.time_commitment && (
                               <>
@@ -678,38 +738,34 @@ export function ExploreSection({
 
             {/* Right Pane: Sticky Live Project & Role Inspector (desktop lg: only; mobile uses bottom sheet) */}
             {selectedProject && (
-              <div className="hidden lg:col-span-5 lg:sticky lg:top-40 lg:block">
+              <div className="hidden lg:col-span-5 lg:sticky lg:top-44 lg:block">
                 <SpotlightCard
                   key={selectedProject.id}
-                  className={`sf-tab-enter sf-surface rounded-2xl p-5 sm:p-6 ${
-                    isProjectBoosted(selectedProject) || isProjectPro(selectedProject)
-                      ? 'sf-pro-card'
-                      : ''
+                  className={`sf-tab-enter sf-surface rounded-lg p-5 sm:p-6 ${
+                    isProjectBoosted(selectedProject)
+                      ? 'border border-amber-500/50 bg-amber-500/[0.04]'
+                      : isProjectPro(selectedProject)
+                        ? 'sf-pro-card'
+                        : ''
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <CampusStamp code={campusFor(selectedProject)?.short_name} />
-                      <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
                       <CategoryPill category={selectedProject.category} />
                       {isProjectBoosted(selectedProject) && (
-                        <>
-                          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                          <span className="text-[11px] font-medium text-[var(--sf-gold)]">Boosted</span>
-                        </>
+                        <span className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                          <Zap className="h-3 w-3" aria-hidden="true" />
+                          {isId ? 'Disorot' : 'Boosted'}
+                        </span>
                       )}
-                      {isProjectPro(selectedProject) && (
-                        <>
-                          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                          <ProProjectPill compact />
-                        </>
-                      )}
+                      {isProjectPro(selectedProject) && <ProProjectPill compact />}
                     </div>
                     <Link
                       href={`/projects/${selectedProject.id}`}
                       className="sf-link-inline text-xs"
                     >
-                      Full page
+                      {isId ? 'Halaman penuh' : 'Full page'}
                       <ArrowRight className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
                     </Link>
                   </div>
@@ -735,18 +791,20 @@ export function ExploreSection({
                         className="shrink-0 rounded-full"
                       />
                       <span className="truncate text-xs font-medium text-[var(--text-secondary)] transition-colors group-hover:text-[var(--sf-action)] group-hover:underline">
-                        {selectedProject.creator?.full_name || 'Campus Student'}
+                        {selectedProject.creator?.full_name || (isId ? 'Mahasiswa Kampus' : 'Campus Student')}
                       </span>
                     </Link>
                     {selectedProject.creator?.trust_score != null &&
                     (selectedProject.creator?.vouch_count ?? 0) > 0 ? (
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                      <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                         <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        {selectedProject.creator.trust_score}% trust ({selectedProject.creator.vouch_count})
+                        {isId
+                          ? `${selectedProject.creator.trust_score}% Kepercayaan (${selectedProject.creator.vouch_count})`
+                          : `${selectedProject.creator.trust_score}% Trust (${selectedProject.creator.vouch_count})`}
                       </span>
                     ) : (
                       <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                        New builder
+                        {isId ? 'Builder baru' : 'New builder'}
                       </span>
                     )}
                   </div>
@@ -755,78 +813,119 @@ export function ExploreSection({
                     {selectedProject.description}
                   </p>
 
+                  {typeof selectedProject.poster_url === 'string' &&
+                    /^https?:\/\//i.test(selectedProject.poster_url.trim()) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPosterLightbox({
+                            src: selectedProject.poster_url!.trim(),
+                            title: selectedProject.title,
+                          })
+                        }
+                        className="group relative mt-4 flex w-full items-center justify-center overflow-hidden rounded-md bg-[var(--sf-surface-subtle)] p-2 transition-colors hover:bg-[var(--sf-raised)] cursor-zoom-in"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={selectedProject.poster_url.trim()}
+                          alt={`${selectedProject.title} poster`}
+                          className="max-h-56 w-full rounded object-contain"
+                        />
+                        <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)]">
+                          <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
+                          {isId ? 'Perbesar poster' : 'Zoom poster'}
+                        </span>
+                      </button>
+                    )}
+
                   {/* Meta Strip */}
                   <div className="mt-4 flex flex-wrap items-center gap-4 border-y border-[var(--border-subtle)] py-3 text-xs text-[var(--text-muted)]">
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      {selectedProject.time_commitment ?? 'Flexible'}
+                      {selectedProject.time_commitment?.trim() || (isId ? 'Fleksibel' : 'Flexible')}
                     </span>
                     <span className="inline-flex items-center gap-1.5 tabular-nums">
                       <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                      {selectedProject.team_size ? `${selectedProject.team_size} students` : 'Small squad'}
+                      {selectedProject.team_size
+                        ? isId
+                          ? `${selectedProject.team_size} mahasiswa`
+                          : `${selectedProject.team_size} students`
+                        : isId
+                          ? 'Tim kecil'
+                          : 'Small squad'}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                       {selectedProject.application_deadline
-                        ? new Date(selectedProject.application_deadline).toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                          })
-                        : 'Rolling'}
+                        ? new Date(selectedProject.application_deadline).toLocaleDateString(
+                            getLocaleTag(language),
+                            {
+                              month: 'short',
+                              day: 'numeric',
+                            }
+                          )
+                        : isId
+                          ? 'Fleksibel'
+                          : 'Rolling'}
                     </span>
                   </div>
 
-                  {/* Open Roles inside Selected Project with 1-Click Quick Apply */}
-                  <div className="mt-4 space-y-2.5">
-                    <p className="text-xs font-medium text-[var(--text-muted)]">
-                      Open roles ({openRoles(selectedProject).length})
+                  {/* Open Roles inside Selected Project — Flat Hairline Rows (no nested cards) */}
+                  <div className="mt-4">
+                    <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+                      {isId ? 'Peran terbuka' : 'Open roles'} ({openRoles(selectedProject).length})
                     </p>
                     {openRoles(selectedProject).length === 0 ? (
                       <p className="text-xs text-[var(--text-muted)]">
-                        All roles in this project are currently filled.
+                        {isId
+                          ? 'Semua peran di proyek ini sudah terisi.'
+                          : 'All roles in this project are currently filled.'}
                       </p>
                     ) : (
-                      openRoles(selectedProject).map((role) => {
-                        const fit = calculateSkillMatch(matchSkills, role.required_skills);
-                        return (
-                          <div
-                            key={role.id}
-                            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                                  {role.role_title}
-                                </p>
-                                {matchSkills.length > 0 && (
-                                  <p className="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
-                                    {fit.scorePercentage}% skill match ({fit.matchedCount}/{fit.totalCount})
+                      <div className="divide-y divide-[var(--sf-border)]">
+                        {openRoles(selectedProject).map((role) => {
+                          const fit = calculateSkillMatch(matchSkills, role.required_skills);
+                          return (
+                            <div key={role.id} className="py-3 first:pt-1 last:pb-0">
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                                    {role.role_title}
                                   </p>
-                                )}
+                                  {matchSkills.length > 0 && (
+                                    <p className="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                                      {isId
+                                        ? `${fit.scorePercentage}% kecocokan skill (${fit.matchedCount}/${fit.totalCount})`
+                                        : `${fit.scorePercentage}% skill match (${fit.matchedCount}/${fit.totalCount})`}
+                                    </p>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setApplyTarget({ project: selectedProject, role })
+                                  }
+                                  className="sf-btn-primary h-8 shrink-0 rounded-md px-3 text-xs cursor-pointer"
+                                >
+                                  {isId ? 'Lamar Cepat' : 'Quick Apply'}
+                                </button>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setApplyTarget({ project: selectedProject, role })
-                                }
-                                className="sf-btn-primary h-8 shrink-0 rounded-lg px-3 text-xs"
-                              >
-                                Quick Apply
-                              </button>
+                              {role.required_skills.length > 0 && (
+                                <div className="mt-2 flex flex-wrap gap-1">
+                                  {role.required_skills.slice(0, 5).map((skill) => (
+                                    <span
+                                      key={skill}
+                                      className="rounded bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                                    >
+                                      {skill}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                            {role.required_skills.length > 0 && (
-                              <p className="mt-2.5 text-xs text-[var(--text-secondary)]">
-                                {role.required_skills.slice(0, 5).join(' · ')}
-                                {role.required_skills.length > 5 && (
-                                  <span className="tabular-nums text-[var(--text-muted)]">
-                                    {' '}· +{role.required_skills.length - 5}
-                                  </span>
-                                )}
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })
+                          );
+                        })}
+                      </div>
                     )}
                   </div>
                 </SpotlightCard>
@@ -841,8 +940,12 @@ export function ExploreSection({
         open={mobileFiltersOpen}
         onClose={() => setMobileFiltersOpen(false)}
         variant="bottom"
-        title="Filter projects"
-        subtitle={`${filtered.length} matching ${filtered.length === 1 ? 'project' : 'projects'}`}
+        title={isId ? 'Filter proyek' : 'Filter projects'}
+        subtitle={
+          isId
+            ? `${filtered.length} proyek cocok`
+            : `${filtered.length} matching ${filtered.length === 1 ? 'project' : 'projects'}`
+        }
         footer={
           <div className="grid grid-cols-[auto_1fr] gap-2.5">
             <button
@@ -857,14 +960,18 @@ export function ExploreSection({
               onClick={() => setMobileFiltersOpen(false)}
               className="sf-btn-primary h-11 w-full text-xs"
             >
-              Show {filtered.length} {filtered.length === 1 ? 'project' : 'projects'}
+              {isId
+                ? `Tampilkan ${filtered.length} proyek`
+                : `Show ${filtered.length} ${filtered.length === 1 ? 'project' : 'projects'}`}
             </button>
           </div>
         }
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">Campus</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Kampus' : 'Campus'}
+            </label>
             <SearchableSelect
               size="md"
               value={campusId === 'all' ? '' : campusId}
@@ -873,14 +980,16 @@ export function ExploreSection({
                 else onSelectCampus?.(next);
               }}
               options={campusSelectOptions}
-              searchPlaceholder="Search campuses..."
-              ariaLabel="Filter by campus"
+              searchPlaceholder={isId ? 'Cari kampus...' : 'Search campuses...'}
+              ariaLabel={isId ? 'Filter berdasarkan kampus' : 'Filter by campus'}
               className="w-full"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">Category</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Kategori' : 'Category'}
+            </label>
             <SearchableSelect
               size="md"
               value={category}
@@ -889,34 +998,64 @@ export function ExploreSection({
                 setHeroTrack('all');
               }}
               options={categoryOptions}
-              searchPlaceholder="Search categories..."
-              ariaLabel="Filter by category"
+              searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
+              ariaLabel={isId ? 'Filter berdasarkan kategori' : 'Filter by category'}
               className="w-full"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">Sort by</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Urutkan' : 'Sort by'}
+            </label>
             <CustomSelect
               size="md"
               searchable={false}
               value={sort}
               onChange={(val) => setSort(val as typeof sort)}
-              options={SORT_OPTIONS}
-              ariaLabel="Sort projects"
+              options={sortOptions}
+              ariaLabel={isId ? 'Urutkan proyek' : 'Sort projects'}
               className="w-full"
             />
           </div>
 
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              aria-pressed={openOnly}
+              onClick={() => setOpenOnly((prev) => !prev)}
+              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
+                openOnly
+                  ? 'border-[var(--sf-emerald)]/40 bg-[var(--sf-emerald)]/12 text-[var(--sf-emerald-soft)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
+              }`}
+            >
+              {isId ? 'Proyek terbuka' : 'Open projects'}
+            </button>
+            <button
+              type="button"
+              aria-pressed={posterOnly}
+              onClick={() => setPosterOnly((prev) => !prev)}
+              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
+                posterOnly
+                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
+              }`}
+            >
+              <FileImage className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {isId ? 'Hanya poster' : 'Posters only'}
+            </button>
+          </div>
+
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">Skills</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">Skill</label>
             <SkillCombobox
               compact
               maxChipsPreview={3}
               value={selectedSkills}
               onChange={setSelectedSkills}
-              placeholder="Filter by skills..."
-              ariaLabel="Filter projects by skills"
+              placeholder={isId ? 'Filter berdasarkan skill...' : 'Filter by skills...'}
+              ariaLabel={isId ? 'Filter proyek berdasarkan skill' : 'Filter projects by skills'}
               className="w-full"
             />
           </div>
@@ -931,7 +1070,7 @@ export function ExploreSection({
         title={selectedProject?.title}
         subtitle={
           selectedProject
-            ? `${campusFor(selectedProject)?.short_name ?? 'Campus'} · ${selectedProject.category}`
+            ? `${campusFor(selectedProject)?.short_name ?? (isId ? 'Kampus' : 'Campus')} · ${translateCategory(selectedProject.category, language)}`
             : undefined
         }
         headerExtra={
@@ -939,9 +1078,9 @@ export function ExploreSection({
             <Link
               href={`/projects/${selectedProject.id}`}
               onClick={() => setMobileDetailOpen(false)}
-              className="inline-flex h-11 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+              className="inline-flex h-10 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs font-semibold text-[var(--text-primary)]"
             >
-              Full page
+              {isId ? 'Halaman penuh' : 'Full page'}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           ) : null
@@ -957,7 +1096,9 @@ export function ExploreSection({
                 }}
                 className="sf-btn-primary h-11 w-full text-xs"
               >
-                <span className="truncate">Quick Apply · {primarySelectedRole.role_title}</span>
+                <span className="truncate">
+                  {isId ? 'Lamar Cepat' : 'Quick Apply'} · {primarySelectedRole.role_title}
+                </span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
               <Link
@@ -965,7 +1106,7 @@ export function ExploreSection({
                 onClick={() => setMobileDetailOpen(false)}
                 className="sf-btn-secondary h-11 whitespace-nowrap px-3.5 text-xs"
               >
-                Details
+                {isId ? 'Detail' : 'Details'}
               </Link>
             </div>
           ) : selectedProject ? (
@@ -974,7 +1115,7 @@ export function ExploreSection({
               onClick={() => setMobileDetailOpen(false)}
               className="sf-btn-primary h-11 w-full text-xs"
             >
-              Open project page
+              {isId ? 'Buka halaman proyek' : 'Open project page'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           ) : null
@@ -982,22 +1123,16 @@ export function ExploreSection({
       >
         {selectedProject && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
               <CampusStamp code={campusFor(selectedProject)?.short_name} />
-              <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
               <CategoryPill category={selectedProject.category} />
               {isProjectBoosted(selectedProject) && (
-                <>
-                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                  <span className="text-[11px] font-medium text-[var(--sf-gold)]">Boosted</span>
-                </>
+                <span className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                  <Zap className="h-3 w-3" aria-hidden="true" />
+                  {isId ? 'Disorot' : 'Boosted'}
+                </span>
               )}
-              {isProjectPro(selectedProject) && (
-                <>
-                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-                  <ProProjectPill compact />
-                </>
-              )}
+              {isProjectPro(selectedProject) && <ProProjectPill compact />}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1017,17 +1152,21 @@ export function ExploreSection({
                   className="shrink-0 rounded-full"
                 />
                 <span className="truncate text-xs font-medium text-[var(--text-secondary)]">
-                  {selectedProject.creator?.full_name || 'Campus Student'}
+                  {selectedProject.creator?.full_name || (isId ? 'Mahasiswa Kampus' : 'Campus Student')}
                 </span>
               </Link>
               {selectedProject.creator?.trust_score != null &&
               (selectedProject.creator?.vouch_count ?? 0) > 0 ? (
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  {selectedProject.creator.trust_score}% trust ({selectedProject.creator.vouch_count})
+                  {isId
+                    ? `${selectedProject.creator.trust_score}% Kepercayaan (${selectedProject.creator.vouch_count})`
+                    : `${selectedProject.creator.trust_score}% Trust (${selectedProject.creator.vouch_count})`}
                 </span>
               ) : (
-                <span className="text-[11px] font-medium text-[var(--text-muted)]">New builder</span>
+                <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                  {isId ? 'Builder baru' : 'New builder'}
+                </span>
               )}
             </div>
 
@@ -1035,82 +1174,133 @@ export function ExploreSection({
               {selectedProject.description}
             </p>
 
+            {typeof selectedProject.poster_url === 'string' &&
+              /^https?:\/\//i.test(selectedProject.poster_url.trim()) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPosterLightbox({
+                      src: selectedProject.poster_url!.trim(),
+                      title: selectedProject.title,
+                    })
+                  }
+                  className="relative flex w-full items-center justify-center overflow-hidden rounded-md bg-[var(--sf-surface-subtle)] p-2 cursor-zoom-in"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={selectedProject.poster_url.trim()}
+                    alt={`${selectedProject.title} poster`}
+                    className="max-h-60 w-full rounded object-contain"
+                  />
+                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)]">
+                    <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
+                    {isId ? 'Perbesar poster' : 'Zoom poster'}
+                  </span>
+                </button>
+              )}
+
             <div className="flex flex-wrap items-center gap-4 border-y border-[var(--border-subtle)] py-3 text-xs text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                {selectedProject.time_commitment ?? 'Flexible'}
+                {selectedProject.time_commitment?.trim() || (isId ? 'Fleksibel' : 'Flexible')}
               </span>
               <span className="inline-flex items-center gap-1.5 tabular-nums">
                 <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                {selectedProject.team_size ? `${selectedProject.team_size} students` : 'Small squad'}
+                {selectedProject.team_size
+                  ? isId
+                    ? `${selectedProject.team_size} mahasiswa`
+                    : `${selectedProject.team_size} students`
+                  : isId
+                    ? 'Tim kecil'
+                    : 'Small squad'}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                 {selectedProject.application_deadline
-                  ? new Date(selectedProject.application_deadline).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                    })
-                  : 'Rolling'}
+                  ? new Date(selectedProject.application_deadline).toLocaleDateString(
+                      getLocaleTag(language),
+                      {
+                        month: 'short',
+                        day: 'numeric',
+                      }
+                    )
+                  : isId
+                    ? 'Fleksibel'
+                    : 'Rolling'}
               </span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <p className="text-xs font-semibold text-[var(--text-muted)]">
-                Open roles ({openRoles(selectedProject).length})
+                {isId ? 'Peran terbuka' : 'Open roles'} ({openRoles(selectedProject).length})
               </p>
               {openRoles(selectedProject).length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)]">
-                  All roles in this project are currently filled.
+                  {isId
+                    ? 'Semua peran di proyek ini sudah terisi.'
+                    : 'All roles in this project are currently filled.'}
                 </p>
               ) : (
-                openRoles(selectedProject).map((role) => {
-                  const fit = calculateSkillMatch(matchSkills, role.required_skills);
-                  return (
-                    <div
-                      key={role.id}
-                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[var(--text-primary)]">
-                            {role.role_title}
-                          </p>
-                          {matchSkills.length > 0 && (
-                            <p className="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
-                              {fit.scorePercentage}% skill match ({fit.matchedCount}/{fit.totalCount})
+                <div className="divide-y divide-[var(--sf-border)]">
+                  {openRoles(selectedProject).map((role) => {
+                    const fit = calculateSkillMatch(matchSkills, role.required_skills);
+                    return (
+                      <div key={role.id} className="py-3 first:pt-1 last:pb-0">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[var(--text-primary)]">
+                              {role.role_title}
                             </p>
-                          )}
+                            {matchSkills.length > 0 && (
+                              <p className="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                                {isId
+                                  ? `${fit.scorePercentage}% kecocokan skill (${fit.matchedCount}/${fit.totalCount})`
+                                  : `${fit.scorePercentage}% skill match (${fit.matchedCount}/${fit.totalCount})`}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMobileDetailOpen(false);
+                              setApplyTarget({ project: selectedProject, role });
+                            }}
+                            className="sf-btn-primary h-9 shrink-0 rounded-md px-3.5 text-xs"
+                          >
+                            {isId ? 'Lamar' : 'Apply'}
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMobileDetailOpen(false);
-                            setApplyTarget({ project: selectedProject, role });
-                          }}
-                          className="sf-btn-primary h-10 shrink-0 rounded-lg px-3.5 text-xs"
-                        >
-                          Apply
-                        </button>
+                        {role.required_skills.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {role.required_skills.slice(0, 6).map((skill) => (
+                              <span
+                                key={skill}
+                                className="max-w-full truncate rounded bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                              >
+                                {skill}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      {role.required_skills.length > 0 && (
-                        <p className="mt-2.5 text-xs text-[var(--text-secondary)]">
-                          {role.required_skills.slice(0, 6).join(' · ')}
-                          {role.required_skills.length > 6 && (
-                            <span className="tabular-nums text-[var(--text-muted)]">
-                              {' '}· +{role.required_skills.length - 6}
-                            </span>
-                          )}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
         )}
       </MobileSheet>
+
+      {posterLightbox && (
+        <PosterLightboxModal
+          isOpen
+          src={posterLightbox.src}
+          alt={`${posterLightbox.title} poster`}
+          title={posterLightbox.title}
+          onClose={() => setPosterLightbox(null)}
+        />
+      )}
 
       {applyTarget && (
         <RoleApplyModal

@@ -1,4 +1,4 @@
-const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
 
 export type ImageModerationResult =
@@ -108,7 +108,7 @@ export async function validateAndModerateImage(file: File): Promise<ImageModerat
   }
 
   if (file.size > MAX_BYTES) {
-    return { ok: false, error: 'Image must be smaller than 4MB.' };
+    return { ok: false, error: 'Image must be 5MB or smaller.' };
   }
 
   if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {

@@ -16,6 +16,7 @@ import {
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { LivePulseDot } from '@/components/ui/uiverse-micro';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface DonateModalProps {
   open: boolean;
@@ -64,6 +65,11 @@ function directQrImageUrl(qrString: string | null): string | null {
 
 export function DonateModal({ open, onClose }: DonateModalProps) {
   const { notify } = useToast();
+  const { isId } = useLanguage();
+  const isIdRef = useRef(isId);
+  useEffect(() => {
+    isIdRef.current = isId;
+  }, [isId]);
   const [amountInput, setAmountInput] = useState('10000');
   const [note, setNote] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -167,15 +173,22 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
       } | null;
 
       if (!response.ok) {
-        throw new Error(data?.error || 'Could not verify donation status yet.');
+        throw new Error(
+          data?.error ||
+            (isIdRef.current
+              ? 'Belum dapat memverifikasi status donasi.'
+              : 'Could not verify donation status yet.')
+        );
       }
 
       if (data?.status === 'paid' || data?.status === 'settled') {
         setPaymentStatus('paid');
         setStep('paid');
         notifyRef.current({
-          title: 'Thank you for donating',
-          description: `Your ${formatIdr(checkout.amount_idr)} donation to SkillForge was received.`,
+          title: isIdRef.current ? 'Terima kasih atas donasinya' : 'Thank you for donating',
+          description: isIdRef.current
+            ? `Donasi ${formatIdr(checkout.amount_idr)} kamu untuk SkillForge telah diterima.`
+            : `Your ${formatIdr(checkout.amount_idr)} donation to SkillForge was received.`,
           tone: 'success',
         });
         return;
@@ -223,7 +236,11 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
 
   const startDonation = async () => {
     if (!isAmountValid) {
-      setError('Enter a custom amount between Rp 1.000 and Rp 10.000.000.');
+      setError(
+        isId
+          ? 'Masukkan nominal antara Rp 1.000 dan Rp 10.000.000.'
+          : 'Enter a custom amount between Rp 1.000 and Rp 10.000.000.'
+      );
       return;
     }
 
@@ -242,7 +259,9 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
 
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.order_id || !data?.invoice) {
-        throw new Error(data?.error || 'Could not generate donation QRIS.');
+        throw new Error(
+          data?.error || (isId ? 'Gagal membuat QRIS donasi.' : 'Could not generate donation QRIS.')
+        );
       }
 
       setCheckout({
@@ -260,7 +279,13 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
       setNow(Date.now());
       setStep('qris');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start donation.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal memulai donasi.'
+            : 'Could not start donation.'
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -272,7 +297,13 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
       setError(null);
       await refreshRef.current();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Status check failed.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isId
+            ? 'Gagal memeriksa status pembayaran.'
+            : 'Status check failed.'
+      );
     } finally {
       setIsChecking(false);
     }
@@ -311,23 +342,35 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
               >
                 <Heart className="h-5 w-5 text-[var(--sf-action)]" aria-hidden="true" />
                 {step === 'qris'
-                  ? 'Scan QRIS to complete your donation'
+                  ? isId
+                    ? 'Pindai QRIS untuk selesaikan donasi'
+                    : 'Scan QRIS to complete your donation'
                   : step === 'paid'
-                    ? 'Thank you for supporting SkillForge'
-                    : 'Support SkillForge'}
+                    ? isId
+                      ? 'Terima kasih telah mendukung SkillForge'
+                      : 'Thank you for supporting SkillForge'
+                    : isId
+                      ? 'Dukung SkillForge'
+                      : 'Support SkillForge'}
               </h2>
               <p className="mt-1.5 max-w-md text-pretty text-sm leading-relaxed text-[var(--text-secondary)]">
                 {step === 'qris'
-                  ? 'Scan with any Indonesian banking app or e-wallet that supports QRIS.'
+                  ? isId
+                    ? 'Pindai dengan aplikasi m-banking atau e-wallet Indonesia yang mendukung QRIS.'
+                    : 'Scan with any Indonesian banking app or e-wallet that supports QRIS.'
                   : step === 'paid'
-                    ? 'Your contribution helps keep student collaboration accessible across campuses.'
-                    : 'Enter any custom amount in Rupiah to support the project. Donations do not include PPN/tax.'}
+                    ? isId
+                      ? 'Kontribusimu membantu kolaborasi mahasiswa tetap terjangkau di berbagai kampus.'
+                      : 'Your contribution helps keep student collaboration accessible across campuses.'
+                    : isId
+                      ? 'Masukkan nominal Rupiah sesuai keinginanmu untuk mendukung proyek ini. Donasi tidak termasuk PPN/pajak.'
+                      : 'Enter any custom amount in Rupiah to support the project. Donations do not include PPN/tax.'}
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close donation dialog"
+              aria-label={isId ? 'Tutup dialog donasi' : 'Close donation dialog'}
               className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2 text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] active:scale-[0.98]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -337,7 +380,9 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
           {step === 'amount' && (
             <div className="mt-5 space-y-4">
               <div>
-                <p className="text-xs font-semibold text-[var(--text-muted)]">Quick amounts</p>
+                <p className="text-xs font-semibold text-[var(--text-muted)]">
+                  {isId ? 'Nominal cepat' : 'Quick amounts'}
+                </p>
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {PRESET_AMOUNTS.map((preset) => {
                     const active = parsedAmount === preset;
@@ -367,7 +412,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                   htmlFor="donate-custom-amount"
                   className="block text-xs font-semibold text-[var(--text-muted)]"
                 >
-                  Custom amount (IDR)
+                  {isId ? 'Nominal kustom (IDR)' : 'Custom amount (IDR)'}
                 </label>
                 <div className="mt-1.5 flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 focus-within:border-[var(--sf-action)]">
                   <span className="text-sm font-bold text-[var(--text-muted)]">Rp</span>
@@ -386,7 +431,9 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                   />
                 </div>
                 <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
-                  Minimum Rp 1.000 · Excludes PPN/tax (any QRIS gateway fee is added at checkout).
+                  {isId
+                    ? 'Minimal Rp 1.000 · Tidak termasuk PPN/pajak (biaya gateway QRIS ditambahkan saat checkout).'
+                    : 'Minimum Rp 1.000 · Excludes PPN/tax (any QRIS gateway fee is added at checkout).'}
                 </p>
               </div>
 
@@ -395,7 +442,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                   htmlFor="donate-note"
                   className="block text-xs font-semibold text-[var(--text-muted)]"
                 >
-                  Optional message
+                  {isId ? 'Pesan opsional' : 'Optional message'}
                 </label>
                 <input
                   id="donate-note"
@@ -403,7 +450,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                   maxLength={80}
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder="Optional note for the team"
+                  placeholder={isId ? 'Catatan opsional untuk tim' : 'Optional note for the team'}
                   className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none"
                 />
               </div>
@@ -426,10 +473,14 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                 {isProcessing ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Generating QRIS…
+                    {isId ? 'Membuat QRIS…' : 'Generating QRIS…'}
                   </>
                 ) : isAmountValid ? (
-                  `Donate ${formatIdr(parsedAmount)} via QRIS`
+                  isId
+                    ? `Donasi ${formatIdr(parsedAmount)} via QRIS`
+                    : `Donate ${formatIdr(parsedAmount)} via QRIS`
+                ) : isId ? (
+                  'Masukkan nominal untuk lanjut'
                 ) : (
                   'Enter an amount to continue'
                 )}
@@ -440,7 +491,9 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                   className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]"
                   aria-hidden="true"
                 />
-                Voluntary donation · does not include PPN/tax or unlock paid membership tiers.
+                {isId
+                  ? 'Donasi sukarela · tidak termasuk PPN/pajak atau membuka paket keanggotaan berbayar.'
+                  : 'Voluntary donation · does not include PPN/tax or unlock paid membership tiers.'}
               </p>
             </div>
           )}
@@ -451,7 +504,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                 <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white p-3">
                   {isRenderingQr ? (
                     <div
-                      aria-label="Rendering QRIS code"
+                      aria-label={isId ? 'Memuat kode QRIS' : 'Rendering QRIS code'}
                       className="flex h-[200px] w-[200px] items-center justify-center rounded-lg bg-slate-100 animate-pulse"
                     >
                       <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden="true" />
@@ -460,7 +513,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={localQrDataUrl}
-                      alt="Donation QRIS code"
+                      alt={isId ? 'Kode QRIS donasi' : 'Donation QRIS code'}
                       width={220}
                       height={220}
                       className="h-[200px] w-[200px] rounded-lg object-contain"
@@ -469,27 +522,32 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                     <div className="flex h-[200px] w-[200px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
                       <QrCode className="h-8 w-8 text-slate-500" aria-hidden="true" />
                       <p className="text-xs font-semibold text-slate-600">
-                        Open the payment page below to view your QRIS code
+                        {isId
+                          ? 'Buka halaman pembayaran di bawah untuk melihat kode QRIS'
+                          : 'Open the payment page below to view your QRIS code'}
                       </p>
                     </div>
                   )}
                   <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
-                    QRIS donation
+                    {isId ? 'Donasi QRIS' : 'QRIS donation'}
                   </p>
                 </div>
 
                 <div className="min-w-0 space-y-3">
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                     <p className="text-xs font-semibold text-[var(--text-muted)]">
-                      QRIS total to pay
+                      {isId ? 'Total bayar QRIS' : 'QRIS total to pay'}
                     </p>
                     <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
                       {formatIdr(checkout.final_amount_idr)}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      Donation: {formatIdr(checkout.amount_idr)} (excludes PPN/tax
+                      {isId ? 'Donasi:' : 'Donation:'} {formatIdr(checkout.amount_idr)} (
+                      {isId ? 'tidak termasuk PPN/pajak' : 'excludes PPN/tax'}
                       {checkout.final_amount_idr > checkout.amount_idr
-                        ? ` + ${formatIdr(checkout.final_amount_idr - checkout.amount_idr)} QRIS fee`
+                        ? isId
+                          ? ` + ${formatIdr(checkout.final_amount_idr - checkout.amount_idr)} biaya QRIS`
+                          : ` + ${formatIdr(checkout.final_amount_idr - checkout.amount_idr)} QRIS fee`
                         : ''}
                       ).
                     </p>
@@ -498,7 +556,13 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
                     <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                       <LivePulseDot tone={isExpired ? 'amber' : 'emerald'} pulse={!isExpired} />
-                      {isExpired ? 'QRIS expired' : 'Waiting for QRIS payment...'}
+                      {isExpired
+                        ? isId
+                          ? 'QRIS kedaluwarsa'
+                          : 'QRIS expired'
+                        : isId
+                          ? 'Menunggu pembayaran QRIS...'
+                          : 'Waiting for QRIS payment...'}
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
                       <Clock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
@@ -514,7 +578,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                         rel="noopener noreferrer"
                         className="sf-btn-secondary h-10 w-full rounded-lg text-xs"
                       >
-                        Open payment page
+                        {isId ? 'Buka halaman pembayaran' : 'Open payment page'}
                         <ExternalLink className="h-4 w-4" aria-hidden="true" />
                       </a>
                     )}
@@ -527,8 +591,10 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                       {isChecking ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          Checking status…
+                          {isId ? 'Memeriksa status…' : 'Checking status…'}
                         </>
+                      ) : isId ? (
+                        'Saya Sudah Bayar / Cek Status'
                       ) : (
                         'I Have Paid / Check Status'
                       )}
@@ -538,7 +604,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                       onClick={resetDonation}
                       className="text-xs font-semibold text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
                     >
-                      Change amount
+                      {isId ? 'Ubah nominal' : 'Change amount'}
                     </button>
                   </div>
                 </div>
@@ -546,7 +612,9 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
 
               {paymentStatus !== 'pending' && paymentStatus !== 'paid' && (
                 <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-                  QRIS status: {paymentStatus}. Generate a new code if this invoice has expired.
+                  {isId
+                    ? `Status QRIS: ${paymentStatus}. Buat kode baru jika invoice ini kedaluwarsa.`
+                    : `QRIS status: ${paymentStatus}. Generate a new code if this invoice has expired.`}
                 </p>
               )}
 
@@ -567,17 +635,19 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                 <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
               </span>
               <h3 className="mt-4 text-lg font-bold text-[var(--text-primary)]">
-                Donation received
+                {isId ? 'Donasi diterima' : 'Donation received'}
               </h3>
               <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
-                Thank you for chipping in {formatIdr(checkout?.amount_idr ?? parsedAmount)} to support SkillForge.
+                {isId
+                  ? `Terima kasih telah berkontribusi ${formatIdr(checkout?.amount_idr ?? parsedAmount)} untuk mendukung SkillForge.`
+                  : `Thank you for chipping in ${formatIdr(checkout?.amount_idr ?? parsedAmount)} to support SkillForge.`}
               </p>
               <button
                 type="button"
                 onClick={onClose}
                 className="sf-btn-primary mt-5 h-10 min-w-40 rounded-lg text-xs"
               >
-                Done
+                {isId ? 'Selesai' : 'Done'}
               </button>
             </div>
           )}

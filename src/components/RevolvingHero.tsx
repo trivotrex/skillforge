@@ -7,6 +7,8 @@ import { CustomSelect } from '@/components/ui/CustomSelect';
 import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import { HERO_OPPORTUNITY_TRACKS, type HeroOpportunityTrack } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+import { useLanguage, type AppLanguage } from '@/context/LanguageContext';
+import { getLocaleTag, translateCategory, translateHeroTrack } from '@/lib/i18n';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 
 const HERO_CAMPUSES = [
@@ -18,15 +20,17 @@ const HERO_CAMPUSES = [
   { id: 'univ-its', code: 'ITS' },
 ] as const;
 
-function formatHeroDeadline(iso?: string): string {
-  if (!iso) return 'Rolling';
+function formatHeroDeadline(iso: string | undefined, language: AppLanguage): string {
+  const isId = language === 'id';
+  if (!iso) return isId ? 'Fleksibel' : 'Rolling';
   const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return 'Rolling';
-  return `Closes ${new Intl.DateTimeFormat('en-US', {
+  if (Number.isNaN(parsed.getTime())) return isId ? 'Fleksibel' : 'Rolling';
+  const formatted = new Intl.DateTimeFormat(getLocaleTag(language), {
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
-  }).format(parsed)}`;
+  }).format(parsed);
+  return isId ? `Tutup ${formatted}` : `Closes ${formatted}`;
 }
 
 interface RevolvingHeroProps {
@@ -42,6 +46,7 @@ export function RevolvingHero({
   onSelectCampus,
   onSearchBoard,
 }: RevolvingHeroProps) {
+  const { language, isId } = useLanguage();
   const [heroQuery, setHeroQuery] = useState('');
   const [heroTrack, setHeroTrack] = useState<HeroOpportunityTrack>('all');
 
@@ -101,13 +106,23 @@ export function RevolvingHero({
           {/* Left column: standout headline, supporting subline, search + filter bar, CTAs, campus row */}
           <div className="min-w-0 lg:col-span-6">
             <h1 className="sf-hero-heading max-w-[15ch] text-[2.25rem] leading-[1.06] text-[var(--text-primary)] sm:text-[3rem] sm:leading-[1.04] lg:text-[3.65rem] lg:leading-[1.02]">
-              Behind every great campus event is{' '}
-              <span className="text-[var(--sf-action)]">its crew.</span>
+              {isId ? (
+                <>
+                  Di balik setiap acara kampus hebat ada{' '}
+                  <span className="text-[var(--sf-action)]">timnya.</span>
+                </>
+              ) : (
+                <>
+                  Behind every great campus event is{' '}
+                  <span className="text-[var(--sf-action)]">its crew.</span>
+                </>
+              )}
             </h1>
 
             <p className="mt-3.5 max-w-lg text-[15px] font-medium leading-relaxed text-[var(--text-primary)]/80 sm:mt-4 sm:text-base">
-              Build with verified campus teammates across committees, organizations, and
-              competition teams.
+              {isId
+                ? 'Bangun bersama rekan kampus terverifikasi di berbagai kepanitiaan, organisasi, dan tim kompetisi.'
+                : 'Build with verified campus teammates across committees, organizations, and competition teams.'}
             </p>
 
             {/* Compact Search & Filter Bar */}
@@ -125,8 +140,8 @@ export function RevolvingHero({
                     type="search"
                     value={heroQuery}
                     onChange={(event) => setHeroQuery(event.target.value)}
-                    placeholder="Search roles, events, or skills..."
-                    aria-label="Search roles, events, or skills"
+                    placeholder={isId ? 'Cari peran, acara, atau skill...' : 'Search roles, events, or skills...'}
+                    aria-label={isId ? 'Cari peran, acara, atau skill' : 'Search roles, events, or skills'}
                     className="sf-input-plain h-10 w-full min-w-0 pl-9 pr-3 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none sm:text-sm"
                   />
                 </div>
@@ -145,9 +160,9 @@ export function RevolvingHero({
                     onChange={(val) => setHeroTrack(val as HeroOpportunityTrack)}
                     options={HERO_OPPORTUNITY_TRACKS.map((track) => ({
                       value: track.value,
-                      label: track.label,
+                      label: translateHeroTrack(track.value, language),
                     }))}
-                    ariaLabel="Filter by opportunity type"
+                    ariaLabel={isId ? 'Filter berdasarkan jenis peluang' : 'Filter by opportunity type'}
                     className="min-w-0 flex-1 rounded-lg sm:w-48 sm:flex-none"
                   />
 
@@ -155,7 +170,7 @@ export function RevolvingHero({
                     type="submit"
                     className="sf-btn-primary h-10 shrink-0 rounded-lg px-4 text-xs sm:text-sm"
                   >
-                    Search
+                    {isId ? 'Cari' : 'Search'}
                   </button>
                 </div>
               </div>
@@ -167,7 +182,7 @@ export function RevolvingHero({
                 href="#opportunities-board"
                 className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--sf-action)] sm:text-sm"
               >
-                Browse Open Roles
+                {isId ? 'Jelajahi Peran Terbuka' : 'Browse Open Roles'}
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </a>
               <span aria-hidden="true" className="text-[var(--border-strong)]">
@@ -177,12 +192,12 @@ export function RevolvingHero({
                 href="/projects/create"
                 className="sf-btn-secondary h-9 rounded-lg bg-[var(--bg-surface)]/85 px-3.5 text-xs backdrop-blur-sm"
               >
-                Post an Opening
+                {isId ? 'Buka Lowongan' : 'Post an Opening'}
               </Link>
             </div>
 
             <p className="mt-4 text-xs leading-relaxed text-[var(--text-muted)] sm:mt-6 sm:text-[13px]">
-              Open to students across{' '}
+              {isId ? 'Terbuka untuk mahasiswa dari ' : 'Open to students across '}
               {HERO_CAMPUSES.map((campus, index) => (
                 <React.Fragment key={campus.id}>
                   {index > 0 && ', '}
@@ -195,14 +210,14 @@ export function RevolvingHero({
                   </button>
                 </React.Fragment>
               ))}{' '}
-              &amp; more
+              {isId ? '& lainnya' : '& more'}
             </p>
           </div>
 
           {/* Right column: real live open roles or clean empty state */}
           <div className="min-w-0 lg:col-span-6">
             {isLoading && projects === null ? (
-              <div className="flex flex-col gap-2.5 sm:gap-3" aria-busy="true" aria-label="Loading open roles">
+              <div className="flex flex-col gap-2.5 sm:gap-3" aria-busy="true" aria-label={isId ? 'Memuat peran terbuka' : 'Loading open roles'}>
                 {[0, 1, 2].map((slot) => (
                   <div
                     key={slot}
@@ -229,9 +244,11 @@ export function RevolvingHero({
                   const isCrossCampus = Boolean(project.is_cross_campus);
                   const scopeLabel = isCrossCampus
                     ? university?.short_name
-                      ? `${university.short_name} · Open`
-                      : 'Open National'
-                    : university?.short_name || 'Campus';
+                      ? `${university.short_name} · ${isId ? 'Terbuka' : 'Open'}`
+                      : isId
+                        ? 'Terbuka Nasional'
+                        : 'Open National'
+                    : university?.short_name || (isId ? 'Kampus' : 'Campus');
                   const ScopeIcon = isCrossCampus ? Globe : Building2;
 
                   return (
@@ -241,12 +258,12 @@ export function RevolvingHero({
                       className="group block rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 p-3.5 backdrop-blur-md transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)] sm:p-4"
                     >
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-medium text-[var(--text-muted)]">
-                          {project.category}
+                        <span className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                          {translateCategory(project.category, language)}
                         </span>
                         <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-[var(--text-muted)]">
                           <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          {formatHeroDeadline(project.application_deadline)}
+                          {formatHeroDeadline(project.application_deadline, language)}
                         </span>
                       </div>
 
@@ -262,7 +279,7 @@ export function RevolvingHero({
                           {scopeLabel}
                         </span>
                         <span className="inline-flex items-center gap-1 font-medium text-[var(--text-muted)] transition-colors group-hover:text-[var(--sf-action)]">
-                          View role
+                          {isId ? 'Lihat peran' : 'View role'}
                           <ArrowRight
                             className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                             aria-hidden="true"
@@ -276,17 +293,18 @@ export function RevolvingHero({
             ) : (
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/92 p-6 backdrop-blur-md sm:p-7">
                 <p className="text-base font-semibold text-[var(--text-primary)]">
-                  No open roles yet
+                  {isId ? 'Belum ada peran terbuka' : 'No open roles yet'}
                 </p>
                 <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
-                  Be the first to post an opening for your campus committee, organization, or
-                  competition team.
+                  {isId
+                    ? 'Jadilah yang pertama membuka lowongan untuk kepanitiaan, organisasi kampus, atau tim kompetisimu.'
+                    : 'Be the first to post an opening for your campus committee, organization, or competition team.'}
                 </p>
                 <Link
                   href="/projects/create"
                   className="sf-btn-primary mt-4 h-10 px-4 text-xs sm:text-sm"
                 >
-                  Post an Opening
+                  {isId ? 'Buka Lowongan' : 'Post an Opening'}
                   <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </Link>
               </div>

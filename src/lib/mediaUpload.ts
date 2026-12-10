@@ -42,7 +42,20 @@ export const MEDIA_SPECS: Record<MediaKind, MediaSpec> = {
     outputHeight: 400,
     requirementHint: '16:5 wide · Min 640×200 px · Recommended 1280×400 px',
   },
+  'project-poster': {
+    aspect: 3 / 4,
+    aspectLabel: '3:4 / 4:5 / A4',
+    minWidth: 300,
+    minHeight: 300,
+    outputWidth: 1200,
+    outputHeight: 1600,
+    requirementHint: 'Portrait 3:4, 4:5, or A4 · Min 300×300 px · Never cropped',
+  },
 };
+
+export type PreparedPosterResult =
+  | { ok: true; file: File; width: number; height: number }
+  | { ok: false; error: string };
 
 export type PreparedCropResult =
   | { ok: true; mode: 'gif'; file: File; width: number; height: number }
@@ -144,6 +157,71 @@ export async function prepareImageForCrop(
   };
 }
 
+/**
+ * Validates a portrait/event poster without forcing a wide crop.
+ * Allows JPEG, PNG, or WebP up to 5 MB and preserves the poster's natural ratio.
+ */
+export async function preparePosterForUpload(file: File): Promise<PreparedPosterResult> {
+  const spec = MEDIA_SPECS['project-poster'];
+
+  if (file.size > MAX_MEDIA_BYTES) {
+    return { ok: false, error: 'Poster image must be 5MB or smaller.' };
+  }
+
+  if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
+    return {
+      ok: false,
+      error: 'SVG uploads are not allowed. Use JPG, PNG, or WebP.',
+    };
+  }
+
+  let detectedMime: AllowedMediaMime;
+  try {
+    detectedMime = await validateMediaBlob(file, file.name);
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unsupported poster image file.',
+    };
+  }
+
+  if (detectedMime === 'image/gif') {
+    return {
+      ok: false,
+      error: 'Poster uploads support JPG, PNG, or WebP images (up to 5MB).',
+    };
+  }
+
+  let dimensions: { width: number; height: number };
+  try {
+    dimensions = await measureImageDimensions(file);
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Could not decode poster image.',
+    };
+  }
+
+  if (dimensions.width < spec.minWidth || dimensions.height < spec.minHeight) {
+    return {
+      ok: false,
+      error: `Poster image is too small (${dimensions.width}×${dimensions.height} px). Minimum required is ${spec.minWidth}×${spec.minHeight} px so text remains legible.`,
+    };
+  }
+
+  const moderated = await validateAndModerateImage(file);
+  if (!moderated.ok) {
+    return { ok: false, error: moderated.error };
+  }
+
+  return {
+    ok: true,
+    file,
+    width: dimensions.width,
+    height: dimensions.height,
+  };
+}
+
 export const ALLOWED_MEDIA_MIME_TYPES = [
   'image/jpeg',
   'image/png',
@@ -152,7 +230,7 @@ export const ALLOWED_MEDIA_MIME_TYPES = [
 ] as const;
 
 export type AllowedMediaMime = (typeof ALLOWED_MEDIA_MIME_TYPES)[number];
-export type MediaKind = 'avatar' | 'banner' | 'project-banner';
+export type MediaKind = 'avatar' | 'banner' | 'project-banner' | 'project-poster';
 
 export interface UploadMediaAssetInput {
   userId: string;
@@ -176,6 +254,7 @@ const KIND_BOUNDS: Record<MediaKind, { maxWidth: number; maxHeight: number }> = 
   avatar: { maxWidth: 512, maxHeight: 512 },
   banner: { maxWidth: 1600, maxHeight: 900 },
   'project-banner': { maxWidth: 1600, maxHeight: 900 },
+  'project-poster': { maxWidth: 1600, maxHeight: 2400 },
 };
 
 /** Inspect file header magic bytes to confirm real image format (blocks SVG/HTML). */
@@ -489,6 +568,36 @@ export async function uploadProjectBanner(
       } else {
         throw new Error(error.message || 'Failed to update project banner.');
       }
+    }
+  }
+
+  return publicUrl;
+}
+
+/**
+ * Upload an uncropped portrait project poster to `skillforge-media` at
+ * `${userId}/project-poster-${timestamp}.${ext}`. When `projectId` is supplied,
+ * also persists `poster_url` on `public.organizations_or_projects`.
+ */
+export async function uploadProjectPoster(
+  userId: string,
+  fileOrDataUrl: File | Blob | string,
+  projectId?: string
+): Promise<string> {
+  const { publicUrl } = await uploadMediaAsset({
+    userId,
+    fileOrDataUrl,
+    kind: 'project-poster',
+  });
+
+  if (projectId) {
+    const { error } = await supabase
+      .from('organizations_or_projects')
+      .update({ poster_url: publicUrl })
+      .eq('id', projectId);
+
+    if (error && !isMissingColumnError(error, 'poster_url')) {
+      throw new Error(error.message || 'Failed to update project poster.');
     }
   }
 
