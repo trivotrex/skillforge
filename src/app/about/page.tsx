@@ -145,9 +145,8 @@ export default function AboutPage() {
         accent={
           <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
             <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-action)]" aria-hidden="true" />
-                {isId ? 'Jaringan kampus aktif' : 'Live campus network'}
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Jaringan kampus' : 'Campus network'}
               </span>
               <span className="font-mono text-xs text-[var(--sf-action)]">
                 .ac.id · .edu

@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { BadgeCheck, Check, FileImage, MapPin, Search, SlidersHorizontal, Ticket, X } from 'lucide-react';
+import { BadgeCheck, Briefcase, Check, FileImage, MapPin, Search, SlidersHorizontal, Ticket, X } from 'lucide-react';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -13,7 +13,7 @@ import { ProjectCard } from '@/components/ProjectCard';
 import { CampusPartnerBanner } from '@/components/CampusPartnerBanner';
 import { MAJOR_DIVISIONS, translateMajorDivision } from '@/components/ui/CompetitionMetaPanel';
 import { getCompetitionSearchText } from '@/lib/curatedCompetitions';
-import { NumberTicker } from '@/components/ui/magic-primitives';
+import { PageHeroHeader } from '@/components/ui/PageHeroHeader';
 import { ProjectCardSkeleton } from '@/components/ui/skeletons';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import { SkillCombobox } from '@/components/ui/SkillCombobox';
@@ -322,70 +322,80 @@ function OpportunitiesContent() {
 
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
-      <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
-        <div className="container mx-auto max-w-7xl px-4 pb-5 pt-6 sm:px-6 sm:pb-7 sm:pt-8">
-          <div className="flex flex-wrap items-end justify-between gap-5 sm:gap-6">
-            <div>
-              <div className="mb-2.5 inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)] sm:mb-3">
-                <span>{isId ? 'Peluang kampus' : 'Campus opportunities'}</span>
-              </div>
-              <h1 className="sf-hero-heading max-w-[22ch] text-[clamp(1.9rem,7.5vw,3.4rem)] leading-[1.05] text-[var(--text-primary)] sm:leading-[1.02]">
-                {isId ? 'Peran terbuka lintas kampus' : 'Open roles hiring across campuses'}
-              </h1>
-              <p className="mt-2.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-3">
-                {isId
-                  ? 'Semua tim terverifikasi yang sedang mencari talenta saat ini, diurutkan berdasarkan prioritas Pro, kecocokan, dan terbaru.'
-                  : 'Every verified team looking for a builder right now, sorted by Pro priority, fit, and freshness.'}
-              </p>
+      <PageHeroHeader
+        badge={isId ? 'Peluang kampus' : 'Campus opportunities'}
+        badgeIcon={Briefcase}
+        title={isId ? 'Peran terbuka lintas kampus' : 'Open roles across campuses'}
+        subtitle={
+          isId
+            ? 'Tim kampus terverifikasi, lomba, dan proyek mahasiswa yang sedang membuka posisi.'
+            : 'Verified campus teams, competitions, and student projects hiring now.'
+        }
+        accentVariant={0}
+        actions={
+          <Link href="/projects/create" className="sf-btn-primary text-xs">
+            {isId ? 'Buat proyek' : 'Post a project'}
+          </Link>
+        }
+        accent={
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Ringkasan papan' : 'Board snapshot'}
+              </span>
+              <span className="font-mono text-xs text-[var(--sf-action)]">
+                {isId ? 'Terbuka' : 'Open board'}
+              </span>
             </div>
 
-          <div className="flex flex-wrap items-end gap-5 sm:gap-7">
-            <div>
-              {isLoading ? (
-                <span className="block text-3xl font-medium leading-none tabular-nums text-[var(--text-muted)]">—</span>
-              ) : (
-                <NumberTicker
-                  value={counts?.projects ?? 0}
-                  className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
-                />
-              )}
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                {isId ? 'Proyek' : 'Projects'}
-              </p>
+            <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)]">
+              <div className="px-5 py-5">
+                <p className="text-xs text-[var(--text-muted)]">{isId ? 'Proyek' : 'Projects'}</p>
+                <p className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-medium tabular-nums text-[var(--text-primary)] sm:text-3xl">
+                  {isLoading ? '—' : counts?.projects ?? 0}
+                </p>
+              </div>
+              <div className="px-5 py-5">
+                <p className="text-xs text-[var(--text-muted)]">{isId ? 'Peran terbuka' : 'Open roles'}</p>
+                <p className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-medium tabular-nums text-[var(--text-primary)] sm:text-3xl">
+                  {isLoading ? '—' : counts?.roles ?? 0}
+                </p>
+              </div>
+              <div className="px-5 py-5">
+                <p className="text-xs text-[var(--text-muted)]">{isId ? 'Kampus' : 'Campuses'}</p>
+                <p className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-medium tabular-nums text-[var(--text-primary)] sm:text-3xl">
+                  {isLoading ? '—' : campusOptions.length}
+                </p>
+              </div>
             </div>
-            <div>
-              {isLoading ? (
-                <span className="block text-3xl font-medium leading-none tabular-nums text-[var(--text-muted)]">—</span>
-              ) : (
-                <NumberTicker
-                  value={counts?.roles ?? 0}
-                  className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
-                />
-              )}
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                {isId ? 'Peran terbuka' : 'Open roles'}
-              </p>
-            </div>
-            <div>
-              {isLoading ? (
-                <span className="block text-3xl font-medium leading-none tabular-nums text-[var(--text-muted)]">—</span>
-              ) : (
-                <NumberTicker
-                  value={campusOptions.length}
-                  className="block text-3xl font-medium leading-none text-[var(--text-primary)]"
-                />
-              )}
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                {isId ? 'Kampus' : 'Campuses'}
-              </p>
-            </div>
-            <Link href="/projects/create" className="sf-btn-primary h-10 text-xs">
-              {isId ? 'Buat proyek' : 'Post a project'}
-            </Link>
+
+            {campusOptions.length > 0 && (
+              <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-3.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {campusOptions.slice(0, 6).map(({ university, count }) => {
+                    const active = campusFilter === university.id;
+                    return (
+                      <button
+                        key={university.id}
+                        type="button"
+                        onClick={() => setCampusFilter(active ? 'all' : university.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs transition-colors ${
+                          active
+                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/10 text-[var(--sf-action)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <span>{university.short_name}</span>
+                        <span className="tabular-nums text-[var(--text-muted)]">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      </div>
-      </section>
+        }
+      />
 
       <div className="sticky top-14 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl">
         <div className="container mx-auto max-w-7xl px-4 sm:px-6">
@@ -470,13 +480,9 @@ function OpportunitiesContent() {
                   type="text"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder={
-                    isId
-                      ? 'Cari proyek, lomba, jurusan (IT, IBM, VCD, UI/UX, Web Dev, Surabaya, Gratis)...'
-                      : 'Search projects, competitions, majors (IT, IBM, VCD, UI/UX, Web Dev, Surabaya, Free)...'
-                  }
+                  placeholder={isId ? 'Cari proyek, peran, skill' : 'Search projects, roles, skills'}
                   aria-label={isId ? 'Cari peluang' : 'Search opportunities'}
-                  className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] py-2 pl-9 pr-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[var(--sf-action)] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] py-2 pl-9 pr-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[var(--sf-action)] focus:outline-none"
                 />
               </div>
 
@@ -485,7 +491,7 @@ function OpportunitiesContent() {
                 value={campusFilter}
                 onChange={setCampusFilter}
                 options={campusSelectOptions}
-                searchPlaceholder={isId ? 'Cari kampus...' : 'Search campuses...'}
+                searchPlaceholder={isId ? 'Cari kampus' : 'Search campuses'}
                 ariaLabel={isId ? 'Filter berdasarkan kampus' : 'Filter by campus'}
               />
 
@@ -494,7 +500,7 @@ function OpportunitiesContent() {
                 value={categoryFilter}
                 onChange={setCategoryFilter}
                 options={categoryOptions}
-                searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
+                searchPlaceholder={isId ? 'Cari kategori' : 'Search categories'}
                 ariaLabel={isId ? 'Filter berdasarkan kategori' : 'Filter by category'}
               />
 
@@ -581,7 +587,7 @@ function OpportunitiesContent() {
                 maxChipsPreview={2}
                 value={selectedSkills}
                 onChange={setSelectedSkills}
-                placeholder={isId ? 'Filter berdasarkan skill...' : 'Filter by skills...'}
+                placeholder={isId ? 'Skill' : 'Skills'}
                 ariaLabel={isId ? 'Filter peluang berdasarkan skill' : 'Filter opportunities by skills'}
                 className="w-full sm:w-72"
               />
@@ -682,11 +688,11 @@ function OpportunitiesContent() {
             ))}
           </div>
         ) : filteredProjects.length === 0 ? (
-          <div className="rounded-lg border border-sf-border bg-sf-surface p-10 text-center">
-            <h2 className="text-base font-semibold text-sf-foreground">
+          <div className="rounded-2xl border border-sf-border bg-sf-surface p-10 text-center">
+            <h2 className="text-base font-medium text-sf-foreground">
               {isId ? 'Tidak ada peluang yang cocok dengan filter ini' : 'No opportunities match these filters'}
             </h2>
-            <p className="mt-1 text-sm text-sf-muted">
+            <p className="mt-1.5 text-sm text-sf-muted">
               {isId ? 'Atur ulang filter atau cari peran yang berbeda.' : 'Reset the filters or search a different role.'}
             </p>
             <button type="button" onClick={resetFilters} className="sf-btn-secondary mt-5 h-9 text-xs">
@@ -697,9 +703,8 @@ function OpportunitiesContent() {
           <>
             {featuredProjects.length > 0 && (
               <section className="mb-8">
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" aria-hidden="true" />
-                  <h2 className="text-sm font-semibold text-[var(--sf-gold)]">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-medium text-[var(--sf-gold)]">
                     {hasBoostedProjects
                       ? isId
                         ? 'Proyek Boost & Unggulan Pro'
@@ -708,6 +713,9 @@ function OpportunitiesContent() {
                         ? 'Proyek Unggulan Pro'
                         : 'Featured Pro projects'}
                   </h2>
+                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                    {featuredProjects.length}
+                  </span>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   {featuredProjects.map((project) => (
@@ -786,7 +794,7 @@ function OpportunitiesContent() {
               value={campusFilter}
               onChange={setCampusFilter}
               options={campusSelectOptions}
-              searchPlaceholder={isId ? 'Cari kampus...' : 'Search campuses...'}
+              searchPlaceholder={isId ? 'Cari kampus' : 'Search campuses'}
               ariaLabel={isId ? 'Filter berdasarkan kampus' : 'Filter by campus'}
               className="w-full"
             />
@@ -801,7 +809,7 @@ function OpportunitiesContent() {
               value={categoryFilter}
               onChange={setCategoryFilter}
               options={categoryOptions}
-              searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
+              searchPlaceholder={isId ? 'Cari kategori' : 'Search categories'}
               ariaLabel={isId ? 'Filter berdasarkan kategori' : 'Filter by category'}
               className="w-full"
             />
@@ -875,7 +883,7 @@ function OpportunitiesContent() {
               maxChipsPreview={3}
               value={selectedSkills}
               onChange={setSelectedSkills}
-              placeholder={isId ? 'Filter berdasarkan skill...' : 'Filter by skills...'}
+              placeholder={isId ? 'Skill' : 'Skills'}
               ariaLabel={isId ? 'Filter peluang berdasarkan skill' : 'Filter opportunities by skills'}
               className="w-full"
             />

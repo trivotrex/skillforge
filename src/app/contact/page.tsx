@@ -139,10 +139,7 @@ export default function ContactPage() {
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 {isId ? 'Meja dukungan kampus' : 'Campus support desk'}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald)]/10 px-2 py-0.5 font-mono text-xs text-[var(--sf-emerald-soft)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                {isId ? 'Aktif · WIB' : 'Active · WIB'}
-              </span>
+              <span className="font-mono text-xs text-[var(--text-muted)]">WIB</span>
             </div>
 
             <div className="px-6 py-5">

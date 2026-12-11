@@ -81,11 +81,6 @@ export function PageHeroHeader({
         >
           <div className="min-w-0">
             <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium leading-4 text-[var(--text-secondary)]">
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-full"
-                style={{ backgroundColor: accentColor }}
-                aria-hidden="true"
-              />
               {BadgeIcon && (
                 <BadgeIcon
                   className="h-4 w-4 shrink-0 text-[var(--text-muted)]"

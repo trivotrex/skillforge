@@ -216,12 +216,13 @@ export default function PricingPage() {
           <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
             <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
               <span className="text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Kartu keanggotaan aktif' : 'Active membership pass'}
+                {isId ? 'Ringkasan paket' : 'Plan summary'}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald)]/10 px-2 py-0.5 font-mono text-xs text-[var(--sf-emerald-soft)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                {isAdmin ? (isId ? 'Gratis Admin' : 'Admin Free') : isId ? 'Aktif' : 'Active'}
-              </span>
+              {isAdmin && (
+                <span className="font-mono text-xs text-[var(--sf-emerald-soft)]">
+                  {isId ? 'Gratis Admin' : 'Admin complimentary'}
+                </span>
+              )}
             </div>
 
             <div className="px-6 py-5">
@@ -268,9 +269,6 @@ export default function PricingPage() {
         }
         actions={
           <>
-            <span className="text-xs font-medium text-[var(--text-muted)]">
-              {isId ? 'Mulai tanpa kartu kredit' : 'No card required to start'}
-            </span>
             <button
               type="button"
               onClick={() => setDonateOpen(true)}
