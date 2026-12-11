@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, ExternalLink, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Download, ExternalLink, QrCode, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { ModalPortal } from '@/components/ui/ModalPortal';
+import { ExternalLinkConfirmModal } from '@/components/ui/ExternalLinkConfirmModal';
+import { detectPosterQr, sanitizeExternalUrl, type DetectedPosterQr } from '@/lib/posterQr';
 import { useLanguage } from '@/context/LanguageContext';
 
 const MIN_LIGHTBOX_SCALE = 0.5;
@@ -14,6 +16,9 @@ interface PosterLightboxModalProps {
   src: string;
   alt: string;
   title?: string;
+  /** Optional fallback registration/CTA URL shown as a "Register Now" button if no QR code is detected in the poster. */
+  fallbackUrl?: string | null;
+  fallbackLabel?: string | null;
   onClose: () => void;
 }
 
@@ -27,11 +32,36 @@ export function PosterLightboxModal({
   src,
   alt,
   title,
+  fallbackUrl,
+  fallbackLabel,
   onClose,
 }: PosterLightboxModalProps) {
   const { isId } = useLanguage();
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [scale, setScale] = useState(1);
+  const [detectedQr, setDetectedQr] = useState<DetectedPosterQr | null>(null);
+  const [scanComplete, setScanComplete] = useState(false);
+  const [confirmState, setConfirmState] = useState<{
+    url: string;
+    label: string;
+    twoStep: boolean;
+    source: 'qr' | 'cta';
+  } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !src) return;
+    let active = true;
+    setDetectedQr(null);
+    setScanComplete(false);
+    detectPosterQr(src).then((result) => {
+      if (!active) return;
+      setDetectedQr(result);
+      setScanComplete(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, src]);
 
   const adjustScale = useCallback((next: number) => {
     const clamped = Math.min(MAX_LIGHTBOX_SCALE, Math.max(MIN_LIGHTBOX_SCALE, Number(next.toFixed(2))));
@@ -73,6 +103,9 @@ export function PosterLightboxModal({
   if (!isOpen || !src) return null;
 
   const isMagnified = scale > 1;
+  const safeFallbackUrl = sanitizeExternalUrl(fallbackUrl);
+  const resolvedFallbackLabel =
+    fallbackLabel?.trim() || (isId ? 'Daftar Sekarang' : 'Register Now');
 
   return (
     <ModalPortal>
@@ -128,6 +161,39 @@ export function PosterLightboxModal({
                 <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
+            {detectedQr ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmState({
+                    url: detectedQr.url,
+                    label: title || alt,
+                    twoStep: true,
+                    source: 'qr',
+                  })
+                }
+                className="sf-btn-primary inline-flex h-9 items-center gap-1.5 px-3 text-xs font-semibold cursor-pointer"
+              >
+                <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isId ? 'Buka QR' : 'Open QR'}</span>
+              </button>
+            ) : scanComplete && safeFallbackUrl ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmState({
+                    url: safeFallbackUrl,
+                    label: resolvedFallbackLabel,
+                    twoStep: false,
+                    source: 'cta',
+                  })
+                }
+                className="sf-btn-primary inline-flex h-9 items-center gap-1.5 px-3 text-xs font-semibold cursor-pointer"
+              >
+                <span>{resolvedFallbackLabel}</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : null}
             <a
               href={src}
               download
@@ -173,25 +239,66 @@ export function PosterLightboxModal({
           }`}
           onClick={(event) => event.stopPropagation()}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt={alt}
-            onClick={() => setScale((prev) => (prev === 1 ? 1.75 : 1))}
-            style={
-              isMagnified
-                ? { width: `${Math.round(scale * 72)}vh`, maxWidth: 'none' }
-                : {
-                    maxHeight: `${Math.round(78 * scale)}vh`,
-                    maxWidth: `${Math.round(88 * scale)}vw`,
-                  }
-            }
-            className={`block rounded object-contain transition-[width,max-height,max-width] duration-150 ${
-              isMagnified ? 'cursor-zoom-out' : 'cursor-zoom-in'
-            }`}
-          />
+          <div className="relative inline-block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              alt={alt}
+              onClick={() => setScale((prev) => (prev === 1 ? 1.75 : 1))}
+              style={
+                isMagnified
+                  ? { width: `${Math.round(scale * 72)}vh`, maxWidth: 'none' }
+                  : {
+                      maxHeight: `${Math.round(78 * scale)}vh`,
+                      maxWidth: `${Math.round(88 * scale)}vw`,
+                    }
+              }
+              className={`block rounded object-contain transition-[width,max-height,max-width] duration-150 ${
+                isMagnified ? 'cursor-zoom-out' : 'cursor-zoom-in'
+              }`}
+            />
+            {detectedQr && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setConfirmState({
+                    url: detectedQr.url,
+                    label: title || alt,
+                    twoStep: true,
+                    source: 'qr',
+                  });
+                }}
+                style={{
+                  left: `${detectedQr.box.leftPct}%`,
+                  top: `${detectedQr.box.topPct}%`,
+                  width: `${detectedQr.box.widthPct}%`,
+                  height: `${detectedQr.box.heightPct}%`,
+                }}
+                title={
+                  isId
+                    ? 'Klik QR untuk membuka tautan (konfirmasi 2 langkah)'
+                    : 'Click QR code to open link (2-step confirmation)'
+                }
+                className="absolute z-10 rounded-sm border-2 border-[var(--sf-action)] bg-[var(--sf-action)]/20 shadow-[0_0_0_2px_rgba(255,255,255,0.9)] transition-all hover:scale-[1.04] hover:bg-[var(--sf-action)]/30 cursor-pointer"
+              >
+                <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--sf-action)] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
+                  {isId ? 'Klik QR' : 'Click QR'}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
+
+      <ExternalLinkConfirmModal
+        isOpen={Boolean(confirmState)}
+        url={confirmState?.url ?? null}
+        label={confirmState?.label}
+        twoStep={confirmState?.twoStep}
+        source={confirmState?.source}
+        onClose={() => setConfirmState(null)}
+      />
     </ModalPortal>
   );
 }

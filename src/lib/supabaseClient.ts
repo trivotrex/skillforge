@@ -588,6 +588,8 @@ export const dataService = {
         ...basePayload,
         ...(projectData.banner_url ? { banner_url: projectData.banner_url } : {}),
         ...(projectData.poster_url ? { poster_url: projectData.poster_url } : {}),
+        ...(projectData.cta_label ? { cta_label: projectData.cta_label } : {}),
+        ...(projectData.cta_url ? { cta_url: projectData.cta_url } : {}),
         ...(projectData.cover_seed ? { cover_seed: projectData.cover_seed } : {}),
         ...(projectData.is_official !== undefined ? { is_official: projectData.is_official } : {}),
         ...(projectData.official_label !== undefined ? { official_label: projectData.official_label } : {}),
@@ -618,6 +620,8 @@ export const dataService = {
         const missingColumn = [
           'banner_url',
           'poster_url',
+          'cta_label',
+          'cta_url',
           'cover_seed',
           'owner_tier',
           'is_pro_highlighted',
@@ -856,6 +860,8 @@ export const dataService = {
       application_deadline?: string | null;
       banner_url?: string | null;
       poster_url?: string | null;
+      cta_label?: string | null;
+      cta_url?: string | null;
       cover_seed?: string | null;
       is_official?: boolean;
       official_label?: string | null;
@@ -868,6 +874,8 @@ export const dataService = {
       const optionalColumns = [
         'banner_url',
         'poster_url',
+        'cta_label',
+        'cta_url',
         'cover_seed',
         'application_deadline',
         'time_commitment',

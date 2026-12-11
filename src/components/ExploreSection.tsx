@@ -10,7 +10,6 @@ import {
   Clock,
   FileImage,
   MapPin,
-  Maximize2,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -38,6 +37,7 @@ import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { MobileSheet } from '@/components/ui/MobileSheet';
+import { InteractivePosterFrame } from '@/components/ui/InteractivePosterFrame';
 import { PosterLightboxModal } from '@/components/ui/PosterLightboxModal';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
@@ -143,7 +143,12 @@ export function ExploreSection({
   const [sort, setSort] = useState<'recommended' | 'match' | 'newest'>('recommended');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
-  const [posterLightbox, setPosterLightbox] = useState<{ src: string; title: string } | null>(null);
+  const [posterLightbox, setPosterLightbox] = useState<{
+    src: string;
+    title: string;
+    fallbackUrl?: string | null;
+    fallbackLabel?: string | null;
+  } | null>(null);
   const [applyTarget, setApplyTarget] = useState<{
     project: ProjectWithRoles;
     role: RoleNeeded;
@@ -897,28 +902,30 @@ export function ExploreSection({
                   </p>
 
                   {isValidMediaUrl(selectedProject.poster_url) && (
-                      <button
-                        type="button"
-                        onClick={() =>
+                    <div className="mt-4">
+                      <InteractivePosterFrame
+                        src={selectedProject.poster_url.trim()}
+                        alt={`${selectedProject.title} poster`}
+                        title={selectedProject.title}
+                        fallbackUrl={
+                          selectedProject.cta_url ||
+                          selectedProject.competition_meta?.registration_url
+                        }
+                        fallbackLabel={selectedProject.cta_label}
+                        imgClassName="max-h-56"
+                        onOpenLightbox={() =>
                           setPosterLightbox({
                             src: selectedProject.poster_url!.trim(),
                             title: selectedProject.title,
+                            fallbackUrl:
+                              selectedProject.cta_url ||
+                              selectedProject.competition_meta?.registration_url,
+                            fallbackLabel: selectedProject.cta_label,
                           })
                         }
-                        className="group relative mt-4 flex w-full items-center justify-center overflow-hidden rounded-md bg-[var(--sf-surface-subtle)] p-2 transition-colors hover:bg-[var(--sf-raised)] cursor-zoom-in"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={selectedProject.poster_url.trim()}
-                          alt={`${selectedProject.title} poster`}
-                          className="max-h-56 w-full rounded object-contain"
-                        />
-                        <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)]">
-                          <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
-                          {isId ? 'Perbesar poster' : 'Zoom poster'}
-                        </span>
-                      </button>
-                    )}
+                      />
+                    </div>
+                  )}
 
                   {selectedProject.competition_meta && (
                     <div className="mt-4">
@@ -1270,28 +1277,28 @@ export function ExploreSection({
             </p>
 
             {isValidMediaUrl(selectedProject.poster_url) && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPosterLightbox({
-                      src: selectedProject.poster_url!.trim(),
-                      title: selectedProject.title,
-                    })
-                  }
-                  className="relative flex w-full items-center justify-center overflow-hidden rounded-md bg-[var(--sf-surface-subtle)] p-2 cursor-zoom-in"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={selectedProject.poster_url.trim()}
-                    alt={`${selectedProject.title} poster`}
-                    className="max-h-60 w-full rounded object-contain"
-                  />
-                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)]">
-                    <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
-                    {isId ? 'Perbesar poster' : 'Zoom poster'}
-                  </span>
-                </button>
-              )}
+              <InteractivePosterFrame
+                src={selectedProject.poster_url.trim()}
+                alt={`${selectedProject.title} poster`}
+                title={selectedProject.title}
+                fallbackUrl={
+                  selectedProject.cta_url ||
+                  selectedProject.competition_meta?.registration_url
+                }
+                fallbackLabel={selectedProject.cta_label}
+                imgClassName="max-h-60"
+                onOpenLightbox={() =>
+                  setPosterLightbox({
+                    src: selectedProject.poster_url!.trim(),
+                    title: selectedProject.title,
+                    fallbackUrl:
+                      selectedProject.cta_url ||
+                      selectedProject.competition_meta?.registration_url,
+                    fallbackLabel: selectedProject.cta_label,
+                  })
+                }
+              />
+            )}
 
             {selectedProject.competition_meta && (
               <CompetitionMetaPanel
@@ -1399,6 +1406,8 @@ export function ExploreSection({
           src={posterLightbox.src}
           alt={`${posterLightbox.title} poster`}
           title={posterLightbox.title}
+          fallbackUrl={posterLightbox.fallbackUrl}
+          fallbackLabel={posterLightbox.fallbackLabel}
           onClose={() => setPosterLightbox(null)}
         />
       )}

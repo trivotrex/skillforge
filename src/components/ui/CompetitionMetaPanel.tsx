@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BadgeCheck,
   CalendarClock,
@@ -13,6 +13,8 @@ import {
   Users,
 } from 'lucide-react';
 import type { CompetitionMajorDivision, CompetitionMeta } from '@/types/database';
+import { ExternalLinkConfirmModal } from '@/components/ui/ExternalLinkConfirmModal';
+import { sanitizeExternalUrl } from '@/lib/posterQr';
 import { useLanguage } from '@/context/LanguageContext';
 
 export const MAJOR_DIVISIONS: readonly CompetitionMajorDivision[] = [
@@ -49,7 +51,9 @@ interface CompetitionMetaPanelProps {
 
 export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProps) {
   const { isId } = useLanguage();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const isVerified = meta.trust_tier === 'verified';
+  const safeRegUrl = sanitizeExternalUrl(meta.registration_url);
 
   if (variant === 'compact') {
     return (
@@ -253,19 +257,27 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
           ) : (
             <span />
           )}
-          {meta.registration_url && (
-            <a
-              href={meta.registration_url}
-              target="_blank"
-              rel="noreferrer"
-              className="sf-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-xs font-semibold"
+          {safeRegUrl && (
+            <button
+              type="button"
+              onClick={() => setConfirmOpen(true)}
+              className="sf-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-xs font-semibold cursor-pointer"
             >
-              {isId ? 'Daftar / Info Resmi' : 'Register / Official Info'}
+              {isId ? 'Daftar Sekarang' : 'Register Now'}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
+            </button>
           )}
         </div>
       )}
+
+      <ExternalLinkConfirmModal
+        isOpen={confirmOpen}
+        url={safeRegUrl}
+        label={isId ? `Daftar · ${meta.organizer_name}` : `Register · ${meta.organizer_name}`}
+        twoStep={false}
+        source="cta"
+        onClose={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

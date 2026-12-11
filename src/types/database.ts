@@ -224,6 +224,8 @@ export interface Project {
   cover_seed?: string;
   banner_url?: string | null;
   poster_url?: string | null;
+  cta_label?: string | null;
+  cta_url?: string | null;
   competition_meta?: CompetitionMeta | null;
   owner_tier?: SubscriptionTier;
   is_pro_highlighted?: boolean;

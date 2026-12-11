@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, FileImage, Maximize2, Pin, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ExternalLink, FileImage, Maximize2, Pin, ShieldCheck, Zap } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage, type AppLanguage } from '@/context/LanguageContext';
@@ -12,7 +12,9 @@ import { CardStyleWrapper } from './CardStyleWrapper';
 import { CategoryPill } from './ui/CategoryPill';
 import { CampusStamp } from './ui/CampusStamp';
 import { CompetitionMetaPanel } from './ui/CompetitionMetaPanel';
+import { ExternalLinkConfirmModal } from './ui/ExternalLinkConfirmModal';
 import { PosterLightboxModal } from './ui/PosterLightboxModal';
+import { sanitizeExternalUrl } from '@/lib/posterQr';
 import { ProProjectPill } from './subscription/ProProjectPill';
 import { TierBadge } from './subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
@@ -66,6 +68,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   const openRoles = project.roles.filter((role) => role.status === 'Open');
   const [selectedRole, setSelectedRole] = useState<RoleNeeded | null>(null);
   const [isPosterOpen, setIsPosterOpen] = useState(false);
+  const [isCtaConfirmOpen, setIsCtaConfirmOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
@@ -94,6 +97,11 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
   );
   const posterSrc = isValidMediaUrl(project.poster_url) ? project.poster_url.trim() : null;
   const isPosterOnlyProject = Boolean(posterSrc) && project.roles.length === 0;
+  const externalCtaUrl = sanitizeExternalUrl(
+    project.cta_url || project.competition_meta?.registration_url
+  );
+  const externalCtaLabel =
+    project.cta_label?.trim() || (isId ? 'Daftar Sekarang' : 'Register Now');
 
   return (
     <BlurFade className="h-full min-w-0">
@@ -314,11 +322,25 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                 {isId ? `${best.match.scorePercentage}% cocok` : `${best.match.scorePercentage}% match`}
               </span>
             )}
+            {externalCtaUrl && (
+              <button
+                type="button"
+                onClick={() => setIsCtaConfirmOpen(true)}
+                className="sf-btn-primary inline-flex h-9 items-center gap-1 rounded-md px-3 text-xs font-semibold cursor-pointer"
+              >
+                <span className="max-w-[130px] truncate">{externalCtaLabel}</span>
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+              </button>
+            )}
             {quickRole ? (
               <button
                 type="button"
                 onClick={() => setSelectedRole(quickRole)}
-                className="sf-btn-primary h-9 rounded-md px-3.5 text-xs cursor-pointer"
+                className={
+                  externalCtaUrl
+                    ? 'sf-btn-secondary h-9 rounded-md px-3.5 text-xs cursor-pointer'
+                    : 'sf-btn-primary h-9 rounded-md px-3.5 text-xs cursor-pointer'
+                }
               >
                 {isId ? 'Lamar' : 'Apply'}
               </button>
@@ -326,9 +348,13 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               <button
                 type="button"
                 onClick={() => setIsPosterOpen(true)}
-                className="sf-btn-primary h-9 rounded-md px-3.5 text-xs cursor-zoom-in"
+                className={
+                  externalCtaUrl
+                    ? 'sf-btn-secondary h-9 rounded-md px-3 text-xs cursor-zoom-in'
+                    : 'sf-btn-primary h-9 rounded-md px-3.5 text-xs cursor-zoom-in'
+                }
               >
-                {isId ? 'Lihat Poster' : 'View Poster'}
+                {isId ? 'Poster' : 'Poster'}
               </button>
             ) : (
               <Link
@@ -357,9 +383,20 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
             src={posterSrc}
             alt={`${project.title} poster`}
             title={project.title}
+            fallbackUrl={externalCtaUrl}
+            fallbackLabel={externalCtaLabel}
             onClose={() => setIsPosterOpen(false)}
           />
         )}
+
+        <ExternalLinkConfirmModal
+          isOpen={isCtaConfirmOpen}
+          url={externalCtaUrl}
+          label={externalCtaLabel}
+          twoStep={false}
+          source="cta"
+          onClose={() => setIsCtaConfirmOpen(false)}
+        />
       </CardStyleWrapper>
     </BlurFade>
   );

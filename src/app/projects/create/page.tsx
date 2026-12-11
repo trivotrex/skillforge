@@ -8,6 +8,7 @@ import { getLocalizedPricingItem, translateCategory } from '@/lib/i18n';
 import { isActionRestricted } from '@/lib/moderation';
 import { dataService } from '@/lib/supabaseClient';
 import { ProjectMediaUploader } from '@/components/ProjectMediaUploader';
+import { sanitizeExternalUrl } from '@/lib/posterQr';
 import { CardStylePicker } from '@/components/CardStylePicker';
 import { CardStyleModal } from '@/components/CardStyleModal';
 import { CardStyleWrapper } from '@/components/CardStyleWrapper';
@@ -102,6 +103,9 @@ export default function CreateProjectPage() {
   const [error, setError] = useState<string | null>(null);
   const [bannerUrl, setBannerUrl] = useState('');
   const [posterUrl, setPosterUrl] = useState('');
+  const [enableCustomCta, setEnableCustomCta] = useState(false);
+  const [ctaLabel, setCtaLabel] = useState('');
+  const [ctaUrl, setCtaUrl] = useState('');
   const [isPreviewPosterOpen, setIsPreviewPosterOpen] = useState(false);
 
   const isOtherCategory = category.trim().toLowerCase() === 'other';
@@ -304,6 +308,23 @@ export default function CreateProjectPage() {
       const safeBannerUrl = /^https?:\/\//i.test(bannerUrl) ? bannerUrl : undefined;
       const safePosterUrl = /^https?:\/\//i.test(posterUrl) ? posterUrl : undefined;
 
+      let safeCtaUrl: string | undefined;
+      let safeCtaLabel: string | undefined;
+      if (enableCustomCta && ctaUrl.trim()) {
+        const parsedCta = sanitizeExternalUrl(ctaUrl);
+        if (!parsedCta) {
+          setIsSubmitting(false);
+          setError(
+            isId
+              ? 'Masukkan tautan tombol yang valid (diawali https:// atau http://).'
+              : 'Please enter a valid button link starting with https:// or http://.'
+          );
+          return;
+        }
+        safeCtaUrl = parsedCta;
+        safeCtaLabel = ctaLabel.trim() || (isId ? 'Daftar Sekarang' : 'Register Now');
+      }
+
       const createdProject = await dataService.createProject(
         {
           creator_id: user.id,
@@ -315,6 +336,8 @@ export default function CreateProjectPage() {
           is_cross_campus: isCrossCampus,
           banner_url: safeBannerUrl,
           poster_url: safePosterUrl,
+          cta_label: safeCtaLabel ?? null,
+          cta_url: safeCtaUrl ?? null,
           cover_seed: safeBannerUrl,
           owner_tier: tier,
           is_pro_highlighted: isPro,
@@ -344,6 +367,8 @@ export default function CreateProjectPage() {
         ...createdProject,
         banner_url: createdProject.banner_url ?? safeBannerUrl,
         poster_url: createdProject.poster_url ?? safePosterUrl,
+        cta_label: createdProject.cta_label ?? safeCtaLabel ?? null,
+        cta_url: createdProject.cta_url ?? safeCtaUrl ?? null,
         cover_seed: createdProject.cover_seed ?? safeBannerUrl,
         owner_tier: tier,
         is_pro_highlighted: isPro,
@@ -946,6 +971,87 @@ export default function CreateProjectPage() {
                 disabled={isSubmitting}
                 onError={setError}
               />
+
+              {/* Optional Custom Action Button (Label + Link with site confirmation popup) */}
+              <div className="space-y-3 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--sf-foreground)]">
+                      {isId
+                        ? 'Tombol tautan kustom (Opsional)'
+                        : 'Custom action button (Optional)'}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[var(--sf-text-muted)]">
+                      {isId
+                        ? 'Tambahkan tombol dengan teks & tautan sendiri (mis. Daftar Sekarang, Guidebook, Discord). Pengunjung akan diminta konfirmasi situs sebelum membuka.'
+                        : 'Add a button with your own label & link (e.g. Register Now, Guidebook, Discord). Visitors will see a site confirmation popup before opening.'}
+                    </p>
+                  </div>
+                  <label className="relative inline-flex shrink-0 cursor-pointer items-center">
+                    <input
+                      type="checkbox"
+                      checked={enableCustomCta}
+                      onChange={(event) => {
+                        setEnableCustomCta(event.target.checked);
+                        setError(null);
+                      }}
+                      aria-label={
+                        isId ? 'Aktifkan tombol tautan kustom' : 'Enable custom action button'
+                      }
+                      className="peer sr-only"
+                    />
+                    <span className="relative h-6 w-11 rounded-full border border-[var(--sf-border-strong)] bg-[var(--sf-raised)] transition-colors peer-checked:border-[var(--sf-action)] peer-checked:bg-[var(--sf-action)] after:absolute after:left-[2px] after:top-[2px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-[var(--sf-surface)] after:shadow-xs after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
+                  </label>
+                </div>
+
+                {enableCustomCta && (
+                  <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="project-cta-label"
+                        className="block text-[11px] font-medium text-[var(--sf-text-muted)]"
+                      >
+                        {isId ? 'Teks tombol' : 'Button text'}
+                      </label>
+                      <input
+                        id="project-cta-label"
+                        type="text"
+                        maxLength={40}
+                        value={ctaLabel}
+                        onChange={(e) => setCtaLabel(e.target.value)}
+                        placeholder={isId ? 'Daftar Sekarang' : 'Register Now'}
+                        className="h-9 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-xs text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="project-cta-url"
+                        className="block text-[11px] font-medium text-[var(--sf-text-muted)]"
+                      >
+                        {isId ? 'Tautan tujuan (https://...)' : 'Destination link (https://...)'}
+                      </label>
+                      <input
+                        id="project-cta-url"
+                        type="url"
+                        value={ctaUrl}
+                        onChange={(e) => setCtaUrl(e.target.value)}
+                        placeholder="https://forms.gle/..."
+                        className="h-9 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-xs text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none"
+                      />
+                    </div>
+                    {ctaUrl.trim() && (
+                      <div className="sm:col-span-2 flex items-center justify-between gap-2 rounded border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[11px]">
+                        <span className="text-[var(--sf-text-muted)]">
+                          {isId ? 'Pratinjau tombol:' : 'Button preview:'}
+                        </span>
+                        <span className="sf-btn-primary pointer-events-none inline-flex h-7 items-center gap-1 px-3 text-[11px] font-semibold">
+                          {ctaLabel.trim() || (isId ? 'Daftar Sekarang' : 'Register Now')}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </section>
 
             {/* 03. Open Roles */}

@@ -17,6 +17,7 @@ import {
 } from '@/lib/cardThemes';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
 import { isValidMediaUrl } from '@/lib/mediaUpload';
+import { sanitizeExternalUrl } from '@/lib/posterQr';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
@@ -74,6 +75,8 @@ export function ProjectEditorModal({
   const [cardEffects, setCardEffects] = useState<CardEffectId[]>([]);
   const [bannerUrl, setBannerUrl] = useState('');
   const [posterUrl, setPosterUrl] = useState('');
+  const [ctaLabel, setCtaLabel] = useState('');
+  const [ctaUrl, setCtaUrl] = useState('');
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [roles, setRoles] = useState<EditableRole[]>([]);
   const [deletedRoleIds, setDeletedRoleIds] = useState<string[]>([]);
@@ -122,6 +125,8 @@ export function ProjectEditorModal({
     const initialPoster = isValidMediaUrl(project.poster_url) ? project.poster_url.trim() : '';
     setBannerUrl(initialBanner);
     setPosterUrl(initialPoster);
+    setCtaLabel(project.cta_label ?? '');
+    setCtaUrl(project.cta_url ?? '');
     setIsUploadingMedia(false);
     setRoles(
       project.roles.map((role) => ({
@@ -291,6 +296,8 @@ export function ProjectEditorModal({
               is_cross_campus: crossCampus,
               banner_url: bannerUrl || null,
               poster_url: posterUrl || null,
+              cta_label: ctaUrl.trim() ? ctaLabel.trim() || (isId ? 'Daftar Sekarang' : 'Register Now') : null,
+              cta_url: ctaUrl.trim() ? sanitizeExternalUrl(ctaUrl) : null,
               cover_seed: bannerUrl || null,
               ...(isAdmin
                 ? {
@@ -345,6 +352,8 @@ export function ProjectEditorModal({
           is_cross_campus: crossCampus,
           banner_url: bannerUrl || null,
           poster_url: posterUrl || null,
+          cta_label: ctaUrl.trim() ? ctaLabel.trim() || (isId ? 'Daftar Sekarang' : 'Register Now') : null,
+          cta_url: ctaUrl.trim() ? sanitizeExternalUrl(ctaUrl) : null,
           cover_seed: bannerUrl || null,
           ...(isAdmin
             ? {
@@ -649,6 +658,33 @@ export function ProjectEditorModal({
                     </span>
                   </label>
                 </div>
+
+                <label className="space-y-1.5">
+                  <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                    {isId ? 'Teks tombol kustom (Opsional)' : 'Custom button text (Optional)'}
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={ctaLabel}
+                    onChange={(event) => setCtaLabel(event.target.value)}
+                    placeholder={isId ? 'Daftar Sekarang' : 'Register Now'}
+                    className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none"
+                  />
+                </label>
+
+                <label className="space-y-1.5">
+                  <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                    {isId ? 'Tautan tombol kustom (https://...)' : 'Custom button link (https://...)'}
+                  </span>
+                  <input
+                    type="url"
+                    value={ctaUrl}
+                    onChange={(event) => setCtaUrl(event.target.value)}
+                    placeholder="https://forms.gle/..."
+                    className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none"
+                  />
+                </label>
               </div>
             </section>
 

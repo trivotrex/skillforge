@@ -12,7 +12,10 @@ import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProjectEditorModal } from '@/components/ProjectEditorModal';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { CompetitionMetaPanel } from '@/components/ui/CompetitionMetaPanel';
+import { ExternalLinkConfirmModal } from '@/components/ui/ExternalLinkConfirmModal';
+import { InteractivePosterFrame } from '@/components/ui/InteractivePosterFrame';
 import { PosterLightboxModal } from '@/components/ui/PosterLightboxModal';
+import { sanitizeExternalUrl } from '@/lib/posterQr';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -75,6 +78,7 @@ function ProjectDetailContent() {
   const [isProjectEditorOpen, setIsProjectEditorOpen] = useState(false);
   const [isBoostModalOpen, setIsBoostModalOpen] = useState(false);
   const [isPosterLightboxOpen, setIsPosterLightboxOpen] = useState(false);
+  const [isCtaConfirmOpen, setIsCtaConfirmOpen] = useState(false);
 
   const loadProject = useCallback(async () => {
     if (!id) return;
@@ -243,6 +247,11 @@ function ProjectDetailContent() {
   const remotePosterUrl = isValidMediaUrl(project.poster_url)
     ? project.poster_url.trim()
     : null;
+  const externalCtaUrl = sanitizeExternalUrl(
+    project.cta_url || project.competition_meta?.registration_url
+  );
+  const externalCtaLabel =
+    project.cta_label?.trim() || (isId ? 'Daftar Sekarang' : 'Register Now');
 
   return (
     <div className="sf-project-settle min-h-screen bg-[var(--sf-canvas)] text-[var(--sf-foreground)]">
@@ -546,7 +555,7 @@ function ProjectDetailContent() {
                 </dl>
               </div>
 
-              {/* Uncropped Portrait Poster Frame with Click-to-Zoom Lightbox */}
+              {/* Uncropped Portrait Poster Frame with Clickable QR (2-step) + Register Now Fallback */}
               {remotePosterUrl && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs text-[var(--sf-text-muted)]">
@@ -563,30 +572,40 @@ function ProjectDetailContent() {
                       {isId ? 'Perbesar' : 'Zoom'}
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsPosterLightboxOpen(true)}
-                    aria-label={
-                      isId
-                        ? `Perbesar poster ${project.title}`
-                        : `Zoom in on ${project.title} poster`
-                    }
-                    className="group relative block w-full overflow-hidden rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] p-2 text-left transition-colors hover:border-[var(--sf-action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)] cursor-zoom-in"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={remotePosterUrl}
-                      alt={`${project.title} poster`}
-                      className="mx-auto max-h-[460px] w-full rounded object-contain"
-                    />
-                    <span className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-medium text-[var(--sf-text-muted)] transition-colors group-hover:text-[var(--sf-foreground)]">
-                      <Maximize2 className="h-3 w-3" aria-hidden="true" />
-                      {isId ? 'Klik untuk baca layar penuh' : 'Click to inspect full-screen'}
-                    </span>
-                  </button>
+                  <InteractivePosterFrame
+                    src={remotePosterUrl}
+                    alt={`${project.title} poster`}
+                    title={project.title}
+                    fallbackUrl={externalCtaUrl}
+                    fallbackLabel={externalCtaLabel}
+                    imgClassName="max-h-[460px]"
+                    onOpenLightbox={() => setIsPosterLightboxOpen(true)}
+                  />
                 </div>
               )}
             </div>
+
+            {/* Custom Action Button Banner when creator provided a custom CTA link */}
+            {project.cta_url && externalCtaUrl && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] px-4 py-3.5">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[var(--sf-foreground)]">
+                    {isId ? 'Tautan Aksi Resmi' : 'External Action Link'}
+                  </p>
+                  <p className="truncate font-mono text-[11px] text-[var(--sf-text-muted)]">
+                    {externalCtaUrl}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCtaConfirmOpen(true)}
+                  className="sf-btn-primary inline-flex h-9 shrink-0 items-center gap-1.5 px-4 text-xs font-semibold cursor-pointer"
+                >
+                  <span>{externalCtaLabel}</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
 
             {project.competition_meta && (
               <div className="pt-2">
@@ -876,9 +895,20 @@ function ProjectDetailContent() {
             src={remotePosterUrl}
             alt={`${project.title} poster`}
             title={project.title}
+            fallbackUrl={externalCtaUrl}
+            fallbackLabel={externalCtaLabel}
             onClose={() => setIsPosterLightboxOpen(false)}
           />
         )}
+
+        <ExternalLinkConfirmModal
+          isOpen={isCtaConfirmOpen}
+          url={externalCtaUrl}
+          label={externalCtaLabel}
+          twoStep={false}
+          source="cta"
+          onClose={() => setIsCtaConfirmOpen(false)}
+        />
 
         {/* Role Application Modal */}
         <RoleApplyModal
