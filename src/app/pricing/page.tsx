@@ -214,15 +214,10 @@ export default function PricingPage() {
         accentVariant={0}
         accent={
           <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
+            <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 {isId ? 'Ringkasan paket' : 'Plan summary'}
               </span>
-              {isAdmin && (
-                <span className="font-mono text-xs text-[var(--sf-emerald-soft)]">
-                  {isId ? 'Gratis Admin' : 'Admin complimentary'}
-                </span>
-              )}
             </div>
 
             <div className="px-6 py-5">
@@ -592,7 +587,7 @@ export default function PricingPage() {
           <div className="grid gap-6 rounded-2xl border border-[var(--sf-gold)]/35 bg-[var(--bg-surface)] p-6 lg:grid-cols-2 lg:items-center lg:p-8">
             <div>
               <p className="font-mono text-xs font-medium text-[var(--sf-gold)]">
-                {isId ? 'Pratinjau langsung · tampilan Pro' : 'Live preview · how Pro looks'}
+                {isId ? 'Tampilan Pro' : 'Pro preview'}
               </p>
               <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">
                 {isId

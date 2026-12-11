@@ -68,7 +68,7 @@ export function HowItWorksScrollytelling() {
           id: 'apply',
           tabLabel: 'Apply',
           title: 'Apply or post a role',
-          body: 'Send a 30-second pitch with your live skill match and unlock squad chat on shortlist.',
+          body: 'Send a 30-second pitch with your skill match and unlock squad chat on shortlist.',
           icon: Send,
         },
       ];
@@ -301,7 +301,7 @@ export function HowItWorksScrollytelling() {
                         : 'WhatsApp unlocks once shortlisted'}
                     </span>
                     <a href="#opportunities-board" className="sf-btn-primary h-9 rounded-lg pl-3.5 pr-2.5 text-xs">
-                      {isId ? 'Coba di papan langsung' : 'Try on live board'}
+                      {isId ? 'Jelajahi papan peluang' : 'Explore the board'}
                       <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                     </a>
                   </div>

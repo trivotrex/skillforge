@@ -632,18 +632,13 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 ]
             ).map((step) => (
               <li
-                key={step.num}
-                className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
+                key={step.title}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
               >
-                <span className="font-mono text-xs font-medium tabular-nums text-[var(--sf-action)]">
-                  {step.num}
-                </span>
-                <div>
-                  <p className="text-xs font-semibold text-[var(--text-primary)]">{step.title}</p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                    {step.body}
-                  </p>
-                </div>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">{step.title}</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                  {step.body}
+                </p>
               </li>
             ))}
           </ol>
@@ -688,14 +683,11 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 ]
             ).map((row) => (
               <div
-                key={row.num}
-                className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
+                key={row.label}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
               >
-                <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">{row.num}</span>
-                <div>
-                  <p className="text-xs font-semibold text-[var(--text-primary)]">{row.label}</p>
-                  <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{row.detail}</p>
-                </div>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">{row.label}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{row.detail}</p>
               </div>
             ))}
           </div>

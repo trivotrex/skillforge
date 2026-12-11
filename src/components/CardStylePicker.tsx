@@ -115,7 +115,7 @@ export function CardStylePicker({
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-medium text-[var(--text-muted)]">
-            {isId ? 'Pratinjau langsung' : 'Live preview'} · {localizedActiveThemeName}
+            {isId ? 'Pratinjau' : 'Preview'} · {localizedActiveThemeName}
             {effects.length > 0 ? ` + ${effects.length} FX` : ''}
           </span>
           <div className="flex flex-wrap items-center gap-1">

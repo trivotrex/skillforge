@@ -135,11 +135,10 @@ export default function ContactPage() {
         }
         accent={
           <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
+            <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 {isId ? 'Meja dukungan kampus' : 'Campus support desk'}
               </span>
-              <span className="font-mono text-xs text-[var(--text-muted)]">WIB</span>
             </div>
 
             <div className="px-6 py-5">

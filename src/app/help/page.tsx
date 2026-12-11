@@ -242,7 +242,7 @@ export default function HelpPage() {
                   >
                     <span>{isId ? CATEGORY_LABELS_ID[cat] : cat}</span>
                     <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                      {String(categoryCounts[cat] ?? 0).padStart(2, '0')}
+                      {categoryCounts[cat] ?? 0}
                     </span>
                   </button>
                 );
@@ -273,17 +273,12 @@ export default function HelpPage() {
                         aria-expanded={isOpen}
                         className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left transition-colors hover:bg-[var(--bg-inset)]/60"
                       >
-                        <span className="flex min-w-0 items-baseline gap-4">
-                          <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                            {String(idx + 1).padStart(2, '0')}
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium leading-6 text-[var(--text-primary)] sm:text-base">
+                            {isId ? faq.questionId : faq.question}
                           </span>
-                          <span className="min-w-0">
-                            <span className="block text-sm font-medium leading-6 text-[var(--text-primary)] sm:text-base">
-                              {isId ? faq.questionId : faq.question}
-                            </span>
-                            <span className="mt-1 inline-block text-xs text-[var(--text-muted)]">
-                              {isId ? CATEGORY_LABELS_ID[faq.category] : faq.category}
-                            </span>
+                          <span className="mt-1 inline-block text-xs text-[var(--text-muted)]">
+                            {isId ? CATEGORY_LABELS_ID[faq.category] : faq.category}
                           </span>
                         </span>
                         <ChevronDown
@@ -294,7 +289,7 @@ export default function HelpPage() {
                         />
                       </button>
                       {isOpen && (
-                        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)]/40 px-6 py-5 pl-14 text-sm leading-6 text-[var(--text-secondary)]">
+                        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)]/40 px-6 py-5 text-sm leading-6 text-[var(--text-secondary)]">
                           {isId ? faq.answerId : faq.answer}
                         </div>
                       )}

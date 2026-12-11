@@ -226,16 +226,11 @@ export default function AboutPage() {
           </div>
 
           <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            {values.map(({ icon: Icon, title, body }, idx) => (
-              <div key={title} className="flex items-start gap-4 p-6">
-                <span className="mt-0.5 font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
+            {values.map(({ icon: Icon, title, body }) => (
+              <div key={title} className="flex items-start gap-3.5 p-6">
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
-                    <h3 className="text-base font-medium text-[var(--text-primary)]">{title}</h3>
-                  </div>
+                  <h3 className="text-base font-medium text-[var(--text-primary)]">{title}</h3>
                   <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{body}</p>
                 </div>
               </div>
@@ -263,16 +258,11 @@ export default function AboutPage() {
             </div>
 
             <ol className="mt-8 grid divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] md:grid-cols-3 md:divide-x md:divide-y-0">
-              {stages.map(({ icon: Icon, title, body }, index) => (
+              {stages.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="flex flex-col justify-between p-6">
                   <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-sm font-medium text-[var(--sf-action)] tabular-nums">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                      <Icon className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-                    </div>
-                    <h3 className="mt-6 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                    <Icon className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
+                    <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
                       {title}
                     </h3>
                     <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{body}</p>
@@ -297,7 +287,7 @@ export default function AboutPage() {
               <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
                 {isId
                   ? 'Jelajahi peran aktif atau buka direktori talenta dan mulai percakapan.'
-                  : 'Browse live roles or open the talent directory and start a conversation.'}
+                  : 'Browse open roles or open the talent directory and start a conversation.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 lg:shrink-0">

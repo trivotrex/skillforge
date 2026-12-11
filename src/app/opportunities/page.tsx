@@ -345,12 +345,9 @@ function OpportunitiesContent() {
         }
         accent={
           <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
+            <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 {isId ? 'Ringkasan papan' : 'Board snapshot'}
-              </span>
-              <span className="font-mono text-xs text-[var(--sf-action)]">
-                {isId ? 'Terbuka' : 'Open board'}
               </span>
             </div>
 

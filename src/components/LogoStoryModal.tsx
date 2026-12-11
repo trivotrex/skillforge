@@ -787,10 +787,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                             className="pointer-events-none absolute inset-0 rounded-xl border border-[var(--sf-action)]/45 bg-[var(--bg-elevated)]"
                           />
                         )}
-                        <div className="relative z-10 flex w-full items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
-                            {part.index}
-                          </span>
+                        <div className="relative z-10 flex w-full items-center justify-end gap-2">
                           <span
                             aria-hidden="true"
                             className="h-2.5 w-2.5 rounded-[3px]"
@@ -830,7 +827,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                             style={{ backgroundColor: activePartMeta.swatch }}
                           />
                           <p className="truncate text-xs font-medium text-[var(--text-primary)]">
-                            {activePartMeta.index} · {activePartMeta.shortTitle} — {activePartMeta.role}
+                            {activePartMeta.shortTitle} — {activePartMeta.role}
                           </p>
                         </div>
                         <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">

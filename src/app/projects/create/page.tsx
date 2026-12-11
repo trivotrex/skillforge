@@ -1140,7 +1140,7 @@ export default function CreateProjectPage() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-xs font-semibold tabular-nums text-[var(--sf-foreground)]">
-                          {isId ? `Posisi ${String(idx + 1).padStart(2, '0')}` : `Role ${String(idx + 1).padStart(2, '0')}`}
+                          {isId ? `Posisi ${idx + 1}` : `Role ${idx + 1}`}
                         </span>
                         {roles.length > 1 && (
                           <button

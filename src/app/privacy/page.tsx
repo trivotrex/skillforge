@@ -139,14 +139,9 @@ export default function PrivacyPage() {
       <div className="container mx-auto max-w-7xl px-4 py-12 sm:px-6">
         {/* TL;DR strip */}
         <div className="grid divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {tldr.map(({ icon: Icon, title, body }, idx) => (
+          {tldr.map(({ icon: Icon, title, body }) => (
             <div key={title} className="p-6">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-[var(--sf-action)] tabular-nums">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <Icon className="h-4 w-4 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
-              </div>
+              <Icon className="h-4 w-4 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
               <h2 className="mt-4 text-sm font-medium text-[var(--text-primary)]">{title}</h2>
               <p className="mt-2 text-xs leading-5 text-[var(--text-secondary)]">{body}</p>
             </div>
