@@ -11,6 +11,7 @@ import { getLocaleTag } from '@/lib/i18n';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProjectEditorModal } from '@/components/ProjectEditorModal';
 import { ModalPortal } from '@/components/ui/ModalPortal';
+import { CompetitionMetaPanel } from '@/components/ui/CompetitionMetaPanel';
 import { PosterLightboxModal } from '@/components/ui/PosterLightboxModal';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { SmartMatchBadge } from '@/components/SmartMatchBadge';
@@ -586,6 +587,12 @@ function ProjectDetailContent() {
                 </div>
               )}
             </div>
+
+            {project.competition_meta && (
+              <div className="pt-2">
+                <CompetitionMetaPanel meta={project.competition_meta} variant="full" />
+              </div>
+            )}
           </article>
         </ScrollReveal>
 

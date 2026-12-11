@@ -176,6 +176,37 @@ export interface PaymentTransaction {
   updated_at: string;
 }
 
+export type CompetitionMajorDivision =
+  | 'IT & Tech'
+  | 'Business & Management (IBM)'
+  | 'Design & Creative (VCD)'
+  | 'Communication & Media'
+  | 'Research & Academic';
+
+export type CompetitionTrustTier = 'verified' | 'community';
+
+export interface CompetitionRundownItem {
+  stage: string;
+  date: string;
+}
+
+export interface CompetitionMeta {
+  major_division: CompetitionMajorDivision;
+  sub_track: string;
+  trust_tier: CompetitionTrustTier;
+  trust_reason: string;
+  prize_pool: string;
+  registration_fee: string;
+  team_capacity: string;
+  location_label: string;
+  near_uc?: boolean;
+  rundown: CompetitionRundownItem[];
+  registration_url?: string;
+  organizer_name: string;
+  contact?: string;
+  keywords: string[];
+}
+
 export interface Project {
   id: string;
   creator_id: string;
@@ -193,6 +224,7 @@ export interface Project {
   cover_seed?: string;
   banner_url?: string | null;
   poster_url?: string | null;
+  competition_meta?: CompetitionMeta | null;
   owner_tier?: SubscriptionTier;
   is_pro_highlighted?: boolean;
   is_boosted?: boolean;

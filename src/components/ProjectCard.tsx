@@ -11,6 +11,7 @@ import { RoleApplyModal } from './RoleApplyModal';
 import { CardStyleWrapper } from './CardStyleWrapper';
 import { CategoryPill } from './ui/CategoryPill';
 import { CampusStamp } from './ui/CampusStamp';
+import { CompetitionMetaPanel } from './ui/CompetitionMetaPanel';
 import { PosterLightboxModal } from './ui/PosterLightboxModal';
 import { ProProjectPill } from './subscription/ProProjectPill';
 import { TierBadge } from './subscription/TierBadge';
@@ -198,6 +199,10 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
         <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-sf-muted">
           {summarize(project.description)}
         </p>
+
+        {project.competition_meta && (
+          <CompetitionMetaPanel meta={project.competition_meta} variant="compact" />
+        )}
 
         {/* Flattened Hairline-Separated Open Roles (or clean Poster-Only notice) */}
         <div className="mt-4 min-w-0 border-t border-[var(--sf-border)] pt-2">

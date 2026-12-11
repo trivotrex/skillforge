@@ -3,14 +3,16 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Check, FileImage, Search, SlidersHorizontal, X } from 'lucide-react';
+import { BadgeCheck, Check, FileImage, MapPin, Search, SlidersHorizontal, Ticket, X } from 'lucide-react';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateCategory, translateRoleFilter } from '@/lib/i18n';
-import type { ProjectWithRoles } from '@/types/database';
+import type { CompetitionMajorDivision, ProjectWithRoles } from '@/types/database';
 import { ProjectCard } from '@/components/ProjectCard';
 import { CampusPartnerBanner } from '@/components/CampusPartnerBanner';
+import { MAJOR_DIVISIONS, translateMajorDivision } from '@/components/ui/CompetitionMetaPanel';
+import { getCompetitionSearchText } from '@/lib/curatedCompetitions';
 import { NumberTicker } from '@/components/ui/magic-primitives';
 import { ProjectCardSkeleton } from '@/components/ui/skeletons';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
@@ -67,6 +69,10 @@ function OpportunitiesContent() {
   const [bestMatch, setBestMatch] = useState(false);
   const [openOnly, setOpenOnly] = useState(true);
   const [posterOnly, setPosterOnly] = useState(false);
+  const [majorFilter, setMajorFilter] = useState<'all' | CompetitionMajorDivision>('all');
+  const [nearUcOnly, setNearUcOnly] = useState(false);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [freeOnly, setFreeOnly] = useState(false);
   const [sortBy, setSortBy] = useState<BoardSort>('recommended');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -175,15 +181,41 @@ function OpportunitiesContent() {
         return false;
       }
 
+      if (majorFilter !== 'all' && project.competition_meta?.major_division !== majorFilter) {
+        return false;
+      }
+
+      if (nearUcOnly && !project.competition_meta?.near_uc) {
+        return false;
+      }
+
+      if (verifiedOnly && project.competition_meta?.trust_tier !== 'verified' && !project.is_official) {
+        return false;
+      }
+
+      if (
+        freeOnly &&
+        !/gratis|free/i.test(project.competition_meta?.registration_fee ?? '')
+      ) {
+        return false;
+      }
+
       if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        const matches =
-          project.title.toLowerCase().includes(query) ||
-          project.roles.some((role) => role.role_title.toLowerCase().includes(query)) ||
-          project.roles.some((role) =>
-            role.required_skills.some((skill) => skill.toLowerCase().includes(query))
-          );
-        if (!matches) return false;
+        const tokens = searchQuery
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean);
+        const haystack = [
+          project.title,
+          project.description,
+          project.category,
+          project.official_label ?? '',
+          ...project.roles.flatMap((role) => [role.role_title, ...role.required_skills]),
+          getCompetitionSearchText(project.competition_meta),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!tokens.every((token) => haystack.includes(token))) return false;
       }
 
       if (roleFilter !== 'All') {
@@ -231,7 +263,7 @@ function OpportunitiesContent() {
     });
 
     return sortProjectsForBoard(filtered, sortBy, userSkills);
-  }, [bestMatch, campusFilter, canMatch, categoryFilter, openOnly, posterOnly, projects, roleFilter, searchQuery, selectedSkills, sortBy, userSkills, userUniversityId]);
+  }, [bestMatch, campusFilter, canMatch, categoryFilter, freeOnly, majorFilter, nearUcOnly, openOnly, posterOnly, projects, roleFilter, searchQuery, selectedSkills, sortBy, userSkills, userUniversityId, verifiedOnly]);
 
   const featuredProjects = sortProjectsForBoard(
     filteredProjects.filter((project) => isProjectBoosted(project) || isProjectPro(project)),
@@ -252,6 +284,10 @@ function OpportunitiesContent() {
     Number(bestMatch) +
     Number(!openOnly) +
     Number(posterOnly) +
+    Number(majorFilter !== 'all') +
+    Number(nearUcOnly) +
+    Number(verifiedOnly) +
+    Number(freeOnly) +
     Number(sortBy !== 'recommended');
 
   const mobileSheetFilterCount =
@@ -261,6 +297,10 @@ function OpportunitiesContent() {
     Number(bestMatch) +
     Number(!openOnly) +
     Number(posterOnly) +
+    Number(majorFilter !== 'all') +
+    Number(nearUcOnly) +
+    Number(verifiedOnly) +
+    Number(freeOnly) +
     Number(sortBy !== 'recommended');
 
   const resetFilters = () => {
@@ -273,6 +313,10 @@ function OpportunitiesContent() {
     setBestMatch(false);
     setOpenOnly(true);
     setPosterOnly(false);
+    setMajorFilter('all');
+    setNearUcOnly(false);
+    setVerifiedOnly(false);
+    setFreeOnly(false);
     setSortBy('recommended');
   };
 
@@ -426,7 +470,11 @@ function OpportunitiesContent() {
                   type="text"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder={isId ? 'Cari proyek, peran, atau skill' : 'Search projects, roles, or skills'}
+                  placeholder={
+                    isId
+                      ? 'Cari proyek, lomba, jurusan (IT, IBM, VCD, UI/UX, Web Dev, Surabaya, Gratis)...'
+                      : 'Search projects, competitions, majors (IT, IBM, VCD, UI/UX, Web Dev, Surabaya, Free)...'
+                  }
                   aria-label={isId ? 'Cari peluang' : 'Search opportunities'}
                   className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] py-2 pl-9 pr-3 text-sm text-sf-foreground placeholder:text-sf-quiet focus:border-[var(--sf-action)] focus:outline-none"
                 />
@@ -548,6 +596,79 @@ function OpportunitiesContent() {
                   {isId ? 'Atur ulang' : 'Reset'} ({activeFilterCount})
                 </button>
               )}
+            </div>
+
+            {/* Major Division & Quick Competition Filter Row */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-sf-border pt-2.5">
+              <button
+                type="button"
+                aria-pressed={majorFilter === 'all'}
+                onClick={() => setMajorFilter('all')}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  majorFilter === 'all'
+                    ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
+                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                }`}
+              >
+                {isId ? 'Semua Jurusan' : 'All Majors'}
+              </button>
+              {MAJOR_DIVISIONS.map((division) => (
+                <button
+                  key={division}
+                  type="button"
+                  aria-pressed={majorFilter === division}
+                  onClick={() =>
+                    setMajorFilter((current) => (current === division ? 'all' : division))
+                  }
+                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    majorFilter === division
+                      ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
+                      : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                  }`}
+                >
+                  {translateMajorDivision(division, isId)}
+                </button>
+              ))}
+              <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-sf-border sm:inline-block" />
+              <button
+                type="button"
+                aria-pressed={nearUcOnly}
+                onClick={() => setNearUcOnly((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  nearUcOnly
+                    ? 'border-sf-action/45 bg-sf-action/12 text-sf-action'
+                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                }`}
+              >
+                <MapPin className="h-3 w-3" aria-hidden="true" />
+                {isId ? 'Dekat UC · Jatim' : 'Near UC · East Java'}
+              </button>
+              <button
+                type="button"
+                aria-pressed={verifiedOnly}
+                onClick={() => setVerifiedOnly((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  verifiedOnly
+                    ? 'border-sf-emerald/40 bg-sf-emerald/12 text-sf-emerald-soft'
+                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                }`}
+              >
+                <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+                {isId ? 'Resmi Terverifikasi' : 'Verified Official'}
+              </button>
+              <button
+                type="button"
+                aria-pressed={freeOnly}
+                onClick={() => setFreeOnly((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  freeOnly
+                    ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
+                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                }`}
+              >
+                <Ticket className="h-3 w-3" aria-hidden="true" />
+                {isId ? 'Gratis' : 'Free'}
+              </button>
             </div>
           </div>
         </div>

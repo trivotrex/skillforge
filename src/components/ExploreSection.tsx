@@ -4,21 +4,30 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  BadgeCheck,
   Calendar,
   ChevronRight,
   Clock,
   FileImage,
+  MapPin,
   Maximize2,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Ticket,
   Users,
   X,
   Zap,
 } from 'lucide-react';
-import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
+import type { CompetitionMajorDivision, ProjectWithRoles, RoleNeeded } from '@/types/database';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { CampusStamp } from '@/components/ui/CampusStamp';
+import {
+  CompetitionMetaPanel,
+  MAJOR_DIVISIONS,
+  translateMajorDivision,
+} from '@/components/ui/CompetitionMetaPanel';
+import { getCompetitionSearchText } from '@/lib/curatedCompetitions';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
 import { CommandSearchBar } from '@/components/ui/designeer-controls';
 import { NumberTicker } from '@/components/ui/magic-primitives';
@@ -127,6 +136,10 @@ export function ExploreSection({
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [openOnly, setOpenOnly] = useState(false);
   const [posterOnly, setPosterOnly] = useState(false);
+  const [majorFilter, setMajorFilter] = useState<'all' | CompetitionMajorDivision>('all');
+  const [nearUcOnly, setNearUcOnly] = useState(false);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [freeOnly, setFreeOnly] = useState(false);
   const [sort, setSort] = useState<'recommended' | 'match' | 'newest'>('recommended');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
@@ -202,10 +215,22 @@ export function ExploreSection({
       }
       if (heroTrack !== 'all' && !matchesHeroTrack(project.category, heroTrack)) return false;
       if (category !== 'All' && !matchesCategoryFilter(project.category, category)) return false;
+      if (majorFilter !== 'all' && project.competition_meta?.major_division !== majorFilter) {
+        return false;
+      }
+      if (nearUcOnly && !project.competition_meta?.near_uc) return false;
+      if (verifiedOnly && project.competition_meta?.trust_tier !== 'verified' && !project.is_official) {
+        return false;
+      }
+      if (freeOnly && !/gratis|free/i.test(project.competition_meta?.registration_fee ?? '')) {
+        return false;
+      }
       if (quickFilter) {
         const filter = QUICK_FILTERS.find((item) => item.id === quickFilter);
-        const haystack = project.roles
-          .flatMap((role) => [role.role_title, ...role.required_skills])
+        const haystack = [
+          ...project.roles.flatMap((role) => [role.role_title, ...role.required_skills]),
+          getCompetitionSearchText(project.competition_meta),
+        ]
           .join(' ')
           .toLowerCase();
         if (filter && !filter.skills.some((skill) => haystack.includes(skill))) return false;
@@ -213,7 +238,8 @@ export function ExploreSection({
       if (selectedSkills.length > 0) {
         const currentOpenRoles = openRoles(project);
         const targetRoles = currentOpenRoles.length > 0 ? currentOpenRoles : project.roles;
-        const hasSkillMatch = targetRoles.some((role) => {
+        const metaText = getCompetitionSearchText(project.competition_meta);
+        const hasRoleSkillMatch = targetRoles.some((role) => {
           const roleTitleLower = role.role_title.toLowerCase();
           return selectedSkills.some((sel) => {
             const q = sel.trim().toLowerCase();
@@ -232,18 +258,27 @@ export function ExploreSection({
             );
           });
         });
-        if (!hasSkillMatch) return false;
+        const hasMetaSkillMatch =
+          Boolean(metaText) &&
+          selectedSkills.some((sel) => {
+            const q = sel.trim().toLowerCase();
+            return Boolean(q) && metaText.includes(q);
+          });
+        if (!hasRoleSkillMatch && !hasMetaSkillMatch) return false;
       }
       if (!query) return true;
-      return (
-        project.title.toLowerCase().includes(query) ||
-        project.description.toLowerCase().includes(query) ||
-        project.roles.some(
-          (role) =>
-            role.role_title.toLowerCase().includes(query) ||
-            role.required_skills.some((skill) => skill.toLowerCase().includes(query))
-        )
-      );
+      const tokens = query.split(/\s+/).filter(Boolean);
+      const fullHaystack = [
+        project.title,
+        project.description,
+        project.category,
+        project.official_label ?? '',
+        ...project.roles.flatMap((role) => [role.role_title, ...role.required_skills]),
+        getCompetitionSearchText(project.competition_meta),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return tokens.every((token) => fullHaystack.includes(token));
     });
 
     return [...list].sort((a, b) => {
@@ -263,7 +298,7 @@ export function ExploreSection({
       if (proDiff !== 0) return proDiff;
       return projectMatch(b, matchSkills) - projectMatch(a, matchSkills);
     });
-  }, [category, heroTrack, matchSkills, openOnly, posterOnly, projects, query, quickFilter, selectedSkills, sort]);
+  }, [category, freeOnly, heroTrack, majorFilter, matchSkills, nearUcOnly, openOnly, posterOnly, projects, query, quickFilter, selectedSkills, sort, verifiedOnly]);
 
   useEffect(() => {
     if (filtered.length === 0) {
@@ -300,6 +335,10 @@ export function ExploreSection({
     (selectedSkills.length > 0 ? 1 : 0) +
     (openOnly ? 1 : 0) +
     (posterOnly ? 1 : 0) +
+    (majorFilter !== 'all' ? 1 : 0) +
+    (nearUcOnly ? 1 : 0) +
+    (verifiedOnly ? 1 : 0) +
+    (freeOnly ? 1 : 0) +
     (campusName ? 1 : 0) +
     (query ? 1 : 0);
 
@@ -333,6 +372,10 @@ export function ExploreSection({
     setSearchInput('');
     setQuery('');
     setHeroTrack('all');
+    setMajorFilter('all');
+    setNearUcOnly(false);
+    setVerifiedOnly(false);
+    setFreeOnly(false);
     setCategory('All');
     setQuickFilter(null);
     setSelectedSkills([]);
@@ -509,6 +552,10 @@ export function ExploreSection({
                 onChange={(next) => {
                   setCategory(next);
                   setHeroTrack('all');
+    setMajorFilter('all');
+    setNearUcOnly(false);
+    setVerifiedOnly(false);
+    setFreeOnly(false);
                 }}
                 options={categoryOptions}
                 searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
@@ -571,6 +618,27 @@ export function ExploreSection({
                 <FileImage className="h-3.5 w-3.5" aria-hidden="true" />
                 {isId ? 'Hanya poster' : 'Posters only'}
               </TactileCheckPill>
+              <TactileCheckPill
+                selected={nearUcOnly}
+                onClick={() => setNearUcOnly((prev) => !prev)}
+              >
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                {isId ? 'Dekat UC · Jatim' : 'Near UC'}
+              </TactileCheckPill>
+              <TactileCheckPill
+                selected={verifiedOnly}
+                onClick={() => setVerifiedOnly((prev) => !prev)}
+              >
+                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                {isId ? 'Terverifikasi' : 'Verified'}
+              </TactileCheckPill>
+              <TactileCheckPill
+                selected={freeOnly}
+                onClick={() => setFreeOnly((prev) => !prev)}
+              >
+                <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+                {isId ? 'Gratis' : 'Free'}
+              </TactileCheckPill>
               {activeHeroTrackLabel && (
                 <button
                   type="button"
@@ -581,6 +649,20 @@ export function ExploreSection({
                   <X className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                 </button>
               )}
+            </div>
+
+            <div className="mx-auto mt-2 flex max-w-7xl flex-wrap items-center gap-1.5">
+              {MAJOR_DIVISIONS.map((division) => (
+                <TactileCheckPill
+                  key={division}
+                  selected={majorFilter === division}
+                  onClick={() =>
+                    setMajorFilter((current) => (current === division ? 'all' : division))
+                  }
+                >
+                  {translateMajorDivision(division, isId)}
+                </TactileCheckPill>
+              ))}
             </div>
           </div>
         </div>
@@ -838,6 +920,15 @@ export function ExploreSection({
                       </button>
                     )}
 
+                  {selectedProject.competition_meta && (
+                    <div className="mt-4">
+                      <CompetitionMetaPanel
+                        meta={selectedProject.competition_meta}
+                        variant="full"
+                      />
+                    </div>
+                  )}
+
                   {/* Meta Strip */}
                   <div className="mt-4 flex flex-wrap items-center gap-4 border-y border-[var(--border-subtle)] py-3 text-xs text-[var(--text-muted)]">
                     <span className="inline-flex items-center gap-1.5">
@@ -996,6 +1087,10 @@ export function ExploreSection({
               onChange={(next) => {
                 setCategory(next);
                 setHeroTrack('all');
+    setMajorFilter('all');
+    setNearUcOnly(false);
+    setVerifiedOnly(false);
+    setFreeOnly(false);
               }}
               options={categoryOptions}
               searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
@@ -1197,6 +1292,13 @@ export function ExploreSection({
                   </span>
                 </button>
               )}
+
+            {selectedProject.competition_meta && (
+              <CompetitionMetaPanel
+                meta={selectedProject.competition_meta}
+                variant="full"
+              />
+            )}
 
             <div className="flex flex-wrap items-center gap-4 border-y border-[var(--border-subtle)] py-3 text-xs text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1.5">
