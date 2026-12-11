@@ -157,7 +157,6 @@ export default function HelpPage() {
   return (
     <div className="flex-1 min-h-screen bg-[var(--bg-canvas)] pb-16 text-[var(--text-primary)]">
       <PageHeroHeader
-        indexCode="03"
         badge={isId ? 'Pusat Bantuan & FAQ' : 'Help Center & FAQs'}
         badgeIcon={HelpCircle}
         title={isId ? 'Pertanyaan yang sering diajukan' : 'Frequently asked questions'}
@@ -179,18 +178,18 @@ export default function HelpPage() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder={isId ? 'Cari FAQ' : 'Search FAQ'}
               aria-label={isId ? 'Cari pertanyaan yang sering diajukan' : 'Search frequently asked questions'}
-              className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] py-2.5 pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
+              className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-canvas)] py-2.5 pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
             />
           </div>
         }
         accent={
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
               <span className="text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Indeks topik' : 'Topic index'}
+                {isId ? 'Direktori topik' : 'Knowledge directory'}
               </span>
-              <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                {FAQ_ITEMS.length} {isId ? 'artikel' : 'articles'}
+              <span className="font-mono text-xs tabular-nums text-[var(--sf-action)]">
+                {FAQ_ITEMS.length} {isId ? 'panduan' : 'guides'}
               </span>
             </div>
             <div className="divide-y divide-[var(--border-subtle)]">
@@ -199,16 +198,19 @@ export default function HelpPage() {
                   key={label}
                   type="button"
                   onClick={() => jumpToFaq(category)}
-                  className="group flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-[var(--bg-inset)]"
+                  className="group flex w-full items-center justify-between gap-3 px-6 py-3.5 text-left transition-colors hover:bg-[var(--bg-surface)]"
                 >
                   <span className="flex min-w-0 items-center gap-3">
-                    <Icon className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
-                    <span className="truncate text-sm text-[var(--text-primary)]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--sf-action)]">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="truncate text-sm font-medium text-[var(--text-primary)]">
                       {isId ? labelId : label}
                     </span>
                   </span>
-                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] group-hover:text-[var(--sf-action)]">
-                    {String(categoryCounts[category] ?? 0).padStart(2, '0')}
+                  <span className="inline-flex shrink-0 items-center gap-2 font-mono text-xs tabular-nums text-[var(--text-muted)] group-hover:text-[var(--sf-action)]">
+                    {categoryCounts[category] ?? 0}
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </span>
                 </button>
               ))}

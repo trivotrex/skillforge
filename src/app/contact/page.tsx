@@ -118,7 +118,6 @@ export default function ContactPage() {
   return (
     <div className="flex-1 min-h-screen bg-[var(--bg-canvas)] pb-16 text-[var(--text-primary)]">
       <PageHeroHeader
-        indexCode="04"
         badge={isId ? 'Hubungi Kami' : 'Get in Touch'}
         badgeIcon={Mail}
         title={isId ? 'Dukungan kampus & pertanyaan' : 'Campus support & inquiries'}
@@ -135,42 +134,43 @@ export default function ContactPage() {
           </a>
         }
         accent={
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 {isId ? 'Meja dukungan kampus' : 'Campus support desk'}
               </span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--sf-emerald-soft)]">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald)]/10 px-2 py-0.5 font-mono text-xs text-[var(--sf-emerald-soft)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald-soft)]" aria-hidden="true" />
-                WIB
+                {isId ? 'Aktif · WIB' : 'Active · WIB'}
               </span>
             </div>
-            <dl className="divide-y divide-[var(--border-subtle)] text-xs">
-              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-                <dt className="text-[var(--text-muted)]">
-                  {isId ? 'Jam operasional' : 'Operating hours'}
-                </dt>
-                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+
+            <div className="px-6 py-5">
+              <p className="text-xs text-[var(--text-muted)]">
+                {isId ? 'Target waktu respons' : 'Typical response SLA'}
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-3">
+                <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-[-0.02em] tabular-nums text-[var(--text-primary)]">
+                  {isId ? '< 24 jam' : '< 24 hours'}
+                </p>
+                <span className="font-mono text-xs text-[var(--text-muted)]">
                   {isId ? 'Sen–Jum · 09.00–18.00' : 'Mon–Fri · 09:00–18:00'}
-                </dd>
+                </span>
               </div>
-              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-                <dt className="text-[var(--text-muted)]">
-                  {isId ? 'Target respons' : 'Response SLA'}
-                </dt>
-                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
-                  {isId ? '< 24 jam hari kerja' : '< 24 business hours'}
-                </dd>
+            </div>
+
+            <div className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs">
+              <div className="px-6 py-3.5">
+                <p className="text-[var(--text-muted)]">{isId ? 'Verifikasi kampus' : 'Campus whitelist'}</p>
+                <p className="mt-1 font-mono font-medium text-[var(--text-primary)]">
+                  {isId ? 'Hari yang sama' : 'Same-day review'}
+                </p>
               </div>
-              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-                <dt className="text-[var(--text-muted)]">
-                  {isId ? 'Pembayaran' : 'Billing method'}
-                </dt>
-                <dd className="font-mono font-medium text-[var(--text-primary)]">
-                  QRIS · Order ID
-                </dd>
+              <div className="px-6 py-3.5">
+                <p className="text-[var(--text-muted)]">{isId ? 'Tagihan QRIS' : 'QRIS billing'}</p>
+                <p className="mt-1 font-mono font-medium text-[var(--text-primary)]">Order ID</p>
               </div>
-            </dl>
+            </div>
           </div>
         }
       />

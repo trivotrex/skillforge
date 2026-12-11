@@ -12,8 +12,6 @@ export interface HeroStat {
 interface PageHeroHeaderProps {
   badge: string;
   badgeIcon?: LucideIcon;
-  /** Optional editorial index stamp (e.g. "01") shown in mono next to the badge. */
-  indexCode?: string;
   title: React.ReactNode;
   subtitle: string;
   stats?: HeroStat[];
@@ -24,10 +22,18 @@ interface PageHeroHeaderProps {
   className?: string;
 }
 
+const ACCENT_TONE: Record<0 | 1 | 2 | 3 | 4 | 5, string> = {
+  0: 'var(--sf-action)',
+  1: 'var(--sf-action)',
+  2: 'var(--sf-action)',
+  3: 'var(--sf-gold)',
+  4: 'var(--sf-action)',
+  5: 'var(--sf-emerald-soft)',
+};
+
 export function PageHeroHeader({
   badge,
   badgeIcon: BadgeIcon,
-  indexCode,
   title,
   subtitle,
   stats,
@@ -36,34 +42,50 @@ export function PageHeroHeader({
   accentVariant = 0,
   className = '',
 }: PageHeroHeaderProps) {
-  void accentVariant;
   const visibleStats = stats && stats.length > 0 ? stats.slice(0, 3) : null;
   const hasRightColumn = Boolean(accent || visibleStats);
+  const accentColor = ACCENT_TONE[accentVariant];
 
   return (
     <section
-      className={`border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] ${className}`}
+      className={`relative overflow-hidden border-b border-[var(--border-strong)] bg-[var(--bg-surface)] ${className}`}
     >
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+      {/* Subtle architectural print grid + top rule so each subsite hero stands out from page body */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.45]"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, var(--border-subtle) 1px, transparent 1px), linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+          maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 75%, transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 75%, transparent 100%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+        style={{
+          background: `linear-gradient(90deg, ${accentColor} 0%, transparent 55%)`,
+        }}
+      />
+
+      <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16">
         <div
           className={
             hasRightColumn
-              ? 'grid items-end gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12'
+              ? 'grid items-center gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-12'
               : 'max-w-3xl'
           }
         >
           <div className="min-w-0">
-            <div className="mb-4 inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium leading-4 text-[var(--text-secondary)]">
-              {indexCode && (
-                <span className="font-mono text-[var(--sf-action)] tabular-nums">
-                  {indexCode}
-                </span>
-              )}
-              {indexCode && (
-                <span className="text-[var(--border-strong)]" aria-hidden="true">
-                  /
-                </span>
-              )}
+            <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium leading-4 text-[var(--text-secondary)]">
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: accentColor }}
+                aria-hidden="true"
+              />
               {BadgeIcon && (
                 <BadgeIcon
                   className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
@@ -73,14 +95,14 @@ export function PageHeroHeader({
               <span className="truncate">{badge}</span>
             </div>
 
-            <h1 className="max-w-[20ch] font-[family-name:var(--font-display)] text-[clamp(2rem,4.5vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--text-primary)]">
+            <h1 className="max-w-[18ch] font-[family-name:var(--font-display)] text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-[var(--text-primary)]">
               {title}
             </h1>
-            <p className="mt-4 max-w-xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base sm:leading-7">
+            <p className="mt-4 max-w-xl text-sm leading-6 text-[var(--text-secondary)] sm:mt-5 sm:text-base sm:leading-7">
               {subtitle}
             </p>
             {actions && (
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
                 {actions}
               </div>
             )}
@@ -90,7 +112,7 @@ export function PageHeroHeader({
             <div className="min-w-0">
               {accent ??
                 (visibleStats && (
-                  <div className="flex flex-col divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:flex-row sm:divide-x sm:divide-y-0">
+                  <div className="flex flex-col divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] sm:flex-row sm:divide-x sm:divide-y-0">
                     {visibleStats.map((stat) => (
                       <div
                         key={stat.label}

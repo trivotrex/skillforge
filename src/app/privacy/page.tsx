@@ -73,7 +73,6 @@ export default function PrivacyPage() {
   return (
     <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       <PageHeroHeader
-        indexCode="05"
         badge={
           isId
             ? 'Kebijakan Privasi · UU No. 27 Tahun 2022 · November 2026'
@@ -88,31 +87,51 @@ export default function PrivacyPage() {
         }
         accentVariant={5}
         accent={
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Ringkasan pelindungan' : 'Protection dossier'}
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
+                <Lock className="h-3.5 w-3.5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+                {isId ? 'Spesifikasi keamanan' : 'Security specification'}
               </span>
-              <span className="font-mono text-xs text-[var(--sf-emerald-soft)]">UU PDP</span>
+              <span className="rounded-md border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald)]/10 px-2 py-0.5 font-mono text-xs text-[var(--sf-emerald-soft)]">
+                UU PDP
+              </span>
             </div>
-            <dl className="divide-y divide-[var(--border-subtle)] text-xs">
-              <div className="flex items-center justify-between gap-4 px-5 py-3">
-                <dt className="text-[var(--text-muted)]">{isId ? 'Enkripsi pesan' : 'Chat encryption'}</dt>
-                <dd className="font-mono font-medium text-[var(--text-primary)]">AES-256-GCM</dd>
+
+            <div className="px-6 py-5">
+              <p className="text-xs text-[var(--text-muted)]">
+                {isId ? 'Enkripsi obrolan sisi klien' : 'Client-side chat cipher'}
+              </p>
+              <p className="mt-1.5 font-mono text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
+                AES-256-GCM
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                  HKDF-SHA-256
+                </span>
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                  96-bit nonce
+                </span>
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                  RLS
+                </span>
               </div>
-              <div className="flex items-center justify-between gap-4 px-5 py-3">
-                <dt className="text-[var(--text-muted)]">{isId ? 'Kontak pribadi' : 'Personal contact'}</dt>
-                <dd className="font-mono font-medium text-[var(--text-primary)]">
+            </div>
+
+            <div className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs">
+              <div className="px-6 py-3.5">
+                <p className="text-[var(--text-muted)]">{isId ? 'Kontak pribadi' : 'Personal contact'}</p>
+                <p className="mt-1 font-medium text-[var(--text-primary)]">
                   {isId ? 'Tersegel publik' : 'Sealed publicly'}
-                </dd>
+                </p>
               </div>
-              <div className="flex items-center justify-between gap-4 px-5 py-3">
-                <dt className="text-[var(--text-muted)]">{isId ? 'Notifikasi insiden' : 'Breach notice'}</dt>
-                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+              <div className="px-6 py-3.5">
+                <p className="text-[var(--text-muted)]">{isId ? 'Notifikasi insiden' : 'Breach notice'}</p>
+                <p className="mt-1 font-mono font-medium tabular-nums text-[var(--text-primary)]">
                   {isId ? '≤ 3×24 jam' : '≤ 3×24 hours'}
-                </dd>
+                </p>
               </div>
-            </dl>
+            </div>
           </div>
         }
       />

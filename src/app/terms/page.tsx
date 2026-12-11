@@ -83,7 +83,6 @@ export default function TermsPage() {
   return (
     <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       <PageHeroHeader
-        indexCode="06"
         badge={
           isId
             ? 'Syarat & Ketentuan · Patuh UU ITE & UU PDP · November 2026'
@@ -98,31 +97,51 @@ export default function TermsPage() {
         }
         accentVariant={3}
         accent={
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Ringkasan kepatuhan' : 'Compliance dossier'}
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
+                <Scale className="h-3.5 w-3.5 text-[var(--sf-gold)]" aria-hidden="true" />
+                {isId ? 'Kepatuhan regulasi' : 'Regulatory compliance'}
               </span>
-              <span className="font-mono text-xs text-[var(--sf-action)]">ID Law</span>
+              <span className="rounded-md border border-[var(--sf-gold)]/35 bg-[var(--sf-gold)]/10 px-2 py-0.5 font-mono text-xs text-[var(--sf-gold)]">
+                ID Law
+              </span>
             </div>
-            <dl className="divide-y divide-[var(--border-subtle)] text-xs">
-              <div className="flex items-center justify-between gap-4 px-5 py-3">
-                <dt className="text-[var(--text-muted)]">{isId ? 'Kerangka hukum' : 'Frameworks'}</dt>
-                <dd className="font-mono font-medium text-[var(--text-primary)]">UU ITE · PDP · UUPK</dd>
+
+            <div className="px-6 py-5">
+              <p className="text-xs text-[var(--text-muted)]">
+                {isId ? 'Yurisdiksi yang berlaku' : 'Governing jurisdiction'}
+              </p>
+              <p className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
+                {isId ? 'Republik Indonesia' : 'Republic of Indonesia'}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                  UU ITE 1/2024
+                </span>
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                  UU PDP 27/2022
+                </span>
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                  UUPK 8/1999
+                </span>
               </div>
-              <div className="flex items-center justify-between gap-4 px-5 py-3">
-                <dt className="text-[var(--text-muted)]">{isId ? 'Takedown laporan' : 'Takedown SLA'}</dt>
-                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+            </div>
+
+            <div className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs">
+              <div className="px-6 py-3.5">
+                <p className="text-[var(--text-muted)]">{isId ? 'Takedown laporan' : 'Takedown SLA'}</p>
+                <p className="mt-1 font-mono font-medium tabular-nums text-[var(--text-primary)]">
                   {isId ? '≤ 1×24 jam' : '≤ 1×24 hours'}
-                </dd>
+                </p>
               </div>
-              <div className="flex items-center justify-between gap-4 px-5 py-3">
-                <dt className="text-[var(--text-muted)]">{isId ? 'Batas pengajuan refund' : 'Refund window'}</dt>
-                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+              <div className="px-6 py-3.5">
+                <p className="text-[var(--text-muted)]">{isId ? 'Pengajuan refund' : 'Refund window'}</p>
+                <p className="mt-1 font-mono font-medium tabular-nums text-[var(--text-primary)]">
                   {isId ? '7 hari kalender' : '7 calendar days'}
-                </dd>
+                </p>
               </div>
-            </dl>
+            </div>
           </div>
         }
       />

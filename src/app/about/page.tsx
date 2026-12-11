@@ -130,7 +130,6 @@ export default function AboutPage() {
   return (
     <div className="flex-1 min-h-screen bg-[var(--bg-canvas)] pb-16 text-[var(--text-primary)]">
       <PageHeroHeader
-        indexCode="02"
         badge={isId ? 'Tentang SkillForge' : 'About SkillForge'}
         badgeIcon={Building2}
         title={
@@ -144,49 +143,54 @@ export default function AboutPage() {
             : "SkillForge is Indonesia's campus-first recruitment and skill-matching platform for undergraduate builders, UKM organizers, and hackathon teams."
         }
         accent={
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Jaringan kampus aktif' : 'Live campus ledger'}
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-action)]" aria-hidden="true" />
+                {isId ? 'Jaringan kampus aktif' : 'Live campus network'}
               </span>
               <span className="font-mono text-xs text-[var(--sf-action)]">
                 .ac.id · .edu
               </span>
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)]">
-              <div className="px-5 py-4">
-                <p className="text-xs text-[var(--text-muted)]">
-                  {isId ? 'Kampus' : 'Campuses'}
-                </p>
-                <p className="mt-1.5 text-2xl font-medium tabular-nums text-[var(--text-primary)]">
-                  {PRESEEDED_UNIVERSITIES.length}
-                </p>
-              </div>
-              <div className="px-5 py-4">
-                <p className="text-xs text-[var(--text-muted)]">
-                  {isId ? 'Peran terbuka' : 'Open roles'}
-                </p>
-                <p className="mt-1.5 text-2xl font-medium tabular-nums text-[var(--text-primary)]">
-                  {statValue(stats?.roles)}
-                </p>
-              </div>
-              <div className="px-5 py-4">
-                <p className="text-xs text-[var(--text-muted)]">
-                  {isId ? 'Lintas kampus' : 'Cross-campus'}
-                </p>
-                <p className="mt-1.5 text-2xl font-medium tabular-nums text-[var(--text-primary)]">
-                  {statValue(stats?.cross)}
-                </p>
+            <div className="px-6 py-5">
+              <div className="flex items-baseline justify-between gap-4">
+                <div>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {isId ? 'Universitas terverifikasi' : 'Verified universities'}
+                  </p>
+                  <p className="mt-1.5 font-[family-name:var(--font-display)] text-4xl font-medium tracking-[-0.02em] tabular-nums text-[var(--text-primary)]">
+                    {PRESEEDED_UNIVERSITIES.length}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-6 text-right">
+                  <div>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      {isId ? 'Peran terbuka' : 'Open roles'}
+                    </p>
+                    <p className="mt-1.5 text-2xl font-medium tabular-nums text-[var(--text-primary)]">
+                      {statValue(stats?.roles)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      {isId ? 'Lintas kampus' : 'Cross-campus'}
+                    </p>
+                    <p className="mt-1.5 text-2xl font-medium tabular-nums text-[var(--text-primary)]">
+                      {statValue(stats?.cross)}
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-4">
+              <div className="flex flex-wrap items-center gap-2">
                 {featuredCampuses.map((campus) => (
                   <span
                     key={campus.id}
-                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono text-xs text-[var(--text-secondary)]"
                   >
                     {campus.short_name}
                   </span>
@@ -207,8 +211,8 @@ export default function AboutPage() {
         {/* Asymmetric editorial principles */}
         <section className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
           <div className="lg:sticky lg:top-24 lg:self-start">
-            <p className="font-mono text-xs text-[var(--sf-action)]">
-              01 · {isId ? 'Prinsip jaringan' : 'Network principles'}
+            <p className="text-xs font-medium text-[var(--sf-action)]">
+              {isId ? 'Prinsip jaringan' : 'Network principles'}
             </p>
             <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
               {isId
@@ -245,8 +249,8 @@ export default function AboutPage() {
           <section>
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="font-mono text-xs text-[var(--sf-action)]">
-                  02 · {isId ? 'Alur semester' : 'Semester loop'}
+                <p className="text-xs font-medium text-[var(--sf-action)]">
+                  {isId ? 'Alur semester' : 'Semester loop'}
                 </p>
                 <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
                   {isId ? 'Dari ruang kelas ke produk nyata' : 'From classroom to shipped product'}

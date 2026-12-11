@@ -191,7 +191,6 @@ export default function PricingPage() {
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <PageHeroHeader
-        indexCode="01"
         badge={
           isAdmin
             ? isId
@@ -213,23 +212,60 @@ export default function PricingPage() {
               : `Free to browse. ${plusCatalog.priceLabel} for unlimited applications. ${proCatalog.priceLabel} for priority reach.`
         }
         accentVariant={0}
-        stats={[
-          {
-            label: isId ? 'Paketmu saat ini' : 'Your current plan',
-            value: isAdmin ? 'Pro' : translateTierLabel(tier, language),
-            note: isAdmin ? (isId ? 'Gratis Admin' : 'Admin complimentary') : undefined,
-          },
-          {
-            label: plusCatalog.shortLabel,
-            value: isAdmin ? 'Rp 0' : plusCatalog.priceLabel,
-            note: isId ? 'Per 30 hari' : 'Per 30 days',
-          },
-          {
-            label: proCatalog.shortLabel,
-            value: isAdmin ? 'Rp 0' : proCatalog.priceLabel,
-            note: isId ? 'Per 30 hari' : 'Per 30 days',
-          },
-        ]}
+        accent={
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-6 py-3.5">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Kartu keanggotaan aktif' : 'Active membership pass'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald)]/10 px-2 py-0.5 font-mono text-xs text-[var(--sf-emerald-soft)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald-soft)]" aria-hidden="true" />
+                {isAdmin ? (isId ? 'Gratis Admin' : 'Admin Free') : isId ? 'Aktif' : 'Active'}
+              </span>
+            </div>
+
+            <div className="px-6 py-5">
+              <p className="text-xs text-[var(--text-muted)]">
+                {isId ? 'Paketmu saat ini' : 'Your current plan'}
+              </p>
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
+                <p className="font-[family-name:var(--font-display)] text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)]">
+                  {isAdmin ? 'Pro' : translateTierLabel(tier, language)}
+                </p>
+                <span className="font-mono text-xs text-[var(--text-muted)]">
+                  {isAdmin
+                    ? isId
+                      ? 'Akses penuh · Rp 0'
+                      : 'Full access · Rp 0'
+                    : isId
+                      ? 'QRIS · Termasuk PPN'
+                      : 'QRIS · VAT included'}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="px-6 py-4">
+                <p className="text-xs text-[var(--text-muted)]">{plusCatalog.shortLabel}</p>
+                <p className="mt-1.5 text-xl font-medium tabular-nums text-[var(--text-primary)]">
+                  {isAdmin ? 'Rp 0' : plusCatalog.priceLabel}
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  {isId ? 'Per 30 hari' : 'Per 30 days'}
+                </p>
+              </div>
+              <div className="px-6 py-4">
+                <p className="text-xs text-[var(--sf-gold)]">{proCatalog.shortLabel}</p>
+                <p className="mt-1.5 text-xl font-medium tabular-nums text-[var(--text-primary)]">
+                  {isAdmin ? 'Rp 0' : proCatalog.priceLabel}
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  {isId ? 'Per 30 hari' : 'Per 30 days'}
+                </p>
+              </div>
+            </div>
+          </div>
+        }
         actions={
           <>
             <span className="text-xs font-medium text-[var(--text-muted)]">
