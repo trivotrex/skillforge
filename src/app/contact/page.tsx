@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   HelpCircle,
   ArrowRight,
-  Zap,
   ShieldCheck,
   AlertCircle,
 } from 'lucide-react';
@@ -117,8 +116,9 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+    <div className="flex-1 min-h-screen bg-[var(--bg-canvas)] pb-16 text-[var(--text-primary)]">
       <PageHeroHeader
+        indexCode="04"
         badge={isId ? 'Hubungi Kami' : 'Get in Touch'}
         badgeIcon={Mail}
         title={isId ? 'Dukungan kampus & pertanyaan' : 'Campus support & inquiries'}
@@ -129,120 +129,133 @@ export default function ContactPage() {
         }
         accentVariant={2}
         actions={
-          <a href="mailto:na.bonafena@gmail.com" className="sf-btn-secondary text-sm">
-            <Mail className="h-4 w-4" aria-hidden="true" />
+          <a href="mailto:na.bonafena@gmail.com" className="sf-btn-secondary text-xs">
+            <Mail className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
             na.bonafena@gmail.com
           </a>
         }
+        accent={
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Meja dukungan kampus' : 'Campus support desk'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--sf-emerald-soft)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-emerald-soft)]" aria-hidden="true" />
+                WIB
+              </span>
+            </div>
+            <dl className="divide-y divide-[var(--border-subtle)] text-xs">
+              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+                <dt className="text-[var(--text-muted)]">
+                  {isId ? 'Jam operasional' : 'Operating hours'}
+                </dt>
+                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+                  {isId ? 'Sen–Jum · 09.00–18.00' : 'Mon–Fri · 09:00–18:00'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+                <dt className="text-[var(--text-muted)]">
+                  {isId ? 'Target respons' : 'Response SLA'}
+                </dt>
+                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+                  {isId ? '< 24 jam hari kerja' : '< 24 business hours'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+                <dt className="text-[var(--text-muted)]">
+                  {isId ? 'Pembayaran' : 'Billing method'}
+                </dt>
+                <dd className="font-mono font-medium text-[var(--text-primary)]">
+                  QRIS · Order ID
+                </dd>
+              </div>
+            </dl>
+          </div>
+        }
       />
 
-      <div className="container mx-auto max-w-6xl px-4 py-14">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-          {/* Left: response info */}
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-sf-border bg-sf-surface p-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
-                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-3 text-sm font-bold text-white">
-                {isId ? 'Layanan Pengaduan Transaksi & Pembayaran' : 'Transaction & Payment Support'}
-              </h2>
-              <p className="mt-1 text-[11px] font-semibold text-sky-300">
-                {isId ? 'SLA Dukungan Pembayaran & Tagihan' : 'Payment & Billing Support SLA'}
-              </p>
-              <ul className="mt-2 space-y-1 text-xs leading-relaxed text-slate-400">
-                <li>
-                  {isId ? 'Email resmi:' : 'Official email:'}{' '}
-                  <a href="mailto:na.bonafena@gmail.com" className="font-semibold text-sky-300 underline">
-                    na.bonafena@gmail.com
-                  </a>
-                </li>
-                <li>{isId ? 'Metode pembayaran: QRIS' : 'Payment method: QRIS'}</li>
-                <li>
+      <div className="container mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+          {/* Left: structured support ledger */}
+          <div className="space-y-6">
+            <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="p-6">
+                <div className="flex items-center gap-2 text-xs font-mono text-[var(--sf-action)]">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>{isId ? 'Transaksi & Pembayaran' : 'Billing & Payments'}</span>
+                </div>
+                <h2 className="mt-2 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                  {isId ? 'Layanan Pengaduan Transaksi' : 'Transaction & Payment Support'}
+                </h2>
+                <ul className="mt-4 space-y-2.5 text-sm leading-6 text-[var(--text-secondary)]">
+                  <li>
+                    {isId ? 'Email resmi:' : 'Official email:'}{' '}
+                    <a
+                      href="mailto:na.bonafena@gmail.com"
+                      className="font-medium text-[var(--sf-action)] underline underline-offset-4"
+                    >
+                      na.bonafena@gmail.com
+                    </a>
+                  </li>
+                  <li>
+                    {isId ? (
+                      <>
+                        Sertakan <strong className="font-medium text-[var(--text-primary)]">Order ID</strong>{' '}
+                        <span className="font-mono text-xs text-[var(--text-muted)]">(SF-PLUS-... / SF-PRO-...)</span> agar penanganan lebih cepat.
+                      </>
+                    ) : (
+                      <>
+                        Include your <strong className="font-medium text-[var(--text-primary)]">Order ID</strong>{' '}
+                        <span className="font-mono text-xs text-[var(--text-muted)]">(SF-PLUS-... / SF-PRO-...)</span> for faster resolution.
+                      </>
+                    )}
+                  </li>
+                </ul>
+              </div>
+
+              <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] p-6">
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                  <h3 className="text-sm font-medium text-[var(--text-primary)]">
+                    {isId ? 'Universitasmu belum terdaftar?' : "Don't see your university?"}
+                  </h3>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-[var(--text-secondary)]">
                   {isId
-                    ? 'Jam operasional: Senin – Jumat, 09.00 – 18.00 WIB'
-                    : 'Operating hours: Monday – Friday, 09:00 – 18:00 WIB'}
-                </li>
-                <li>
-                  {isId
-                    ? 'SLA respons: Maksimal 1×24 jam Hari Kerja'
-                    : 'Response SLA: Within 24 business hours'}
-                </li>
-                <li>
-                  {isId ? (
-                    <>
-                      Sertakan <strong className="text-white">Order ID</strong> (SF-PLUS-... / SF-PRO-...) agar penanganan lebih cepat.
-                    </>
-                  ) : (
-                    <>
-                      Include your <strong className="text-white">Order ID</strong> (SF-PLUS-... / SF-PRO-...) for faster resolution.
-                    </>
-                  )}
-                </li>
-              </ul>
+                    ? 'Ajukan domain kampus dan kami akan meninjaunya terhadap registri perguruan tinggi nasional. Permintaan verifikasi biasanya selesai di hari yang sama.'
+                    : 'Request a campus domain and we will review it against the national higher-education registry. Verification requests usually clear same-day.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setCategory('Domain Verification')}
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-action)] transition-colors hover:text-[var(--sf-action-hover)]"
+                >
+                  {isId ? 'Ajukan domain kampus' : 'Start a domain request'}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.1] bg-sf-surface p-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
-                <Zap className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-3 text-sm font-bold text-white">
-                {isId ? 'Respons umumnya di bawah 24 jam' : 'Typical response under 24 hours'}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                {isId
-                  ? 'Tim dukungan kampus aktif pada hari kerja. Permintaan verifikasi biasanya selesai di hari yang sama.'
-                  : 'Campus support is staffed on weekdays. Verification requests usually clear same-day.'}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-white/[0.1] bg-sf-surface p-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/5 text-sky-300">
-                <Mail className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-3 text-sm font-bold text-white">
-                {isId ? 'Email langsung' : 'Direct email'}
-              </h2>
-              <a
-                href="mailto:na.bonafena@gmail.com"
-                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200"
-              >
-                na.bonafena@gmail.com
-              </a>
-            </div>
-
-            <div className="rounded-2xl border border-white/[0.1] bg-sf-surface p-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.12] bg-white/5 text-sky-300">
-                <Building2 className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-3 text-sm font-bold text-white">
-                {isId ? 'Universitasmu belum terdaftar?' : "Don't see your university?"}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                {isId
-                  ? 'Ajukan domain kampus dan kami akan meninjaunya terhadap registri perguruan tinggi nasional.'
-                  : 'Request a campus domain and we will review it against the national higher-education registry.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setCategory('Domain Verification')}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-300 hover:text-sky-200"
-              >
-                {isId ? 'Ajukan domain kampus' : 'Start a domain request'}{' '}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="rounded-2xl border border-white/[0.1] bg-sf-surface p-5">
-              <h2 className="flex items-center gap-1.5 text-sm font-bold text-white">
-                <HelpCircle className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                {isId ? 'Artikel bantuan populer' : 'Top help articles'}
-              </h2>
-              <ul className="mt-2 space-y-1.5">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                  {isId ? 'Artikel bantuan populer' : 'Top help articles'}
+                </h2>
+              </div>
+              <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
                 {HELP_LINKS.map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="text-xs text-slate-400 transition-colors hover:text-sky-300">
-                      {isId ? link.labelId : link.label}
+                    <Link
+                      href={link.href}
+                      className="group flex items-center justify-between py-2.5 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                    >
+                      <span>{isId ? link.labelId : link.label}</span>
+                      <ArrowRight
+                        className="h-4 w-4 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--sf-action)]"
+                        aria-hidden="true"
+                      />
                     </Link>
                   </li>
                 ))}
@@ -253,28 +266,28 @@ export default function ContactPage() {
           {/* Right: form */}
           <ScrollReveal>
             {isSuccess ? (
-              <div className="rounded-3xl border border-emerald-500/30 bg-[var(--bg-surface)] p-8 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-800 bg-emerald-950 text-emerald-400">
-                  <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+              <div className="rounded-2xl border border-[var(--sf-emerald)]/35 bg-[var(--bg-surface)] p-8 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 text-[var(--sf-emerald-soft)]">
+                  <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <h2 className="mt-4 text-xl font-medium text-[var(--text-primary)]">
+                <h2 className="mt-4 font-[family-name:var(--font-display)] text-xl font-medium text-[var(--text-primary)]">
                   {isId ? 'Pesan terkirim' : 'Message dispatched'}
                 </h2>
                 {ticketCode && (
-                  <p className="mt-2 inline-block rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-mono text-xs font-semibold text-sky-300">
+                  <p className="mt-3 inline-block rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--sf-action)]">
                     {isId ? 'ID Tiket:' : 'Ticket ID:'} {ticketCode}
                   </p>
                 )}
-                <p className="mx-auto mt-2 max-w-md text-xs text-slate-300">
+                <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[var(--text-secondary)]">
                   {isId ? (
                     <>
-                      Terima kasih, <span className="font-bold text-white">{name}</span>. Kami akan menindaklanjuti ke{' '}
-                      <span className="font-bold text-sky-300">{email}</span> dalam 24 jam.
+                      Terima kasih, <span className="font-medium text-[var(--text-primary)]">{name}</span>. Kami akan menindaklanjuti ke{' '}
+                      <span className="font-medium text-[var(--sf-action)]">{email}</span> dalam 24 jam.
                     </>
                   ) : (
                     <>
-                      Thanks, <span className="font-bold text-white">{name}</span>. We will follow up at{' '}
-                      <span className="font-bold text-sky-300">{email}</span> within 24 hours.
+                      Thanks, <span className="font-medium text-[var(--text-primary)]">{name}</span>. We will follow up at{' '}
+                      <span className="font-medium text-[var(--sf-action)]">{email}</span> within 24 hours.
                     </>
                   )}
                 </p>
@@ -286,7 +299,7 @@ export default function ContactPage() {
                     setSubject('');
                     setMessage('');
                   }}
-                  className="sf-btn-secondary mt-5 text-xs"
+                  className="sf-btn-secondary mt-6 text-xs"
                 >
                   {isId ? 'Kirim pesan lagi' : 'Send another message'}
                 </button>
@@ -294,12 +307,23 @@ export default function ContactPage() {
             ) : (
               <form
                 onSubmit={handleSubmit}
-                className="space-y-5 rounded-3xl border border-white/[0.1] bg-[var(--bg-surface)] p-6 shadow-xl sm:p-8"
+                className="space-y-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
               >
+                <div className="border-b border-[var(--border-subtle)] pb-4">
+                  <h2 className="font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                    {isId ? 'Kirim pesan ke tim dukungan' : 'Send a message to support'}
+                  </h2>
+                  <p className="mt-1 text-xs text-[var(--text-muted)]">
+                    {isId
+                      ? 'Balasan dikirim langsung ke email kampusmu.'
+                      : 'Replies go directly to your campus email.'}
+                  </p>
+                </div>
+
                 {submitError && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300"
+                    className="flex items-start gap-2.5 rounded-xl border border-[var(--sf-maroon)]/40 bg-[var(--sf-maroon)]/10 p-3.5 text-xs text-[var(--sf-maroon)]"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{submitError}</span>
@@ -317,9 +341,9 @@ export default function ContactPage() {
                   />
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <label htmlFor="name" className="text-xs font-bold text-slate-300">
-                      {isId ? 'Nama lengkap' : 'Full name'} <span className="text-rose-400">*</span>
+                  <div className="space-y-2">
+                    <label htmlFor="name" className="block text-xs font-medium text-[var(--text-secondary)]">
+                      {isId ? 'Nama lengkap' : 'Full name'} <span className="text-[var(--sf-action)]">*</span>
                     </label>
                     <input
                       id="name"
@@ -328,12 +352,12 @@ export default function ContactPage() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={isId ? 'mis. Adrian Wijaya' : 'e.g. Adrian Wijaya'}
-                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="email" className="text-xs font-bold text-slate-300">
-                      {isId ? 'Email kampus' : 'Campus email'} <span className="text-rose-400">*</span>
+                  <div className="space-y-2">
+                    <label htmlFor="email" className="block text-xs font-medium text-[var(--text-secondary)]">
+                      {isId ? 'Email kampus' : 'Campus email'} <span className="text-[var(--sf-action)]">*</span>
                     </label>
                     <input
                       id="email"
@@ -342,13 +366,13 @@ export default function ContactPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={isId ? 'mis. mahasiswa@ui.ac.id' : 'e.g. student@ui.ac.id'}
-                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="university" className="text-xs font-bold text-slate-300">
+                <div className="space-y-2">
+                  <label htmlFor="university" className="block text-xs font-medium text-[var(--text-secondary)]">
                     {isId ? 'Universitas / kampus' : 'University / campus'}
                   </label>
                   <input
@@ -357,12 +381,12 @@ export default function ContactPage() {
                     value={university}
                     onChange={(e) => setUniversity(e.target.value)}
                     placeholder={isId ? 'mis. Universitas Indonesia' : 'e.g. Universitas Indonesia'}
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <span className="block text-xs font-bold text-slate-300">
+                  <span className="block text-xs font-medium text-[var(--text-secondary)]">
                     {isId ? 'Kategori pertanyaan' : 'Inquiry category'}
                   </span>
                   <div className="flex flex-wrap gap-2">
@@ -372,10 +396,10 @@ export default function ContactPage() {
                         type="button"
                         aria-pressed={category === option.value}
                         onClick={() => setCategory(option.value)}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
                           category === option.value
-                            ? 'border-sky-500/40 bg-sky-500/15 text-sky-100'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-400 hover:text-white'
+                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/10 text-[var(--sf-action)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         {isId ? option.labelId : option.label}
@@ -384,9 +408,9 @@ export default function ContactPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="subject" className="text-xs font-bold text-slate-300">
-                    {isId ? 'Subjek' : 'Subject'} <span className="text-rose-400">*</span>
+                <div className="space-y-2">
+                  <label htmlFor="subject" className="block text-xs font-medium text-[var(--text-secondary)]">
+                    {isId ? 'Subjek' : 'Subject'} <span className="text-[var(--sf-action)]">*</span>
                   </label>
                   <input
                     id="subject"
@@ -395,13 +419,13 @@ export default function ContactPage() {
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder={isId ? 'Ringkasan pertanyaanmu' : 'Summary of your inquiry'}
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="message" className="text-xs font-bold text-slate-300">
-                    {isId ? 'Detail pesan' : 'Message details'} <span className="text-rose-400">*</span>
+                <div className="space-y-2">
+                  <label htmlFor="message" className="block text-xs font-medium text-[var(--text-secondary)]">
+                    {isId ? 'Detail pesan' : 'Message details'} <span className="text-[var(--sf-action)]">*</span>
                   </label>
                   <textarea
                     id="message"
@@ -411,20 +435,27 @@ export default function ContactPage() {
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder={
                       isId
-                        ? 'Berikan konteks, tautan, atau detail jika melaporkan kendala…'
-                        : 'Provide context, links, or screenshots if reporting an error…'
+                        ? 'Berikan konteks, tautan, atau detail jika melaporkan kendala'
+                        : 'Provide context, links, or details if reporting an issue'
                     }
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-sm leading-6 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                   />
                 </div>
 
-                <div className="flex flex-col items-center justify-between gap-4 pt-2 sm:flex-row">
-                  <Link href="/help" className="inline-flex items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-sky-400">
-                    <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <div className="flex flex-col items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-4 sm:flex-row">
+                  <Link
+                    href="/help"
+                    className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--sf-action)]"
+                  >
+                    <HelpCircle className="h-4 w-4" aria-hidden="true" />
                     {isId ? 'Cek FAQ terlebih dahulu' : 'Check the FAQ first'}
                   </Link>
-                  <button type="submit" disabled={isSubmitting} className="sf-btn-primary w-full text-xs disabled:opacity-50 sm:w-auto">
-                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="sf-btn-primary w-full text-xs disabled:opacity-50 sm:w-auto"
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
                     {isSubmitting
                       ? isId
                         ? 'Mengirim…'

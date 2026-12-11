@@ -73,10 +73,11 @@ export default function PrivacyPage() {
   return (
     <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       <PageHeroHeader
+        indexCode="05"
         badge={
           isId
-            ? 'Kebijakan Privasi · UU No. 27 Tahun 2022 (UU PDP) · November 2026'
-            : 'Privacy Policy · UU No. 27 Tahun 2022 (UU PDP) · November 2026'
+            ? 'Kebijakan Privasi · UU No. 27 Tahun 2022 · November 2026'
+            : 'Privacy Policy · UU No. 27 Tahun 2022 · November 2026'
         }
         badgeIcon={ShieldCheck}
         title={isId ? 'Privasi data mahasiswa & keamanan E2EE' : 'Student data privacy & E2EE security'}
@@ -86,40 +87,68 @@ export default function PrivacyPage() {
             : "Transparent personal data protection aligned with Indonesia's Personal Data Protection Law (UU PDP) and client-side End-to-End Encryption."
         }
         accentVariant={5}
+        accent={
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Ringkasan pelindungan' : 'Protection dossier'}
+              </span>
+              <span className="font-mono text-xs text-[var(--sf-emerald-soft)]">UU PDP</span>
+            </div>
+            <dl className="divide-y divide-[var(--border-subtle)] text-xs">
+              <div className="flex items-center justify-between gap-4 px-5 py-3">
+                <dt className="text-[var(--text-muted)]">{isId ? 'Enkripsi pesan' : 'Chat encryption'}</dt>
+                <dd className="font-mono font-medium text-[var(--text-primary)]">AES-256-GCM</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-5 py-3">
+                <dt className="text-[var(--text-muted)]">{isId ? 'Kontak pribadi' : 'Personal contact'}</dt>
+                <dd className="font-mono font-medium text-[var(--text-primary)]">
+                  {isId ? 'Tersegel publik' : 'Sealed publicly'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-5 py-3">
+                <dt className="text-[var(--text-muted)]">{isId ? 'Notifikasi insiden' : 'Breach notice'}</dt>
+                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+                  {isId ? '≤ 3×24 jam' : '≤ 3×24 hours'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        }
       />
 
-      <div className="container mx-auto max-w-6xl px-4 py-14">
+      <div className="container mx-auto max-w-7xl px-4 py-12 sm:px-6">
         {/* TL;DR strip */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          {tldr.map(({ icon: Icon, title, body }) => (
-            <div
-              key={title}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-[var(--sf-emerald-soft)]">
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-3 text-sm font-bold text-[var(--text-primary)]">{title}</h2>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{body}</p>
+        <div className="grid divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {tldr.map(({ icon: Icon, title, body }, idx) => (
+            <div key={title} className="p-6">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs text-[var(--sf-action)] tabular-nums">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <Icon className="h-4 w-4 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-sm font-medium text-[var(--text-primary)]">{title}</h2>
+              <p className="mt-2 text-xs leading-5 text-[var(--text-secondary)]">{body}</p>
             </div>
           ))}
         </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,230px)_minmax(0,1fr)]">
+        <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] lg:gap-12">
           <StickyToc sections={sections} />
 
-          <div className="space-y-4">
+          <div className="space-y-6">
             <section
               id="privacy-controller"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <Scale className="h-5 w-5 text-[var(--sf-action)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <Scale className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                 {isId
                   ? '1. Pengendali data & dasar hukum (Pasal 20 UU PDP)'
                   : '1. Data controller & legal basis (Pasal 20 UU PDP)'}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
                 {isId ? (
                   <>
                     SkillForge bertindak sebagai Pengendali Data Pribadi. Kami memproses data pribadi mahasiswa
@@ -155,15 +184,15 @@ export default function PrivacyPage() {
 
             <section
               id="privacy-verification"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <Mail className="h-5 w-5 text-[var(--sf-action)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <Mail className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                 {isId
                   ? '2. Verifikasi domain email kampus & minimisasi data'
                   : '2. Campus email domain verification & data minimization'}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
                 {isId
                   ? 'SkillForge memverifikasi identitas menggunakan domain universitas yang diakui (.ac.id, .edu). Kami hanya mengumpulkan data minimum yang dibutuhkan: nama, email akademik, universitas/jurusan, tag skill, tautan portofolio opsional, dan kontak opsional. Kami tidak pernah menjual data pribadi kepada pengiklan pihak ketiga atau pialang data.'
                   : 'SkillForge verifies identity using recognised university domains (.ac.id, .edu). We collect only the minimum data needed: name, academic email, university/major, skill tags, optional portfolio links, and optional contact handles. We never sell personal data to third-party advertisers or data brokers.'}
@@ -172,13 +201,13 @@ export default function PrivacyPage() {
 
             <section
               id="privacy-contact"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <EyeOff className="h-5 w-5 text-[var(--sf-gold)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <EyeOff className="h-4 w-4 shrink-0 text-[var(--sf-gold)]" aria-hidden="true" />
                 {isId ? '3. Pembukaan kontak anti-bocor' : '3. Anti-leak contact reveal'}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
                 {isId
                   ? 'Nomor WhatsApp, akun Telegram, dan kontak telepon Anda disegel dari tampilan publik. Saluran kontak langsung dan utas proyek terenkripsi hanya terbuka jika:'
                   : 'Your WhatsApp number, Telegram handle, and phone contact are sealed from public view. Direct contact channels and encrypted project threads unlock only when:'}
@@ -209,15 +238,15 @@ export default function PrivacyPage() {
 
             <section
               id="privacy-e2ee"
-              className="scroll-mt-24 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.04] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--sf-emerald)]/30 bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <Lock className="h-5 w-5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <Lock className="h-4 w-4 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                 {isId
                   ? '4. Obrolan Terenkripsi End-to-End (E2EE) & Row Level Security'
                   : '4. End-to-End Encrypted (E2EE) chats & Row Level Security'}
               </h2>
-              <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <div className="mt-3 space-y-3 text-sm leading-6 text-[var(--text-secondary)]">
                 <p>
                   {isId ? (
                     <>
@@ -245,15 +274,15 @@ export default function PrivacyPage() {
 
             <section
               id="privacy-rights"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <UserCheck className="h-5 w-5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <UserCheck className="h-4 w-4 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                 {isId
                   ? '5. Hak hukum Anda (Pasal 5–13 UU PDP)'
                   : '5. Your statutory rights (Pasal 5–13 UU PDP)'}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
                 {isId
                   ? 'Berdasarkan UU No. 27 Tahun 2022, Anda berhak untuk:'
                   : 'Under UU No. 27 Tahun 2022, you have the right to:'}
@@ -309,15 +338,15 @@ export default function PrivacyPage() {
 
             <section
               id="privacy-breach"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <Bell className="h-5 w-5 text-[var(--sf-gold)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <Bell className="h-4 w-4 shrink-0 text-[var(--sf-gold)]" aria-hidden="true" />
                 {isId
                   ? '6. Retensi data & pemberitahuan insiden 3×24 jam'
                   : '6. Data retention & 3×24 hour breach notification'}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
                 {isId ? (
                   <>
                     Data profil akun disimpan selama akun aktif dan dihapus saat ada permintaan penghapusan.
@@ -341,12 +370,12 @@ export default function PrivacyPage() {
 
             <section
               id="privacy-id-summary"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-6 sm:p-8"
             >
-              <h2 className="text-base font-bold text-[var(--text-primary)]">
+              <h2 className="font-[family-name:var(--font-display)] text-base font-medium text-[var(--text-primary)]">
                 Ringkasan Kebijakan Privasi (UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi)
               </h2>
-              <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-xs leading-5 text-[var(--text-secondary)]">
                 SkillForge memproses data pribadi mahasiswa berdasarkan persetujuan eksplisit untuk
                 keperluan kolaborasi proyek kampus. Pesan langsung dilindungi enkripsi End-to-End
                 (AES-256-GCM) di browser sebelum dikirim. Anda berhak mengakses, memperbaiki, menarik

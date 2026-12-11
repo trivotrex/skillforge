@@ -117,14 +117,20 @@ export default function AboutPage() {
 
   const statValue = (value: number | undefined) =>
     value === undefined ? (
-      <span className="inline-block h-8 w-10 animate-pulse rounded bg-white/10" aria-hidden="true" />
+      <span className="text-[var(--text-muted)]" aria-label={isId ? 'Memuat' : 'Loading'}>
+        —
+      </span>
     ) : (
       value
     );
 
+  const featuredCampuses = PRESEEDED_UNIVERSITIES.slice(0, 8);
+  const remainingCampusCount = Math.max(0, PRESEEDED_UNIVERSITIES.length - featuredCampuses.length);
+
   return (
-    <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+    <div className="flex-1 min-h-screen bg-[var(--bg-canvas)] pb-16 text-[var(--text-primary)]">
       <PageHeroHeader
+        indexCode="02"
         badge={isId ? 'Tentang SkillForge' : 'About SkillForge'}
         badgeIcon={Building2}
         title={
@@ -137,69 +143,161 @@ export default function AboutPage() {
             ? 'SkillForge adalah platform rekrutmen dan pencocokan skill khusus kampus di Indonesia untuk mahasiswa pembangun, pengurus UKM, dan tim lomba.'
             : "SkillForge is Indonesia's campus-first recruitment and skill-matching platform for undergraduate builders, UKM organizers, and hackathon teams."
         }
-        stats={[
-          { label: isId ? 'Kampus terverifikasi' : 'Verified campuses', value: PRESEEDED_UNIVERSITIES.length },
-          { label: isId ? 'Peran terbuka' : 'Open roles', value: statValue(stats?.roles) },
-          { label: isId ? 'Tim lintas kampus' : 'Cross-campus teams', value: statValue(stats?.cross) },
-        ]}
+        accent={
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Jaringan kampus aktif' : 'Live campus ledger'}
+              </span>
+              <span className="font-mono text-xs text-[var(--sf-action)]">
+                .ac.id · .edu
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)]">
+              <div className="px-5 py-4">
+                <p className="text-xs text-[var(--text-muted)]">
+                  {isId ? 'Kampus' : 'Campuses'}
+                </p>
+                <p className="mt-1.5 text-2xl font-medium tabular-nums text-[var(--text-primary)]">
+                  {PRESEEDED_UNIVERSITIES.length}
+                </p>
+              </div>
+              <div className="px-5 py-4">
+                <p className="text-xs text-[var(--text-muted)]">
+                  {isId ? 'Peran terbuka' : 'Open roles'}
+                </p>
+                <p className="mt-1.5 text-2xl font-medium tabular-nums text-[var(--text-primary)]">
+                  {statValue(stats?.roles)}
+                </p>
+              </div>
+              <div className="px-5 py-4">
+                <p className="text-xs text-[var(--text-muted)]">
+                  {isId ? 'Lintas kampus' : 'Cross-campus'}
+                </p>
+                <p className="mt-1.5 text-2xl font-medium tabular-nums text-[var(--text-primary)]">
+                  {statValue(stats?.cross)}
+                </p>
+              </div>
+            </div>
+
+            <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {featuredCampuses.map((campus) => (
+                  <span
+                    key={campus.id}
+                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]"
+                  >
+                    {campus.short_name}
+                  </span>
+                ))}
+                {remainingCampusCount > 0 && (
+                  <span className="px-1.5 font-mono text-xs text-[var(--text-muted)]">
+                    +{remainingCampusCount}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        }
         accentVariant={1}
       />
 
-      <div className="container mx-auto max-w-5xl px-4 py-14 space-y-14">
-        {/* Values */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {values.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="rounded-2xl border border-[var(--border-subtle)] bg-sf-surface p-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-action)]">
-                <Icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-3 text-base font-semibold text-[var(--text-primary)]">{title}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{body}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Timeline */}
-        <ScrollReveal>
-          <div>
-            <h2 className="text-xl font-medium text-[var(--text-primary)] sm:text-2xl">
-              {isId ? 'Dari ruang kelas ke produk nyata' : 'From classroom to shipped product'}
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm text-[var(--text-muted)]">
-              {isId
-                ? 'Tiga tahap, alur yang sama setiap semester.'
-                : 'Three stages, the same loop every semester.'}
+      <div className="container mx-auto max-w-7xl space-y-16 px-4 py-12 sm:px-6 sm:py-16">
+        {/* Asymmetric editorial principles */}
+        <section className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <p className="font-mono text-xs text-[var(--sf-action)]">
+              01 · {isId ? 'Prinsip jaringan' : 'Network principles'}
             </p>
-            <ol className="mt-8 grid gap-5 md:grid-cols-3">
+            <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
+              {isId
+                ? 'Dibangun untuk kepercayaan mahasiswa, bukan spam'
+                : 'Built for student trust, not cold outreach'}
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-6 text-[var(--text-secondary)]">
+              {isId
+                ? 'Setiap profil terhubung ke domain akademik asli, setiap kecocokan dijelaskan secara transparan, dan kontak pribadi tetap tertutup sampai kedua pihak cocok.'
+                : 'Every profile maps to a real academic domain, every match is explained transparently, and personal contact stays sealed until both sides align.'}
+            </p>
+          </div>
+
+          <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            {values.map(({ icon: Icon, title, body }, idx) => (
+              <div key={title} className="flex items-start gap-4 p-6">
+                <span className="mt-0.5 font-mono text-xs text-[var(--text-muted)] tabular-nums">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <Icon className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
+                    <h3 className="text-base font-medium text-[var(--text-primary)]">{title}</h3>
+                  </div>
+                  <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Semester workflow band */}
+        <ScrollReveal>
+          <section>
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="font-mono text-xs text-[var(--sf-action)]">
+                  02 · {isId ? 'Alur semester' : 'Semester loop'}
+                </p>
+                <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
+                  {isId ? 'Dari ruang kelas ke produk nyata' : 'From classroom to shipped product'}
+                </h2>
+              </div>
+              <p className="max-w-sm text-sm leading-6 text-[var(--text-secondary)]">
+                {isId
+                  ? 'Tiga tahap, alur yang sama setiap semester.'
+                  : 'Three stages, the same loop every semester.'}
+              </p>
+            </div>
+
+            <ol className="mt-8 grid divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] md:grid-cols-3 md:divide-x md:divide-y-0">
               {stages.map(({ icon: Icon, title, body }, index) => (
-                <li key={title} className="relative rounded-2xl border border-[var(--border-subtle)] bg-sf-surface p-6">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 text-[var(--sf-action)]">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <h3 className="mt-4 text-base font-semibold text-[var(--text-primary)]">{title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{body}</p>
-                  {index < stages.length - 1 && (
-                    <span aria-hidden="true" className="absolute -right-3 top-1/2 hidden h-px w-6 bg-[var(--border-subtle)] md:block" />
-                  )}
+                <li key={title} className="flex flex-col justify-between p-6">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-sm font-medium text-[var(--sf-action)] tabular-nums">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <Icon className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                    </div>
+                    <h3 className="mt-6 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                      {title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{body}</p>
+                  </div>
                 </li>
               ))}
             </ol>
-          </div>
+          </section>
         </ScrollReveal>
 
         {/* Closing CTA */}
         <ScrollReveal>
-          <div className="rounded-3xl border border-sf-border bg-sf-surface p-8 sm:p-10">
-            <Target className="h-6 w-6 text-[var(--sf-action)]" aria-hidden="true" />
-            <h2 className="mt-3 text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
-              {isId ? 'Siap menemukan rekan tim kampusmu?' : 'Ready to find your campus co-founders?'}
-            </h2>
-            <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
-              {isId
-                ? 'Jelajahi peran aktif atau buka direktori talenta dan mulai percakapan.'
-                : 'Browse live roles or open the talent directory and start a conversation.'}
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 lg:flex-row lg:items-center">
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-2 font-mono text-xs text-[var(--sf-action)]">
+                <Target className="h-4 w-4" aria-hidden="true" />
+                <span>{isId ? 'Mulai berkolaborasi' : 'Start collaborating'}</span>
+              </div>
+              <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
+                {isId ? 'Siap menemukan rekan tim kampusmu?' : 'Ready to find your campus co-founders?'}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+                {isId
+                  ? 'Jelajahi peran aktif atau buka direktori talenta dan mulai percakapan.'
+                  : 'Browse live roles or open the talent directory and start a conversation.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
               <Link href="/" className="sf-btn-primary text-sm">
                 {isId ? 'Jelajahi papan peluang' : 'Explore the board'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

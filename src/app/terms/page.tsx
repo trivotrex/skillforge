@@ -83,6 +83,7 @@ export default function TermsPage() {
   return (
     <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       <PageHeroHeader
+        indexCode="06"
         badge={
           isId
             ? 'Syarat & Ketentuan · Patuh UU ITE & UU PDP · November 2026'
@@ -96,37 +97,65 @@ export default function TermsPage() {
             : 'Clear rules for collegiate collaboration, end-to-end encrypted communications, and compliance with Indonesian Electronic Information, Consumer Protection, and Personal Data Protection laws.'
         }
         accentVariant={3}
+        accent={
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Ringkasan kepatuhan' : 'Compliance dossier'}
+              </span>
+              <span className="font-mono text-xs text-[var(--sf-action)]">ID Law</span>
+            </div>
+            <dl className="divide-y divide-[var(--border-subtle)] text-xs">
+              <div className="flex items-center justify-between gap-4 px-5 py-3">
+                <dt className="text-[var(--text-muted)]">{isId ? 'Kerangka hukum' : 'Frameworks'}</dt>
+                <dd className="font-mono font-medium text-[var(--text-primary)]">UU ITE · PDP · UUPK</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-5 py-3">
+                <dt className="text-[var(--text-muted)]">{isId ? 'Takedown laporan' : 'Takedown SLA'}</dt>
+                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+                  {isId ? '≤ 1×24 jam' : '≤ 1×24 hours'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-5 py-3">
+                <dt className="text-[var(--text-muted)]">{isId ? 'Batas pengajuan refund' : 'Refund window'}</dt>
+                <dd className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
+                  {isId ? '7 hari kalender' : '7 calendar days'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        }
       />
 
-      <div className="container mx-auto max-w-6xl px-4 py-14">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {tldr.map(({ icon: Icon, title, body }) => (
-            <div
-              key={title}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 text-[var(--sf-action)]">
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-3 text-sm font-bold text-[var(--text-primary)]">{title}</h2>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{body}</p>
+      <div className="container mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="grid divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {tldr.map(({ icon: Icon, title, body }, idx) => (
+            <div key={title} className="p-6">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs text-[var(--sf-action)] tabular-nums">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <Icon className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-sm font-medium text-[var(--text-primary)]">{title}</h2>
+              <p className="mt-2 text-xs leading-5 text-[var(--text-secondary)]">{body}</p>
             </div>
           ))}
         </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,230px)_minmax(0,1fr)]">
+        <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] lg:gap-12">
           <StickyToc sections={sections} />
 
-          <div className="space-y-4">
+          <div className="space-y-6">
             <section
               id="terms-conduct"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <Users className="h-5 w-5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <Users className="h-4 w-4 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                 {isId ? '1. Kode etik mahasiswa' : '1. Collegiate code of conduct'}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
                 {isId
                   ? 'SkillForge adalah platform kolaborasi kampus untuk rekrutmen proyek akademik, organisasi, lomba/hackathon, riset, dan startup mahasiswa. Diskriminasi, pelecehan, pencemaran nama baik, doxxing, penyamaran, atau ketidakjujuran mengenai rekam jejak akademik dan kredensial teknis berakibat penangguhan atau penghentian akun seketika.'
                   : 'SkillForge is a collegiate collaboration platform for academic, extracurricular, hackathon, research, and student startup recruitment. Discrimination, harassment, defamation, doxxing, impersonation, or dishonesty about coursework and technical credentials result in immediate account suspension or permanent termination.'}
@@ -135,15 +164,15 @@ export default function TermsPage() {
 
             <section
               id="terms-posting"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <CheckCircle2 className="h-5 w-5 text-[var(--sf-action)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                 {isId
                   ? '2. Panduan posting proyek & kekayaan intelektual'
                   : '2. Project posting guidelines & intellectual property'}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
                 {isId
                   ? 'Proyek harus mewakili inisiatif kampus yang nyata, tim hackathon, UKM/BEM, kelompok riset, atau rintisan perangkat lunak mahasiswa. Spam komersial, multi-level marketing (MLM), skema ilegal, joki tugas akademik, dan daftar palsu dilarang keras. Hak kekayaan intelektual yang dihasilkan dalam tim tetap dimiliki oleh mahasiswa penciptanya sesuai kesepakatan tim.'
                   : 'Projects must represent genuine campus initiatives, hackathon teams, student organizations (UKM/BEM), research groups, or student-led software ventures. Commercial spam, multi-level marketing (MLM), illegal schemes, academic cheating / joki tugas, and fraudulent listings are strictly prohibited. Intellectual property created within a team remains owned by its respective student creators under their team agreement.'}
@@ -152,15 +181,15 @@ export default function TermsPage() {
 
             <section
               id="terms-accounts"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <AlertTriangle className="h-5 w-5 text-[var(--sf-gold)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--sf-gold)]" aria-hidden="true" />
                 {isId
                   ? '3. Identitas mahasiswa asli & keamanan akun'
                   : '3. Real student identity & account security'}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
                 {isId ? (
                   <>
                     Anggota mendaftar dengan alamat email mahasiswa atau akademik asli (seperti{' '}
@@ -183,15 +212,15 @@ export default function TermsPage() {
 
             <section
               id="terms-e2ee"
-              className="scroll-mt-24 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.04] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--sf-emerald)]/30 bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <Lock className="h-5 w-5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <Lock className="h-4 w-4 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                 {isId
                   ? '4. Komunikasi Terenkripsi End-to-End (E2EE)'
                   : '4. End-to-End Encrypted (E2EE) communications'}
               </h2>
-              <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <div className="mt-3 space-y-3 text-sm leading-6 text-[var(--text-secondary)]">
                 <p>
                   {isId ? (
                     <>
@@ -235,15 +264,15 @@ export default function TermsPage() {
 
             <section
               id="terms-ite"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <Scale className="h-5 w-5 text-[var(--sf-action)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <Scale className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                 {isId
                   ? '5. Kepatuhan regulasi Indonesia (UU ITE, PP PSTE & UU PDP)'
                   : '5. Indonesian regulatory compliance (UU ITE, PP PSTE & UU PDP)'}
               </h2>
-              <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <div className="mt-3 space-y-3 text-sm leading-6 text-[var(--text-secondary)]">
                 <p>
                   {isId
                     ? 'SkillForge beroperasi sebagai Penyelenggara Sistem Elektronik (PSE) yang mematuhi peraturan perundang-undangan Indonesia:'
@@ -321,15 +350,15 @@ export default function TermsPage() {
 
             <section
               id="terms-transactions"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <ShieldCheck className="h-5 w-5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                 {isId
                   ? '6. Ketentuan transaksi daring (UU No. 8 Tahun 1999 — UUPK)'
                   : '6. Online transaction terms (UU No. 8 Tahun 1999 — UUPK)'}
               </h2>
-              <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <div className="mt-3 space-y-3 text-sm leading-6 text-[var(--text-secondary)]">
                 <p>
                   {isId ? (
                     <>
@@ -355,15 +384,15 @@ export default function TermsPage() {
 
             <section
               id="refund"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
             >
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--text-primary)]">
-                <AlertTriangle className="h-5 w-5 text-[var(--sf-gold)]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--sf-gold)]" aria-hidden="true" />
                 {isId
                   ? '7. Pembatalan, pengembalian dana, sengketa & hukum yang berlaku'
                   : '7. Cancellation, refund, disputes & governing law'}
               </h2>
-              <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              <div className="mt-3 space-y-3 text-sm leading-6 text-[var(--text-secondary)]">
                 <p>
                   {isId ? (
                     <>
@@ -410,12 +439,12 @@ export default function TermsPage() {
 
             <section
               id="terms-id-summary"
-              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-6 sm:p-7"
+              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-6 sm:p-8"
             >
-              <h2 className="text-base font-bold text-[var(--text-primary)]">
+              <h2 className="font-[family-name:var(--font-display)] text-base font-medium text-[var(--text-primary)]">
                 Ringkasan Kepatuhan Hukum Indonesia (UU ITE, UU PDP &amp; UUPK)
               </h2>
-              <div className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <div className="mt-3 space-y-2.5 text-xs leading-5 text-[var(--text-secondary)]">
                 <p>
                   1. <strong className="text-[var(--text-primary)]">Enkripsi End-to-End (E2EE):</strong>{' '}
                   Seluruh percakapan langsung antar anggota proyek dienkripsi secara lokal di perangkat

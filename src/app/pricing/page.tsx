@@ -19,7 +19,6 @@ import { CardStylePicker } from '@/components/CardStylePicker';
 import type { CardEffectId, CardThemeId } from '@/lib/cardThemes';
 import { ScrollReveal } from '@/components/ScrollReveal';
 import { BlurFade } from '@/components/ui/magic-primitives';
-import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useLanguage } from '@/context/LanguageContext';
@@ -154,18 +153,20 @@ const FAQ = [
 
 function FeatureValue({ value, isId }: { value: boolean | string; isId: boolean }) {
   if (typeof value === 'string') {
-    return <span className="text-xs font-semibold tabular-nums text-[var(--text-primary)]">{value}</span>;
+    return <span className="text-xs font-medium tabular-nums text-[var(--text-primary)]">{value}</span>;
   }
   if (value) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sf-emerald-soft">
-        <Check className="h-3.5 w-3.5" aria-hidden="true" /> {isId ? 'Termasuk' : 'Included'}
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--sf-emerald-soft)]">
+        <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {isId ? 'Termasuk' : 'Included'}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sf-quiet">
-      <Lock className="h-3 w-3" aria-hidden="true" /> {isId ? 'Terkunci' : 'Locked'}
+    <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+      <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      {isId ? 'Terkunci' : 'Locked'}
     </span>
   );
 }
@@ -190,11 +191,12 @@ export default function PricingPage() {
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <PageHeroHeader
+        indexCode="01"
         badge={
           isAdmin
             ? isId
-              ? 'Akun Admin · Semua Paket & Boost Gratis (Rp 0)'
-              : 'Admin Account · All Plans & Boosts Complimentary (Rp 0)'
+              ? 'Akun Admin · Semua paket & boost gratis'
+              : 'Admin account · All plans & boosts complimentary'
             : isId
               ? `Paket mahasiswa · ${plusCatalog.priceLabel} & ${proCatalog.priceLabel} / bln`
               : `Student plans · ${plusCatalog.priceLabel} & ${proCatalog.priceLabel} / mo`
@@ -214,14 +216,23 @@ export default function PricingPage() {
         stats={[
           {
             label: isId ? 'Paketmu saat ini' : 'Your current plan',
-            value: isAdmin ? (isId ? 'Pro (Gratis Admin)' : 'Pro (Admin Free)') : translateTierLabel(tier, language),
+            value: isAdmin ? 'Pro' : translateTierLabel(tier, language),
+            note: isAdmin ? (isId ? 'Gratis Admin' : 'Admin complimentary') : undefined,
           },
-          { label: plusCatalog.shortLabel, value: isAdmin ? 'Rp 0' : plusCatalog.priceLabel },
-          { label: proCatalog.shortLabel, value: isAdmin ? 'Rp 0' : proCatalog.priceLabel },
+          {
+            label: plusCatalog.shortLabel,
+            value: isAdmin ? 'Rp 0' : plusCatalog.priceLabel,
+            note: isId ? 'Per 30 hari' : 'Per 30 days',
+          },
+          {
+            label: proCatalog.shortLabel,
+            value: isAdmin ? 'Rp 0' : proCatalog.priceLabel,
+            note: isId ? 'Per 30 hari' : 'Per 30 days',
+          },
         ]}
         actions={
           <>
-            <span className="text-xs font-medium text-[var(--text-secondary)]">
+            <span className="text-xs font-medium text-[var(--text-muted)]">
               {isId ? 'Mulai tanpa kartu kredit' : 'No card required to start'}
             </span>
             <button
@@ -229,7 +240,7 @@ export default function PricingPage() {
               onClick={() => setDonateOpen(true)}
               className="sf-btn-secondary text-xs"
             >
-              <Heart className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+              <Heart className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
               {isId ? 'Donasi' : 'Donate'}
             </button>
             <Link href="/settings" className="sf-btn-secondary text-xs">
@@ -239,13 +250,13 @@ export default function PricingPage() {
         }
       />
 
-      <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="container mx-auto max-w-7xl px-4 py-12 sm:px-6">
         {/* Plan cards */}
-        <div className="mb-5 sm:mb-6">
-          <h2 className="max-w-[22ch] text-balance text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-4xl">
+        <div className="mb-8">
+          <h2 className="max-w-[22ch] font-[family-name:var(--font-display)] text-2xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
             {isId ? 'Pilih paket' : 'Choose a plan'}
           </h2>
-          <p className="mt-1.5 max-w-xl text-pretty text-sm text-[var(--text-secondary)] sm:mt-2">
+          <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--text-secondary)]">
             {isId
               ? 'Mulai gratis. Upgrade hanya ketika papan peluang memberimu lebih banyak proyek daripada batas paket gratis.'
               : 'Start free. Upgrade only when the board gives you more work than the free plan can hold.'}
@@ -256,7 +267,7 @@ export default function PricingPage() {
         <div
           role="tablist"
           aria-label={isId ? 'Pilih paket harga' : 'Choose pricing tier'}
-          className="mb-4 grid grid-cols-4 gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 lg:hidden"
+          className="mb-6 grid grid-cols-4 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 lg:hidden"
         >
           {(
             [
@@ -274,9 +285,9 @@ export default function PricingPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setMobilePlanTab(tab.id)}
-                className={`min-h-[44px] rounded-xl px-2 text-xs font-semibold transition-colors ${
+                className={`min-h-[40px] rounded-lg px-2 text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -286,7 +297,7 @@ export default function PricingPage() {
           })}
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid gap-6 lg:grid-cols-3">
           {PLAN_ORDER.map((plan, index) => {
             const meta = getLocalizedTierMeta(plan, language);
             const limits = TIER_LIMITS[plan];
@@ -304,18 +315,18 @@ export default function PricingPage() {
             const featuresList = isId ? PLAN_FEATURES_ID[plan] : PLAN_FEATURES[plan];
 
             const card = (
-              <SpotlightCard
-                className={`relative flex h-full flex-col rounded-2xl border p-4 sm:p-6 ${
+              <div
+                className={`relative flex h-full flex-col rounded-2xl border p-6 ${
                   isPro
-                    ? 'border-[var(--sf-gold)]/55 bg-[var(--sf-gold)]/[0.04]'
+                    ? 'border-[var(--sf-gold)]/45 bg-[var(--bg-surface)]'
                     : isPlus
                       ? 'border-[var(--sf-action)]/45 bg-[var(--bg-surface)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-medium text-sf-quiet">
+                    <p className="text-xs text-[var(--text-muted)]">
                       {plan === 'free'
                         ? isId
                           ? 'Penjelajah Kampus'
@@ -328,20 +339,20 @@ export default function PricingPage() {
                             ? 'Jangkauan Maksimal'
                             : 'Maximum Reach'}
                     </p>
-                    <h2 className="mt-1 text-lg font-medium tracking-[-0.02em] text-sf-foreground sm:text-xl">
+                    <h3 className="mt-1 font-[family-name:var(--font-display)] text-xl font-medium tracking-[-0.015em] text-[var(--text-primary)]">
                       {plan === 'pro' ? 'Pro' : plan === 'plus' ? 'Plus' : isId ? 'Gratis' : 'Free'}
-                    </h2>
+                    </h3>
                   </div>
                   <TierBadge tier={plan} showFree variant="pill" />
                 </div>
 
                 {catalogEntry && (
-                  <div className="mt-3">
+                  <div className="mt-4">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-medium ${
                         isPro
-                          ? 'border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 text-[var(--sf-gold)]'
-                          : 'border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 text-[var(--sf-action)]'
+                          ? 'border-[var(--sf-gold)]/35 bg-[var(--sf-gold)]/10 text-[var(--sf-gold)]'
+                          : 'border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 text-[var(--sf-action)]'
                       }`}
                     >
                       <span>{catalogEntry.discountBadge}</span>
@@ -351,21 +362,21 @@ export default function PricingPage() {
                   </div>
                 )}
 
-                <div className="mt-3">
+                <div className="mt-4">
                   <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-                    <span className="text-4xl font-bold tracking-tight text-[var(--text-primary)]">
+                    <span className="text-3xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-4xl">
                       {catalogEntry ? catalogEntry.priceLabel : meta.priceLabel}
                     </span>
                     {catalogEntry && (
-                      <span className="line-through text-[var(--text-muted)] tabular-nums text-sm font-medium">
+                      <span className="text-sm font-normal text-[var(--text-muted)] line-through tabular-nums">
                         {catalogEntry.originalPriceLabel}
                       </span>
                     )}
-                    <span className="text-xs font-semibold text-[var(--text-quiet)]">
+                    <span className="text-xs font-medium text-[var(--text-muted)]">
                       {catalogEntry ? catalogEntry.periodLabel : isId ? '/ bln' : '/ mo'}
                     </span>
                   </p>
-                  <p className="mt-1 text-[10px] font-medium text-[var(--text-quiet)]">
+                  <p className="mt-1.5 text-xs text-[var(--text-muted)]">
                     {isPlusToProUpgrade
                       ? isId
                         ? 'Harga upgrade anggota Plus · sudah termasuk semua biaya'
@@ -373,30 +384,35 @@ export default function PricingPage() {
                       : meta.priceUsdLabel}
                   </p>
                 </div>
-                <p className="mt-1.5 min-h-[2.5rem] text-pretty text-xs leading-relaxed text-[var(--text-secondary)]">{meta.tagline}</p>
 
-                {isPlus && (
-                  <span className="mt-3 inline-flex w-fit items-center gap-1 text-[10px] font-semibold text-[var(--sf-action)]">
-                    {isId ? 'Paling populer' : 'Most popular'}
-                  </span>
-                )}
-                {isPro && (
-                  <span className="mt-3 inline-flex w-fit items-center gap-1 text-[10px] font-semibold text-[var(--sf-gold)]">
-                    {isId ? 'Visibilitas & prioritas maksimal' : 'Max visibility and priority'}
-                  </span>
-                )}
-                {plan === 'free' && (
-                  <span className="mt-3 inline-flex w-fit items-center gap-1 text-[10px] font-semibold text-[var(--text-muted)]">
-                    {isId ? 'Gratis selamanya, tanpa kartu kredit' : 'Free forever, no card required'}
-                  </span>
-                )}
+                <p className="mt-3 min-h-[2.75rem] text-sm leading-5 text-[var(--text-secondary)]">
+                  {meta.tagline}
+                </p>
 
-                <ul className="mt-4 flex-1 space-y-2">
+                <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
+                  {isPlus && (
+                    <span className="inline-flex text-xs font-medium text-[var(--sf-action)]">
+                      {isId ? 'Paling populer' : 'Most popular'}
+                    </span>
+                  )}
+                  {isPro && (
+                    <span className="inline-flex text-xs font-medium text-[var(--sf-gold)]">
+                      {isId ? 'Visibilitas & prioritas maksimal' : 'Max visibility and priority'}
+                    </span>
+                  )}
+                  {plan === 'free' && (
+                    <span className="inline-flex text-xs font-medium text-[var(--text-muted)]">
+                      {isId ? 'Gratis selamanya, tanpa kartu kredit' : 'Free forever, no card required'}
+                    </span>
+                  )}
+                </div>
+
+                <ul className="mt-4 flex-1 space-y-2.5">
                   {featuresList.map((feature) => (
-                    <li key={feature} className="flex gap-2 text-[11.5px] leading-snug text-sf-muted">
+                    <li key={feature} className="flex items-start gap-2.5 text-sm leading-5 text-[var(--text-secondary)]">
                       <Check
-                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                          isPro ? 'text-sf-gold' : isPlus ? 'text-sf-action' : 'text-sf-emerald-soft'
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${
+                          isPro ? 'text-[var(--sf-gold)]' : isPlus ? 'text-[var(--sf-action)]' : 'text-[var(--sf-emerald-soft)]'
                         }`}
                         aria-hidden="true"
                       />
@@ -405,16 +421,16 @@ export default function PricingPage() {
                   ))}
                 </ul>
 
-                <div className="mt-5">
+                <div className="mt-6">
                   {isCurrent ? (
-                    <span className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-sf-emerald/35 bg-sf-emerald/10 px-3 py-2.5 text-xs font-bold text-sf-emerald-soft">
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald)]/10 px-4 py-2.5 text-xs font-medium text-[var(--sf-emerald-soft)]">
+                      <Check className="h-4 w-4" aria-hidden="true" />
                       {isId ? 'Paket saat ini' : 'Current plan'}
                     </span>
                   ) : plan === 'free' ? (
                     <Link href="/settings" className="sf-btn-secondary w-full text-xs">
                       {isId ? 'Kelola keanggotaan' : 'Manage membership'}
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
                   ) : (
                     <button
@@ -458,12 +474,12 @@ export default function PricingPage() {
                         : isId
                           ? `Pilih ${meta.shortLabel} · ${meta.priceLabel}`
                           : `Choose ${meta.shortLabel} · ${meta.priceLabel}`}
-                      <ArrowRight className="h-3.5 w-3.5 translate-x-[0.5px]" aria-hidden="true" />
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
 
-                <p className="mt-2.5 text-center text-[11px] tabular-nums text-[var(--text-muted)]">
+                <p className="mt-3 text-center text-xs tabular-nums text-[var(--text-muted)]">
                   {limits.activeProjects === Number.POSITIVE_INFINITY
                     ? isId
                       ? 'Proyek aktif tanpa batas'
@@ -480,13 +496,13 @@ export default function PricingPage() {
                       ? `${limits.activeApplications} lamaran aktif`
                       : `${limits.activeApplications} active applications`}
                 </p>
-              </SpotlightCard>
+              </div>
             );
 
             return (
               <BlurFade
                 key={plan}
-                delay={index * 0.08}
+                delay={index * 0.05}
                 className={`h-full ${mobilePlanTab === plan ? 'block' : 'hidden lg:block'}`}
               >
                 {card}
@@ -497,90 +513,90 @@ export default function PricingPage() {
 
         {/* Project Boost callout */}
         <ScrollReveal
-          className={`mt-5 lg:mt-8 ${mobilePlanTab === 'boost' ? 'block' : 'hidden lg:block'}`}
+          className={`mt-6 lg:mt-8 ${mobilePlanTab === 'boost' ? 'block' : 'hidden lg:block'}`}
         >
-          <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--sf-action)]/35 bg-[var(--bg-surface)] p-4 sm:p-6 lg:flex-row lg:items-center">
+          <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[var(--sf-action)]/35 bg-[var(--bg-surface)] p-6 lg:flex-row lg:items-center">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-action)]">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-2.5 py-1 font-mono text-xs font-medium text-[var(--sf-action)]">
                 {`${boostCatalog.discountBadge} · ${boostCatalog.promoLabel}`}
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 <Rocket className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-                <h3 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                <h3 className="text-lg font-medium tracking-[-0.015em] text-[var(--text-primary)]">
                   {`${boostCatalog.shortLabel} · ${boostCatalog.priceLabel}`}
                 </h3>
               </div>
-              <p className="max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)]">
+              <p className="max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
                 {isId
                   ? 'Sematkan proyek terbuka mana pun di bagian atas Jelajahi & Peluang selama 7 hari tanpa langganan berulang.'
                   : 'Pin any open project to the top of Explore & Opportunities for 7 days without a recurring subscription.'}
               </p>
             </div>
 
-            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:shrink-0">
+            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center lg:shrink-0">
               <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-                <span className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                <span className="text-2xl font-medium tracking-[-0.015em] text-[var(--text-primary)]">
                   {boostCatalog.priceLabel}
                 </span>
-                <span className="line-through text-[var(--text-muted)] tabular-nums text-sm font-medium">
+                <span className="text-sm font-normal text-[var(--text-muted)] line-through tabular-nums">
                   {boostCatalog.originalPriceLabel}
                 </span>
-                <span className="text-xs font-semibold text-[var(--text-quiet)]">
+                <span className="text-xs font-medium text-[var(--text-muted)]">
                   {boostCatalog.periodLabel}
                 </span>
               </div>
               <Link href="/dashboard" className="sf-btn-primary text-xs">
                 {isId ? 'Boost proyek dari Dasbor' : 'Boost a project from Dashboard'}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
         </ScrollReveal>
 
         {/* Pro preview */}
-        <ScrollReveal className="mt-10">
-          <div className="grid gap-4 rounded-[28px] border border-sf-gold/40 bg-sf-gold/[0.04] p-4 sm:p-6 lg:grid-cols-2">
+        <ScrollReveal className="mt-12">
+          <div className="grid gap-6 rounded-2xl border border-[var(--sf-gold)]/35 bg-[var(--bg-surface)] p-6 lg:grid-cols-2 lg:items-center lg:p-8">
             <div>
-              <p className="text-xs font-medium text-sf-gold">
+              <p className="font-mono text-xs font-medium text-[var(--sf-gold)]">
                 {isId ? 'Pratinjau langsung · tampilan Pro' : 'Live preview · how Pro looks'}
               </p>
-              <h2 className="mt-2 text-xl font-medium tracking-[-0.03em] text-sf-foreground">
+              <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-medium tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">
                 {isId
                   ? 'Proyekmu tampil di posisi teratas papan peluang'
                   : 'Your project sits at the top of the board'}
               </h2>
-              <p className="mt-2 text-xs leading-relaxed text-sf-muted">
+              <p className="mt-2 max-w-md text-sm leading-6 text-[var(--text-secondary)]">
                 {isId
                   ? 'Proyek Pro disematkan di atas proyek standar dengan bingkai emas dan penempatan prioritas.'
                   : 'Pro projects are pinned above standard projects with a gold border and priority placement.'}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--sf-gold)]/45 bg-[var(--bg-surface)] p-4">
+            <div className="rounded-xl border border-[var(--sf-gold)]/40 bg-[var(--bg-inset)] p-5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-sf-gold/50 bg-sf-gold/15 px-2 py-0.5 text-[10px] font-bold text-sf-gold">
+                <span className="rounded-md border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-gold)]">
                   {isId ? 'Proyek Pro Tersorot' : 'Highlighted Pro Project'}
                 </span>
-                <span className="rounded-full border border-sf-border bg-sf-raised px-2 py-0.5 text-[10px] font-semibold text-sf-muted">
+                <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs text-[var(--text-muted)]">
                   {isId ? 'UI · Lomba / Hackathon' : 'UI · Hackathon'}
                 </span>
               </div>
-              <p className="mt-2 text-sm font-bold text-sf-foreground">Campus AI Study Buddy</p>
-              <p className="mt-1 text-xs text-sf-quiet">
+              <p className="mt-3 text-base font-medium text-[var(--text-primary)]">Campus AI Study Buddy</p>
+              <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
                 {isId
                   ? 'Frontend engineer · 3 peran terbuka · tampil pertama'
                   : 'Frontend engineer · 3 roles open · featured first'}
               </p>
-              <div className="mt-3 rounded-lg border border-sf-gold/35 bg-sf-gold/[0.07] p-2.5">
+              <div className="mt-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-sf-gold">
+                  <span className="text-xs font-medium text-[var(--sf-gold)]">
                     {isId ? 'Kandidat Pro Direkomendasikan' : 'Recommended Pro Candidate'}
                   </span>
-                  <span className="text-xs font-bold tabular-nums text-sf-emerald-soft">96%</span>
+                  <span className="font-mono text-xs font-medium tabular-nums text-[var(--sf-emerald-soft)]">96%</span>
                 </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sf-raised">
-                  <div className="h-full w-[96%] rounded-full bg-amber-500" />
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                  <div className="h-full w-[96%] rounded-full bg-[var(--sf-gold)]" />
                 </div>
-                <p className="mt-1 text-[10px] text-sf-muted">
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
                   {isId
                     ? 'Disematkan #1 di kotak masuk pembuat proyek · Kecocokan Prioritas Utama'
                     : "Pinned #1 in the creator's review inbox · Top Priority Match"}
@@ -591,13 +607,13 @@ export default function PricingPage() {
         </ScrollReveal>
 
         {/* Comparison table */}
-        <ScrollReveal className="mt-10">
-          <div className="overflow-hidden rounded-[24px] border border-sf-border bg-sf-surface">
-            <div className="border-b border-sf-border p-4 sm:p-5">
-              <h2 className="text-lg font-medium text-sf-foreground">
+        <ScrollReveal className="mt-12">
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="border-b border-[var(--border-subtle)] p-6">
+              <h2 className="font-[family-name:var(--font-display)] text-xl font-medium text-[var(--text-primary)]">
                 {isId ? 'Bandingkan setiap paket' : 'Compare every tier'}
               </h2>
-              <p className="mt-1 text-xs text-sf-muted">
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
                 {isId
                   ? 'Perbandingan langsung yang jelas. Tanpa syarat tersembunyi.'
                   : 'A plain-English matrix. No asterisks, no hidden caps.'}
@@ -606,36 +622,34 @@ export default function PricingPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left">
                 <thead>
-                  <tr className="border-b border-sf-border text-xs font-medium text-sf-quiet">
-                    <th scope="col" className="px-4 py-3 font-bold">
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] text-xs font-medium text-[var(--text-muted)]">
+                    <th scope="col" className="px-6 py-3 font-medium">
                       {isId ? 'Fitur' : 'Feature'}
                     </th>
-                    <th scope="col" className="px-4 py-3 font-bold">
+                    <th scope="col" className="px-6 py-3 font-medium">
                       {isId ? 'Gratis' : 'Free'}
                     </th>
-                    <th scope="col" className="px-4 py-3 font-bold text-sf-action">
-                      {' '}
+                    <th scope="col" className="px-6 py-3 font-medium text-[var(--sf-action)]">
                       Plus
                     </th>
-                    <th scope="col" className="px-4 py-3 font-bold text-sf-gold">
-                      {' '}
+                    <th scope="col" className="px-6 py-3 font-medium text-[var(--sf-gold)]">
                       Pro
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {COMPARISON.map((row) => (
-                    <tr key={row.feature} className="border-b border-sf-border/70 last:border-b-0">
-                      <th scope="row" className="px-4 py-2.5 text-[11.5px] font-medium text-sf-muted">
+                    <tr key={row.feature} className="transition-colors hover:bg-[var(--bg-inset)]/60">
+                      <th scope="row" className="px-6 py-3 text-sm font-normal text-[var(--text-secondary)]">
                         {isId ? row.featureId : row.feature}
                       </th>
-                      <td className="px-4 py-2.5">
+                      <td className="px-6 py-3">
                         <FeatureValue value={isId && row.freeId !== undefined ? row.freeId : row.free} isId={isId} />
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-6 py-3">
                         <FeatureValue value={isId && row.plusId !== undefined ? row.plusId : row.plus} isId={isId} />
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-6 py-3">
                         <FeatureValue value={isId && row.proId !== undefined ? row.proId : row.pro} isId={isId} />
                       </td>
                     </tr>
@@ -854,22 +868,22 @@ export default function PricingPage() {
         </ScrollReveal>
 
         {/* FAQ */}
-        <ScrollReveal className="mt-8 sm:mt-10">
-          <div className="rounded-[24px] border border-sf-border bg-sf-surface p-4 sm:p-7">
+        <ScrollReveal className="mt-10">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-sf-emerald-soft" aria-hidden="true" />
-              <h2 className="text-lg font-medium text-sf-foreground">
+              <ShieldCheck className="h-4 w-4 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
                 {isId ? 'FAQ Mahasiswa' : 'Student FAQ'}
               </h2>
             </div>
-            <div className="mt-3 divide-y divide-sf-border sm:mt-4">
+            <div className="mt-4 divide-y divide-[var(--border-subtle)]">
               {FAQ.map((item) => (
-                <details key={item.q} className="group py-1 sm:py-2">
-                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold text-sf-foreground">
+                <details key={item.q} className="group py-2">
+                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm font-medium text-[var(--text-primary)]">
                     <span>{isId ? item.qId : item.q}</span>
-                    <span className="shrink-0 text-sf-quiet transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                    <span className="shrink-0 font-mono text-[var(--text-muted)] transition-transform group-open:rotate-45" aria-hidden="true">+</span>
                   </summary>
-                  <p className="pb-2.5 max-w-3xl text-xs leading-relaxed text-sf-muted">
+                  <p className="max-w-3xl pb-3 text-sm leading-6 text-[var(--text-secondary)]">
                     {isId ? item.aId : item.a}
                   </p>
                 </details>
@@ -882,21 +896,22 @@ export default function PricingPage() {
         <ScrollReveal className="mt-10">
           <section
             id="card-themes"
-            className="rounded-[28px] border border-sf-border bg-sf-surface p-6 sm:p-8"
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
           >
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="text-xl font-medium text-sf-foreground">
+                <h2 className="font-[family-name:var(--font-display)] text-xl font-medium text-[var(--text-primary)]">
                   {isId ? 'Tema Kartu & Add-On Animasi' : 'Card Themes & Animation Add-Ons'}
                 </h2>
-                <p className="mt-1 text-xs text-sf-muted">
+                <p className="mt-1.5 text-sm leading-6 text-[var(--text-secondary)]">
                   {isId
                     ? 'Sesuaikan kartu proyek apa saja dengan tema unik serta add-on kilau, tepian animasi, percikan, bintang, aurora, dan kemiringan 3D.'
                     : 'Customize any project card with unique themes and stackable glowing, glistening, conic-border, spark, starlight, aurora, and 3D tilt add-ons.'}
                 </p>
               </div>
               <Link href="/projects/create" className="sf-btn-secondary h-9 text-xs">
-                {isId ? 'Coba di proyek baru →' : 'Try on a new project →'}
+                {isId ? 'Coba di proyek baru' : 'Try on a new project'}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
             <CardStylePicker
@@ -915,29 +930,29 @@ export default function PricingPage() {
 
         {/* Closing */}
         <ScrollReveal className="mt-10">
-          <div className="flex flex-col items-start justify-between gap-4 rounded-[28px] border border-sf-border bg-sf-surface p-6 sm:flex-row sm:items-center sm:p-8">
-            <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sf-action/35 bg-sf-action/10 text-sf-action">
-                {tier === 'pro' ? <Zap className="h-5 w-5" /> : tier === 'plus' ? <Rocket className="h-5 w-5" /> : <Users className="h-5 w-5" />}
+          <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:flex-row sm:items-center sm:p-8">
+            <div className="flex items-start gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-action)]">
+                {tier === 'pro' ? <Zap className="h-4 w-4" /> : tier === 'plus' ? <Rocket className="h-4 w-4" /> : <Users className="h-4 w-4" />}
               </span>
               <div>
-                <h2 className="text-lg font-medium text-sf-foreground">
+                <h2 className="font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
                   {isId ? 'Siap membangun bersama kampusmu?' : 'Ready to build with your campus?'}
                 </h2>
-                <p className="mt-1 text-xs text-sf-muted">
+                <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">
                   {isId
                     ? `Gratis untuk menjelajah. ${plusCatalog.priceLabel} untuk membuka semuanya. ${proCatalog.priceLabel} untuk tampil paling depan.`
                     : `Free to browse. ${plusCatalog.priceLabel} to unlock everything. ${proCatalog.priceLabel} to be seen first.`}
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => setDonateOpen(true)}
                 className="sf-btn-secondary text-xs"
               >
-                <Heart className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                <Heart className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
                 {isId ? 'Donasi nominal bebas' : 'Donate custom amount'}
               </button>
               <Link href="/" className="sf-btn-secondary text-xs">
@@ -958,7 +973,7 @@ export default function PricingPage() {
                 className="sf-btn-primary text-xs"
               >
                 {isId ? 'Upgrade sekarang' : 'Upgrade now'}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>

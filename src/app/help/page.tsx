@@ -146,9 +146,18 @@ export default function HelpPage() {
     document.getElementById('faq-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: FAQ_ITEMS.length };
+    FAQ_ITEMS.forEach((item) => {
+      counts[item.category] = (counts[item.category] ?? 0) + 1;
+    });
+    return counts;
+  }, []);
+
   return (
-    <div className="flex-1 pb-16 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
+    <div className="flex-1 min-h-screen bg-[var(--bg-canvas)] pb-16 text-[var(--text-primary)]">
       <PageHeroHeader
+        indexCode="03"
         badge={isId ? 'Pusat Bantuan & FAQ' : 'Help Center & FAQs'}
         badgeIcon={HelpCircle}
         title={isId ? 'Pertanyaan yang sering diajukan' : 'Frequently asked questions'}
@@ -168,119 +177,153 @@ export default function HelpPage() {
               type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={isId ? 'Cari FAQ secara instan…' : 'Search the FAQ instantly…'}
+              placeholder={isId ? 'Cari FAQ' : 'Search FAQ'}
               aria-label={isId ? 'Cari pertanyaan yang sering diajukan' : 'Search frequently asked questions'}
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]"
+              className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] py-2.5 pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
             />
+          </div>
+        }
+        accent={
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {isId ? 'Indeks topik' : 'Topic index'}
+              </span>
+              <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                {FAQ_ITEMS.length} {isId ? 'artikel' : 'articles'}
+              </span>
+            </div>
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {TOPICS.map(({ label, labelId, category, icon: Icon }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => jumpToFaq(category)}
+                  className="group flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-[var(--bg-inset)]"
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Icon className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
+                    <span className="truncate text-sm text-[var(--text-primary)]">
+                      {isId ? labelId : label}
+                    </span>
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] group-hover:text-[var(--sf-action)]">
+                    {String(categoryCounts[category] ?? 0).padStart(2, '0')}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         }
       />
 
-      <div className="container mx-auto max-w-5xl px-4 py-14 space-y-10">
-        {/* Popular topics */}
-        <ScrollReveal>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {TOPICS.map(({ label, labelId, category, icon: Icon }) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => jumpToFaq(category)}
-                className="group rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-left transition-colors duration-200 hover:border-[var(--border-hover)] hover:bg-[var(--bg-elevated)] active:scale-[0.99]"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-action)]">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="mt-3 block text-sm font-bold text-[var(--text-primary)]">
-                  {isId ? labelId : label}
-                </span>
-                <span className="mt-1 block text-xs text-[var(--text-muted)]">
-                  {isId ? 'Lihat jawaban' : 'Jump to answers'}
-                </span>
-              </button>
-            ))}
-          </div>
-        </ScrollReveal>
-
-        {/* Category pills */}
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setActiveCategory(cat)}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors duration-150 ${
-                activeCategory === cat
-                  ? 'bg-[var(--sf-action)] text-white'
-                  : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {isId ? CATEGORY_LABELS_ID[cat] : cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Accordion */}
-        <div id="faq-list" className="scroll-mt-24 space-y-3">
-          {filteredFaqs.length === 0 ? (
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
-              <p className="text-sm font-semibold text-white">
-                {isId ? 'Tidak ada pertanyaan yang cocok' : 'No matching questions'}
-              </p>
-              <p className="mt-1 text-xs text-slate-400">
-                {isId ? 'Coba kata kunci atau kategori lain.' : 'Try a different search term or category.'}
-              </p>
-            </div>
-          ) : (
-            filteredFaqs.map((faq, idx) => {
-              const isOpen = openIndex === idx;
-              return (
-                <div key={faq.question} className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      <div className="container mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6">
+        {/* Asymmetric category rail + typographic FAQ list */}
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] lg:gap-12">
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <p className="text-xs font-medium text-[var(--text-muted)]">
+              {isId ? 'Filter kategori' : 'Filter by topic'}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2 lg:flex-col lg:gap-1">
+              {CATEGORIES.map((cat) => {
+                const active = activeCategory === cat;
+                return (
                   <button
+                    key={cat}
                     type="button"
-                    onClick={() => setOpenIndex(isOpen ? null : idx)}
-                    aria-expanded={isOpen}
-                    className="flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-bold text-white transition-colors hover:text-sky-300"
+                    onClick={() => setActiveCategory(cat)}
+                    className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors duration-150 ${
+                      active
+                        ? 'bg-[var(--bg-surface)] text-[var(--sf-action)] ring-1 ring-[var(--border-subtle)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
+                    }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <span className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 py-0.5 text-xs font-medium text-slate-400">
-                        {isId ? CATEGORY_LABELS_ID[faq.category] : faq.category}
-                      </span>
-                      <span>{isId ? faq.questionId : faq.question}</span>
+                    <span>{isId ? CATEGORY_LABELS_ID[cat] : cat}</span>
+                    <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                      {String(categoryCounts[cat] ?? 0).padStart(2, '0')}
                     </span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-sky-400' : ''}`}
-                      aria-hidden="true"
-                    />
                   </button>
-                  {isOpen && (
-                    <div className="border-t border-[var(--border-subtle)]/60 px-5 pb-5 pt-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                      {isId ? faq.answerId : faq.answer}
+                );
+              })}
+            </div>
+          </aside>
+
+          {/* Accordion */}
+          <div id="faq-list" className="scroll-mt-24">
+            {filteredFaqs.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
+                <p className="text-sm font-medium text-[var(--text-primary)]">
+                  {isId ? 'Tidak ada pertanyaan yang cocok' : 'No matching questions'}
+                </p>
+                <p className="mt-1.5 text-xs text-[var(--text-muted)]">
+                  {isId ? 'Coba kata kunci atau kategori lain.' : 'Try a different search term or category.'}
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                {filteredFaqs.map((faq, idx) => {
+                  const isOpen = openIndex === idx;
+                  return (
+                    <div key={faq.question}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenIndex(isOpen ? null : idx)}
+                        aria-expanded={isOpen}
+                        className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left transition-colors hover:bg-[var(--bg-inset)]/60"
+                      >
+                        <span className="flex min-w-0 items-baseline gap-4">
+                          <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-medium leading-6 text-[var(--text-primary)] sm:text-base">
+                              {isId ? faq.questionId : faq.question}
+                            </span>
+                            <span className="mt-1 inline-block text-xs text-[var(--text-muted)]">
+                              {isId ? CATEGORY_LABELS_ID[faq.category] : faq.category}
+                            </span>
+                          </span>
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${
+                            isOpen ? 'rotate-180 text-[var(--sf-action)]' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)]/40 px-6 py-5 pl-14 text-sm leading-6 text-[var(--text-secondary)]">
+                          {isId ? faq.answerId : faq.answer}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })
-          )}
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Support banner */}
-        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-8 sm:flex-row sm:items-center">
-          <div className="space-y-1">
-            <h3 className="flex items-center gap-2 text-base font-bold text-white">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              {isId ? 'Masih butuh bantuan?' : 'Still need assistance?'}
-            </h3>
-            <p className="text-xs text-slate-400">
-              {isId
-                ? 'Tim dukungan kampus kami siap membantu verifikasi institusi atau laporan bug.'
-                : 'Our campus support team can help with institutional verification or bug reports.'}
-            </p>
+        <ScrollReveal>
+          <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:flex-row sm:items-center sm:p-8">
+            <div className="space-y-1.5">
+              <h2 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg font-medium text-[var(--text-primary)]">
+                <ShieldCheck className="h-4 w-4 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
+                {isId ? 'Masih butuh bantuan?' : 'Still need assistance?'}
+              </h2>
+              <p className="text-sm leading-6 text-[var(--text-secondary)]">
+                {isId
+                  ? 'Tim dukungan kampus kami siap membantu verifikasi institusi atau laporan bug.'
+                  : 'Our campus support team can help with institutional verification or bug reports.'}
+              </p>
+            </div>
+            <Link href="/contact" className="sf-btn-primary shrink-0 text-xs">
+              {isId ? 'Hubungi dukungan kampus' : 'Contact campus support'}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
-          <Link href="/contact" className="sf-btn-primary shrink-0 text-xs">
-            {isId ? 'Hubungi dukungan kampus' : 'Contact campus support'}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
+        </ScrollReveal>
       </div>
     </div>
   );
