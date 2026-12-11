@@ -139,8 +139,8 @@ export default function AboutPage() {
         }
         subtitle={
           isId
-            ? 'SkillForge adalah platform rekrutmen dan pencocokan skill khusus kampus di Indonesia untuk mahasiswa pembangun, pengurus UKM, dan tim lomba.'
-            : "SkillForge is Indonesia's campus-first recruitment and skill-matching platform for undergraduate builders, UKM organizers, and hackathon teams."
+            ? 'SkillForge adalah platform kolaborasi dan pencocokan skill khusus kampus di Indonesia untuk tim mahasiswa lintas fakultas, pengurus UKM, dan tim kompetisi.'
+            : "SkillForge is Indonesia's campus-first collaboration and skill-matching platform for student teams, UKM organizers, and competition crews across every faculty."
         }
         accent={
           <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">

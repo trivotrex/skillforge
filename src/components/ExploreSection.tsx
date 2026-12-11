@@ -33,7 +33,6 @@ import { NumberTicker } from '@/components/ui/magic-primitives';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { CustomSelect, SearchableSelect, type SelectOption } from '@/components/ui/CustomSelect';
 import { SkillCombobox } from '@/components/ui/SkillCombobox';
-import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
 import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { MobileSheet } from '@/components/ui/MobileSheet';
@@ -43,6 +42,7 @@ import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown';
 import { getLocaleTag, translateCategory, translateHeroTrack, translateRoleFilter } from '@/lib/i18n';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isValidMediaUrl } from '@/lib/mediaUpload';
@@ -56,11 +56,12 @@ import {
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
 const QUICK_FILTERS = [
-  { id: 'Frontend', skills: ['react', 'vue', 'next', 'typescript', 'javascript', 'frontend', 'css', 'tailwind'] },
-  { id: 'Backend', skills: ['node', 'express', 'go', 'java', 'python', 'backend', 'api', 'sql', 'postgres'] },
-  { id: 'UI/UX', skills: ['figma', 'ui', 'ux', 'design', 'prototype'] },
-  { id: 'AI/Data', skills: ['ai', 'ml', 'data', 'pandas', 'tensorflow', 'pytorch', 'sql'] },
-  { id: 'Business', skills: ['business', 'marketing', 'sales', 'finance', 'product', 'sponsor'] },
+  { id: 'Business & Strategy', skills: ['business', 'strategy', 'marketing', 'sales', 'finance', 'financial', 'product', 'pitch', 'consulting', 'ibm', 'economics'] },
+  { id: 'Design & Creative', skills: ['design', 'figma', 'ui', 'ux', 'graphic', 'video', 'motion', 'illustration', 'branding', 'vcd', '3d', 'prototype'] },
+  { id: 'Marketing & Media', skills: ['marketing', 'social media', 'public relations', 'pr', 'copywriting', 'content', 'communication', 'media', 'seo', 'journalism'] },
+  { id: 'Research & Data', skills: ['research', 'academic', 'pkm', 'kti', 'essay', 'paper', 'policy', 'data', 'ai', 'ml', 'pandas', 'statistics', 'analytics'] },
+  { id: 'Events & Ops', skills: ['event', 'logistics', 'sponsorship', 'committee', 'operations', 'project management', 'public speaking', 'hospitality'] },
+  { id: 'Tech & Dev', skills: ['react', 'vue', 'next', 'typescript', 'javascript', 'frontend', 'backend', 'node', 'python', 'java', 'go', 'sql', 'flutter', 'mobile', 'iot'] },
 ] as const;
 
 function normalizeSkillToken(value: string): string {
@@ -127,6 +128,11 @@ export function ExploreSection({
 }: ExploreSectionProps) {
   const { profile: viewerProfile } = useAuth();
   const { language, isId } = useLanguage();
+  const {
+    visible: filterBarVisible,
+    onFocusCapture: onFilterBarFocus,
+    onBlurCapture: onFilterBarBlur,
+  } = useHideOnScrollDown({ minScrollY: 220, delta: 12 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
@@ -434,9 +440,15 @@ export function ExploreSection({
           </div>
         </div>
 
-        {/* Sticky Command & Filter Bar */}
+        {/* Sticky Command & Filter Bar — hides on scroll down, reveals on scroll up */}
         <div
-          className="sticky top-14 z-30 -mx-4 mt-5 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-2.5 backdrop-blur-xl sm:-mx-6 sm:mt-6 sm:px-6 lg:py-3"
+          onFocusCapture={onFilterBarFocus}
+          onBlurCapture={onFilterBarBlur}
+          className={`sticky top-14 z-30 -mx-4 mt-5 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-2.5 backdrop-blur-xl transition-[transform,opacity] duration-200 ease-out sm:-mx-6 sm:mt-6 sm:px-6 lg:py-3 ${
+            filterBarVisible
+              ? 'translate-y-0 opacity-100'
+              : 'pointer-events-none -translate-y-full opacity-0'
+          }`}
         >
           {/* Mobile Compact Filter Bar (< lg) */}
           <div className="space-y-2 lg:hidden">
@@ -503,7 +515,7 @@ export function ExploreSection({
                   }
                   className="h-10 snap-start"
                 >
-                  {filter.id === 'Business' ? (isId ? 'Bisnis' : 'Business') : translateRoleFilter(filter.id, language)}
+                  {translateRoleFilter(filter.id, language)}
                 </TactileCheckPill>
               ))}
               {activeHeroTrackLabel && (
@@ -597,7 +609,7 @@ export function ExploreSection({
                     setQuickFilter((current) => (current === filter.id ? null : filter.id))
                   }
                 >
-                  {filter.id === 'Business' ? (isId ? 'Bisnis' : 'Business') : translateRoleFilter(filter.id, language)}
+                  {translateRoleFilter(filter.id, language)}
                 </TactileCheckPill>
               ))}
               <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
@@ -606,7 +618,7 @@ export function ExploreSection({
                 maxChipsPreview={2}
                 value={selectedSkills}
                 onChange={setSelectedSkills}
-                placeholder={isId ? 'Filter berdasarkan skill...' : 'Filter by skills...'}
+                placeholder={isId ? 'Skill' : 'Skills'}
                 ariaLabel={isId ? 'Filter proyek berdasarkan skill' : 'Filter projects by skills'}
                 className="w-full sm:w-72"
               />
@@ -824,12 +836,18 @@ export function ExploreSection({
               </HairlineCard>
             </div>
 
-            {/* Right Pane: Sticky Live Project & Role Inspector (desktop lg: only; mobile uses bottom sheet) */}
+            {/* Right Pane: Independently Scrollable Live Project & Role Inspector (desktop lg: only; mobile uses bottom sheet) */}
             {selectedProject && (
-              <div className="hidden lg:col-span-5 lg:sticky lg:top-44 lg:block">
-                <SpotlightCard
+              <div
+                className={`hidden lg:col-span-5 lg:sticky lg:block lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:transition-[top,max-height] lg:duration-200 ${
+                  filterBarVisible
+                    ? 'lg:top-52 lg:max-h-[calc(100vh-14rem)]'
+                    : 'lg:top-[72px] lg:max-h-[calc(100vh-5.5rem)]'
+                }`}
+              >
+                <div
                   key={selectedProject.id}
-                  className={`sf-tab-enter sf-surface rounded-lg p-5 sm:p-6 ${
+                  className={`sf-tab-enter sf-surface rounded-2xl p-5 sm:p-6 ${
                     isProjectBoosted(selectedProject)
                       ? 'border border-amber-500/50 bg-amber-500/[0.04]'
                       : isProjectPro(selectedProject)
@@ -883,18 +901,14 @@ export function ExploreSection({
                       </span>
                     </Link>
                     {selectedProject.creator?.trust_score != null &&
-                    (selectedProject.creator?.vouch_count ?? 0) > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
-                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        {isId
-                          ? `${selectedProject.creator.trust_score}% Kepercayaan (${selectedProject.creator.vouch_count})`
-                          : `${selectedProject.creator.trust_score}% Trust (${selectedProject.creator.vouch_count})`}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                        {isId ? 'Builder baru' : 'New builder'}
-                      </span>
-                    )}
+                      (selectedProject.creator?.vouch_count ?? 0) > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          {isId
+                            ? `${selectedProject.creator.trust_score}% Kepercayaan (${selectedProject.creator.vouch_count})`
+                            : `${selectedProject.creator.trust_score}% Trust (${selectedProject.creator.vouch_count})`}
+                        </span>
+                      )}
                   </div>
 
                   <p className="mt-4 text-pretty text-xs leading-relaxed text-[var(--text-secondary)] line-clamp-4">
@@ -1026,7 +1040,7 @@ export function ExploreSection({
                       </div>
                     )}
                   </div>
-                </SpotlightCard>
+                </div>
               </div>
             )}
           </div>

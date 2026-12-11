@@ -75,10 +75,17 @@ export function translateHeroTrack(track: HeroOpportunityTrack, language: AppLan
 }
 
 const SKILL_TRACK_LABELS_ID: Record<string, string> = {
+  'Business & Strategy': 'Bisnis & Strategi',
+  'Design & Creative': 'Desain & Kreatif',
+  'Marketing & Media': 'Pemasaran & Media',
+  'Research & Writing': 'Riset & Penulisan',
+  'Events & Operations': 'Acara & Operasional',
+  'Tech & Software': 'Teknologi & Software',
+  'AI & Data': 'AI & Data',
+  'Game Dev & Hardware': 'Game & Hardware',
   'Frontend & Web': 'Frontend & Web',
   'Backend & Infra': 'Backend & Infrastruktur',
   Mobile: 'Mobile',
-  'AI & Data': 'AI & Data',
   'Design & Media': 'Desain & Media',
   'Game Dev': 'Pengembangan Game',
   'Hardware & IoT': 'Perangkat Keras & IoT',
@@ -92,6 +99,12 @@ export function translateSkillTrack(trackName: string, language: AppLanguage): s
 
 const ROLE_FILTER_LABELS_ID: Record<string, string> = {
   All: 'Semua',
+  'Business & Strategy': 'Bisnis & Strategi',
+  'Design & Creative': 'Desain & Kreatif',
+  'Marketing & Media': 'Pemasaran & Media',
+  'Research & Data': 'Riset & Data',
+  'Events & Ops': 'Acara & Ops',
+  'Tech & Dev': 'Teknologi',
   Frontend: 'Frontend',
   Backend: 'Backend',
   'UI/UX': 'UI/UX',

@@ -66,7 +66,7 @@ const FAQ_ITEMS: FaqItem[] = [
     question: 'Does a 100% skill match guarantee acceptance into a project?',
     questionId: 'Apakah kecocokan skill 100% menjamin diterima di proyek?',
     answer:
-      'No. Skill match scores are heuristic guides to help you identify roles matching your tech stack. Final selection decisions remain entirely with the student project leader based on your pitch note, portfolio, and interview.',
+      'No. Skill match scores are heuristic guides to help you identify roles matching your skills. Final selection decisions remain entirely with the student project leader based on your pitch note, portfolio, and interview.',
     answerId:
       'Tidak. Skor kecocokan adalah panduan heuristik untuk membantumu menemukan peran yang sesuai keahlianmu. Keputusan seleksi akhir sepenuhnya berada di tangan pemimpin proyek berdasarkan catatan pitch, portofolio, dan wawancara.',
   },
@@ -75,9 +75,9 @@ const FAQ_ITEMS: FaqItem[] = [
     question: 'What types of projects can be posted on the board?',
     questionId: 'Jenis proyek apa saja yang bisa dipasang di papan peluang?',
     answer:
-      'You can recruit for student hackathon teams (GEMASTIK, PKM, ICPC), UKM committees, annual campus arts and music festivals, campus startups, and capstone software projects. Commercial spam and MLMs are prohibited.',
+      'You can recruit for student competition teams (PKM, business case, design, hackathon), UKM committees, campus arts and music festivals, student ventures, and capstone or research projects. Commercial spam and MLMs are prohibited.',
     answerId:
-      'Kamu dapat merekrut tim lomba/hackathon mahasiswa (GEMASTIK, PKM, ICPC), kepanitiaan UKM, festival seni dan musik kampus, startup kampus, serta proyek tugas akhir perangkat lunak. Spam komersial dan MLM dilarang.',
+      'Kamu dapat merekrut tim kompetisi mahasiswa (PKM, business case, desain, hackathon), kepanitiaan UKM, festival seni dan musik kampus, usaha mahasiswa, serta proyek tugas akhir atau riset. Spam komersial dan MLM dilarang.',
   },
   {
     category: 'Projects',

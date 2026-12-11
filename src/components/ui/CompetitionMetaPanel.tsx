@@ -18,11 +18,11 @@ import { sanitizeExternalUrl } from '@/lib/posterQr';
 import { useLanguage } from '@/context/LanguageContext';
 
 export const MAJOR_DIVISIONS: readonly CompetitionMajorDivision[] = [
-  'IT & Tech',
   'Business & Management (IBM)',
   'Design & Creative (VCD)',
   'Communication & Media',
   'Research & Academic',
+  'IT & Tech',
 ] as const;
 
 export function translateMajorDivision(

@@ -611,14 +611,14 @@ export default function PricingPage() {
                   {isId ? 'Proyek Pro Tersorot' : 'Highlighted Pro Project'}
                 </span>
                 <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs text-[var(--text-muted)]">
-                  {isId ? 'UI · Lomba / Hackathon' : 'UI · Hackathon'}
+                  {isId ? 'UI · Business Case' : 'UI · Business Case'}
                 </span>
               </div>
-              <p className="mt-3 text-base font-medium text-[var(--text-primary)]">Campus AI Study Buddy</p>
+              <p className="mt-3 text-base font-medium text-[var(--text-primary)]">National Campus Case Challenge</p>
               <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
                 {isId
-                  ? 'Frontend engineer · 3 peran terbuka · tampil pertama'
-                  : 'Frontend engineer · 3 roles open · featured first'}
+                  ? 'Strategy & Desain · 3 peran terbuka · tampil pertama'
+                  : 'Strategy & Design · 3 roles open · featured first'}
               </p>
               <div className="mt-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
                 <div className="flex items-center justify-between gap-2">
@@ -954,8 +954,8 @@ export default function PricingPage() {
               onChangeTheme={setPreviewTheme}
               onChangeEffects={setPreviewEffects}
               isAdmin={isAdmin}
-              previewTitle="SkillForge Campus Hackathon 2026"
-              previewCategory="Hackathon"
+              previewTitle="National Campus Case & Innovation 2026"
+              previewCategory="Business Case / Plan"
               previewOfficial={isAdmin}
               previewOfficialLabel={isId ? 'Resmi' : 'Official'}
             />

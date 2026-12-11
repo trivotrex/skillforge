@@ -8,6 +8,7 @@ import type { Profile } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown';
 import { useSubscription } from '@/hooks/useSubscription';
 import { translateRoleFilter } from '@/lib/i18n';
 import { InviteWorkmateModal } from '@/components/InviteWorkmateModal';
@@ -41,6 +42,11 @@ function TalentDirectoryContent() {
 
   const { user, profile } = useAuth();
   const { language, isId } = useLanguage();
+  const {
+    visible: filterBarVisible,
+    onFocusCapture: onFilterBarFocus,
+    onBlurCapture: onFilterBarBlur,
+  } = useHideOnScrollDown({ minScrollY: 220, delta: 12 });
   const { isPlusOrHigher, openUpgradeModal } = useSubscription();
 
   const talentSortOptions = useMemo<SelectOption[]>(
@@ -346,7 +352,15 @@ function TalentDirectoryContent() {
         }
       />
 
-      <div className="sticky top-14 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl">
+      <div
+        onFocusCapture={onFilterBarFocus}
+        onBlurCapture={onFilterBarBlur}
+        className={`sticky top-14 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl transition-[transform,opacity] duration-200 ease-out ${
+          filterBarVisible
+            ? 'translate-y-0 opacity-100'
+            : 'pointer-events-none -translate-y-full opacity-0'
+        }`}
+      >
         <div className="container mx-auto max-w-7xl px-4 sm:px-6">
           {/* Mobile Compact Filter Bar (< md) */}
           <div className="space-y-2 md:hidden">
