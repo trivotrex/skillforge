@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import NotFound from '@/app/not-found';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import {
   AlertTriangle,
@@ -917,32 +918,7 @@ export default function AdminDashboardPage() {
   }
 
   if (!user || !isAdmin) {
-    return (
-      <div className="flex-1 bg-[var(--bg-canvas)] min-h-screen px-4 py-20">
-        <div className="container mx-auto max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center space-y-4">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-action)]">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <h1 className="text-xl font-medium text-[var(--text-primary)]">
-            {isId ? 'Akses admin diperlukan' : 'Admin access required'}
-          </h1>
-          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            {isId
-              ? 'Konsol ini terbatas hanya untuk akun super-admin SkillForge ('
-              : 'This console is restricted to the SkillForge super-admin account ('}
-            <code className="font-mono text-[var(--text-primary)]">na.bonafena@gmail.com</code>).
-          </p>
-          <div className="flex justify-center gap-2 pt-2">
-            <Link href="/login" className="sf-btn-primary h-9 px-4 text-xs">
-              {isId ? 'Masuk' : 'Sign in'}
-            </Link>
-            <Link href="/dashboard" className="sf-btn-secondary h-9 px-4 text-xs">
-              {isId ? 'Kembali ke Dasbor' : 'Back to Dashboard'}
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <NotFound />;
   }
 
   return (

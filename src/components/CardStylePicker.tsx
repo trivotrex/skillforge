@@ -88,12 +88,6 @@ export function CardStylePicker({
           <span className="text-xs font-semibold text-[var(--text-primary)]">
             {isId ? 'Tema Kartu & Add-On Animasi' : 'Card Theme & Animation Add-Ons'}
           </span>
-          {isAdmin && (
-            <span className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
-              <Crown className="h-2.5 w-2.5" aria-hidden="true" />
-              {isId ? 'Gratis untuk Admin' : 'Free for Admin'}
-            </span>
-          )}
         </div>
         <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
           {isAdmin && regularPrice > 0 ? (

@@ -1337,10 +1337,7 @@ export default function CreateProjectPage() {
                 <div className="space-y-3 border-b border-[var(--sf-border)] pb-5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[var(--sf-emerald-soft)]">
-                      {isId ? 'Kontrol Admin · Postingan Resmi & Sematkan' : 'Admin Controls · Official Post & Pin'}
-                    </span>
-                    <span className="text-xs text-[var(--sf-text-quiet)]">
-                      {isId ? 'Khusus admin' : 'Admin only'}
+                      {isId ? 'Postingan Resmi & Sematkan' : 'Official Post & Pin'}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-6">

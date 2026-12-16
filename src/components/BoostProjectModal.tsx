@@ -530,8 +530,8 @@ export function BoostProjectModal({
                     <p className="text-[11px] font-medium text-[var(--text-muted)]">
                       {isAdmin
                         ? isId
-                          ? 'Gratis admin · 7 hari'
-                          : 'Admin complimentary · 7 days'
+                          ? 'Gratis · 7 hari'
+                          : 'Complimentary · 7 days'
                         : catalog.periodLabel}
                     </p>
                   </div>
@@ -625,8 +625,8 @@ export function BoostProjectModal({
                       <Zap className="h-4 w-4" aria-hidden="true" />
                       {isAdmin
                         ? isId
-                          ? 'Aktifkan Boost Admin Gratis · Rp 0'
-                          : 'Activate Free Admin Boost · Rp 0'
+                          ? 'Aktifkan Boost Gratis · Rp 0'
+                          : 'Activate Free Boost · Rp 0'
                         : isId
                           ? `Bayar via QRIS · ${catalog.priceLabel}`
                           : `Pay via QRIS · ${catalog.priceLabel}`}

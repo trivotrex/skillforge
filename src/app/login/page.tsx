@@ -9,7 +9,6 @@ import { INITIAL_PROFILES } from '@/lib/initialData';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from '@/lib/universities';
-import { isAdminEmail } from '@/lib/admin';
 import { sanitizeAppRedirect } from '@/lib/authRedirect';
 import {
   SlidersHorizontal,
@@ -140,7 +139,6 @@ function LoginContent() {
   const detectedUniv = useMemo(() => {
     return resolveUniversityByEmail(email);
   }, [email]);
-  const isAdminLoginEmail = useMemo(() => isAdminEmail(email), [email]);
 
   const completeAuthRedirect = () => {
     if (redirectingRef.current) return;
@@ -782,17 +780,6 @@ function LoginContent() {
                     />
                   </div>
 
-                  {isAdminLoginEmail && (
-                    <div className="mt-2 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_10%,var(--bg-surface))] p-2.5 text-xs text-[var(--sf-emerald-soft)]">
-                      <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="font-medium">
-                        {isId
-                          ? 'Akun admin dikenali · pembatasan email kampus dilewati'
-                          : 'Admin account recognized · campus email restriction bypassed'}
-                      </span>
-                    </div>
-                  )}
-
                   {detectedUniv && (
                     <div className="mt-2 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-action)_25%,transparent)] bg-[var(--sf-action-subtle)] p-2.5 text-xs text-[var(--text-primary)]">
                       <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
@@ -867,17 +854,6 @@ function LoginContent() {
                       className={inputClassName}
                     />
                   </div>
-
-                  {isAdminLoginEmail && (
-                    <div className="mt-2 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_10%,var(--bg-surface))] p-2.5 text-xs text-[var(--sf-emerald-soft)]">
-                      <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="font-medium">
-                        {isId
-                          ? 'Akun admin dikenali · pembatasan email kampus dilewati'
-                          : 'Admin account recognized · campus email restriction bypassed'}
-                      </span>
-                    </div>
-                  )}
 
                   {detectedUniv && (
                     <div className="mt-2 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--sf-action)_25%,transparent)] bg-[var(--sf-action-subtle)] p-2.5 text-xs text-[var(--text-primary)]">

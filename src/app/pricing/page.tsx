@@ -192,24 +192,16 @@ export default function PricingPage() {
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <PageHeroHeader
         badge={
-          isAdmin
-            ? isId
-              ? 'Akun Admin · Semua paket & boost gratis'
-              : 'Admin account · All plans & boosts complimentary'
-            : isId
-              ? `Paket mahasiswa · ${plusCatalog.priceLabel} & ${proCatalog.priceLabel} / bln`
-              : `Student plans · ${plusCatalog.priceLabel} & ${proCatalog.priceLabel} / mo`
+          isId
+            ? `Paket mahasiswa · ${plusCatalog.priceLabel} & ${proCatalog.priceLabel} / bln`
+            : `Student plans · ${plusCatalog.priceLabel} & ${proCatalog.priceLabel} / mo`
         }
         badgeIcon={CreditCard}
         title={isId ? 'Harga mahasiswa yang simpel' : 'Simple student pricing'}
         subtitle={
-          isAdmin
-            ? isId
-              ? 'Masuk sebagai admin platform. Fitur Pro, edit tanpa batas, dan Boost Proyek 7 hari terbuka dengan Rp 0.'
-              : 'Signed in as platform admin. Pro features, unlimited edits, and 7-day Project Boosts are unlocked at Rp 0.'
-            : isId
-              ? `Gratis selamanya untuk fitur inti. Opsional ${plusCatalog.priceLabel} (Plus) atau ${proCatalog.priceLabel} (Pro) — sekali bayar via QRIS, tanpa auto-debit.`
-              : `Free forever for core campus recruiting. Optional ${plusCatalog.priceLabel} (Plus) or ${proCatalog.priceLabel} (Pro) — one-time QRIS, no auto-renew.`
+          isId
+            ? `Gratis selamanya untuk fitur inti. Opsional ${plusCatalog.priceLabel} (Plus) atau ${proCatalog.priceLabel} (Pro) — sekali bayar via QRIS, tanpa auto-debit.`
+            : `Free forever for core campus recruiting. Optional ${plusCatalog.priceLabel} (Plus) or ${proCatalog.priceLabel} (Pro) — one-time QRIS, no auto-renew.`
         }
         accentVariant={0}
         accent={

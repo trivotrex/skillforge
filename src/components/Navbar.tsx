@@ -380,19 +380,6 @@ export function Navbar() {
             {/* User Profile or Auth Button */}
             {user ? (
               <div className="flex items-center gap-2">
-                {isAdmin && (
-                  <Link
-                    href="/admin"
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                      isActive('/admin')
-                        ? 'border-[var(--sf-action)] bg-[var(--sf-action)] text-white'
-                        : 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--sf-action)] hover:bg-[var(--sf-action)]/20'
-                    }`}
-                    title={isId ? 'Buka Panel Admin' : 'Open Admin Panel'}
-                  >
-                    Admin
-                  </Link>
-                )}
                 <Link
                   href="/pricing"
                   aria-label={isId ? `Paket saat ini: ${tier}. Kelola langganan` : `Current plan: ${tier}. Manage subscription`}
@@ -803,23 +790,6 @@ export function Navbar() {
                 <span className="flex items-center gap-3">
                   <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {isId ? 'Pengaturan' : 'Settings'}
-                </span>
-              </Link>
-            )}
-
-            {isAdmin && (
-              <Link
-                href="/admin"
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
-                  isActive('/admin')
-                    ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
-                    : 'text-[var(--sf-action)] hover:bg-[var(--sf-action)]/10'
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {isId ? 'Panel Admin' : 'Admin Panel'}
                 </span>
               </Link>
             )}

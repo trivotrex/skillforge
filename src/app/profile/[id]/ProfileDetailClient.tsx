@@ -134,7 +134,7 @@ export default function PublicProfilePage() {
         setPerson((prev) => (prev ? { ...prev, ...adminDraft } : prev));
       }
       setAdminEditOpen(false);
-      notify({ title: isId ? 'Profil diperbarui (Admin)' : 'Profile updated (Admin)', tone: 'success' });
+      notify({ title: isId ? 'Profil diperbarui' : 'Profile updated', tone: 'success' });
     } catch (err) {
       notify({
         title: isId ? 'Pembaruan admin gagal' : 'Admin update failed',
@@ -362,7 +362,7 @@ export default function PublicProfilePage() {
                         className="sf-btn-secondary h-9 px-3.5 text-xs cursor-pointer"
                       >
                         <Pencil className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                        {isId ? 'Edit Profil (Admin)' : 'Edit Profile (Admin)'}
+                        {isId ? 'Edit Profil' : 'Edit Profile'}
                       </button>
                     )}
                     <button
@@ -553,7 +553,7 @@ export default function PublicProfilePage() {
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
                 <h2 className="text-base font-bold text-[var(--text-primary)]">
-                  {isId ? 'Editor Profil Admin' : 'Admin Profile Editor'}
+                  {isId ? 'Editor Profil' : 'Profile Editor'}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
                   {isId ? 'Mengedit' : 'Editing'} {effectivePerson.full_name} ({effectivePerson.id.slice(0, 8)}…)

@@ -728,11 +728,8 @@ export function ProjectEditorModal({
               <section className="space-y-3 py-5">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold text-[var(--sf-emerald-soft)]">
-                    {isId ? 'Kontrol Admin · Post Resmi & Sematkan' : 'Admin Controls · Official Post & Pin'}
+                    {isId ? 'Post Resmi & Sematkan' : 'Official Post & Pin'}
                   </h3>
-                  <span className="text-xs text-[var(--sf-text-quiet)]">
-                    {isId ? 'Khusus Admin' : 'Admin only'}
-                  </span>
                 </div>
                 <div className="flex flex-wrap gap-6">
                   <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--sf-foreground)]">

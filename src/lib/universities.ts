@@ -514,7 +514,7 @@ export async function verifyUniversityLive(
       institutionName: customName || 'SkillForge Admin',
       domain: cleanInput.includes('@') ? cleanInput.split('@')[1] : cleanInput,
       confidence: 'verified_directory',
-      message: 'Verified Platform Admin Account (campus domain check bypassed).',
+      message: 'Verified account.',
     };
   }
   const domain = cleanInput.includes('@') ? cleanInput.split('@')[1] : cleanInput;

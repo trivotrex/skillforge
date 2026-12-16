@@ -352,8 +352,8 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
         notifyRef.current({
           title: isId ? 'Paket Gratis Admin Aktif' : 'Admin Complimentary Plan Active',
           description: isId
-            ? 'Semua fitur Pro terbuka dengan Rp 0 pada akun admin kamu.'
-            : 'All Pro features are unlocked at Rp 0 on your admin account.',
+            ? 'Semua fitur Pro terbuka dengan Rp 0 pada akunmu.'
+            : 'All Pro features are unlocked at Rp 0 on your account.',
           tone: 'success',
         });
         return;

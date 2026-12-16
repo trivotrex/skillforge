@@ -319,7 +319,7 @@ export function CardStyleModal({
               {isAdmin ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--sf-emerald-soft)]">
                   <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-                  {isId ? 'Akses gratis Admin (Rp 0)' : 'Admin complimentary unlock (Rp 0)'}
+                  {isId ? 'Gratis (Rp 0)' : 'Complimentary (Rp 0)'}
                 </span>
               ) : (
                 <span>

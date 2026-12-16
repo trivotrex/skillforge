@@ -429,13 +429,13 @@ function ProjectDetailContent() {
                       )
                     ) : isId ? (
                       <>
-                        <strong className="font-semibold">Akses Override Admin aktif.</strong> Kamu
-                        dapat mengedit, mem-boost gratis, atau menghapus proyek ini.
+                        <strong className="font-semibold">Pengelolaan proyek aktif.</strong> Kamu
+                        dapat mengedit, mem-boost, atau menghapus proyek ini.
                       </>
                     ) : (
                       <>
-                        <strong className="font-semibold">Admin Override active.</strong> You can
-                        edit, boost for free, or delete this project.
+                        <strong className="font-semibold">Project management active.</strong> You can
+                        edit, boost, or delete this project.
                       </>
                     )}
                   </span>
