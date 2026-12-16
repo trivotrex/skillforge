@@ -20,6 +20,11 @@ import {
 } from '@/lib/cardThemes';
 import { ProjectCategory, ProjectWithRoles } from '@/types/database';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
+import {
+  PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_TITLE_MAX_LENGTH,
+  validateProjectTextLimits,
+} from '@/lib/projectLimits';
 import { isProjectBoosted } from '@/lib/subscription';
 import { cacheProject } from '@/lib/projectCache';
 import { BoostProjectModal } from '@/components/BoostProjectModal';
@@ -212,6 +217,12 @@ export default function CreateProjectPage() {
           ? 'Harap isi judul dan deskripsi proyek.'
           : 'Please provide both a project title and description.'
       );
+      return;
+    }
+
+    const lengthError = validateProjectTextLimits(title, description, isId);
+    if (lengthError) {
+      setError(lengthError);
       return;
     }
 
@@ -813,17 +824,29 @@ export default function CreateProjectPage() {
 
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label
-                    htmlFor="project-title"
-                    className="block text-xs font-medium text-[var(--sf-text-muted)]"
-                  >
-                    {isId ? 'Judul Proyek / Rekrutmen' : 'Project / Recruitment Title'}{' '}
-                    <span className="text-[var(--sf-maroon)]">*</span>
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="project-title"
+                      className="block text-xs font-medium text-[var(--sf-text-muted)]"
+                    >
+                      {isId ? 'Judul Proyek / Rekrutmen' : 'Project / Recruitment Title'}{' '}
+                      <span className="text-[var(--sf-maroon)]">*</span>
+                    </label>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        title.length >= PROJECT_TITLE_MAX_LENGTH
+                          ? 'font-medium text-[var(--sf-maroon)]'
+                          : 'text-[var(--sf-text-quiet)]'
+                      }`}
+                    >
+                      {title.length}/{PROJECT_TITLE_MAX_LENGTH}
+                    </span>
+                  </div>
                   <input
                     id="project-title"
                     type="text"
                     required
+                    maxLength={PROJECT_TITLE_MAX_LENGTH}
                     placeholder={
                       isId
                         ? 'mis., Oprec Panitia Compfest atau Tim Hackathon FinTech Nasional'
@@ -897,17 +920,29 @@ export default function CreateProjectPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label
-                    htmlFor="project-description"
-                    className="block text-xs font-medium text-[var(--sf-text-muted)]"
-                  >
-                    {isId ? 'Deskripsi & Tujuan Proyek' : 'Project Description & Goals'}{' '}
-                    <span className="text-[var(--sf-maroon)]">*</span>
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="project-description"
+                      className="block text-xs font-medium text-[var(--sf-text-muted)]"
+                    >
+                      {isId ? 'Deskripsi & Tujuan Proyek' : 'Project Description & Goals'}{' '}
+                      <span className="text-[var(--sf-maroon)]">*</span>
+                    </label>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        description.length >= PROJECT_DESCRIPTION_MAX_LENGTH
+                          ? 'font-medium text-[var(--sf-maroon)]'
+                          : 'text-[var(--sf-text-quiet)]'
+                      }`}
+                    >
+                      {description.length}/{PROJECT_DESCRIPTION_MAX_LENGTH}
+                    </span>
+                  </div>
                   <textarea
                     id="project-description"
                     rows={5}
                     required
+                    maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
                     placeholder={
                       isId
                         ? 'Jelaskan proyek, tujuan, perkiraan linimasa, dan ritme pertemuan...'

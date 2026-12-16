@@ -204,6 +204,17 @@ export default function BountyBoardPage({
                     ? 'Verifikasi email .ac.id atau .edu kamu, telusuri peran terbuka, dan kirim pengajuan pertamamu minggu ini.'
                     : 'Verify your .ac.id or .edu email, scan open roles, and send your first pitch this week.'}
                 </p>
+                <p className="mt-3 text-xs text-[var(--text-muted)]">
+                  {isId
+                    ? 'Gratis selamanya untuk menjelajah & melamar · '
+                    : 'Free forever to browse & apply · '}
+                  <Link
+                    href="/pricing"
+                    className="font-medium text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--sf-action)] hover:decoration-[var(--sf-action)]"
+                  >
+                    {isId ? 'Lihat paket opsional Plus & Pro' : 'See optional Plus & Pro plans'}
+                  </Link>
+                </p>
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
                 <a href="#opportunities-board" className="sf-btn-primary h-11 px-5 text-sm">

@@ -16,6 +16,11 @@ import {
   type CardThemeId,
 } from '@/lib/cardThemes';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
+import {
+  PROJECT_DESCRIPTION_MAX_LENGTH,
+  PROJECT_TITLE_MAX_LENGTH,
+  validateProjectTextLimits,
+} from '@/lib/projectLimits';
 import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { sanitizeExternalUrl } from '@/lib/posterQr';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -250,6 +255,11 @@ export function ProjectEditorModal({
           ? 'Judul dan deskripsi proyek wajib diisi.'
           : 'Project title and description are required.'
       );
+      return;
+    }
+    const lengthError = validateProjectTextLimits(title, description, isId);
+    if (lengthError) {
+      setError(lengthError);
       return;
     }
     const emptyRole = roles.find((role) => !role.role_title.trim());
@@ -521,10 +531,22 @@ export function ProjectEditorModal({
               </h3>
               <div className="grid gap-3.5 sm:grid-cols-2">
                 <label className="space-y-1.5 sm:col-span-2">
-                  <span className="text-xs font-medium text-[var(--sf-text-muted)]">
-                    {isId ? 'Judul' : 'Title'}
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--sf-text-muted)]">
+                    <span>{isId ? 'Judul' : 'Title'}</span>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        title.length > PROJECT_TITLE_MAX_LENGTH
+                          ? 'font-medium text-[var(--sf-maroon)]'
+                          : title.length === PROJECT_TITLE_MAX_LENGTH
+                            ? 'text-[var(--sf-maroon)]'
+                            : 'text-[var(--sf-text-quiet)]'
+                      }`}
+                    >
+                      {title.length}/{PROJECT_TITLE_MAX_LENGTH}
+                    </span>
                   </span>
                   <input
+                    maxLength={PROJECT_TITLE_MAX_LENGTH}
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
                     className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] focus:border-[var(--sf-action)] focus:outline-none"
@@ -532,11 +554,23 @@ export function ProjectEditorModal({
                 </label>
 
                 <label className="space-y-1.5 sm:col-span-2">
-                  <span className="text-xs font-medium text-[var(--sf-text-muted)]">
-                    {isId ? 'Deskripsi' : 'Description'}
+                  <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--sf-text-muted)]">
+                    <span>{isId ? 'Deskripsi' : 'Description'}</span>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        description.length > PROJECT_DESCRIPTION_MAX_LENGTH
+                          ? 'font-medium text-[var(--sf-maroon)]'
+                          : description.length === PROJECT_DESCRIPTION_MAX_LENGTH
+                            ? 'text-[var(--sf-maroon)]'
+                            : 'text-[var(--sf-text-quiet)]'
+                      }`}
+                    >
+                      {description.length}/{PROJECT_DESCRIPTION_MAX_LENGTH}
+                    </span>
                   </span>
                   <textarea
                     rows={4}
+                    maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
                     value={description}
                     onChange={(event) => setDescription(event.target.value)}
                     className="w-full resize-y rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] p-3 text-sm text-[var(--sf-foreground)] focus:border-[var(--sf-action)] focus:outline-none"

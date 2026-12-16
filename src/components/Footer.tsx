@@ -23,6 +23,7 @@ export function Footer() {
     { label: isId ? 'Talenta' : 'Talent', href: '/talent' },
     { label: isId ? 'Buat proyek' : 'Post project', href: '/projects/create' },
     { label: isId ? 'Cara kerja' : 'How it works', href: '/#how-it-works' },
+    { label: isId ? 'Harga' : 'Pricing', href: '/pricing' },
     { label: isId ? 'Bantuan' : 'Help', href: '/help' },
     { label: isId ? 'Tentang' : 'About', href: '/about' },
     { label: isId ? 'Kontak' : 'Contact', href: '/contact' },

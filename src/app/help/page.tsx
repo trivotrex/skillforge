@@ -72,6 +72,15 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     category: 'Projects',
+    question: 'Is SkillForge free to use?',
+    questionId: 'Apakah SkillForge gratis digunakan?',
+    answer:
+      'Yes. Campus Explorer is free forever — you can browse every campus, project, and talent profile, post an active project, and apply to open roles at Rp 0. Optional Plus and Pro memberships are available via one-time QRIS (no auto-renew) if you need higher limits or priority visibility.',
+    answerId:
+      'Ya. Paket Penjelajah Kampus gratis selamanya — kamu dapat menjelajahi semua kampus, proyek, dan profil talenta, memasang proyek aktif, serta melamar peran terbuka dengan Rp 0. Keanggotaan opsional Plus dan Pro tersedia lewat pembayaran QRIS sekali bayar (tanpa auto-debit) jika kamu butuh kuota lebih besar atau visibilitas prioritas.',
+  },
+  {
+    category: 'Projects',
     question: 'What types of projects can be posted on the board?',
     questionId: 'Jenis proyek apa saja yang bisa dipasang di papan peluang?',
     answer:
@@ -315,10 +324,15 @@ export default function HelpPage() {
                   : 'Our campus support team can help with institutional verification or bug reports.'}
               </p>
             </div>
-            <Link href="/contact" className="sf-btn-primary shrink-0 text-xs">
-              {isId ? 'Hubungi dukungan kampus' : 'Contact campus support'}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link href="/pricing" className="sf-btn-secondary shrink-0 text-xs">
+                {isId ? 'Lihat paket & harga' : 'View plans & pricing'}
+              </Link>
+              <Link href="/contact" className="sf-btn-primary shrink-0 text-xs">
+                {isId ? 'Hubungi dukungan kampus' : 'Contact campus support'}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </ScrollReveal>
       </div>

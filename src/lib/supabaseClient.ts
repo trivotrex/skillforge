@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { assertProjectFieldLengths } from '@/lib/projectLimits';
 import {
   Profile,
   Project,
@@ -573,6 +574,11 @@ export const dataService = {
     projectData: Omit<Project, 'id' | 'created_at'>,
     rolesData: Array<{ role_title: string; required_skills: string[] }>
   ): Promise<ProjectWithRoles> {
+    assertProjectFieldLengths({
+      title: projectData.title,
+      description: projectData.description,
+    });
+
     if (isSupabaseConfigured()) {
       const basePayload = {
         creator_id: projectData.creator_id,
@@ -870,6 +876,11 @@ export const dataService = {
       card_effects?: string[] | null;
     }
   ): Promise<void> {
+    assertProjectFieldLengths({
+      title: updates.title,
+      description: updates.description,
+    });
+
     if (isSupabaseConfigured()) {
       const optionalColumns = [
         'banner_url',

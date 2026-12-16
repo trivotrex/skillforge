@@ -208,8 +208,8 @@ export default function PricingPage() {
               ? 'Masuk sebagai admin platform. Fitur Pro, edit tanpa batas, dan Boost Proyek 7 hari terbuka dengan Rp 0.'
               : 'Signed in as platform admin. Pro features, unlimited edits, and 7-day Project Boosts are unlocked at Rp 0.'
             : isId
-              ? `Gratis untuk menjelajah. ${plusCatalog.priceLabel} untuk lamaran tanpa batas. ${proCatalog.priceLabel} untuk jangkauan prioritas.`
-              : `Free to browse. ${plusCatalog.priceLabel} for unlimited applications. ${proCatalog.priceLabel} for priority reach.`
+              ? `Gratis selamanya untuk fitur inti. Opsional ${plusCatalog.priceLabel} (Plus) atau ${proCatalog.priceLabel} (Pro) — sekali bayar via QRIS, tanpa auto-debit.`
+              : `Free forever for core campus recruiting. Optional ${plusCatalog.priceLabel} (Plus) or ${proCatalog.priceLabel} (Pro) — one-time QRIS, no auto-renew.`
         }
         accentVariant={0}
         accent={

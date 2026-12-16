@@ -55,7 +55,7 @@ export default function DashboardPage() {
   const { user, profile, isAdmin, isLoading: isAuthLoading } = useAuth();
   const { language, isId } = useLanguage();
   const { notify } = useToast();
-  const { isPro, openUpgradeModal } = useSubscription();
+  const { tier, isPro, openUpgradeModal } = useSubscription();
   const [activeTab, setActiveTab] = useState<'running' | 'applied' | 'invitations'>('running');
 
   const [myProjects, setMyProjects] = useState<ProjectWithRoles[]>([]);
@@ -584,7 +584,15 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            title={isId ? 'Lihat detail paket kamu' : 'View your plan details'}
+          >
+            <TierBadge tier={tier} showFree variant="pill" />
+            <span>{isId ? 'Paket' : 'Plan'}</span>
+          </Link>
           <Link
             href="/talent"
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-900/60 bg-blue-950/60 text-sky-300 hover:bg-blue-900/60 text-xs font-bold transition-colors"

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PROJECT_DESCRIPTION_MAX_LENGTH, PROJECT_TITLE_MAX_LENGTH } from '@/lib/projectLimits';
 import { getRequestUser } from '@/lib/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 
@@ -170,6 +171,27 @@ export async function POST(request: Request) {
         if (field in body.projectData) {
           safeUpdate[field] = body.projectData[field];
         }
+      }
+
+      if (
+        typeof safeUpdate.title === 'string' &&
+        safeUpdate.title.trim().length > PROJECT_TITLE_MAX_LENGTH
+      ) {
+        return NextResponse.json(
+          { error: `Project title must be ${PROJECT_TITLE_MAX_LENGTH} characters or fewer.` },
+          { status: 400 }
+        );
+      }
+      if (
+        typeof safeUpdate.description === 'string' &&
+        safeUpdate.description.trim().length > PROJECT_DESCRIPTION_MAX_LENGTH
+      ) {
+        return NextResponse.json(
+          {
+            error: `Project description must be ${PROJECT_DESCRIPTION_MAX_LENGTH} characters or fewer.`,
+          },
+          { status: 400 }
+        );
       }
 
       const { error: updateErr } = await admin
