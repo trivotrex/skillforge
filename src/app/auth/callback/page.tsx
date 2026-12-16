@@ -7,16 +7,10 @@ import type { Session } from '@supabase/supabase-js';
 import { Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { supabase, dataService } from '@/lib/supabaseClient';
 import { verifyCampusAccountEmail } from '@/lib/universities';
+import { consumeOAuthHandshake, sanitizeAppRedirect } from '@/lib/authRedirect';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { useLanguage } from '@/context/LanguageContext';
-
-function sanitizeRedirect(raw: string | null): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
-    return '/dashboard';
-  }
-  return raw;
-}
 
 async function resolveCallbackSession(code: string | null): Promise<Session | null> {
   const initial = await supabase.auth.getSession();
@@ -96,7 +90,23 @@ function OAuthCallbackContent() {
       }
 
       const code = searchParams.get('code');
-      const nextPath = sanitizeRedirect(searchParams.get('next'));
+      const handshake = consumeOAuthHandshake(
+        searchParams.get('next'),
+        searchParams.get('redirect')
+      );
+
+      // Block tampered external/disallowed redirect parameters on the callback URL
+      if (handshake.tamperedRedirectDetected) {
+        if (!active) return;
+        const msg = isIdRef.current
+          ? 'Permintaan pengalihan login tidak valid dan telah diblokir demi keamanan akunmu.'
+          : 'Invalid sign-in redirect detected and blocked to protect your account.';
+        setErrorMessage(msg);
+        router.replace(`/login?error=oauth_state_mismatch&message=${encodeURIComponent(msg)}`);
+        return;
+      }
+
+      const nextPath = sanitizeAppRedirect(handshake.nextPath, '/dashboard');
       const session = await resolveCallbackSession(code);
 
       if (!active) return;

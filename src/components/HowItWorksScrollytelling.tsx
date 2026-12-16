@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowDown,
   ArrowRight,
@@ -23,6 +24,7 @@ const SAMPLE_VOUCH_SUMMARY = computeTrustSummary(
 
 export function HowItWorksScrollytelling() {
   const { isId } = useLanguage();
+  const reduced = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
 
   const steps = isId
@@ -54,7 +56,7 @@ export function HowItWorksScrollytelling() {
           id: 'verify',
           tabLabel: 'Verify',
           title: 'Verify your campus',
-          body: 'Sign in with a .ac.id or .edu email so every profile maps to a real student.',
+          body: 'Sign in with a .ac.id or .edu email so every profile maps to a verified student.',
           icon: GraduationCap,
         },
         {
@@ -83,8 +85,8 @@ export function HowItWorksScrollytelling() {
             </h2>
             <p className="mt-1.5 text-pretty text-sm text-[var(--text-secondary)] sm:mt-2">
               {isId
-                ? 'Verifikasi email mahasiswa kamu, tambahkan skill yang ingin dipakai, lalu lamar ke peran nyata.'
-                : 'Verify your student email, add the skills you want to use, then apply to a real role.'}
+                ? 'Verifikasi email mahasiswa kamu, tambahkan skill yang ingin dipakai, lalu lamar ke peran terbuka.'
+                : 'Verify your student email, add the skills you want to use, then apply to an open role.'}
             </p>
           </div>
           <a
@@ -96,9 +98,9 @@ export function HowItWorksScrollytelling() {
           </a>
         </div>
 
-        {/* Mobile compact 3-step segmented tabs (< lg) */}
+        {/* Mobile compact 3-step segmented tabs (< lg) with interruptible layoutId indicator */}
         <div
-          className="mt-5 grid grid-cols-3 gap-2 lg:hidden"
+          className="mt-5 grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 lg:hidden"
           role="tablist"
           aria-label={isId ? 'Langkah cara kerja' : 'How it works steps'}
         >
@@ -111,13 +113,24 @@ export function HowItWorksScrollytelling() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveIndex(index)}
-                className={`flex min-h-[44px] flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
+                className={`relative flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-center transition-colors ${
                   isActive
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <span className="line-clamp-1 text-xs font-semibold">
+                {isActive && (
+                  <motion.span
+                    layoutId="how-it-works-mobile-tab"
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 34 }
+                    }
+                    className="absolute inset-0 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xs"
+                  />
+                )}
+                <span className="relative z-10 line-clamp-1 text-xs font-semibold">
                   {step.tabLabel}
                 </span>
               </button>

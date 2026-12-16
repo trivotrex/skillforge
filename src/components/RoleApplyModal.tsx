@@ -8,6 +8,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { dataService } from '@/lib/supabaseClient';
 import { SmartMatchBadge } from './SmartMatchBadge';
 import { useToast } from '@/components/ui/ToastProvider';
+import { AnimatedCheckmark } from '@/components/ui/uiverse-micro';
 import { useSubscription } from '@/hooks/useSubscription';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isActionRestricted } from '@/lib/moderation';
@@ -233,7 +234,7 @@ export function RoleApplyModal({
           {isSubmitted ? (
             <div className="py-8 flex flex-col items-center justify-center text-center space-y-3">
               <div className="sf-check-pop w-12 h-12 rounded-2xl bg-[var(--sf-emerald)]/15 text-[var(--sf-emerald-soft)] border border-[var(--sf-emerald)]/35 flex items-center justify-center">
-                <CheckCircle2 className="w-7 h-7" />
+                <AnimatedCheckmark className="w-7 h-7" strokeWidth={2.2} />
               </div>
               <h4 ref={successHeadingRef} tabIndex={-1} className="text-lg font-medium text-[var(--text-primary)] focus:outline-none" role="status" aria-live="polite">
                 {isId ? 'Lamaran terkirim' : 'Application submitted'}

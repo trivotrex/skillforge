@@ -43,6 +43,7 @@ import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown';
+import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { getLocaleTag, translateCategory, translateHeroTrack, translateRoleFilter } from '@/lib/i18n';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isValidMediaUrl } from '@/lib/mediaUpload';
@@ -128,6 +129,7 @@ export function ExploreSection({
 }: ExploreSectionProps) {
   const { profile: viewerProfile } = useAuth();
   const { language, isId } = useLanguage();
+  const showDelayedSkeleton = useDelayedLoading(isLoading, 300);
   const {
     visible: filterBarVisible,
     onFocusCapture: onFilterBarFocus,
@@ -685,7 +687,7 @@ export function ExploreSection({
         </div>
 
         {/* Master-Detail Studio Inspector */}
-        {isLoading ? (
+        {showDelayedSkeleton ? (
           <div className="mt-6 grid gap-5 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <DashboardListSkeleton rows={5} />
@@ -694,6 +696,8 @@ export function ExploreSection({
               <DashboardListSkeleton rows={3} />
             </div>
           </div>
+        ) : isLoading ? (
+          <div className="mt-6 min-h-[280px]" aria-busy="true" />
         ) : filtered.length === 0 ? (
           <div className="mt-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
             {projects.length === 0 && activeFilterCount === 0 ? (

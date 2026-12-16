@@ -127,7 +127,7 @@ export function InteractivePosterFrame({
                   ? `Buka tautan QR dari poster ${title || alt}`
                   : `Open QR link from ${title || alt}`
               }
-              className="group/qr absolute z-10 rounded-sm border-2 border-[var(--sf-action)] bg-[var(--sf-action)]/15 shadow-[0_0_0_2px_rgba(255,255,255,0.85)] transition-all hover:scale-[1.04] hover:bg-[var(--sf-action)]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)] cursor-pointer"
+              className="group/qr absolute z-10 rounded-sm border-2 border-[var(--sf-action)] bg-[var(--sf-action)]/15 shadow-[0_0_0_2px_rgba(255,255,255,0.85)] transition-[background-color,border-color,opacity] duration-150 hover:bg-[var(--sf-action)]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)] cursor-pointer"
             >
               <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--sf-action)] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-sm">
                 {isId ? 'Klik QR' : 'Click QR'}

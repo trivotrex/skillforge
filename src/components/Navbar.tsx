@@ -12,7 +12,6 @@ import { INITIAL_PROFILES } from '@/lib/initialData';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { CampusStamp } from '@/components/ui/CampusStamp';
-import { ExploreMenuButton } from '@/components/menu/ExploreMenu';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { runAnimatedThemeToggle } from '@/components/theme/themeTransition';
@@ -310,25 +309,27 @@ export function Navbar() {
                 }`}
               >
                 <Users className="h-4 w-4" aria-hidden="true" />
-                {isId ? 'Cari Rekan' : 'Find Workmates'}
+                {isId ? 'Cari Rekan' : 'Find Teammates'}
               </Link>
 
-              <Link
-                href="/dashboard"
-                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
-                  isActive('/dashboard')
-                    ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
-                    : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                <span>{isId ? 'Dasbor' : 'Dashboard'}</span>
-                {unreadDashboard > 0 && (
-                  <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-semibold tabular-nums text-white">
-                    {unreadDashboard > 9 ? '9+' : unreadDashboard}
-                  </span>
-                )}
-              </Link>
+              {user && (
+                <Link
+                  href="/dashboard"
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
+                    isActive('/dashboard')
+                      ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
+                      : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                  <span>{isId ? 'Dasbor' : 'Dashboard'}</span>
+                  {unreadDashboard > 0 && (
+                    <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-semibold tabular-nums text-white">
+                      {unreadDashboard > 9 ? '9+' : unreadDashboard}
+                    </span>
+                  )}
+                </Link>
+              )}
 
               {user && (
                 <Link
@@ -365,9 +366,6 @@ export function Navbar() {
 
           {/* Right Action Tools & Auth */}
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-            <div className="hidden md:block">
-              <ExploreMenuButton />
-            </div>
             <div className="hidden md:block">
               <ThemeToggle />
             </div>
@@ -702,7 +700,7 @@ export function Navbar() {
             >
               <span className="flex items-center gap-3">
                 <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {isId ? 'Cari Rekan' : 'Find Workmates'}
+                {isId ? 'Cari Rekan' : 'Find Teammates'}
               </span>
             </Link>
 
@@ -721,25 +719,27 @@ export function Navbar() {
               </span>
             </Link>
 
-            <Link
-              href="/dashboard"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
-                isActive('/dashboard')
-                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
-                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {isId ? 'Dasbor' : 'Dashboard'}
-              </span>
-              {unreadDashboard > 0 && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-semibold tabular-nums text-white">
-                  {unreadDashboard > 9 ? '9+' : unreadDashboard}
+            {user && (
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                  isActive('/dashboard')
+                    ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                    : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {isId ? 'Dasbor' : 'Dashboard'}
                 </span>
-              )}
-            </Link>
+                {unreadDashboard > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                    {unreadDashboard > 9 ? '9+' : unreadDashboard}
+                  </span>
+                )}
+              </Link>
+            )}
 
             {user && (
               <Link
@@ -814,12 +814,16 @@ export function Navbar() {
           </nav>
         </div>
       </MobileSheet>
-      {/* Mobile Bottom Navigation Bar — 4 core features (< lg) */}
+      {/* Mobile Bottom Navigation Bar — core features (< lg) */}
       <nav
         aria-label={isId ? 'Navigasi bawah' : 'Bottom navigation'}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-glass)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
-        <div className="mx-auto grid h-[60px] max-w-lg grid-cols-4 items-center px-2">
+        <div
+          className={`mx-auto grid h-[60px] max-w-lg items-center px-2 ${
+            user ? 'grid-cols-4' : 'grid-cols-3'
+          }`}
+        >
           {[
             {
               href: '/opportunities',
@@ -830,7 +834,7 @@ export function Navbar() {
             },
             {
               href: '/talent',
-              label: isId ? 'Rekan' : 'Workmates',
+              label: isId ? 'Rekan' : 'Teammates',
               icon: Users,
               active: isActive('/talent'),
               badge: 0,
@@ -842,13 +846,17 @@ export function Navbar() {
               active: isActive('/projects/create'),
               badge: 0,
             },
-            {
-              href: '/dashboard',
-              label: isId ? 'Dasbor' : 'Dashboard',
-              icon: LayoutDashboard,
-              active: isActive('/dashboard'),
-              badge: unreadDashboard,
-            },
+            ...(user
+              ? [
+                  {
+                    href: '/dashboard',
+                    label: isId ? 'Dasbor' : 'Dashboard',
+                    icon: LayoutDashboard,
+                    active: isActive('/dashboard'),
+                    badge: unreadDashboard,
+                  },
+                ]
+              : []),
           ].map((item) => {
             const Icon = item.icon;
             return (

@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useToast } from '@/components/ui/ToastProvider';
 import { POPULAR_CAMPUS_MAJORS } from '@/lib/matchmaking';
+import { sanitizeAppRedirect } from '@/lib/authRedirect';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import {
@@ -141,10 +142,7 @@ function OnboardingContent() {
   );
 
   const nextParam = searchParams.get('next');
-  const destinationPath =
-    nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') && !nextParam.includes('\\')
-      ? nextParam
-      : '/';
+  const destinationPath = sanitizeAppRedirect(nextParam, '/');
 
   const [fullName, setFullName] = useState('');
   const [selectedUnivId, setSelectedUnivId] = useState('');
@@ -546,6 +544,64 @@ function OnboardingContent() {
               : 'Set your campus affiliation, major, and skill tags so our Smart Match algorithm can pair you with projects and teammates'}
           </p>
         </div>
+
+        {/* Goal Gradient Progress Bar — pre-checked milestones give immediate momentum */}
+        {(() => {
+          const milestones = [
+            { id: 'account', label: isId ? 'Akun dibuat' : 'Account created', done: true },
+            { id: 'campus-email', label: isId ? 'Email kampus terverifikasi' : 'Campus email verified', done: true },
+            {
+              id: 'identity',
+              label: isId ? 'Nama & kampus' : 'Name & campus',
+              done: Boolean(fullName.trim() && (selectedUnivId || customUnivName.trim())),
+            },
+            {
+              id: 'academic',
+              label: isId ? 'Jurusan' : 'Major',
+              done: Boolean(major && (major !== 'Other' || customMajor.trim())),
+            },
+            {
+              id: 'skills',
+              label: isId ? 'Skill' : 'Skills',
+              done: selectedSkills.length > 0,
+            },
+          ];
+          const doneCount = milestones.filter((m) => m.done).length;
+          const pct = Math.round((doneCount / milestones.length) * 100);
+          return (
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-[var(--text-primary)]">
+                  {isId ? 'Progres profil' : 'Profile setup'}
+                </span>
+                <span className="font-mono font-semibold tabular-nums text-[var(--sf-action)]">
+                  {pct}%
+                </span>
+              </div>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                <div
+                  className="h-full rounded-full bg-[var(--sf-action)] transition-[width] duration-300 ease-out"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
+                {milestones.map((item) => (
+                  <span
+                    key={item.id}
+                    className={
+                      item.done
+                        ? 'font-medium text-[var(--text-primary)]'
+                        : 'text-[var(--text-muted)]'
+                    }
+                  >
+                    {item.done ? '✓ ' : '○ '}
+                    {item.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Email & Google Autofill Recommendation Card */}
         {autofillResult.suggestions.length > 0 && autofillDecision === 'pending' && (

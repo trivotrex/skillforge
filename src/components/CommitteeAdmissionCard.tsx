@@ -7,6 +7,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/ToastProvider';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { sanitizeExternalHref } from '@/lib/safeUrl';
 import type { CommitteeRequest } from '@/types/database';
 
 const ORG_TYPE_VALUES = [
@@ -201,16 +202,20 @@ export function CommitteeAdmissionCard() {
               {latest.admin_reason}
             </p>
           )}
-          {latest.proof_url && (
-            <a
-              href={latest.proof_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-action)] hover:underline"
-            >
-              {isId ? 'Tautan bukti terlampir' : 'Submitted proof link'} <ExternalLink className="h-3 w-3" />
-            </a>
-          )}
+          {(() => {
+            const safeProofHref = sanitizeExternalHref(latest.proof_url);
+            if (!safeProofHref) return null;
+            return (
+              <a
+                href={safeProofHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-action)] hover:underline"
+              >
+                {isId ? 'Tautan bukti terlampir' : 'Submitted proof link'} <ExternalLink className="h-3 w-3" />
+              </a>
+            );
+          })()}
         </div>
       )}
 

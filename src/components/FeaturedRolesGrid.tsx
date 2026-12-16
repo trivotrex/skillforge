@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
-import { BlurFade } from '@/components/ui/magic-primitives';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
@@ -145,7 +144,6 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                     className="sf-btn-primary h-11 rounded-lg px-4 text-xs"
                   >
                     {isId ? 'Lamar' : 'Apply'}
-                    <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -185,7 +183,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
             project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
           const match = calculateSkillMatch(matchSkills, role.required_skills);
           return (
-            <BlurFade key={role.id} className="lg:col-span-7 h-full">
+            <div key={role.id} className="lg:col-span-7 h-full">
               <SpotlightCard
                 className={`sf-surface relative flex h-full flex-col justify-between rounded-2xl border p-6 sm:p-8 sf-card-hover ${
                   isProjectPro(project)
@@ -270,14 +268,13 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                   <button
                     type="button"
                     onClick={() => setSelected({ project, role })}
-                    className="sf-btn-primary h-10 rounded-lg pl-4 pr-3 text-xs"
+                    className="sf-btn-primary h-10 rounded-lg px-4 text-xs"
                   >
                     {isId ? 'Lamar ke peran' : 'Apply to role'}
-                    <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                   </button>
                 </div>
               </SpotlightCard>
-            </BlurFade>
+            </div>
           );
         })}
 
@@ -330,10 +327,9 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                   <button
                     type="button"
                     onClick={() => setSelected({ project, role })}
-                    className="sf-btn-secondary h-9 rounded-lg pl-3.5 pr-2.5 text-xs"
+                    className="sf-btn-secondary h-9 rounded-lg px-3.5 text-xs"
                   >
                     {isId ? 'Lamar' : 'Apply'}
-                    <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                   </button>
                 </div>
               </div>

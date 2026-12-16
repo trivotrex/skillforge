@@ -5,11 +5,60 @@ import { getSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabaseAdmin
 
 export const runtime = 'nodejs';
 
+const VERIFY_RATE_WINDOW_MS = 5 * 60_000;
+const VERIFY_RATE_MAX = 20;
+const verifyRateStore = new Map<string, number[]>();
+
+function checkVerifyRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const cutoff = now - VERIFY_RATE_WINDOW_MS;
+  const recent = (verifyRateStore.get(ip) || []).filter((ts) => ts > cutoff);
+  if (recent.length >= VERIFY_RATE_MAX) {
+    verifyRateStore.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  verifyRateStore.set(ip, recent);
+  return true;
+}
+
+const VALID_HOSTNAME_REGEX = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const IP_LITERAL_REGEX = /^(?:\d{1,3}\.){3}\d{1,3}$|:/;
+
+function isUnsafeDomainInput(domain: string): boolean {
+  if (!VALID_HOSTNAME_REGEX.test(domain)) return true;
+  if (IP_LITERAL_REGEX.test(domain)) return true;
+  if (
+    domain === 'localhost' ||
+    domain.endsWith('.localhost') ||
+    domain.endsWith('.local') ||
+    domain.endsWith('.internal')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export async function GET(request: Request) {
   try {
+    const forwardedFor = request.headers.get('x-forwarded-for') || '';
+    const clientIp = forwardedFor.split(',')[0]?.trim() || 'unknown';
+    if (!checkVerifyRateLimit(clientIp)) {
+      return NextResponse.json(
+        {
+          isReal: false,
+          institutionName: 'Rate Limited',
+          domain: '',
+          confidence: 'unverified_commercial',
+          message: 'Too many university verification requests. Please wait a few minutes and try again.',
+        },
+        { status: 429 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
-    const domain = (searchParams.get('domain') || '').trim().toLowerCase();
-    const name = (searchParams.get('name') || '').trim();
+    const domain = (searchParams.get('domain') || '').trim().toLowerCase().slice(0, 253);
+    const name = (searchParams.get('name') || '').trim().slice(0, 160);
 
     if (!domain && !name) {
       return NextResponse.json(
@@ -19,6 +68,19 @@ export async function GET(request: Request) {
           domain: '',
           confidence: 'unverified_commercial',
           message: 'Please enter your institution name or campus email domain.',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (domain && isUnsafeDomainInput(domain)) {
+      return NextResponse.json(
+        {
+          isReal: false,
+          institutionName: 'Invalid Domain',
+          domain,
+          confidence: 'unverified_commercial',
+          message: 'Please enter a valid public university email domain (e.g. ui.ac.id or mit.edu).',
         },
         { status: 400 }
       );

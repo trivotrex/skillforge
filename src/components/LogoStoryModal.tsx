@@ -82,6 +82,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
   const strikeTimerRef = useRef<number | null>(null);
   const comboTimerRef = useRef<number | null>(null);
   const burstCounterRef = useRef(0);
+  const comboRef = useRef(0);
 
   const [selectedPart, setSelectedPart] = useState<LogoPartId | null>(null);
   const [hoveredPart, setHoveredPart] = useState<LogoPartId | null>(null);
@@ -102,6 +103,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
     setHoveredPart(null);
     setExploded(false);
     setIsStriking(false);
+    comboRef.current = 0;
     setCombo(0);
     setTotalForged(0);
     setComboBarTick(0);
@@ -134,32 +136,32 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
     burstCounterRef.current += 1;
     const burstId = burstCounterRef.current;
 
-    setCombo((prevCombo) => {
-      const nextCombo = prevCombo + 1;
-      const nextMult = getComboMultiplier(nextCombo);
-      setTotalForged((prevTotal) => prevTotal + nextMult);
-      setComboBarTick((prev) => prev + 1);
+    const nextCombo = comboRef.current + 1;
+    comboRef.current = nextCombo;
+    const nextMult = getComboMultiplier(nextCombo);
 
-      if (!explicitReduced) {
-        const nextBurst: StrikeBurst = {
-          id: burstId,
-          multiplier: nextMult,
-          combo: nextCombo,
-          sparks: buildSparks(nextCombo, burstId),
-        };
-        setBursts((prev) => [...prev.slice(-3), nextBurst]);
-        window.setTimeout(() => {
-          setBursts((prev) => prev.filter((item) => item.id !== burstId));
-        }, 650);
-      }
+    setCombo(nextCombo);
+    setTotalForged((prevTotal) => prevTotal + nextMult);
+    setComboBarTick((prev) => prev + 1);
 
-      return nextCombo;
-    });
+    if (!explicitReduced) {
+      const nextBurst: StrikeBurst = {
+        id: burstId,
+        multiplier: nextMult,
+        combo: nextCombo,
+        sparks: buildSparks(nextCombo, burstId),
+      };
+      setBursts((prev) => [...prev.slice(-3), nextBurst]);
+      window.setTimeout(() => {
+        setBursts((prev) => prev.filter((item) => item.id !== burstId));
+      }, 650);
+    }
 
     if (comboTimerRef.current !== null) {
       window.clearTimeout(comboTimerRef.current);
     }
     comboTimerRef.current = window.setTimeout(() => {
+      comboRef.current = 0;
       setCombo(0);
       comboTimerRef.current = null;
     }, COMBO_WINDOW_MS);

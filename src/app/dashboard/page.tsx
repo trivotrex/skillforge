@@ -70,6 +70,7 @@ export default function DashboardPage() {
 
   // Deletion and Withdrawal confirmation modal state
   const [projectToDelete, setProjectToDelete] = useState<ProjectWithRoles | null>(null);
+  const [deleteProjectConfirmText, setDeleteProjectConfirmText] = useState('');
   const [applicationToWithdraw, setApplicationToWithdraw] = useState<ApplicationWithDetails | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
 
@@ -152,6 +153,7 @@ export default function DashboardPage() {
         await dataService.deleteProject(projectId);
       }
       setProjectToDelete(null);
+      setDeleteProjectConfirmText('');
       notify({
         title: isId ? 'Proyek dihapus' : 'Project deleted',
         description: title
@@ -1642,37 +1644,70 @@ export default function DashboardPage() {
               <Trash2 className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">
+              <h3 className="text-lg font-bold text-[var(--text-primary)]">
                 {isId ? 'Hapus Proyek?' : 'Delete Project?'}
               </h3>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
                 {isId ? (
                   <>
                     Yakin ingin menghapus{' '}
-                    <strong className="text-white">&ldquo;{projectToDelete.title}&rdquo;</strong>? Ini akan menghapus permanen seluruh posisi dan riwayat pelamar yang terkait dengan proyek ini.
+                    <strong className="text-[var(--text-primary)]">&ldquo;{projectToDelete.title}&rdquo;</strong>? Ini akan menghapus permanen seluruh posisi dan riwayat pelamar yang terkait dengan proyek ini.
                   </>
                 ) : (
                   <>
                     Are you sure you want to delete{' '}
-                    <strong className="text-white">&ldquo;{projectToDelete.title}&rdquo;</strong>? This will permanently remove all positions and applicant history associated with this project.
+                    <strong className="text-[var(--text-primary)]">&ldquo;{projectToDelete.title}&rdquo;</strong>? This will permanently remove all positions and applicant history associated with this project.
                   </>
                 )}
               </p>
+            </div>
+            {/* Poka-yoke confirmation: require typing the project title before destructive delete */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="confirm-delete-project-title"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                {isId ? (
+                  <>
+                    Ketik <strong className="text-[var(--text-primary)]">{projectToDelete.title}</strong> untuk mengonfirmasi:
+                  </>
+                ) : (
+                  <>
+                    Type <strong className="text-[var(--text-primary)]">{projectToDelete.title}</strong> to confirm:
+                  </>
+                )}
+              </label>
+              <input
+                id="confirm-delete-project-title"
+                type="text"
+                value={deleteProjectConfirmText}
+                onChange={(e) => setDeleteProjectConfirmText(e.target.value)}
+                placeholder={projectToDelete.title}
+                autoComplete="off"
+                className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-maroon)] focus:outline-none"
+              />
             </div>
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 disabled={isActionLoading}
-                onClick={() => setProjectToDelete(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+                onClick={() => {
+                  setProjectToDelete(null);
+                  setDeleteProjectConfirmText('');
+                }}
+                className="px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-xl transition-colors cursor-pointer"
               >
                 {isId ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="button"
-                disabled={isActionLoading}
+                disabled={
+                  isActionLoading ||
+                  deleteProjectConfirmText.trim().toLowerCase() !==
+                    projectToDelete.title.trim().toLowerCase()
+                }
                 onClick={() => handleDeleteProject(projectToDelete.id)}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 {isActionLoading
                   ? isId

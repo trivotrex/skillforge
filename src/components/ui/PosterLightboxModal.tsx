@@ -280,7 +280,7 @@ export function PosterLightboxModal({
                     ? 'Klik QR untuk membuka tautan (konfirmasi 2 langkah)'
                     : 'Click QR code to open link (2-step confirmation)'
                 }
-                className="absolute z-10 rounded-sm border-2 border-[var(--sf-action)] bg-[var(--sf-action)]/20 shadow-[0_0_0_2px_rgba(255,255,255,0.9)] transition-all hover:scale-[1.04] hover:bg-[var(--sf-action)]/30 cursor-pointer"
+                className="absolute z-10 rounded-sm border-2 border-[var(--sf-action)] bg-[var(--sf-action)]/20 shadow-[0_0_0_2px_rgba(255,255,255,0.9)] transition-[background-color,border-color,opacity] duration-150 hover:bg-[var(--sf-action)]/30 cursor-pointer"
               >
                 <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--sf-action)] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
                   {isId ? 'Klik QR' : 'Click QR'}

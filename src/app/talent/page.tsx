@@ -243,7 +243,7 @@ function TalentDirectoryContent() {
     if (!isPlusOrHigher) {
       openUpgradeModal({
         feature: isId ? 'Undang Langsung ke Tim' : 'Direct Invite to Squad',
-        title: isId ? 'Undang rekan kerja dengan Plus' : 'Invite workmates with Plus',
+        title: isId ? 'Undang rekan tim dengan Plus' : 'Invite teammates with Plus',
         description: isId
           ? 'Plus (Rp 15.000/bln) membuka fitur Undang ke peran langsung di setiap kartu talenta. Pilih salah satu peran terbukamu dan kirim undangan.'
           : 'Plus (Rp 15.000/mo) unlocks direct Invite to role on every talent card. Pick one of your open roles and send the invite.',
@@ -632,7 +632,7 @@ function TalentDirectoryContent() {
                 : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)]'
             }`}
           >
-            <span>{isId ? 'Hanya yang tersedia untuk tim' : 'Available for workmates only'}</span>
+            <span>{isId ? 'Hanya yang tersedia untuk tim' : 'Available for teammates only'}</span>
             <span className="text-[11px] font-semibold">
               {availableOnly ? (isId ? 'Aktif' : 'On') : isId ? 'Mati' : 'Off'}
             </span>

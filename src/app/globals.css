@@ -1,31 +1,28 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Warm Campus Studio — the default palette.
-   Warm obsidian canvas, charcoal-plum surfaces, ivory ink, coral-amber action.
-   --------------------------------------------------------------------------- */
-/* ---------------------------------------------------------------------------
-   Warm Campus Press — Light-first warm paper & deep ink, with Warm Charcoal dark mode.
+   SkillForge Editorial — Crisp architectural paper & deep ink in light mode,
+   Warm Charcoal in dark mode, vermilion action accent.
    --------------------------------------------------------------------------- */
 :root,
 html[data-theme='light'],
 html.light {
-  --sf-canvas: #f7f4ee;
-  --sf-rail: #f2eee6;
-  --sf-surface: #fdfbf7;
-  --sf-surface-subtle: #f3efe7;
-  --sf-surface-glass: rgba(247, 244, 238, 0.9);
-  --sf-inset: #f3efe7;
-  --sf-raised: #efe9df;
-  --sf-border: rgba(31, 27, 22, 0.09);
-  --sf-border-strong: rgba(31, 27, 22, 0.18);
+  --sf-canvas: #f8f8f6;
+  --sf-rail: #f1f1ee;
+  --sf-surface: #ffffff;
+  --sf-surface-subtle: #f3f3f0;
+  --sf-surface-glass: rgba(255, 255, 255, 0.84);
+  --sf-inset: #f2f2ef;
+  --sf-raised: #ecece8;
+  --sf-border: rgba(20, 20, 19, 0.09);
+  --sf-border-strong: rgba(20, 20, 19, 0.18);
   --sf-border-hover: rgba(217, 72, 38, 0.45);
-  --sf-field-border: rgba(31, 27, 22, 0.14);
-  --sf-field-bg: #fdfbf7;
-  --sf-foreground: #1f1b16;
-  --sf-text-muted: #5e554a;
-  --sf-text-subtle: #665d52;
-  --sf-text-quiet: #7b7266;
+  --sf-field-border: rgba(20, 20, 19, 0.14);
+  --sf-field-bg: #ffffff;
+  --sf-foreground: #171716;
+  --sf-text-muted: #575652;
+  --sf-text-subtle: #62605b;
+  --sf-text-quiet: #787670;
   --sf-action: #d94826;
   --sf-action-hover: #b93a1d;
   --sf-action-subtle: #fbe7df;
@@ -42,19 +39,19 @@ html.light {
   --sf-coral: #d94826;
   --sf-amber: #b45309;
   --sf-glow: rgba(217, 72, 38, 0.14);
-  --background: #f7f4ee;
-  --foreground: #1f1b16;
-  --bg-canvas: #f7f4ee;
-  --bg-surface: #fdfbf7;
-  --bg-elevated: #efe9df;
-  --bg-inset: #f3efe7;
-  --bg-glass: rgba(247, 244, 238, 0.9);
-  --text-primary: #1f1b16;
-  --text-secondary: #5e554a;
-  --text-muted: #7b7266;
-  --text-quiet: #7b7266;
-  --border-subtle: rgba(31, 27, 22, 0.09);
-  --border-strong: rgba(31, 27, 22, 0.18);
+  --background: #f8f8f6;
+  --foreground: #171716;
+  --bg-canvas: #f8f8f6;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ecece8;
+  --bg-inset: #f2f2ef;
+  --bg-glass: rgba(255, 255, 255, 0.84);
+  --text-primary: #171716;
+  --text-secondary: #575652;
+  --text-muted: #787670;
+  --text-quiet: #787670;
+  --border-subtle: rgba(20, 20, 19, 0.09);
+  --border-strong: rgba(20, 20, 19, 0.18);
   --border-hover: rgba(217, 72, 38, 0.45);
   --navbar-offset: 56px;
   color-scheme: light;
@@ -1146,4 +1143,73 @@ html[data-theme='light'] .sf-fx-shimmer-foil {
     radial-gradient(58% 44% at 78% 68%, color-mix(in srgb, var(--sf-card-fx-secondary, #38bdf8) 32%, transparent), transparent 70%);
   filter: blur(22px);
   animation: sf-fx-aurora-flow 7s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------------------
+   High-Craft Micro-Interactions & Editorial Hero Utilities
+   --------------------------------------------------------------------------- */
+@keyframes sf-organic-shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+.sf-shimmer {
+  background-color: var(--bg-elevated);
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--text-primary) 7%, transparent) 48%,
+    color-mix(in srgb, var(--text-primary) 11%, transparent) 52%,
+    transparent 80%
+  );
+  background-size: 240% 100%;
+  animation: sf-organic-shimmer 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes sf-error-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  42% {
+    transform: translate3d(5px, 0, 0);
+  }
+  64% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  84% {
+    transform: translate3d(2px, 0, 0);
+  }
+}
+
+.sf-shake {
+  animation: sf-error-shake 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sf-hero-card-shadow {
+  box-shadow:
+    0 24px 60px -16px rgba(15, 15, 14, 0.18),
+    0 8px 20px -8px rgba(15, 15, 14, 0.10),
+    0 1px 0 rgba(255, 255, 255, 0.7) inset;
+}
+
+html[data-theme='dark'] .sf-hero-card-shadow,
+html.dark .sf-hero-card-shadow {
+  box-shadow:
+    0 28px 72px -18px rgba(0, 0, 0, 0.72),
+    0 10px 24px -8px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-shimmer,
+  .sf-shake {
+    animation: none;
+  }
 }

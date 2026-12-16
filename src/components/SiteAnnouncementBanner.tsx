@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, Megaphone, Pin, X } from 'lucide-react';
 import type { AnnouncementTone, SiteAnnouncement } from '@/types/database';
 import { useLanguage } from '@/context/LanguageContext';
+import { sanitizeExternalHref } from '@/lib/safeUrl';
 
 const TONE_STYLES: Record<AnnouncementTone, string> = {
   info: 'border-sky-500/25 bg-sky-500/10 text-[var(--text-primary)]',
@@ -85,10 +86,12 @@ export function SiteAnnouncementBanner() {
                 )}
                 <strong className="font-semibold text-[var(--text-primary)]">{item.title}</strong>
                 <span className="text-[var(--text-secondary)]">{item.body}</span>
-                {item.link_href && item.link_label && (
-                  isInternal ? (
+                {(() => {
+                  const safeLinkHref = sanitizeExternalHref(item.link_href);
+                  if (!safeLinkHref || !item.link_label) return null;
+                  return isInternal ? (
                     <Link
-                      href={item.link_href}
+                      href={safeLinkHref}
                       className="inline-flex items-center gap-1 font-semibold text-[var(--sf-action)] hover:underline"
                     >
                       {item.link_label}
@@ -96,7 +99,7 @@ export function SiteAnnouncementBanner() {
                     </Link>
                   ) : (
                     <a
-                      href={item.link_href}
+                      href={safeLinkHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 font-semibold text-[var(--sf-action)] hover:underline"
@@ -104,8 +107,8 @@ export function SiteAnnouncementBanner() {
                       {item.link_label}
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </a>
-                  )
-                )}
+                  );
+                })()}
               </div>
 
               {!item.is_pinned && (

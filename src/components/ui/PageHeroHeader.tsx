@@ -50,7 +50,7 @@ export function PageHeroHeader({
     <section
       className={`relative overflow-hidden border-b border-[var(--border-strong)] bg-[var(--bg-surface)] ${className}`}
     >
-      {/* Subtle architectural print grid + top rule so each subsite hero stands out from page body */}
+      {/* Subtle architectural print grid + soft radial accent spotlight */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.45]"
@@ -58,20 +58,28 @@ export function PageHeroHeader({
           backgroundImage:
             'linear-gradient(to right, var(--border-subtle) 1px, transparent 1px), linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px)',
           backgroundSize: '48px 48px',
-          maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 75%, transparent 100%)',
+          maskImage:
+            'radial-gradient(ellipse 90% 85% at 32% 20%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.2) 72%, transparent 100%)',
           WebkitMaskImage:
-            'linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.15) 75%, transparent 100%)',
+            'radial-gradient(ellipse 90% 85% at 32% 20%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.2) 72%, transparent 100%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: `radial-gradient(ellipse 46% 70% at 86% 18%, color-mix(in srgb, ${accentColor} 8%, transparent) 0%, transparent 72%)`,
         }}
       />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
         style={{
-          background: `linear-gradient(90deg, ${accentColor} 0%, transparent 55%)`,
+          background: `linear-gradient(90deg, ${accentColor} 0%, color-mix(in srgb, ${accentColor} 35%, transparent) 40%, transparent 75%)`,
         }}
       />
 
-      <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16">
+      <div className="relative mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-14">
         <div
           className={
             hasRightColumn
@@ -80,24 +88,25 @@ export function PageHeroHeader({
           }
         >
           <div className="min-w-0">
-            <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium leading-4 text-[var(--text-secondary)]">
+            <div className="mb-4 inline-flex max-w-full items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium leading-4 text-[var(--text-primary)] shadow-2xs">
               {BadgeIcon && (
                 <BadgeIcon
-                  className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+                  className="h-3.5 w-3.5 shrink-0"
+                  style={{ color: accentColor }}
                   aria-hidden="true"
                 />
               )}
               <span className="truncate">{badge}</span>
             </div>
 
-            <h1 className="max-w-[18ch] font-[family-name:var(--font-display)] text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-[var(--text-primary)]">
+            <h1 className="max-w-[18ch] font-[family-name:var(--font-display)] text-[clamp(2.35rem,5.2vw,3.85rem)] font-bold leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)]">
               {title}
             </h1>
-            <p className="mt-4 max-w-xl text-sm leading-6 text-[var(--text-secondary)] sm:mt-5 sm:text-base sm:leading-7">
+            <p className="mt-4 max-w-xl text-sm leading-6 text-[var(--text-secondary)] sm:mt-4 sm:text-base sm:leading-7">
               {subtitle}
             </p>
             {actions && (
-              <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
+              <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
                 {actions}
               </div>
             )}
@@ -107,25 +116,34 @@ export function PageHeroHeader({
             <div className="min-w-0">
               {accent ??
                 (visibleStats && (
-                  <div className="flex flex-col divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] sm:flex-row sm:divide-x sm:divide-y-0">
-                    {visibleStats.map((stat) => (
-                      <div
-                        key={stat.label}
-                        className="flex flex-auto flex-col justify-between px-5 py-4 sm:px-6 sm:py-5"
-                      >
-                        <p className="text-xs font-normal leading-4 text-[var(--text-muted)]">
-                          {stat.label}
-                        </p>
-                        <p className="mt-2 whitespace-nowrap text-xl font-medium leading-tight tracking-[-0.015em] tabular-nums text-[var(--text-primary)] sm:text-2xl">
-                          {stat.value}
-                        </p>
-                        {stat.note && (
-                          <p className="mt-1.5 text-xs leading-4 text-[var(--text-muted)]">
-                            {stat.note}
+                  <div className="sf-hero-card-shadow relative overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                      style={{
+                        background: `linear-gradient(90deg, ${accentColor} 0%, transparent 65%)`,
+                      }}
+                    />
+                    <div className="flex flex-col divide-y divide-[var(--border-subtle)] sm:flex-row sm:divide-x sm:divide-y-0">
+                      {visibleStats.map((stat) => (
+                        <div
+                          key={stat.label}
+                          className="flex flex-auto flex-col justify-between px-5 py-4 sm:px-6 sm:py-5"
+                        >
+                          <p className="text-xs font-medium leading-4 text-[var(--text-muted)]">
+                            {stat.label}
                           </p>
-                        )}
-                      </div>
-                    ))}
+                          <p className="mt-2 whitespace-nowrap text-2xl font-semibold leading-tight tracking-[-0.02em] tabular-nums text-[var(--text-primary)] sm:text-[1.65rem]">
+                            {stat.value}
+                          </p>
+                          {stat.note && (
+                            <p className="mt-1.5 text-xs leading-4 text-[var(--text-secondary)]">
+                              {stat.note}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 ))}
             </div>

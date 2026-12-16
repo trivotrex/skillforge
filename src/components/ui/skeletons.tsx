@@ -1,6 +1,6 @@
 import React from 'react';
 
-const BASE = 'animate-pulse rounded bg-[var(--bg-elevated)]';
+const BASE = 'sf-shimmer rounded';
 
 export function ProjectCardSkeleton({ className = '' }: { className?: string }) {
   return (

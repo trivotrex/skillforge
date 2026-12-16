@@ -9,6 +9,7 @@ import { ModalPortal } from '@/components/ui/ModalPortal';
 import { TierBadge } from '@/components/subscription/TierBadge';
 import { applicationTier, isApplicationPro } from '@/lib/subscription';
 import { calculateSkillMatch } from '@/lib/matchmaking';
+import { sanitizeExternalHref } from '@/lib/safeUrl';
 import { useLanguage } from '@/context/LanguageContext';
 import { getLocaleTag, translateStatus } from '@/lib/i18n';
 import {
@@ -243,17 +244,21 @@ export function ApplicantReviewModal({
                   </>
                 )}
               </div>
-              {applicant?.portfolio_url && (
-                <a
-                  href={applicant.portfolio_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-400 hover:text-blue-300 mt-2"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  {isId ? 'Portofolio / GitHub:' : 'Portfolio / GitHub:'} {applicant.portfolio_url}
-                </a>
-              )}
+              {(() => {
+                const safePortfolioHref = sanitizeExternalHref(applicant?.portfolio_url);
+                if (!safePortfolioHref) return null;
+                return (
+                  <a
+                    href={safePortfolioHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-400 hover:text-blue-300 mt-2"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    {isId ? 'Portofolio / GitHub:' : 'Portfolio / GitHub:'} {applicant?.portfolio_url}
+                  </a>
+                );
+              })()}
             </div>
           </div>
 

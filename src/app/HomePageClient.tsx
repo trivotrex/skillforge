@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import type { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
@@ -207,9 +206,8 @@ export default function BountyBoardPage({
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
-                <a href="#opportunities-board" className="sf-btn-primary h-11 pl-5 pr-4 text-sm">
+                <a href="#opportunities-board" className="sf-btn-primary h-11 px-5 text-sm">
                   {isId ? 'Jelajahi peran terbuka' : 'Browse open roles'}
-                  <ArrowRight className="h-4 w-4 translate-x-[0.5px]" aria-hidden="true" />
                 </a>
                 <Link
                   href="/login?mode=signup"

@@ -13,6 +13,7 @@ import {
 import type { AuthUserMetadata } from '@/lib/emailAutofill';
 import { normalizeTier } from '@/lib/subscription';
 import { isAdminEmail } from '@/lib/admin';
+import { createOAuthHandshake } from '@/lib/authRedirect';
 
 interface AuthContextType {
   user: { id: string; email?: string } | null;
@@ -274,13 +275,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = async (redirectPath = '/dashboard') => {
     setOAuthError(null);
-    const safeNext =
-      redirectPath &&
-      redirectPath.startsWith('/') &&
-      !redirectPath.startsWith('//') &&
-      !redirectPath.includes('\\')
-        ? redirectPath
-        : '/dashboard';
 
     if (!configured) {
       return {
@@ -294,7 +288,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { success: false, error: 'Google OAuth must be started from the browser.' };
     }
 
-    const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+    // Store intended allowlisted destination + cryptographic nonce in sessionStorage
+    // and pass an exact static callback URL (no untrusted redirect query params).
+    const { callbackUrl } = createOAuthHandshake(redirectPath);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {

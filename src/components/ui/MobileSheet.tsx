@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
@@ -38,8 +38,18 @@ export function MobileSheet({
   const { isId } = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // Touch drag + velocity fling dismissal state (bottom variant only)
+  const dragStartRef = useRef<{ y: number; time: number } | null>(null);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setDragOffsetY(0);
+      setIsDragging(false);
+      dragStartRef.current = null;
+      return;
+    }
 
     if (!openSheetStack.includes(sheetId)) {
       openSheetStack.push(sheetId);
@@ -81,6 +91,44 @@ export function MobileSheet({
 
   const isBottom = variant === 'bottom';
 
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (!isBottom || event.touches.length !== 1) return;
+    dragStartRef.current = {
+      y: event.touches[0].clientY,
+      time: performance.now(),
+    };
+    setIsDragging(true);
+  };
+
+  const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (!isBottom || !dragStartRef.current || event.touches.length !== 1) return;
+    const deltaY = event.touches[0].clientY - dragStartRef.current.y;
+    if (deltaY > 0) {
+      setDragOffsetY(deltaY);
+    }
+  };
+
+  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (!isBottom || !dragStartRef.current) return;
+    const endY = event.changedTouches[0]?.clientY ?? dragStartRef.current.y;
+    const deltaY = Math.max(0, endY - dragStartRef.current.y);
+    const elapsed = Math.max(1, performance.now() - dragStartRef.current.time);
+    const velocity = deltaY / elapsed; // px per ms
+    const panelHeight = panelRef.current?.getBoundingClientRect().height ?? 420;
+
+    dragStartRef.current = null;
+    setIsDragging(false);
+
+    // Fling dismissal: fast downward flick even on short distance, or dragged past 35% height
+    if ((velocity > 0.55 && deltaY > 24) || deltaY > panelHeight * 0.35) {
+      setDragOffsetY(0);
+      onClose();
+      return;
+    }
+
+    setDragOffsetY(0);
+  };
+
   return createPortal(
     <div
       role="dialog"
@@ -99,6 +147,14 @@ export function MobileSheet({
         ref={panelRef}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
+        style={
+          isBottom && dragOffsetY > 0
+            ? {
+                transform: `translate3d(0, ${dragOffsetY}px, 0)`,
+                transition: isDragging ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }
+            : undefined
+        }
         className={`flex flex-col border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl focus:outline-none ${
           isBottom
             ? `max-h-[90dvh] w-full max-w-lg rounded-t-3xl border-t ${reduced ? '' : 'animate-sheetUp'}`
@@ -106,13 +162,24 @@ export function MobileSheet({
         }`}
       >
         {isBottom && (
-          <div className="flex shrink-0 justify-center pt-2.5 pb-1" aria-hidden="true">
+          <div
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            className="flex shrink-0 cursor-grab touch-none justify-center pt-3 pb-1.5 active:cursor-grabbing"
+            aria-hidden="true"
+          >
             <span className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
           </div>
         )}
 
         {(title || headerExtra) && (
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
+          <div
+            onTouchStart={isBottom ? handleTouchStart : undefined}
+            onTouchMove={isBottom ? handleTouchMove : undefined}
+            onTouchEnd={isBottom ? handleTouchEnd : undefined}
+            className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3"
+          >
             <div className="min-w-0 flex-1">
               {title && (
                 <h2 className="truncate font-sans text-base font-semibold tracking-tight text-[var(--text-primary)]">
@@ -137,12 +204,16 @@ export function MobileSheet({
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        <div
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 ${
+            !footer && isBottom ? 'pb-[max(1.25rem,env(safe-area-inset-bottom))]' : ''
+          }`}
+        >
           {children}
         </div>
 
         {footer && (
-          <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 pt-3 sf-safe-bottom">
+          <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {footer}
           </div>
         )}

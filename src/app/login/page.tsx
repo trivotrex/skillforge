@@ -10,6 +10,7 @@ import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from '@/lib/universities';
 import { isAdminEmail } from '@/lib/admin';
+import { sanitizeAppRedirect } from '@/lib/authRedirect';
 import {
   SlidersHorizontal,
   Lock,
@@ -54,13 +55,7 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
   const redirectParam = searchParams.get('redirect');
-  const targetPath =
-    redirectParam &&
-    redirectParam.startsWith('/') &&
-    !redirectParam.startsWith('//') &&
-    !redirectParam.includes('\\')
-      ? redirectParam
-      : '/dashboard';
+  const targetPath = sanitizeAppRedirect(redirectParam, '/dashboard');
 
   const {
     user,
@@ -111,6 +106,16 @@ function LoginContent() {
           (isId
             ? `${prefix}Login Google SkillForge hanya mengizinkan akun universitas (mis. .ac.id, .edu, atau domain kampus terdaftar).`
             : `${prefix}SkillForge Google Login only allows university accounts (e.g. .ac.id, .edu, or recognized campus domains).`)
+      );
+      return;
+    }
+
+    if (queryError === 'oauth_state_mismatch') {
+      setError(
+        queryMsg ||
+          (isId
+            ? 'Sesi keamanan OAuth tidak valid atau telah kedaluwarsa. Mulai ulang login Google dari halaman ini.'
+            : 'OAuth security verification failed or expired. Please restart Google sign-in from this page.')
       );
       return;
     }
