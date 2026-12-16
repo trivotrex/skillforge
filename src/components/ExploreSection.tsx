@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   FileImage,
+  Lock,
   MapPin,
   Search,
   ShieldCheck,
@@ -55,6 +56,8 @@ import {
   type HeroOpportunityTrack,
 } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+
+const GUEST_EXPLORE_LIMIT = 4;
 
 const QUICK_FILTERS = [
   { id: 'Business & Strategy', skills: ['business', 'strategy', 'marketing', 'sales', 'finance', 'financial', 'product', 'pitch', 'consulting', 'ibm', 'economics'] },
@@ -127,7 +130,8 @@ export function ExploreSection({
   onClearCampus,
   onRefresh,
 }: ExploreSectionProps) {
-  const { profile: viewerProfile } = useAuth();
+  const { user, profile: viewerProfile, isLoading: authLoading } = useAuth();
+  const isGuest = !authLoading && !user;
   const { language, isId } = useLanguage();
   const showDelayedSkeleton = useDelayedLoading(isLoading, 300);
   const {
@@ -163,14 +167,14 @@ export function ExploreSection({
   } | null>(null);
 
   useEffect(() => {
-    if (!externalSearch) return;
+    if (!externalSearch || isGuest) return;
     setSearchInput(externalSearch.query);
     setQuery(externalSearch.query.trim().toLowerCase());
     setHeroTrack(externalSearch.track);
     if (externalSearch.track !== 'all') {
       setCategory('All');
     }
-  }, [externalSearch]);
+  }, [externalSearch, isGuest]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(searchInput.trim().toLowerCase()), 150);
@@ -217,6 +221,17 @@ export function ExploreSection({
   }, [isId, language, projects]);
 
   const filtered = useMemo(() => {
+    if (isGuest) {
+      return [...projects].sort((a, b) => {
+        const aOpen = openRoles(a).length > 0;
+        const bOpen = openRoles(b).length > 0;
+        if (aOpen !== bOpen) return bOpen ? 1 : -1;
+        const boostDiff = Number(isProjectBoosted(b)) - Number(isProjectBoosted(a));
+        if (boostDiff !== 0) return boostDiff;
+        return Number(isProjectPro(b)) - Number(isProjectPro(a));
+      });
+    }
+
     const list = projects.filter((project) => {
       const hasPoster = isValidMediaUrl(project.poster_url);
       const isPosterOnly = project.roles.length === 0 && hasPoster;
@@ -311,20 +326,28 @@ export function ExploreSection({
       if (proDiff !== 0) return proDiff;
       return projectMatch(b, matchSkills) - projectMatch(a, matchSkills);
     });
-  }, [category, freeOnly, heroTrack, majorFilter, matchSkills, nearUcOnly, openOnly, posterOnly, projects, query, quickFilter, selectedSkills, sort, verifiedOnly]);
+  }, [category, freeOnly, heroTrack, isGuest, majorFilter, matchSkills, nearUcOnly, openOnly, posterOnly, projects, query, quickFilter, selectedSkills, sort, verifiedOnly]);
+
+  const visibleProjects = useMemo(
+    () => (isGuest ? filtered.slice(0, GUEST_EXPLORE_LIMIT) : filtered),
+    [filtered, isGuest]
+  );
+  const hiddenGuestCount = isGuest
+    ? Math.max(0, filtered.length - visibleProjects.length)
+    : 0;
 
   useEffect(() => {
-    if (filtered.length === 0) {
+    if (visibleProjects.length === 0) {
       setSelectedId(null);
       return;
     }
-    if (!selectedId || !filtered.some((p) => p.id === selectedId)) {
-      setSelectedId(filtered[0].id);
+    if (!selectedId || !visibleProjects.some((p) => p.id === selectedId)) {
+      setSelectedId(visibleProjects[0].id);
     }
-  }, [filtered, selectedId]);
+  }, [visibleProjects, selectedId]);
 
   const selectedProject =
-    filtered.find((p) => p.id === selectedId) ?? filtered[0] ?? null;
+    visibleProjects.find((p) => p.id === selectedId) ?? visibleProjects[0] ?? null;
 
   const boardStats = useMemo(() => {
     const openRoleTotal = projects.reduce((total, project) => {
@@ -452,6 +475,32 @@ export function ExploreSection({
               : 'pointer-events-none -translate-y-full opacity-0'
           }`}
         >
+          {isGuest ? (
+            <div className="mx-auto flex max-w-7xl flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)]">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--sf-action)]">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-semibold text-[var(--text-primary)]">
+                    {isId ? 'Masuk untuk memakai filter & pencarian' : 'Sign in to use search & filters'}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {isId
+                      ? 'Pratinjau terbatas ditampilkan. Masuk gratis untuk memfilter kampus, skill, dan membuka semua peluang.'
+                      : 'Showing a limited preview. Sign in free to filter by campus, skills, and unlock all opportunities.'}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/login?mode=signin&next=/"
+                className="sf-btn-primary h-9 shrink-0 px-3.5 text-xs"
+              >
+                {isId ? 'Masuk gratis' : 'Sign in free'}
+              </Link>
+            </div>
+          ) : (
+            <>
           {/* Mobile Compact Filter Bar (< lg) */}
           <div className="space-y-2 lg:hidden">
             <div className="flex items-center gap-2">
@@ -684,6 +733,8 @@ export function ExploreSection({
               ))}
             </div>
           </div>
+            </>
+          )}
         </div>
 
         {/* Master-Detail Studio Inspector */}
@@ -746,7 +797,7 @@ export function ExploreSection({
                 </div>
 
                 <div className="divide-y divide-[var(--border-subtle)]">
-                  {filtered.map((project) => {
+                  {visibleProjects.map((project) => {
                     const university = campusFor(project);
                     const roles = openRoles(project);
                     const match = projectMatch(project, matchSkills);
@@ -837,6 +888,32 @@ export function ExploreSection({
                     );
                   })}
                 </div>
+                {isGuest && hiddenGuestCount > 0 && (
+                  <div className="flex flex-col items-start justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--sf-surface-subtle)] px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+                    <div className="flex items-center gap-2.5">
+                      <Lock className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
+                      <div className="text-xs">
+                        <p className="font-semibold text-[var(--text-primary)]">
+                          {isId
+                            ? `+${hiddenGuestCount} peluang lainnya tersembunyi`
+                            : `+${hiddenGuestCount} more opportunities hidden`}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {isId
+                            ? 'Masuk gratis untuk membuka seluruh papan dan semua filter.'
+                            : 'Sign in free to unlock the full board and all filters.'}
+                        </p>
+                      </div>
+                    </div>
+                    <Link
+                      href="/login?mode=signin&next=/opportunities"
+                      className="sf-btn-primary h-9 shrink-0 px-3.5 text-xs"
+                    >
+                      {isId ? 'Masuk untuk lihat semua' : 'Sign in to view all'}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                )}
               </HairlineCard>
             </div>
 
@@ -1053,7 +1130,7 @@ export function ExploreSection({
 
       {/* Mobile Filters Bottom Sheet */}
       <MobileSheet
-        open={mobileFiltersOpen}
+        open={!isGuest && mobileFiltersOpen}
         onClose={() => setMobileFiltersOpen(false)}
         variant="bottom"
         title={isId ? 'Filter proyek' : 'Filter projects'}

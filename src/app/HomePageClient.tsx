@@ -206,13 +206,13 @@ export default function BountyBoardPage({
                 </p>
                 <p className="mt-3 text-xs text-[var(--text-muted)]">
                   {isId
-                    ? 'Gratis selamanya untuk menjelajah & melamar · '
-                    : 'Free forever to browse & apply · '}
+                    ? 'Gratis selamanya untuk menjelajah & melamar · Promo Peluncuran hemat hingga 68% · '
+                    : 'Free forever to browse & apply · Launch Offer up to 68% off · '}
                   <Link
                     href="/pricing"
-                    className="font-medium text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--sf-action)] hover:decoration-[var(--sf-action)]"
+                    className="font-medium text-[var(--sf-action)] underline decoration-[var(--sf-action)]/40 underline-offset-4 transition-colors hover:decoration-[var(--sf-action)]"
                   >
-                    {isId ? 'Lihat paket opsional Plus & Pro' : 'See optional Plus & Pro plans'}
+                    {isId ? 'Lihat promo Plus & Pro' : 'View Plus & Pro promo'}
                   </Link>
                 </p>
               </div>

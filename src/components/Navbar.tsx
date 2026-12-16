@@ -19,6 +19,7 @@ import { TierBadge } from '@/components/subscription/TierBadge';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { ModerationGuardBanner } from '@/components/ModerationGuardBanner';
 import { SiteAnnouncementBanner } from '@/components/SiteAnnouncementBanner';
+import { LaunchPromoBar } from '@/components/LaunchPromoBar';
 import { MobileSheet } from '@/components/ui/MobileSheet';
 import { useIntroState } from '@/components/IntroSplash';
 import { LogoStoryModal, type LogoOriginRect } from '@/components/LogoStoryModal';
@@ -232,6 +233,7 @@ export function Navbar() {
     <>
       <ModerationGuardBanner />
       <SiteAnnouncementBanner />
+      <LaunchPromoBar />
       {/* Onboarding Alert Banner */}
       {!isLoading && needsOnboarding && (
         <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-medium text-[var(--sf-gold)] sm:text-sm">
@@ -359,7 +361,12 @@ export function Navbar() {
                 }`}
               >
                 <CreditCard className="h-4 w-4" aria-hidden="true" />
-                {isId ? 'Harga' : 'Pricing'}
+                <span>{isId ? 'Harga' : 'Pricing'}</span>
+                {tier !== 'pro' && !isAdmin && (
+                  <span className="rounded-full bg-[var(--sf-action)]/12 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--sf-action)]">
+                    {isId ? 'Promo' : 'Promo'}
+                  </span>
+                )}
               </Link>
             </nav>
           </div>
@@ -776,6 +783,11 @@ export function Navbar() {
                 <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {isId ? 'Harga' : 'Pricing'}
               </span>
+              {tier !== 'pro' && !isAdmin && (
+                <span className="rounded-full bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
+                  {isId ? 'Promo -68%' : 'Promo -68%'}
+                </span>
+              )}
             </Link>
 
             {user && (

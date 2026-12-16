@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { BadgeCheck, Briefcase, Check, FileImage, MapPin, Search, SlidersHorizontal, Ticket, X } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Briefcase, Check, FileImage, Lock, MapPin, Search, SlidersHorizontal, Ticket, X } from 'lucide-react';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -28,12 +28,15 @@ import { ROLE_FILTERS, matchesRoleFilter } from '@/lib/roleFilters';
 import { PROJECT_CATEGORIES, matchesCategoryFilter } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 
+const GUEST_OPPORTUNITIES_LIMIT = 4;
+
 function normalizeSkillToken(value: string): string {
   return value.toLowerCase().trim().replace(/[.\s_-]/g, '');
 }
 
 function OpportunitiesContent() {
-  const { profile } = useAuth();
+  const { user, profile, isLoading: authLoading } = useAuth();
+  const isGuest = !authLoading && !user;
   const { language, isId } = useLanguage();
   const {
     visible: filterBarVisible,
@@ -165,6 +168,15 @@ function OpportunitiesContent() {
 
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
+    if (isGuest) {
+      const openProjects = projects.filter((project) => {
+        const hasOpenRole = project.roles.some((role) => role.status === 'Open');
+        const isPosterOnly = project.roles.length === 0 && isValidMediaUrl(project.poster_url);
+        return project.status === 'Open' && (hasOpenRole || isPosterOnly);
+      });
+      return sortProjectsForBoard(openProjects, 'recommended', []);
+    }
+
     const filtered = projects.filter((project) => {
       const hasOpenRole = project.roles.some((role) => role.status === 'Open');
       const isPosterOnly = project.roles.length === 0 && isValidMediaUrl(project.poster_url);
@@ -269,15 +281,23 @@ function OpportunitiesContent() {
     });
 
     return sortProjectsForBoard(filtered, sortBy, userSkills);
-  }, [bestMatch, campusFilter, canMatch, categoryFilter, freeOnly, majorFilter, nearUcOnly, openOnly, posterOnly, projects, roleFilter, searchQuery, selectedSkills, sortBy, userSkills, userUniversityId, verifiedOnly]);
+  }, [bestMatch, campusFilter, canMatch, categoryFilter, freeOnly, isGuest, majorFilter, nearUcOnly, openOnly, posterOnly, projects, roleFilter, searchQuery, selectedSkills, sortBy, userSkills, userUniversityId, verifiedOnly]);
+
+  const visibleProjects = useMemo(
+    () => (isGuest ? filteredProjects.slice(0, GUEST_OPPORTUNITIES_LIMIT) : filteredProjects),
+    [filteredProjects, isGuest]
+  );
+  const hiddenGuestCount = isGuest
+    ? Math.max(0, filteredProjects.length - visibleProjects.length)
+    : 0;
 
   const featuredProjects = sortProjectsForBoard(
-    filteredProjects.filter((project) => isProjectBoosted(project) || isProjectPro(project)),
-    sortBy,
+    visibleProjects.filter((project) => isProjectBoosted(project) || isProjectPro(project)),
+    isGuest ? 'recommended' : sortBy,
     userSkills
   );
   const hasBoostedProjects = featuredProjects.some(isProjectBoosted);
-  const standardProjects = filteredProjects.filter(
+  const standardProjects = visibleProjects.filter(
     (project) => !isProjectBoosted(project) && !isProjectPro(project)
   );
 
@@ -376,7 +396,20 @@ function OpportunitiesContent() {
               <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-3.5">
                 <div className="flex flex-wrap items-center gap-2">
                   {campusOptions.slice(0, 6).map(({ university, count }) => {
-                    const active = campusFilter === university.id;
+                    const active = !isGuest && campusFilter === university.id;
+                    if (isGuest) {
+                      return (
+                        <Link
+                          key={university.id}
+                          href="/login?mode=signin&next=/opportunities"
+                          title={isId ? 'Masuk untuk filter berdasarkan kampus' : 'Sign in to filter by campus'}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--sf-action)]/45 hover:text-[var(--text-primary)]"
+                        >
+                          <span>{university.short_name}</span>
+                          <span className="tabular-nums text-[var(--text-muted)]">{count}</span>
+                        </Link>
+                      );
+                    }
                     return (
                       <button
                         key={university.id}
@@ -410,6 +443,34 @@ function OpportunitiesContent() {
         }`}
       >
         <div className="container mx-auto max-w-7xl px-4 sm:px-6">
+          {isGuest ? (
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)]">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--sf-action)]">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-semibold text-[var(--text-primary)]">
+                    {isId ? 'Filter & pencarian terkunci untuk tamu' : 'Search & filters require sign in'}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {isId
+                      ? 'Masuk gratis dengan email kampus untuk memfilter berdasarkan kampus, jurusan, skill, dan melihat semua peluang.'
+                      : 'Sign in free with your campus email to filter by campus, major, skills, and browse all opportunities.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href="/login?mode=signin&next=/opportunities"
+                  className="sf-btn-primary h-9 px-3.5 text-xs"
+                >
+                  {isId ? 'Masuk untuk buka filter' : 'Sign in to unlock filters'}
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <>
           {/* Mobile Compact Filter Bar (< md) */}
           <div className="space-y-2 md:hidden">
             <div className="flex items-center gap-2">
@@ -688,6 +749,8 @@ function OpportunitiesContent() {
               </button>
             </div>
           </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -761,11 +824,43 @@ function OpportunitiesContent() {
                 </div>
               </section>
             )}
+            {isGuest && hiddenGuestCount > 0 && (
+              <div className="mt-8 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-center sm:p-8">
+                <span className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 text-[var(--sf-action)]">
+                  <Lock className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <h2 className="mt-3 text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                  {isId
+                    ? `+${hiddenGuestCount} peluang kampus lainnya menunggu`
+                    : `+${hiddenGuestCount} more campus opportunities available`}
+                </h2>
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-[var(--text-secondary)]">
+                  {isId
+                    ? 'Masuk gratis untuk melihat seluruh papan peluang, memakai semua filter, dan mengecek skor kecocokan skill kamu.'
+                    : 'Sign in for free to view the full opportunities board, unlock all filters, and see your real skill-match scores.'}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    href="/login?mode=signin&next=/opportunities"
+                    className="sf-btn-primary h-10 px-5 text-xs"
+                  >
+                    {isId ? 'Masuk untuk lihat semua' : 'Sign in to view all'}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    href="/login?mode=signup&next=/opportunities"
+                    className="sf-btn-secondary h-10 px-5 text-xs"
+                  >
+                    {isId ? 'Buat akun gratis' : 'Create free account'}
+                  </Link>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>
       <MobileSheet
-        open={mobileFiltersOpen}
+        open={!isGuest && mobileFiltersOpen}
         onClose={() => setMobileFiltersOpen(false)}
         variant="bottom"
         title={isId ? 'Filter peluang' : 'Filter opportunities'}
