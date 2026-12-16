@@ -14,6 +14,7 @@ import { CampusPartnerBanner } from '@/components/CampusPartnerBanner';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import type { OpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard } from '@/lib/boardSort';
+import { isProjectExpired } from '@/lib/projectDeadline';
 import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { isProjectPro } from '@/lib/subscription';
 import type { HeroOpportunityTrack } from '@/lib/taxonomy';
@@ -67,9 +68,14 @@ export default function BountyBoardPage({
   const profileSkills = useMemo(() => profile?.skill_tags ?? [], [profile?.skill_tags]);
   const matchSkills = profileSkills;
 
+  const activeProjects = useMemo(
+    () => (projects ?? []).filter((project) => !isProjectExpired(project)),
+    [projects]
+  );
+
   const featuredRoles = useMemo<FeaturedRoleCard[]>(() => {
     if (!projects) return [];
-    return projects
+    return activeProjects
       .filter((project) => project.status === 'Open')
       .flatMap((project) =>
         project.roles
@@ -82,11 +88,11 @@ export default function BountyBoardPage({
         return new Date(b.project.created_at).getTime() - new Date(a.project.created_at).getTime();
       })
       .slice(0, 3);
-  }, [projects]);
+  }, [activeProjects, projects]);
 
   const exploreProjects = useMemo(() => {
     if (!projects) return [];
-    const filtered = projects.filter((project) => {
+    const filtered = activeProjects.filter((project) => {
       const hasOpenRole = project.roles.some((role) => role.status === 'Open');
       const isPosterOnly = project.roles.length === 0 && isValidMediaUrl(project.poster_url);
       return (
@@ -96,7 +102,7 @@ export default function BountyBoardPage({
       );
     });
     return sortProjectsForBoard(filtered, 'recommended', matchSkills);
-  }, [campusFilter, matchSkills, projects]);
+  }, [activeProjects, campusFilter, matchSkills, projects]);
 
   const campusOptions = useMemo<ExploreCampusOption[]>(() => {
     const options = new Map<string, ExploreCampusOption>();
@@ -108,7 +114,7 @@ export default function BountyBoardPage({
       });
     });
 
-    (projects ?? []).forEach((project) => {
+    activeProjects.forEach((project) => {
       const university =
         project.university ||
         PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
@@ -127,7 +133,7 @@ export default function BountyBoardPage({
     return Array.from(options.values()).sort(
       (a, b) => b.count - a.count || a.shortName.localeCompare(b.shortName)
     );
-  }, [projects]);
+  }, [activeProjects]);
 
   const campusFilterUniversity =
     campusFilter === 'all'
@@ -158,7 +164,7 @@ export default function BountyBoardPage({
   return (
     <div className="flex-1 bg-sf-canvas pb-16 text-sf-foreground">
       <RevolvingHero
-        projects={projects}
+        projects={projects ? activeProjects : null}
         isLoading={isLoading}
         onSelectCampus={handleSelectCampus}
         onSearchBoard={handleHeroSearch}

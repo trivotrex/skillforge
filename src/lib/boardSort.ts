@@ -1,4 +1,5 @@
 import type { ProjectWithRoles } from '@/types/database';
+import { parseProjectDeadlineMs } from './projectDeadline';
 import { calculateSkillMatch } from './matchmaking';
 import { isProjectBoosted, isProjectPro } from './subscription';
 
@@ -55,8 +56,8 @@ export function sortProjectsForBoard(
     }
 
     if (sortBy === 'closing') {
-      const aDate = a.application_deadline ? new Date(a.application_deadline).getTime() : Number.POSITIVE_INFINITY;
-      const bDate = b.application_deadline ? new Date(b.application_deadline).getTime() : Number.POSITIVE_INFINITY;
+      const aDate = parseProjectDeadlineMs(a.application_deadline) ?? Number.POSITIVE_INFINITY;
+      const bDate = parseProjectDeadlineMs(b.application_deadline) ?? Number.POSITIVE_INFINITY;
       if (aDate === bDate) return 0;
       return aDate < bDate ? -1 : 1;
     }

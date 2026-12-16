@@ -5,6 +5,7 @@ import type {
   ProjectCategory,
   ProjectWithRoles,
 } from '@/types/database';
+import { isProjectExpired, parseProjectDeadlineMs } from '@/lib/projectDeadline';
 
 function makeCuratorProfile(
   id: string,
@@ -167,6 +168,7 @@ export function buildCompetitionKeywords(params: {
 interface CuratedCompetitionSeed {
   id: string;
   creator_id: string;
+  university_id?: string;
   title: string;
   description: string;
   category: ProjectCategory;
@@ -211,6 +213,7 @@ function createCuratedCompetition(seed: CuratedCompetitionSeed): ProjectWithRole
   return {
     id: seed.id,
     creator_id: seed.creator_id,
+    ...(seed.university_id ? { university_id: seed.university_id } : {}),
     creator: makeCuratorProfile(seed.creator_id, seed.meta.organizer_name, isVerified),
     title: seed.title,
     description: seed.description,
@@ -430,7 +433,7 @@ const COMPETITION_SEEDS: CuratedCompetitionSeed[] = [
     description:
       'Hackathon global oleh QNX (BlackBerry) berhadiah $50,000 USD: bangun proyek real-time OS, robotics, IoT, atau sistem embedded menggunakan QNX SDP 8.0 (gratis via QNX Everywhere).',
     category: 'Hackathon',
-    application_deadline: '2026-12-15T23:59:59+07:00',
+    application_deadline: '2026-12-16T02:00:00+07:00',
     time_commitment: 'Gratis · $50K Prize',
     team_size: 4,
     poster_url: '/posters/competitions/qnx-global-hackathon-2026.jpg',
@@ -569,7 +572,7 @@ const COMPETITION_SEEDS: CuratedCompetitionSeed[] = [
     description:
       'Kompetisi startup & entrepreneurship mahasiswa global oleh HETIC University (Prancis): bangun AI agent untuk founder workflows (ideation, market research, go-to-market, investor prep) dengan penilaian UX & critical thinking.',
     category: 'Business Case / Plan',
-    application_deadline: '2026-12-18T23:59:59+07:00',
+    application_deadline: '2026-12-19T05:00:00+07:00',
     time_commitment: 'Gratis · €1,000 Prize',
     team_size: 4,
     poster_url: '/posters/competitions/hetic-founders-ai-2026.png',
@@ -740,7 +743,7 @@ const COMPETITION_SEEDS: CuratedCompetitionSeed[] = [
     description:
       'Hackathon web & AI global terbesar Atlassian berhadiah $120,000 USD: bangun aplikasi web serverless Forge atau remote AI agent untuk ekosistem Jira, Confluence, dan Bitbucket.',
     category: 'Web App',
-    application_deadline: '2026-12-22T23:59:59+07:00',
+    application_deadline: '2026-12-23T03:00:00+07:00',
     time_commitment: 'Gratis · $120K Prize',
     team_size: 4,
     poster_url: '/posters/competitions/codegeist-2026.png',
@@ -1169,7 +1172,7 @@ const COMPETITION_SEEDS: CuratedCompetitionSeed[] = [
     description:
       'Hackathon global oleh Cloud9 Esports & JetBrains (bersama GRID) berhadiah $25,000 USD: bangun aplikasi web esports analytics, coaching tools, atau fan experiences.',
     category: 'Hackathon',
-    application_deadline: '2027-01-12T23:59:59+07:00',
+    application_deadline: '2027-01-13T02:00:00+07:00',
     time_commitment: 'Gratis · $25K Prize',
     team_size: 4,
     poster_url: '/posters/competitions/cloud9-jetbrains-2027.png',
@@ -1242,7 +1245,7 @@ const COMPETITION_SEEDS: CuratedCompetitionSeed[] = [
     description:
       'Hackathon global resmi Twilio berhadiah $30,000 USD: bangun real-time conversational Voice AI agents dan aplikasi komunikasi interaktif berbasis Twilio.',
     category: 'AI & Data Science',
-    application_deadline: '2027-01-25T23:59:59+07:00',
+    application_deadline: '2027-01-26T08:00:00+07:00',
     time_commitment: 'Gratis · $30K Prize',
     team_size: 4,
     poster_url: '/posters/competitions/twilio-voice-ai-2027.png',
@@ -1413,7 +1416,7 @@ const COMPETITION_SEEDS: CuratedCompetitionSeed[] = [
     description:
       'Kompetisi coding & desain aplikasi global resmi Apple bagi mahasiswa: bangun app playground atau aplikasi Xcode orisinal untuk iOS, iPadOS, macOS, atau visionOS (window pengumpulan 8–28 Feb 2027).',
     category: 'Mobile App',
-    application_deadline: '2027-02-28T23:59:59+07:00',
+    application_deadline: '2027-03-01T14:59:59+07:00',
     time_commitment: 'Gratis · WWDC Apple Park',
     team_size: 1,
     poster_url: '/posters/competitions/swift-student-challenge-2027.jpg',
@@ -1438,6 +1441,368 @@ const COMPETITION_SEEDS: CuratedCompetitionSeed[] = [
       extra_keywords: ['apple', 'swift', 'ios', 'mobile app', 'ui/ux', 'xcode', 'wwdc', 'app dev'],
     },
   },
+
+  // =========================================================================
+  // CAMPUS EVENTS & COMPETITIONS — NEAR UNIVERSITAS CIPUTRA / JAWA TIMUR & NATIONAL
+  // =========================================================================
+  {
+    id: 'comp-unmute-poster-2027',
+    creator_id: 'curator-perisai-unmute-poster-2027',
+    title: 'UNMUTE 2027 — Kompetisi Poster Nasional (ITB, Unpad, UPI, Unpar)',
+    description:
+      'Kompetisi poster nasional oleh PERISAI (kolaborasi Satgas Antikekerasan Interkampus ITB, Unpad, UPI, dan Unpar) dengan total hadiah Rp42.000.000. Terbuka bagi mahasiswa seluruh Indonesia.',
+    category: 'Design & Creative',
+    application_deadline: '2026-12-25T23:59:59+07:00',
+    time_commitment: 'Total Hadiah Rp42 Juta · 25 Des',
+    team_size: 1,
+    poster_url: '/posters/competitions/unmute-poster-2027.svg',
+    created_at: '2026-12-16T09:00:00+07:00',
+    meta: {
+      major_division: 'Design & Creative (VCD)',
+      sub_track: 'Poster & Visual Campaign',
+      trust_tier: 'verified',
+      trust_reason:
+        'Resmi diselenggarakan PERISAI (kolaborasi Satgas PPK ITB, Unpad, UPI, dan Unpar) melalui itb.ac.id & bit.ly/UnmuteRegister27.',
+      prize_pool: 'Total Hadiah Rp42.000.000 (seluruh cabang UNMUTE 2027)',
+      registration_fee: 'Cek TOR resmi (bit.ly/UnmuteTOR27)',
+      team_capacity: 'Individu / Tim Mahasiswa & Umum',
+      location_label: 'Online · Nasional (ITB, Unpad, UPI, Unpar)',
+      rundown: [
+        { stage: 'Pendaftaran Peserta', date: '25 Nov – 25 Des 2026' },
+        { stage: 'Batas Akhir Pengumpulan Karya', date: '31 Jan 2027' },
+        { stage: 'Pengumuman Pemenang', date: '3 Apr 2027' },
+      ],
+      registration_url: 'https://bit.ly/UnmuteRegister27',
+      organizer_name: 'PERISAI (ITB · Unpad · UPI · Unpar)',
+      contact: 'IG @unmute2027 · bit.ly/UnmuteTOR27',
+      extra_keywords: ['unmute', 'perisai', 'itb', 'unpad', 'upi', 'unpar', 'poster', 'kampanye visual'],
+    },
+  },
+  {
+    id: 'comp-unmute-esai-2027',
+    creator_id: 'curator-perisai-unmute-esai-2027',
+    title: 'UNMUTE 2027 — Kompetisi Esai Nasional (ITB, Unpad, UPI, Unpar)',
+    description:
+      'Kompetisi esai nasional oleh PERISAI (kolaborasi Satgas Antikekerasan Interkampus ITB, Unpad, UPI, dan Unpar) bertema Unite Against Violence dengan total hadiah Rp42.000.000.',
+    category: 'Research & Academic',
+    application_deadline: '2026-12-25T23:59:59+07:00',
+    time_commitment: 'Total Hadiah Rp42 Juta · 25 Des',
+    team_size: 1,
+    poster_url: '/posters/competitions/unmute-esai-2027.svg',
+    created_at: '2026-12-16T08:55:00+07:00',
+    meta: {
+      major_division: 'Research & Academic',
+      sub_track: 'Esai Nasional & Kebijakan Kampus',
+      trust_tier: 'verified',
+      trust_reason:
+        'Resmi diselenggarakan PERISAI (kolaborasi Satgas PPK ITB, Unpad, UPI, dan Unpar) melalui itb.ac.id & bit.ly/UnmuteRegister27.',
+      prize_pool: 'Total Hadiah Rp42.000.000 (seluruh cabang UNMUTE 2027)',
+      registration_fee: 'Cek TOR resmi (bit.ly/UnmuteTOR27)',
+      team_capacity: 'Individu / Tim Mahasiswa & Umum',
+      location_label: 'Online · Nasional (ITB, Unpad, UPI, Unpar)',
+      rundown: [
+        { stage: 'Pendaftaran Peserta', date: '25 Nov – 25 Des 2026' },
+        { stage: 'Batas Akhir Pengumpulan Karya', date: '31 Jan 2027' },
+        { stage: 'Pengumuman Pemenang', date: '3 Apr 2027' },
+      ],
+      registration_url: 'https://bit.ly/UnmuteRegister27',
+      organizer_name: 'PERISAI (ITB · Unpad · UPI · Unpar)',
+      contact: 'IG @unmute2027 · bit.ly/UnmuteTOR27',
+      extra_keywords: ['unmute', 'perisai', 'itb', 'unpad', 'upi', 'unpar', 'esai', 'essay'],
+    },
+  },
+  {
+    id: 'comp-unmute-film-2027',
+    creator_id: 'curator-perisai-unmute-film-2027',
+    title: 'UNMUTE 2027 — Kompetisi Film Pendek Nasional (ITB, Unpad, UPI, Unpar)',
+    description:
+      'Kompetisi film pendek nasional oleh PERISAI (ITB, Unpad, UPI, Unpar) bertema Unite Against Violence dengan total hadiah Rp42.000.000. Cocok untuk tim produksi film & komunikasi kampus.',
+    category: 'Media & Video',
+    application_deadline: '2026-12-25T23:59:59+07:00',
+    time_commitment: 'Total Hadiah Rp42 Juta · 25 Des',
+    team_size: 4,
+    poster_url: '/posters/competitions/unmute-film-2027.svg',
+    created_at: '2026-12-16T08:50:00+07:00',
+    meta: {
+      major_division: 'Communication & Media',
+      sub_track: 'Film Pendek & Sinematografi',
+      trust_tier: 'verified',
+      trust_reason:
+        'Resmi diselenggarakan PERISAI (kolaborasi Satgas PPK ITB, Unpad, UPI, dan Unpar) melalui itb.ac.id & bit.ly/UnmuteRegister27.',
+      prize_pool: 'Total Hadiah Rp42.000.000 (seluruh cabang UNMUTE 2027)',
+      registration_fee: 'Cek TOR resmi (bit.ly/UnmuteTOR27)',
+      team_capacity: 'Tim Produksi Mahasiswa & Umum',
+      location_label: 'Online · Nasional (ITB, Unpad, UPI, Unpar)',
+      rundown: [
+        { stage: 'Pendaftaran Peserta', date: '25 Nov – 25 Des 2026' },
+        { stage: 'Batas Akhir Pengumpulan Karya', date: '31 Jan 2027' },
+        { stage: 'Pengumuman Pemenang', date: '3 Apr 2027' },
+      ],
+      registration_url: 'https://bit.ly/UnmuteRegister27',
+      organizer_name: 'PERISAI (ITB · Unpad · UPI · Unpar)',
+      contact: 'IG @unmute2027 · bit.ly/UnmuteTOR27',
+      extra_keywords: ['unmute', 'perisai', 'itb', 'film pendek', 'short film', 'sinematografi', 'video'],
+    },
+  },
+  {
+    id: 'comp-lokasi-12-ou-festival-2026',
+    creator_id: 'curator-ou-lokasi-2026',
+    title: 'LOKASI 12 — LKTI Nasional OU Festival 12 (2026/2027)',
+    description:
+      'Lomba Karya Tulis Ilmiah Nasional bagian dari OU Festival 12 bagi tim mahasiswa (2–3 orang dari perguruan tinggi yang sama) untuk menawarkan gagasan solutif isu sosial & pembangunan.',
+    category: 'Research & Academic',
+    application_deadline: '2026-12-29T23:59:59+07:00',
+    time_commitment: 'Full Paper s.d. 29 Des 2026',
+    team_size: 3,
+    poster_url: '/posters/competitions/lokasi-12-ou-festival-2026.svg',
+    created_at: '2026-12-16T08:45:00+07:00',
+    meta: {
+      major_division: 'Research & Academic',
+      sub_track: 'LKTI Nasional',
+      trust_tier: 'community',
+      trust_reason:
+        'Penyelenggara independen Olimp Update Group (ou-festival.com); bukan akun .ac.id/.go.id sehingga tidak diberi lencana terverifikasi.',
+      prize_pool: 'Uang Pembinaan Jutaan Rupiah + Medali + Sertifikat Nasional',
+      registration_fee: 'Rp60.000 (s.d. 20 Des) / Rp75.000 (21–29 Des 2026) per tim',
+      team_capacity: 'Tim 2–3 Mahasiswa (1 Perguruan Tinggi)',
+      location_label: 'Online · Nasional',
+      rundown: [
+        { stage: 'Pengumpulan Full Paper', date: '3 – 29 Des 2026' },
+        { stage: 'Pengumuman Finalis', date: '3 Jan 2027' },
+        { stage: 'Presentasi Final Jenjang Mahasiswa', date: '17 Jan 2027' },
+        { stage: 'Pengumuman Pemenang Nasional', date: '31 Jan 2027' },
+      ],
+      registration_url: 'https://www.ou-festival.com',
+      organizer_name: 'Olimp Update Group (OU Festival 12)',
+      contact: 'ou-festival.com',
+      extra_keywords: ['lokasi 12', 'ou festival', 'lkti', 'karya tulis ilmiah', 'full paper'],
+    },
+  },
+  {
+    id: 'comp-narasi-2027',
+    creator_id: 'curator-narasi-2027',
+    title: 'NARASI 2027 — National Academic Research & Essay Competition',
+    description:
+      'Lomba esai ilmiah nasional daring oleh Yayasan Inteleksa Tuas Indonesia bertema "Transformasi Gagasan, Akselerasi Perubahan" dengan 8 subtema: Teknologi, Ekonomi, Lingkungan, Kesehatan, Pendidikan, Pertanian, Pariwisata, serta Hukum & Sospol.',
+    category: 'Research & Academic',
+    application_deadline: '2027-01-05T23:59:59+07:00',
+    time_commitment: 'Daftar s.d. 5 Jan 2027',
+    team_size: 2,
+    poster_url: '/posters/competitions/narasi-2027.svg',
+    created_at: '2026-12-16T08:40:00+07:00',
+    meta: {
+      major_division: 'Research & Academic',
+      sub_track: 'Esai Ilmiah Nasional (8 Subtema)',
+      trust_tier: 'community',
+      trust_reason:
+        'Diselenggarakan Yayasan Inteleksa Tuas Indonesia (lembaga independen, bukan .ac.id/.go.id).',
+      prize_pool: 'Uang Tunai + Medali + E-Sertifikat + Slot Finalis Nasional',
+      registration_fee: 'Berbayar (cek guidebook resmi)',
+      team_capacity: 'Individu / Tim Mahasiswa Nasional',
+      location_label: 'Online · Nasional',
+      rundown: [
+        { stage: 'Batas Akhir Pendaftaran', date: '5 Jan 2027' },
+        { stage: 'Batas Akhir Pengumpulan Esai', date: '15 Jan 2027' },
+      ],
+      registration_url: 'https://kabarlomba.com',
+      organizer_name: 'Yayasan Inteleksa Tuas Indonesia',
+      contact: 'kabarlomba.com (NARASI 2027)',
+      extra_keywords: ['narasi 2027', 'esai ilmiah', 'teknologi', 'ekonomi', 'lingkungan', 'hukum'],
+    },
+  },
+  {
+    id: 'comp-einstein-science-olimnus-2027',
+    creator_id: 'curator-olimnus-einstein-2027',
+    title: 'Einstein Science Competition 2027 (Olimnus)',
+    description:
+      'Olimpiade sains & kompetisi akademik nasional daring oleh Olimnus bagi pelajar dan mahasiswa Indonesia dengan berbagai bidang keilmuan.',
+    category: 'Research & Academic',
+    application_deadline: '2027-01-05T23:59:59+07:00',
+    time_commitment: 'Daftar s.d. 5 Jan 2027',
+    team_size: 1,
+    poster_url: '/posters/competitions/einstein-science-olimnus-2027.svg',
+    created_at: '2026-12-16T08:35:00+07:00',
+    meta: {
+      major_division: 'Research & Academic',
+      sub_track: 'Olimpiade Sains & Akademik',
+      trust_tier: 'community',
+      trust_reason:
+        'Diselenggarakan platform kompetisi independen Olimnus (olimnus.id); bukan institusi .ac.id/.go.id.',
+      prize_pool: 'Medali + Sertifikat Nasional + Penghargaan Juara',
+      registration_fee: 'Tersedia jalur gratis/berbayar (cek olimnus.id)',
+      team_capacity: 'Individu (Mahasiswa & Pelajar)',
+      location_label: 'Online · Nasional',
+      rundown: [
+        { stage: 'Periode Pendaftaran', date: '10 Des 2026 – 5 Jan 2027' },
+      ],
+      registration_url: 'https://olimnus.id',
+      organizer_name: 'Olimnus Indonesia',
+      contact: 'olimnus.id',
+      extra_keywords: ['einstein', 'science', 'olimpiade', 'sains', 'olimnus'],
+    },
+  },
+  {
+    id: 'comp-diamond-challenge-2027',
+    creator_id: 'curator-diamond-challenge-2027',
+    title: 'Diamond Challenge Business Competition 2027 (International)',
+    description:
+      'Kompetisi business plan & social innovation internasional oleh Horn Entrepreneurship (University of Delaware) yang terbuka bagi tim dari Indonesia dengan jalur Business Innovation dan Social Innovation.',
+    category: 'Business Case / Plan',
+    application_deadline: '2027-01-14T23:59:59+07:00',
+    time_commitment: 'Global Pitch · 14 Jan 2027',
+    team_size: 4,
+    poster_url: '/posters/competitions/diamond-challenge-2027.svg',
+    created_at: '2026-12-16T08:30:00+07:00',
+    meta: {
+      major_division: 'Business & Management (IBM)',
+      sub_track: 'Business & Social Innovation Pitch',
+      trust_tier: 'verified',
+      trust_reason:
+        'Resmi diselenggarakan Horn Entrepreneurship, University of Delaware melalui diamondchallenge.org.',
+      prize_pool: 'International Cash Awards & Summit Invitations',
+      registration_fee: 'Gratis (pendaftaran online resmi)',
+      team_capacity: 'Tim 2–4 Orang (Internasional)',
+      location_label: 'Online · Global (University of Delaware)',
+      rundown: [
+        { stage: 'Submission Deadline', date: '14 Jan 2027' },
+      ],
+      registration_url: 'https://diamondchallenge.org',
+      organizer_name: 'Horn Entrepreneurship · University of Delaware',
+      contact: 'diamondchallenge.org',
+      extra_keywords: ['diamond challenge', 'business plan', 'social innovation', 'pitch', 'entrepreneurship', 'startup'],
+    },
+  },
+  {
+    id: 'comp-wise-uniwara-2027',
+    creator_id: 'curator-wise-uniwara-2027',
+    title: 'WISE Competition 2027 — Esai Ekonomi Nasional (Uniwara Jatim)',
+    description:
+      'Wiranegara National Essay on Economics Education 2027 oleh Universitas PGRI Wiranegara (Pasuruan, Jawa Timur — sekitar 1 jam dari Universitas Ciputra Surabaya). Fokus isu pendidikan & ekonomi nasional.',
+    category: 'Research & Academic',
+    application_deadline: '2027-01-16T23:59:59+07:00',
+    time_commitment: 'Rp15rb · 16 Jan 2027',
+    team_size: 1,
+    poster_url: '/posters/competitions/wise-uniwara-2027.svg',
+    created_at: '2026-12-16T08:25:00+07:00',
+    meta: {
+      major_division: 'Business & Management (IBM)',
+      sub_track: 'Esai Ekonomi & Pendidikan',
+      trust_tier: 'verified',
+      trust_reason:
+        'Resmi diselenggarakan Universitas PGRI Wiranegara (Uniwara), perguruan tinggi terakreditasi di Pasuruan, Jawa Timur.',
+      prize_pool: 'Uang Pembinaan + Sertifikat (5 Peserta Terbaik)',
+      registration_fee: 'Mulai Rp15.000 / esai',
+      team_capacity: 'Individu (Mahasiswa Nasional)',
+      location_label: 'Online · Pasuruan, Jawa Timur (Dekat UC Surabaya)',
+      near_uc: true,
+      rundown: [
+        { stage: 'Batas Pendaftaran Gelombang Terakhir', date: 's.d. 16 Jan 2027' },
+      ],
+      registration_url: 'https://uniwara.ac.id',
+      organizer_name: 'Universitas PGRI Wiranegara (Uniwara)',
+      contact: 'uniwara.ac.id · kabarlomba.com',
+      extra_keywords: ['wise', 'uniwara', 'pasuruan', 'jawa timur', 'surabaya', 'ekonomi', 'esai', 'ibm'],
+    },
+  },
+  {
+    id: 'comp-alepo-umm-2027',
+    creator_id: 'curator-alepo-umm-2027',
+    title: 'ALEPO 2026/2027 — Debat Bahasa Arab Nasional (UMM Malang)',
+    description:
+      'Al-Arabiyah Festival Expo (ALEPO) oleh Prodi Pendidikan Bahasa Arab FAI Universitas Muhammadiyah Malang (UMM, Jawa Timur) dengan cabang Debat Bahasa Arab S1 sistem Asian Parliamentary Debate.',
+    category: 'Research & Academic',
+    application_deadline: '2027-01-20T23:59:59+07:00',
+    time_commitment: 'UMM Malang · 20 Jan 2027',
+    team_size: 3,
+    poster_url: '/posters/competitions/alepo-umm-2027.svg',
+    created_at: '2026-12-16T08:20:00+07:00',
+    meta: {
+      major_division: 'Communication & Media',
+      sub_track: 'Debat Bahasa Arab (Asian Parliamentary)',
+      trust_tier: 'verified',
+      trust_reason:
+        'Resmi diselenggarakan Prodi Pendidikan Bahasa Arab FAI Universitas Muhammadiyah Malang melalui pba.umm.ac.id.',
+      prize_pool: 'Uang Pembinaan + Medali Juara 1–15 + Sertifikat + Kelas Khusus HPI Komda Jatim',
+      registration_fee: 'Cek panduan resmi (pba.umm.ac.id)',
+      team_capacity: 'Tim Mahasiswa S1 (Asian Parliamentary Debate)',
+      location_label: 'Universitas Muhammadiyah Malang (Jawa Timur · Dekat UC)',
+      near_uc: true,
+      rundown: [
+        { stage: 'Pendaftaran Gelombang 1', date: '15 – 31 Des 2026' },
+        { stage: 'Pendaftaran Gelombang 2', date: '1 – 20 Jan 2027' },
+        { stage: 'Pelaksanaan Puncak di Kampus UMM', date: 'Akhir Jan – Feb 2027' },
+      ],
+      registration_url: 'https://pba.umm.ac.id',
+      organizer_name: 'Prodi PBA FAI Universitas Muhammadiyah Malang (UMM)',
+      contact: 'pba.umm.ac.id · alepo2026.carrd.co',
+      extra_keywords: ['alepo', 'umm', 'malang', 'jawa timur', 'debat', 'bahasa arab', 'parliamentary'],
+    },
+  },
+  {
+    id: 'comp-golden-quill-2027',
+    creator_id: 'curator-golden-quill-2027',
+    title: 'Golden Quill 2027 — National Essay Competition',
+    description:
+      'Kompetisi esai nasional oleh Aksa Inovasi Indonesia & Pusbisnas untuk mahasiswa D3/D4/S1, pelajar, dan umum (usia 15–27 tahun) dengan penghargaan Best Paper, Special Distinction, dan publikasi karya.',
+    category: 'Research & Academic',
+    application_deadline: '2027-01-30T23:59:59+07:00',
+    time_commitment: 'Rp15rb · 30 Jan 2027',
+    team_size: 1,
+    poster_url: '/posters/competitions/golden-quill-2027.svg',
+    created_at: '2026-12-16T08:15:00+07:00',
+    meta: {
+      major_division: 'Research & Academic',
+      sub_track: 'Esai Nasional & Publikasi',
+      trust_tier: 'community',
+      trust_reason:
+        'Diselenggarakan lembaga independen Aksa Inovasi Indonesia & Pusbisnas (bukan .ac.id/.go.id).',
+      prize_pool: 'Uang Tunai + Best Paper + Special Distinction + Sertifikat & Publikasi',
+      registration_fee: 'Mulai Rp15.000 / karya',
+      team_capacity: 'Individu (Mahasiswa D3/D4/S1 & Umum 15–27 th)',
+      location_label: 'Online · Nasional',
+      rundown: [
+        { stage: 'Batas Akhir Pendaftaran & Pengumpulan', date: '30 Jan 2027' },
+      ],
+      registration_url: 'https://kabarlomba.com',
+      organizer_name: 'Aksa Inovasi Indonesia & Pusbisnas',
+      contact: 'kabarlomba.com (Golden Quill 2027)',
+      extra_keywords: ['golden quill', 'esai', 'essay', 'best paper', 'publikasi'],
+    },
+  },
+  {
+    id: 'comp-uc-color-run-2027',
+    creator_id: 'curator-uc-color-run-2027',
+    university_id: 'univ-ciputra',
+    title: 'UC Color Run 2027 — Universitas Ciputra Surabaya',
+    description:
+      'Festival lari tahunan resmi Universitas Ciputra Surabaya di kawasan CitraLand CBD Boulevard dengan pilihan kategori 3K, 5K, dan 10K, color powder party, panggung DJ/musik, doorprize, serta bazar UMKM mahasiswa.',
+    category: 'Campus Event',
+    application_deadline: '2027-03-28T23:59:59+07:00',
+    time_commitment: '3K / 5K / 10K · Race 11 Apr 2027',
+    team_size: 1,
+    poster_url: '/posters/competitions/uc-color-run-2027.svg',
+    created_at: '2026-12-16T09:05:00+07:00',
+    meta: {
+      major_division: 'Communication & Media',
+      sub_track: 'Campus Festival, Fun Run & UMKM Bazaar',
+      trust_tier: 'verified',
+      trust_reason:
+        'Event kampus resmi Universitas Ciputra Surabaya melalui situs pendaftaran uccolorrun.com.',
+      prize_pool: 'Jersey + BIB + Medali Finisher + Color Powder + Doorprize & Music Stage',
+      registration_fee: 'Rp150.000 – Rp250.000 (3K / 5K / 10K, tersedia Early Bird)',
+      team_capacity: 'Individu / Komunitas & Mahasiswa',
+      location_label: 'Universitas Ciputra, CitraLand CBD Boulevard, Surabaya',
+      near_uc: true,
+      rundown: [
+        { stage: 'Open Registration (Early Bird & Normal)', date: '5 Des 2026 – 28 Mar 2027' },
+        { stage: 'Race Day, Color Party & Bazar UMKM', date: '11 Apr 2027' },
+      ],
+      registration_url: 'https://uccolorrun.com',
+      organizer_name: 'Universitas Ciputra Surabaya',
+      contact: 'uccolorrun.com',
+      extra_keywords: ['uc', 'universitas ciputra', 'ciputra', 'surabaya', 'citraland', 'color run', 'fun run', '3k', '5k', '10k', 'festival', 'umkm'],
+    },
+  },
 ];
 
 export const CURATED_INDONESIAN_COMPETITIONS: ProjectWithRoles[] =
@@ -1448,18 +1813,11 @@ export const CURATED_INDONESIAN_COMPETITIONS: ProjectWithRoles[] =
  * chronologically by soonest registration deadline first.
  */
 export function getActiveCuratedCompetitions(nowMs = Date.now()): ProjectWithRoles[] {
-  return CURATED_INDONESIAN_COMPETITIONS.filter((competition) => {
-    if (!competition.application_deadline) return true;
-    const deadlineMs = new Date(competition.application_deadline).getTime();
-    if (Number.isNaN(deadlineMs)) return true;
-    return deadlineMs >= nowMs;
-  }).sort((a, b) => {
-    const aMs = a.application_deadline
-      ? new Date(a.application_deadline).getTime()
-      : Number.POSITIVE_INFINITY;
-    const bMs = b.application_deadline
-      ? new Date(b.application_deadline).getTime()
-      : Number.POSITIVE_INFINITY;
+  return CURATED_INDONESIAN_COMPETITIONS.filter(
+    (competition) => !isProjectExpired(competition, nowMs)
+  ).sort((a, b) => {
+    const aMs = parseProjectDeadlineMs(a.application_deadline) ?? Number.POSITIVE_INFINITY;
+    const bMs = parseProjectDeadlineMs(b.application_deadline) ?? Number.POSITIVE_INFINITY;
     return aMs - bMs;
   });
 }

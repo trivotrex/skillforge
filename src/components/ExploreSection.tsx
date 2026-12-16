@@ -48,6 +48,7 @@ import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { getLocaleTag, translateCategory, translateHeroTrack, translateRoleFilter } from '@/lib/i18n';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isValidMediaUrl } from '@/lib/mediaUpload';
+import { formatProjectDeadline, isProjectExpired } from '@/lib/projectDeadline';
 import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
 import {
   PROJECT_CATEGORIES,
@@ -220,9 +221,14 @@ export function ExploreSection({
     return [{ value: 'All', label: isId ? 'Semua kategori' : 'All categories' }, ...base, ...extras];
   }, [isId, language, projects]);
 
+  const nonExpiredProjects = useMemo(
+    () => projects.filter((project) => !isProjectExpired(project)),
+    [projects]
+  );
+
   const filtered = useMemo(() => {
     if (isGuest) {
-      return [...projects].sort((a, b) => {
+      return [...nonExpiredProjects].sort((a, b) => {
         const aOpen = openRoles(a).length > 0;
         const bOpen = openRoles(b).length > 0;
         if (aOpen !== bOpen) return bOpen ? 1 : -1;
@@ -232,7 +238,7 @@ export function ExploreSection({
       });
     }
 
-    const list = projects.filter((project) => {
+    const list = nonExpiredProjects.filter((project) => {
       const hasPoster = isValidMediaUrl(project.poster_url);
       const isPosterOnly = project.roles.length === 0 && hasPoster;
       if (openOnly && (project.status !== 'Open' || (openRoles(project).length === 0 && !isPosterOnly))) {
@@ -326,10 +332,17 @@ export function ExploreSection({
       if (proDiff !== 0) return proDiff;
       return projectMatch(b, matchSkills) - projectMatch(a, matchSkills);
     });
-  }, [category, freeOnly, heroTrack, isGuest, majorFilter, matchSkills, nearUcOnly, openOnly, posterOnly, projects, query, quickFilter, selectedSkills, sort, verifiedOnly]);
+  }, [category, freeOnly, heroTrack, isGuest, majorFilter, matchSkills, nearUcOnly, nonExpiredProjects, openOnly, posterOnly, query, quickFilter, selectedSkills, sort, verifiedOnly]);
 
   const visibleProjects = useMemo(
     () => (isGuest ? filtered.slice(0, GUEST_EXPLORE_LIMIT) : filtered),
+    [filtered, isGuest]
+  );
+  const fadedTeaserProjects = useMemo(
+    () =>
+      isGuest
+        ? filtered.slice(GUEST_EXPLORE_LIMIT, GUEST_EXPLORE_LIMIT + 2)
+        : [],
     [filtered, isGuest]
   );
   const hiddenGuestCount = isGuest
@@ -350,19 +363,19 @@ export function ExploreSection({
     visibleProjects.find((p) => p.id === selectedId) ?? visibleProjects[0] ?? null;
 
   const boardStats = useMemo(() => {
-    const openRoleTotal = projects.reduce((total, project) => {
+    const openRoleTotal = nonExpiredProjects.reduce((total, project) => {
       if (project.status !== 'Open') return total;
       return total + project.roles.filter((role) => role.status === 'Open').length;
     }, 0);
     const campusTotal = new Set(
-      projects
+      nonExpiredProjects
         .filter((project) => project.status === 'Open' && openRoles(project).length > 0)
         .map((project) => project.university_id)
         .filter((id): id is string => Boolean(id))
     ).size;
 
     return { openRoleTotal, campusTotal };
-  }, [projects]);
+  }, [nonExpiredProjects]);
 
   const activeFilterCount =
     (heroTrack !== 'all' ? 1 : 0) +
@@ -889,29 +902,67 @@ export function ExploreSection({
                   })}
                 </div>
                 {isGuest && hiddenGuestCount > 0 && (
-                  <div className="flex flex-col items-start justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--sf-surface-subtle)] px-4 py-4 sm:flex-row sm:items-center sm:px-5">
-                    <div className="flex items-center gap-2.5">
-                      <Lock className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
-                      <div className="text-xs">
-                        <p className="font-semibold text-[var(--text-primary)]">
-                          {isId
-                            ? `+${hiddenGuestCount} peluang lainnya tersembunyi`
-                            : `+${hiddenGuestCount} more opportunities hidden`}
-                        </p>
-                        <p className="text-[11px] text-[var(--text-muted)]">
-                          {isId
-                            ? 'Masuk gratis untuk membuka seluruh papan dan semua filter.'
-                            : 'Sign in free to unlock the full board and all filters.'}
-                        </p>
+                  <div className="relative overflow-hidden border-t border-[var(--border-subtle)]">
+                    {/* Faded teaser rows dissolving to black */}
+                    {fadedTeaserProjects.length > 0 && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none select-none divide-y divide-[var(--border-subtle)] opacity-55 blur-[1px]"
+                      >
+                        {fadedTeaserProjects.map((project) => {
+                          const university = campusFor(project);
+                          const roles = openRoles(project);
+                          return (
+                            <div key={`teaser-${project.id}`} className="px-4 py-4 sm:px-5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                                  {project.title}
+                                </span>
+                                <CategoryPill category={project.category} />
+                              </div>
+                              <div className="mt-1.5 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                                <CampusStamp code={university?.short_name} />
+                                <span>
+                                  {isId
+                                    ? `${roles.length} peran terbuka`
+                                    : `${roles.length} open ${roles.length === 1 ? 'role' : 'roles'}`}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                    </div>
-                    <Link
-                      href="/login?mode=signin&next=/opportunities"
-                      className="sf-btn-primary h-9 shrink-0 px-3.5 text-xs"
+                    )}
+
+                    {/* Fade-to-black curtain with sign-in unlock prompt */}
+                    <div
+                      className={`${
+                        fadedTeaserProjects.length > 0
+                          ? 'absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-b from-black/20 via-black/85 to-black px-5 pb-6 pt-14 text-center'
+                          : 'flex flex-col items-center justify-center bg-gradient-to-b from-black/80 to-black px-5 py-7 text-center'
+                      }`}
                     >
-                      {isId ? 'Masuk untuk lihat semua' : 'Sign in to view all'}
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
+                      <div className="inline-flex items-center gap-2 text-xs font-semibold text-white sm:text-sm">
+                        <Lock className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
+                        <span>
+                          {isId
+                            ? `Masuk untuk membuka +${hiddenGuestCount} peluang lainnya`
+                            : `Sign in to unlock +${hiddenGuestCount} more opportunities`}
+                        </span>
+                      </div>
+                      <p className="mt-1 max-w-sm text-[11px] text-neutral-300">
+                        {isId
+                          ? 'Semua peluang & filter akan terbuka otomatis setelah kamu masuk gratis.'
+                          : 'All opportunities and filters unlock automatically when you sign in for free.'}
+                      </p>
+                      <Link
+                        href="/login?mode=signin&next=/opportunities"
+                        className="sf-btn-primary mt-3.5 h-9 px-4 text-xs"
+                      >
+                        {isId ? 'Masuk untuk membuka' : 'Sign in to unlock'}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
                 )}
               </HairlineCard>
@@ -1049,17 +1100,10 @@ export function ExploreSection({
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                      {selectedProject.application_deadline
-                        ? new Date(selectedProject.application_deadline).toLocaleDateString(
-                            getLocaleTag(language),
-                            {
-                              month: 'short',
-                              day: 'numeric',
-                            }
-                          )
-                        : isId
-                          ? 'Fleksibel'
-                          : 'Rolling'}
+                      {formatProjectDeadline(
+                        selectedProject.application_deadline,
+                        getLocaleTag(language)
+                      ) ?? (isId ? 'Fleksibel' : 'Rolling')}
                     </span>
                   </div>
 
@@ -1419,17 +1463,10 @@ export function ExploreSection({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                {selectedProject.application_deadline
-                  ? new Date(selectedProject.application_deadline).toLocaleDateString(
-                      getLocaleTag(language),
-                      {
-                        month: 'short',
-                        day: 'numeric',
-                      }
-                    )
-                  : isId
-                    ? 'Fleksibel'
-                    : 'Rolling'}
+                {formatProjectDeadline(
+                  selectedProject.application_deadline,
+                  getLocaleTag(language)
+                ) ?? (isId ? 'Fleksibel' : 'Rolling')}
               </span>
             </div>
 

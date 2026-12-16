@@ -21,6 +21,7 @@ import {
   PROJECT_TITLE_MAX_LENGTH,
   validateProjectTextLimits,
 } from '@/lib/projectLimits';
+import { toDeadlineEndOfDayIso } from '@/lib/projectDeadline';
 import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { sanitizeExternalUrl } from '@/lib/posterQr';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -300,7 +301,7 @@ export function ProjectEditorModal({
               description: description.trim(),
               category: resolvedCategory,
               status,
-              application_deadline: deadline ? new Date(deadline).toISOString() : null,
+              application_deadline: toDeadlineEndOfDayIso(deadline),
               time_commitment: commitment.trim(),
               team_size: Math.max(1, Number(teamSize) || 1),
               is_cross_campus: crossCampus,
@@ -356,7 +357,7 @@ export function ProjectEditorModal({
           title: title.trim(),
           description: description.trim(),
           category: resolvedCategory,
-          application_deadline: deadline ? new Date(deadline).toISOString() : null,
+          application_deadline: toDeadlineEndOfDayIso(deadline),
           time_commitment: commitment.trim(),
           team_size: Math.max(1, Number(teamSize) || 1),
           is_cross_campus: crossCampus,

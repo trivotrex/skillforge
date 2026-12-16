@@ -1,4 +1,5 @@
 import type { ProjectWithRoles } from '@/types/database';
+import { isProjectExpired } from '@/lib/projectDeadline';
 
 export interface OpenBoardCounts {
   projects: number;
@@ -17,7 +18,7 @@ export function computeOpenBoardCounts(projects: ProjectWithRoles[]): OpenBoardC
   let roleCount = 0;
   const campusIds = new Set<string>();
   for (const project of projects) {
-    if (project.status !== 'Open') continue;
+    if (project.status !== 'Open' || isProjectExpired(project)) continue;
     const openRoles = project.roles.filter((role) => role.status === 'Open').length;
     if (openRoles === 0) continue;
     projectCount += 1;

@@ -21,6 +21,7 @@ import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import { MobileSheet } from '@/components/ui/MobileSheet';
 import { computeOpenBoardCounts } from '@/lib/boardCounts';
 import { sortProjectsForBoard, type BoardSort } from '@/lib/boardSort';
+import { isProjectExpired } from '@/lib/projectDeadline';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { isProjectBoosted, isProjectPro } from '@/lib/subscription';
@@ -118,12 +119,16 @@ function OpportunitiesContent() {
 
   const userSkills = useMemo(() => profile?.skill_tags ?? [], [profile?.skill_tags]);
   const userUniversityId = profile?.university_id;
-  const counts = projects ? computeOpenBoardCounts(projects) : null;
+  const activeProjects = useMemo(
+    () => (projects ?? []).filter((project) => !isProjectExpired(project)),
+    [projects]
+  );
+  const counts = projects ? computeOpenBoardCounts(activeProjects) : null;
   const canMatch = userSkills.length > 0;
 
   const campusOptions = useMemo(() => {
     const countsByCampus = new Map<string, number>();
-    for (const project of projects ?? []) {
+    for (const project of activeProjects) {
       if (project.status !== 'Open' || !project.university_id) continue;
       const openRoles = project.roles.filter((role) => role.status === 'Open').length;
       if (openRoles === 0) continue;
@@ -133,7 +138,7 @@ function OpportunitiesContent() {
       .map((university) => ({ university, count: countsByCampus.get(university.id) ?? 0 }))
       .filter((option) => option.count > 0)
       .sort((a, b) => b.count - a.count);
-  }, [projects]);
+  }, [activeProjects]);
 
   const campusSelectOptions = useMemo<SelectOption[]>(
     () => [
@@ -169,7 +174,7 @@ function OpportunitiesContent() {
   const filteredProjects = useMemo(() => {
     if (!projects) return [];
     if (isGuest) {
-      const openProjects = projects.filter((project) => {
+      const openProjects = activeProjects.filter((project) => {
         const hasOpenRole = project.roles.some((role) => role.status === 'Open');
         const isPosterOnly = project.roles.length === 0 && isValidMediaUrl(project.poster_url);
         return project.status === 'Open' && (hasOpenRole || isPosterOnly);
@@ -177,7 +182,7 @@ function OpportunitiesContent() {
       return sortProjectsForBoard(openProjects, 'recommended', []);
     }
 
-    const filtered = projects.filter((project) => {
+    const filtered = activeProjects.filter((project) => {
       const hasOpenRole = project.roles.some((role) => role.status === 'Open');
       const isPosterOnly = project.roles.length === 0 && isValidMediaUrl(project.poster_url);
 
@@ -281,10 +286,17 @@ function OpportunitiesContent() {
     });
 
     return sortProjectsForBoard(filtered, sortBy, userSkills);
-  }, [bestMatch, campusFilter, canMatch, categoryFilter, freeOnly, isGuest, majorFilter, nearUcOnly, openOnly, posterOnly, projects, roleFilter, searchQuery, selectedSkills, sortBy, userSkills, userUniversityId, verifiedOnly]);
+  }, [activeProjects, bestMatch, campusFilter, canMatch, categoryFilter, freeOnly, isGuest, majorFilter, nearUcOnly, openOnly, posterOnly, projects, roleFilter, searchQuery, selectedSkills, sortBy, userSkills, userUniversityId, verifiedOnly]);
 
   const visibleProjects = useMemo(
     () => (isGuest ? filteredProjects.slice(0, GUEST_OPPORTUNITIES_LIMIT) : filteredProjects),
+    [filteredProjects, isGuest]
+  );
+  const fadedTeaserProjects = useMemo(
+    () =>
+      isGuest
+        ? filteredProjects.slice(GUEST_OPPORTUNITIES_LIMIT, GUEST_OPPORTUNITIES_LIMIT + 2)
+        : [],
     [filteredProjects, isGuest]
   );
   const hiddenGuestCount = isGuest
@@ -825,34 +837,55 @@ function OpportunitiesContent() {
               </section>
             )}
             {isGuest && hiddenGuestCount > 0 && (
-              <div className="mt-8 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-center sm:p-8">
-                <span className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 text-[var(--sf-action)]">
-                  <Lock className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <h2 className="mt-3 text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                  {isId
-                    ? `+${hiddenGuestCount} peluang kampus lainnya menunggu`
-                    : `+${hiddenGuestCount} more campus opportunities available`}
-                </h2>
-                <p className="mx-auto mt-1.5 max-w-md text-sm text-[var(--text-secondary)]">
-                  {isId
-                    ? 'Masuk gratis untuk melihat seluruh papan peluang, memakai semua filter, dan mengecek skor kecocokan skill kamu.'
-                    : 'Sign in for free to view the full opportunities board, unlock all filters, and see your real skill-match scores.'}
-                </p>
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                  <Link
-                    href="/login?mode=signin&next=/opportunities"
-                    className="sf-btn-primary h-10 px-5 text-xs"
+              <div className="relative mt-4 overflow-hidden rounded-2xl">
+                {/* Faded teaser cards dissolving into black */}
+                {fadedTeaserProjects.length > 0 && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none select-none grid gap-4 md:grid-cols-2 opacity-60 blur-[1px]"
                   >
-                    {isId ? 'Masuk untuk lihat semua' : 'Sign in to view all'}
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                  <Link
-                    href="/login?mode=signup&next=/opportunities"
-                    className="sf-btn-secondary h-10 px-5 text-xs"
-                  >
-                    {isId ? 'Buat akun gratis' : 'Create free account'}
-                  </Link>
+                    {fadedTeaserProjects.map((project) => (
+                      <ProjectCard key={`teaser-${project.id}`} project={project} matchSkills={[]} />
+                    ))}
+                  </div>
+                )}
+
+                {/* Fade-to-black curtain with sign-in unlock prompt */}
+                <div
+                  className={`${
+                    fadedTeaserProjects.length > 0
+                      ? 'absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-b from-black/20 via-black/85 to-black px-6 pb-8 pt-24 text-center'
+                      : 'flex flex-col items-center justify-center bg-gradient-to-b from-black/80 to-black px-6 py-10 text-center'
+                  }`}
+                >
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[var(--sf-action)] backdrop-blur-sm">
+                    <Lock className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <h2 className="mt-3.5 text-lg font-semibold tracking-tight text-white sm:text-xl">
+                    {isId
+                      ? `Masuk untuk membuka +${hiddenGuestCount} peluang lainnya`
+                      : `Sign in to unlock +${hiddenGuestCount} more opportunities`}
+                  </h2>
+                  <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-neutral-300 sm:text-sm">
+                    {isId
+                      ? 'Seluruh peluang kampus, poster lomba, dan semua filter akan terbuka otomatis setelah kamu masuk gratis.'
+                      : 'All campus opportunities, competition posters, and filters unlock automatically as soon as you sign in for free.'}
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                    <Link
+                      href="/login?mode=signin&next=/opportunities"
+                      className="sf-btn-primary h-10 px-5 text-xs"
+                    >
+                      {isId ? 'Masuk untuk membuka' : 'Sign in to unlock'}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href="/login?mode=signup&next=/opportunities"
+                      className="inline-flex h-10 items-center justify-center rounded-md border border-white/20 bg-white/10 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+                    >
+                      {isId ? 'Buat akun gratis' : 'Create free account'}
+                    </Link>
+                  </div>
                 </div>
               </div>
             )}

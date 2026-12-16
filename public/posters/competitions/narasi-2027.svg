@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14532d"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <circle cx="700" cy="140" r="220" fill="#22c55e" opacity="0.14"/>
+  <circle cx="120" cy="880" r="260" fill="#eab308" opacity="0.12"/>
+  <rect x="0" y="0" width="800" height="14" fill="url(#bar)"/>
+  <rect x="64" y="96" width="672" height="52" rx="10" fill="#22c55e" opacity="0.16" stroke="#22c55e" stroke-opacity="0.45"/>
+  <text x="90" y="129" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="21" font-weight="700" letter-spacing="1.5">ESAI ILMIAH NASIONAL · 8 SUBTEMA</text>
+  <text x="64" y="310" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="56" font-weight="800" letter-spacing="-1">NARASI 2027 ESSAY</text>
+  <text x="64" y="378" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="56" font-weight="800" letter-spacing="-1">COMPETITION</text>
+  <text x="64" y="472" fill="#cbd5e1" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="26" font-weight="500">Inovasi Mahasiswa untuk Indonesia</text>
+  <text x="64" y="508" fill="#cbd5e1" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="26" font-weight="500">Masa Depan</text>
+  <rect x="64" y="720" width="672" height="1" fill="#ffffff" opacity="0.16"/>
+  <text x="64" y="775" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="600">PENYELENGGARA</text>
+  <text x="64" y="810" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="25" font-weight="700">Yayasan Inteleksa Tuas Indonesia</text>
+  <rect x="64" y="846" width="672" height="64" rx="12" fill="url(#bar)" opacity="0.95"/>
+  <text x="90" y="886" fill="#0f172a" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="800">Daftar s.d. 5 Jan 2027 · Esai s.d. 15 Jan 2027</text>
+  <text x="64" y="956" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="600">Nasional · Daring</text>
+  <text x="736" y="956" text-anchor="end" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600">SKILLFORGE CURATED</text>
+</svg>
