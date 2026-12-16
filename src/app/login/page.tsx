@@ -10,6 +10,7 @@ import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from '@/lib/universities';
 import { sanitizeAppRedirect } from '@/lib/authRedirect';
+import { isProfileComplete } from '@/lib/profileRequirements';
 import {
   SlidersHorizontal,
   Lock,
@@ -239,13 +240,7 @@ function LoginContent() {
         return;
       }
       const p = res.profile;
-      const isComplete = Boolean(
-        p &&
-        p.full_name &&
-        p.university_id &&
-        p.skill_tags &&
-        p.skill_tags.length > 0
-      );
+      const isComplete = isProfileComplete(p);
       if (isComplete) {
         if (mode === 'signin') {
           completeAuthRedirect();
@@ -453,7 +448,7 @@ function LoginContent() {
               {PRESEEDED_UNIVERSITIES.slice(0, 8).map((university) => (
                 <span
                   key={university.id}
-                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)]"
+                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)]"
                 >
                   {university.short_name}
                 </span>
@@ -504,7 +499,7 @@ function LoginContent() {
                       className="flex cursor-pointer items-center justify-between truncate rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--sf-action)] hover:bg-[var(--bg-elevated)]"
                     >
                       <span className="truncate">{p.full_name.split(' ')[0]}</span>
-                      <span className="ml-1 shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--text-secondary)]">
+                      <span className="ml-1 shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)]">
                         {p.university?.short_name || 'UI'}
                       </span>
                     </button>
@@ -563,7 +558,7 @@ function LoginContent() {
                     </>
                   )}
                 </button>
-                <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-[var(--text-muted)]">
+                <p className="flex items-center justify-center gap-1.5 text-center text-xs text-[var(--text-muted)]">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                   <span>
                     {isId
@@ -574,7 +569,7 @@ function LoginContent() {
 
                 <div className="flex items-center gap-3 pt-1">
                   <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-                  <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                  <span className="text-xs font-medium text-[var(--text-muted)]">
                     {isId ? 'atau lanjutkan dengan email kampus' : 'or continue with campus email'}
                   </span>
                   <div className="h-px flex-1 bg-[var(--border-subtle)]" />
@@ -637,7 +632,7 @@ function LoginContent() {
                       className={inputClassName}
                     />
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-xs text-[var(--text-muted)]">
                     {isId
                       ? 'Kami akan mengirimkan tautan aman melalui email untuk memilih kata sandi baru.'
                       : "We'll email you a secure link to choose a new password."}
@@ -698,7 +693,7 @@ function LoginContent() {
                 </div>
 
                 {mode === 'signup' && (
-                  <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  <p className="text-xs leading-relaxed text-[var(--text-muted)]">
                     {isId ? (
                       <>
                         Dengan membuat akun, kamu secara eksplisit menyetujui{' '}
@@ -880,7 +875,7 @@ function LoginContent() {
                           setError(null);
                           setSuccessMsg(null);
                         }}
-                        className="cursor-pointer text-[11px] font-semibold text-[var(--sf-action)] hover:underline"
+                        className="cursor-pointer text-xs font-semibold text-[var(--sf-action)] hover:underline"
                       >
                         {isId ? 'Lupa kata sandi?' : 'Forgot password?'}
                       </button>
@@ -956,7 +951,7 @@ function LoginContent() {
                 )}
 
                 {mode === 'signup' && (
-                  <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  <p className="text-xs leading-relaxed text-[var(--text-muted)]">
                     {isId ? (
                       <>
                         Dengan membuat akun, kamu secara eksplisit menyetujui{' '}

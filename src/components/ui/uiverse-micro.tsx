@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 
-const MotionButton = motion.button as any;
+const MotionButton = m.button as any;
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 export function LivePulseDot({
@@ -43,7 +43,7 @@ export function AnimatedCheckmark({
       className={className}
       aria-hidden="true"
     >
-      <motion.path
+      <m.path
         d="M3.25 8.5L6.5 11.75L12.75 4.5"
         stroke="currentColor"
         strokeWidth={strokeWidth}
@@ -76,7 +76,7 @@ export function IconSwap({
   return (
     <span className={`relative ${className}`}>
       <AnimatePresence mode="wait" initial={false}>
-        <motion.span
+        <m.span
           key={active ? 'active' : 'idle'}
           initial={reduced ? false : { opacity: 0, scale: 0.72 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -85,7 +85,7 @@ export function IconSwap({
           className="inline-flex items-center justify-center"
         >
           {active ? activeIcon : idleIcon}
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </span>
   );
@@ -114,7 +114,7 @@ export function TactileCheckPill({
       whileTap={reduced ? undefined : { scale: 0.97 }}
       className={`inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors ${
         selected
-          ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+          ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
       } ${className}`}
     >

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { CHAT_REPORT_REASONS } from '@/lib/chatSecurity';
 import { chatClient } from '@/lib/chatClient';
@@ -48,6 +49,7 @@ export function ReportChatModal({
   messagePreview,
   reportedName,
 }: ReportChatModalProps) {
+  const reportDialogRef = useFocusTrap<HTMLDivElement>(isOpen, onClose);
   const { notify } = useToast();
   const { isId } = useLanguage();
   const [reason, setReason] = useState<ChatReportReason>('scam_phishing');
@@ -93,6 +95,8 @@ export function ReportChatModal({
   return (
     <ModalPortal>
       <div
+        ref={reportDialogRef}
+        tabIndex={-1}
         className="fixed inset-0 z-[150] flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 animate-fadeIn"
         data-lenis-prevent
         role="dialog"
@@ -102,7 +106,7 @@ export function ReportChatModal({
         <div className="w-full max-w-md rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden text-[var(--text-primary)]">
           <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[var(--sf-maroon)] flex items-center justify-center">
                 <Flag className="w-4 h-4" />
               </div>
               <div>
@@ -115,7 +119,7 @@ export function ReportChatModal({
                       ? 'Laporkan Percakapan'
                       : 'Report Conversation'}
                 </h3>
-                <p className="text-[11px] text-[var(--text-muted)]">
+                <p className="text-xs text-[var(--text-muted)]">
                   {reportedName
                     ? isId
                       ? `Terkait ${reportedName}`
@@ -139,7 +143,7 @@ export function ReportChatModal({
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
             {messagePreview && (
               <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3 text-xs">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1">
                   {isId ? 'Pesan dipilih' : 'Selected message'}
                 </p>
                 <p className="text-[var(--text-secondary)] line-clamp-3 whitespace-pre-wrap">
@@ -176,7 +180,7 @@ export function ReportChatModal({
                       <span className="block text-xs font-semibold text-[var(--text-primary)]">
                         {localized.label}
                       </span>
-                      <span className="block text-[11px] text-[var(--text-muted)] leading-snug">
+                      <span className="block text-xs text-[var(--text-muted)] leading-snug">
                         {localized.description}
                       </span>
                     </div>
@@ -211,7 +215,7 @@ export function ReportChatModal({
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-xl bg-rose-950/50 border border-rose-800/70 p-2.5 text-xs text-rose-200">
+              <div className="flex items-start gap-2 rounded-xl bg-rose-950/50 border border-rose-800/70 p-2.5 text-xs text-[var(--sf-maroon)]">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -229,7 +233,7 @@ export function ReportChatModal({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-[var(--sf-foreground)] text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {isId ? 'Kirim Laporan' : 'Submit Report'}

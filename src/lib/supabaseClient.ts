@@ -20,7 +20,9 @@ import {
   NotificationPreferences,
   ProjectVouch,
   TrustSummary,
+  ApplicationRequirementKey,
 } from '@/types/database';
+import { isProfileComplete, normalizeApplicantRequirements } from '@/lib/profileRequirements';
 import { normalizeTier } from './subscription';
 import { INITIAL_VOUCHES, computeTrustSummary } from './vouch';
 import {
@@ -369,8 +371,7 @@ export const dataService = {
     search?: string;
     onlyAvailable?: boolean;
   }): Promise<Profile[]> {
-    const isCompletedProfile = (p: Profile) =>
-      Boolean((p.full_name && p.full_name.trim().length > 0) && p.university_id && Array.isArray(p.skill_tags) && p.skill_tags.length > 0);
+    const isCompletedProfile = (p: Profile) => isProfileComplete(p);
     const withProfileTier = (p: Profile): Profile => ({
       ...p,
       subscription_tier: p.subscription_tier ?? 'free',
@@ -602,6 +603,13 @@ export const dataService = {
         ...(projectData.is_pinned !== undefined ? { is_pinned: projectData.is_pinned } : {}),
         ...(projectData.card_theme ? { card_theme: projectData.card_theme } : {}),
         ...(projectData.card_effects ? { card_effects: projectData.card_effects } : {}),
+        ...(projectData.required_applicant_fields !== undefined
+          ? {
+              required_applicant_fields: normalizeApplicantRequirements(
+                projectData.required_applicant_fields
+              ),
+            }
+          : {}),
         owner_tier: projectData.owner_tier ?? 'free',
         is_pro_highlighted: projectData.is_pro_highlighted ?? false,
       };
@@ -616,7 +624,7 @@ export const dataService = {
       let categoryFellBack = false;
 
       // Publish survives optional columns the live schema may not have yet
-      for (let attempt = 0; attempt < 14; attempt += 1) {
+      for (let attempt = 0; attempt < 16; attempt += 1) {
         const { data, error: projError } = await insertProject(payload);
         if (!projError) {
           newProject = data;
@@ -636,6 +644,7 @@ export const dataService = {
           'is_pinned',
           'card_theme',
           'card_effects',
+          'required_applicant_fields',
         ].find((key) => key in payload && isMissingColumnError(projError, key));
         if (missingColumn) {
           console.warn(
@@ -874,6 +883,7 @@ export const dataService = {
       is_pinned?: boolean;
       card_theme?: string | null;
       card_effects?: string[] | null;
+      required_applicant_fields?: ApplicationRequirementKey[] | null;
     }
   ): Promise<void> {
     assertProjectFieldLengths({
@@ -897,6 +907,7 @@ export const dataService = {
         'is_pinned',
         'card_theme',
         'card_effects',
+        'required_applicant_fields',
       ];
       const allColumns = [
         'title',

@@ -135,7 +135,7 @@ export function ApplicationMessageDrawer({
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-[130] overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end animate-fadeIn"
+        className="fixed inset-0 z-[130] overflow-hidden bg-black/62 backdrop-blur-xs flex justify-end animate-fadeIn"
         data-lenis-prevent
       >
         <div className="w-full max-w-lg bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] flex flex-col h-[100dvh] shadow-2xl animate-slideLeft text-[var(--text-primary)]">
@@ -160,7 +160,7 @@ export function ApplicationMessageDrawer({
                   <p className="font-bold">
                     {isId ? 'Pesan Terbuka Setelah Terpilih atau Diterima' : 'Messaging Unlocks Once Shortlisted or Accepted'}
                   </p>
-                  <p className="text-[var(--text-secondary)] text-[11px]">
+                  <p className="text-[var(--text-secondary)] text-xs">
                     {isId
                       ? 'Untuk melindungi privasi mahasiswa dan mencegah spam, utas privat aktif setelah pemimpin proyek memindahkan lamaran ke Terpilih, Wawancara, atau Diterima.'
                       : 'To protect student privacy and prevent spam, private threads activate once the project lead moves this application to Shortlisted, Interviewing, or Accepted.'}
@@ -204,10 +204,10 @@ export function ApplicationMessageDrawer({
                 </button>
               </div>
               <div className="flex-1 flex items-center justify-center p-6">
-                <div className="p-5 rounded-2xl bg-rose-950/35 border border-rose-800/60 text-rose-200 text-xs text-center space-y-2 max-w-sm">
+                <div className="p-5 rounded-2xl bg-rose-950/35 border border-rose-800/60 text-[var(--sf-maroon)] text-xs text-center space-y-2 max-w-sm">
                   <AlertCircle className="w-6 h-6 mx-auto" />
                   <p className="font-bold">{isId ? 'Tidak dapat membuka utas' : 'Unable to open thread'}</p>
-                  <p className="text-rose-200/80">{error || (isId ? 'Percakapan tidak tersedia.' : 'Conversation unavailable.')}</p>
+                  <p className="text-[var(--sf-maroon)]/80">{error || (isId ? 'Percakapan tidak tersedia.' : 'Conversation unavailable.')}</p>
                 </div>
               </div>
             </div>

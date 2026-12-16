@@ -657,11 +657,11 @@ export default function SettingsPage() {
                         <span className="line-through text-[var(--text-muted)] tabular-nums text-xs">
                           {plusCatalog.originalPriceLabel}
                         </span>
-                        <span className="text-[11px] text-[var(--text-muted)]">
+                        <span className="text-xs text-[var(--text-muted)]">
                           {plusCatalog.periodLabel}
                         </span>
                       </div>
-                      <span className="rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
+                      <span className="rounded-full border border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-action)]">
                         {plusCatalog.discountBadge}
                       </span>
                     </div>
@@ -697,11 +697,11 @@ export default function SettingsPage() {
                             ? plusToProCatalog.originalPriceLabel
                             : proCatalog.originalPriceLabel}
                         </span>
-                        <span className="text-[11px] text-[var(--text-muted)]">
+                        <span className="text-xs text-[var(--text-muted)]">
                           {proCatalog.periodLabel}
                         </span>
                       </div>
-                      <span className="rounded-full border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+                      <span className="rounded-full border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-gold)]">
                         {tier === 'plus'
                           ? plusToProCatalog.discountBadge
                           : proCatalog.discountBadge}
@@ -746,7 +746,7 @@ export default function SettingsPage() {
                     {isId ? 'Kamu berada di paket tertinggi.' : 'You are on the highest tier.'}
                   </p>
                 )}
-                <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
                   {isId
                     ? 'Pembayaran QRIS diproses dengan aman. Harga sudah termasuk PPN tanpa biaya tambahan checkout.'
                     : 'QRIS payments are processed securely. Prices include VAT with zero checkout surcharges.'}
@@ -776,7 +776,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={() => void handleCancelMembership()}
                       disabled={isCancelling}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white disabled:opacity-60"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-semibold text-[var(--sf-foreground)] disabled:opacity-60"
                     >
                       {isCancelling ? (
                         <>
@@ -801,7 +801,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => setCancelConfirm(true)}
-                    className="h-8 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 text-xs font-semibold text-rose-300"
+                    className="h-8 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 text-xs font-semibold text-[var(--sf-maroon)]"
                   >
                     {isId ? 'Batalkan keanggotaan' : 'Cancel membership'}
                   </button>
@@ -861,15 +861,15 @@ export default function SettingsPage() {
             </div>
 
             {passwordStatus?.error && (
-              <div className="sf-shake p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-200 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+              <div className="sf-shake p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-[var(--sf-maroon)] text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-[var(--sf-maroon)]" />
                 <span>{passwordStatus.error}</span>
               </div>
             )}
 
             {passwordStatus?.success && (
-              <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-200 text-xs flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+              <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-[var(--sf-emerald-soft)] text-xs flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--sf-emerald-soft)]" />
                 <span>{passwordStatus.success}</span>
               </div>
             )}
@@ -1039,7 +1039,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="p-5 rounded-2xl bg-rose-950/15 border border-rose-500/30 space-y-4">
-          <div className="flex items-center gap-2.5 text-rose-400 font-bold">
+          <div className="flex items-center gap-2.5 text-[var(--sf-maroon)] font-bold">
             <Trash2 className="w-5 h-5" />
             <h2 className="text-base sm:text-lg text-[var(--text-primary)]">
               {isId ? 'Zona Berbahaya' : 'Danger Zone'}
@@ -1057,7 +1057,7 @@ export default function SettingsPage() {
               setDeleteError(null);
               setShowDeleteModal(true);
             }}
-            className="px-4 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/35 text-xs font-semibold transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-[var(--sf-maroon)] border border-rose-500/35 text-xs font-semibold transition-colors cursor-pointer"
           >
             {isId ? 'Hapus Akun Secara Permanen' : 'Delete Account Permanently'}
           </button>
@@ -1067,9 +1067,9 @@ export default function SettingsPage() {
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
         <ModalPortal>
-        <div className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain p-4 bg-black/75 backdrop-blur-sm sm:p-6" data-lenis-prevent>
+        <div className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain p-4 bg-black/62 backdrop-blur-sm sm:p-6" data-lenis-prevent>
           <div className="my-auto bg-[var(--bg-surface)] rounded-3xl max-w-md w-full border border-rose-500/40 p-6 shadow-2xl space-y-4 text-[var(--text-primary)]">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-[var(--sf-maroon)] border border-rose-500/30 flex items-center justify-center">
               <Trash2 className="w-5 h-5" />
             </div>
             <div>
@@ -1084,7 +1084,7 @@ export default function SettingsPage() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="delete-confirm-input" className="block text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Ketik' : 'Type'} <span className="font-mono font-bold text-rose-400">DELETE</span>{' '}
+                {isId ? 'Ketik' : 'Type'} <span className="font-mono font-bold text-[var(--sf-maroon)]">DELETE</span>{' '}
                 {isId ? 'untuk mengonfirmasi' : 'to confirm'}
               </label>
               <input
@@ -1097,7 +1097,7 @@ export default function SettingsPage() {
               />
             </div>
             {deleteError && (
-              <div className="p-2.5 rounded-xl bg-rose-500/15 text-rose-300 text-xs">
+              <div className="p-2.5 rounded-xl bg-rose-500/15 text-[var(--sf-maroon)] text-xs">
                 {deleteError}
               </div>
             )}
@@ -1114,7 +1114,7 @@ export default function SettingsPage() {
                 type="button"
                 disabled={isDeletingAccount || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
                 onClick={handleDeleteAccount}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 px-4 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 px-4 text-[var(--sf-foreground)] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isDeletingAccount ? (
                   <>

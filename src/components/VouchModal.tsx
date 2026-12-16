@@ -13,6 +13,7 @@ import {
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useToast } from '@/components/ui/ToastProvider';
 import type { Profile, Project, RoleNeeded } from '@/types/database';
 
@@ -59,6 +60,7 @@ export function VouchModal({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(isOpen, onClose, dialogRef);
 
   const candidateSkills = Array.from(
     new Set([
@@ -226,7 +228,7 @@ export function VouchModal({
                       onClick={() => toggleSkill(skill)}
                       className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] ${
                         active
-                          ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                          ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
@@ -256,7 +258,7 @@ export function VouchModal({
                     onClick={() => setRating(value)}
                     className={`h-9 rounded-lg border text-xs font-bold tabular-nums transition-colors active:scale-[0.98] ${
                       rating === value
-                        ? 'border-[var(--sf-action)] bg-[var(--sf-action)] text-white'
+                        ? 'border-[var(--sf-action)] bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -290,9 +292,9 @@ export function VouchModal({
             {error && (
               <div
                 role="alert"
-                className="sf-shake flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+                className="sf-shake flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-[var(--sf-maroon)]"
               >
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                <AlertCircle className="h-4 w-4 shrink-0 text-[var(--sf-maroon)]" aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { ExternalLink, Maximize2, QrCode } from 'lucide-react';
 import { detectPosterQr, sanitizeExternalUrl, type DetectedPosterQr } from '@/lib/posterQr';
 import { ExternalLinkConfirmModal } from '@/components/ui/ExternalLinkConfirmModal';
@@ -89,12 +90,13 @@ export function InteractivePosterFrame({
         }`}
       >
         <div className="relative inline-block max-w-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={src}
             alt={alt}
+            width={600}
+            height={800}
             loading="lazy"
-            className={`block w-auto max-w-full rounded object-contain ${imgClassName}`}
+            className={`block h-auto w-auto max-w-full rounded object-contain ${imgClassName}`}
           />
 
           {detectedQr && (
@@ -127,16 +129,16 @@ export function InteractivePosterFrame({
                   ? `Buka tautan QR dari poster ${title || alt}`
                   : `Open QR link from ${title || alt}`
               }
-              className="group/qr absolute z-10 rounded-sm border-2 border-[var(--sf-action)] bg-[var(--sf-action)]/15 shadow-[0_0_0_2px_rgba(255,255,255,0.85)] transition-[background-color,border-color,opacity] duration-150 hover:bg-[var(--sf-action)]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)] cursor-pointer"
+              className="group/qr absolute z-10 rounded-sm border-2 border-[var(--sf-action)] bg-[var(--sf-action-bg)]/15 shadow-[0_0_0_2px_rgba(255,255,255,0.85)] transition-[background-color,border-color,opacity] duration-150 hover:bg-[var(--sf-action-bg)]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)] cursor-pointer"
             >
-              <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--sf-action)] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-sm">
+              <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--sf-action-bg)] px-1.5 py-0.5 text-xs font-semibold text-[var(--sf-foreground)] shadow-sm">
                 {isId ? 'Klik QR' : 'Click QR'}
               </span>
             </button>
           )}
         </div>
 
-        <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-medium text-[var(--sf-text-muted)]">
+        <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-2 px-1 text-xs font-medium text-[var(--sf-text-muted)]">
           {detectedQr ? (
             <button
               type="button"
@@ -151,7 +153,7 @@ export function InteractivePosterFrame({
                   source: 'qr',
                 });
               }}
-              className="inline-flex items-center gap-1 rounded bg-[var(--sf-action)]/12 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-action)] transition-colors hover:bg-[var(--sf-action)]/20 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded bg-[var(--sf-action-bg)]/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-action)] transition-colors hover:bg-[var(--sf-action-bg)]/20 cursor-pointer"
             >
               <QrCode className="h-3 w-3" aria-hidden="true" />
               {isId ? 'QR terdeteksi — Klik untuk buka' : 'QR detected — Click to open'}
@@ -164,7 +166,7 @@ export function InteractivePosterFrame({
           )}
 
           {onOpenLightbox && (
-            <span className="text-[11px] text-[var(--sf-text-muted)] group-hover:text-[var(--sf-foreground)]">
+            <span className="text-xs text-[var(--sf-text-muted)] group-hover:text-[var(--sf-foreground)]">
               {isId ? 'Layar penuh' : 'Full-screen'}
             </span>
           )}

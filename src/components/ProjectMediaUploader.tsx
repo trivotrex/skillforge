@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import Image from 'next/image';
 import { FileImage, ImagePlus, Loader2, Maximize2, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
 import {
   MEDIA_SPECS,
@@ -333,7 +334,7 @@ export function ProjectMediaUploader({
                 {option.attached && (
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-[var(--sf-action)]"
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--sf-action-bg)]"
                   />
                 )}
               </button>
@@ -342,7 +343,7 @@ export function ProjectMediaUploader({
         </div>
 
         <span className="inline-flex items-center gap-1.5 text-xs text-[var(--sf-text-muted)]">
-          <kbd className="rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--sf-foreground)]">
+          <kbd className="rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--sf-foreground)]">
             Ctrl+V
           </kbd>
           <span>{isId ? 'tempel gambar' : 'paste image'}</span>
@@ -383,10 +384,12 @@ export function ProjectMediaUploader({
                 }`}
               >
                 {bannerUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Image
                     src={bannerUrl}
                     alt={isId ? 'Pratinjau spanduk sampul' : 'Cover banner preview'}
+                    width={480}
+                    height={150}
+                    loading="lazy"
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -516,13 +519,15 @@ export function ProjectMediaUploader({
               >
                 {posterUrl ? (
                   <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <Image
                       src={posterUrl}
                       alt={isId ? 'Pratinjau poster proyek' : 'Event poster preview'}
+                      width={240}
+                      height={320}
+                      loading="lazy"
                       className="h-full w-full rounded object-contain"
                     />
-                    <span className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)] transition-colors group-hover:border-[var(--sf-action)]">
+                    <span className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-1.5 py-0.5 text-xs font-medium text-[var(--sf-foreground)] transition-colors group-hover:border-[var(--sf-action)]">
                       <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
                       {isId ? 'Perbesar' : 'Zoom'}
                     </span>
@@ -539,7 +544,7 @@ export function ProjectMediaUploader({
                           ? 'Tarik, klik, atau Ctrl+V'
                           : 'Drop, click, or Ctrl+V'}
                     </span>
-                    <span className="text-[11px] text-[var(--sf-text-quiet)]">
+                    <span className="text-xs text-[var(--sf-text-quiet)]">
                       3:4 · 4:5 · A4
                     </span>
                   </div>
@@ -559,7 +564,7 @@ export function ProjectMediaUploader({
                       {isId ? 'Poster / Flyer Vertikal' : 'Vertical Poster / Flyer'}
                     </p>
                     {posterUrl && posterDimensions && (
-                      <span className="font-mono text-[11px] tabular-nums text-[var(--sf-text-quiet)]">
+                      <span className="font-mono text-xs tabular-nums text-[var(--sf-text-quiet)]">
                         {posterDimensions.width}×{posterDimensions.height} px
                       </span>
                     )}

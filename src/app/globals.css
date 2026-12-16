@@ -16,27 +16,32 @@ html.light {
   --sf-raised: #ecece8;
   --sf-border: rgba(20, 20, 19, 0.09);
   --sf-border-strong: rgba(20, 20, 19, 0.18);
-  --sf-border-hover: rgba(217, 72, 38, 0.45);
+  --sf-border-hover: rgba(194, 61, 29, 0.45);
   --sf-field-border: rgba(20, 20, 19, 0.14);
   --sf-field-bg: #ffffff;
   --sf-foreground: #171716;
   --sf-text-muted: #575652;
   --sf-text-subtle: #62605b;
-  --sf-text-quiet: #787670;
-  --sf-action: #d94826;
-  --sf-action-hover: #b93a1d;
-  --sf-action-subtle: #fbe7df;
+  /* AA: 5.02:1 on --sf-canvas (and 4.71:1 on --sf-rail). */
+  --sf-text-quiet: #6d6b64;
+  /* Accent ink + focus ring. AA with #fff on --sf-action-bg (5.28:1) and on canvas (4.96:1). */
+  --sf-action: #c23d1d;
+  --sf-action-bg: #c23d1d;
+  --sf-action-hover: #a8341a;
+  --sf-action-text: #c23d1d;
+  /* Badge/pill surface: 4.73:1 with --sf-action-text ink. */
+  --sf-action-subtle: #fdf0eb;
   --sf-on-action: #ffffff;
-  --sf-accent: #d94826;
-  --sf-accent-soft: #b93a1d;
-  --sf-indigo: #d94826;
+  --sf-accent: #c23d1d;
+  --sf-accent-soft: #a8341a;
+  --sf-indigo: #c23d1d;
   --sf-gold: #b45309;
   --sf-maroon: #dc2626;
   --sf-emerald: #16a34a;
   --sf-emerald-soft: #15803d;
-  --sf-lavender: #d94826;
-  --sf-cyan: #d94826;
-  --sf-coral: #d94826;
+  --sf-lavender: #c23d1d;
+  --sf-cyan: #c23d1d;
+  --sf-coral: #c23d1d;
   --sf-amber: #b45309;
   --sf-glow: rgba(217, 72, 38, 0.14);
   --background: #f8f8f6;
@@ -48,8 +53,8 @@ html.light {
   --bg-glass: rgba(255, 255, 255, 0.84);
   --text-primary: #171716;
   --text-secondary: #575652;
-  --text-muted: #787670;
-  --text-quiet: #787670;
+  --text-muted: #6d6b64;
+  --text-quiet: #6d6b64;
   --border-subtle: rgba(20, 20, 19, 0.09);
   --border-strong: rgba(20, 20, 19, 0.18);
   --border-hover: rgba(217, 72, 38, 0.45);
@@ -68,29 +73,34 @@ html.dark {
   --sf-raised: #262421;
   --sf-border: rgba(239, 233, 222, 0.09);
   --sf-border-strong: rgba(239, 233, 222, 0.18);
-  --sf-border-hover: rgba(255, 94, 58, 0.45);
+  --sf-border-hover: rgba(255, 107, 71, 0.45);
   --sf-field-border: rgba(239, 233, 222, 0.14);
   --sf-field-bg: #141311;
   --sf-foreground: #efe9de;
   --sf-text-muted: #aaa398;
   --sf-text-subtle: #9c958a;
+  /* AA on --sf-canvas (4.92:1) and --sf-surface (4.68:1). */
   --sf-text-quiet: #8a847a;
-  --sf-action: #e04826;
-  --sf-action-hover: #c63b1c;
+  /* Text/link accent ink: 6.47:1 on canvas, 6.15:1 on surface, 5.92:1 on --sf-action-subtle. */
+  --sf-action: #ff6b47;
+  /* Button fill: 5.02:1 with #fff ink (--sf-on-action); hover 6.20:1. */
+  --sf-action-bg: #c74020;
+  --sf-action-hover: #b0361a;
+  --sf-action-text: #ff6b47;
   --sf-action-subtle: #2a1a17;
   --sf-on-action: #ffffff;
-  --sf-accent: #ff5e3a;
+  --sf-accent: #ff6b47;
   --sf-accent-soft: #ff8c72;
-  --sf-indigo: #ff5e3a;
+  --sf-indigo: #ff6b47;
   --sf-gold: #f59e0b;
   --sf-maroon: #e5484d;
   --sf-emerald: #4cc38a;
   --sf-emerald-soft: #4cc38a;
   --sf-lavender: #ff8c72;
   --sf-cyan: #ff8c72;
-  --sf-coral: #ff5e3a;
+  --sf-coral: #ff6b47;
   --sf-amber: #f59e0b;
-  --sf-glow: rgba(255, 94, 58, 0.16);
+  --sf-glow: rgba(255, 107, 71, 0.16);
   --background: #161513;
   --foreground: #efe9de;
   --bg-canvas: #161513;
@@ -104,11 +114,18 @@ html.dark {
   --text-quiet: #8a847a;
   --border-subtle: rgba(239, 233, 222, 0.09);
   --border-strong: rgba(239, 233, 222, 0.18);
-  --border-hover: rgba(255, 94, 58, 0.45);
+  --border-hover: rgba(255, 107, 71, 0.45);
   color-scheme: dark;
 }
 
 @theme inline {
+  /* 5-step type scale (12px floor for all UI text). */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-sf-canvas: var(--sf-canvas);
@@ -124,6 +141,8 @@ html.dark {
   --color-sf-subtle: var(--sf-text-subtle);
   --color-sf-quiet: var(--sf-text-quiet);
   --color-sf-action: var(--sf-action);
+  --color-sf-action-bg: var(--sf-action-bg);
+  --color-sf-action-text: var(--sf-action-text);
   --color-sf-action-hover: var(--sf-action-hover);
   --color-sf-action-subtle: var(--sf-action-subtle);
   --color-sf-accent: var(--sf-accent);
@@ -216,7 +235,7 @@ html.dark .sf-surface {
 
 .sf-button-primary {
   background-image: none;
-  background-color: var(--sf-action);
+  background-color: var(--sf-action-bg);
   color: var(--sf-on-action);
   font-weight: 600;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -252,12 +271,12 @@ html.dark .sf-surface {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   border-radius: 6px;
   padding: 0.55rem 1rem;
   font-weight: 600;
   color: var(--sf-on-action);
-  background-color: var(--sf-action);
+  background-color: var(--sf-action-bg);
   background-image: none;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, filter 160ms ease;
@@ -436,7 +455,7 @@ html.dark .sf-surface {
 .sf-rotating__word {
   display: inline-block;
   will-change: transform, opacity;
-  animation: sf-rotating-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sf-rotating-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes sf-rotating-in {
@@ -486,8 +505,8 @@ html.dark .sf-surface {
 
 .sf-scroll-reveal {
   transition:
-    opacity 340ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sf-scroll-reveal-pending {
@@ -508,7 +527,7 @@ html.dark .sf-surface {
 .sf-heading-underline {
   background-color: var(--sf-action);
   transform: scaleX(1);
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1) 60ms;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
 }
 
 .sf-scroll-reveal-pending .sf-heading-underline {
@@ -596,6 +615,22 @@ html.dark .sf-surface {
   .sf-btn-primary,
   .sf-btn-secondary {
     min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+
+  /* 44px minimum touch targets for compact icon buttons and controls. */
+  button[class~="h-6"], button[class~="h-7"], button[class~="h-8"], button[class~="h-9"], button[class~="h-10"],
+  a[class~="h-6"], a[class~="h-7"], a[class~="h-8"], a[class~="h-9"], a[class~="h-10"],
+  [role="button"][class~="h-6"], [role="button"][class~="h-7"], [role="button"][class~="h-8"], [role="button"][class~="h-9"],
+  button[class~="w-6"], button[class~="w-7"], button[class~="w-8"], button[class~="w-9"], button[class~="w-10"],
+  a[class~="w-6"], a[class~="w-7"], a[class~="w-8"], a[class~="w-9"], a[class~="w-10"],
+  [role="button"][class~="w-6"], [role="button"][class~="w-7"], [role="button"][class~="w-8"], [role="button"][class~="w-9"],
+  button[class~="size-6"], button[class~="size-7"], button[class~="size-8"], button[class~="size-9"],
+  a[class~="size-6"], a[class~="size-7"], a[class~="size-8"], a[class~="size-9"],
+  [role="button"][class~="size-6"], [role="button"][class~="size-7"], [role="button"][class~="size-8"], [role="button"][class~="size-9"],
+  button[class~="min-h-8"], button[class~="min-h-7"], button[class~="min-h-6"] {
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 
@@ -1189,7 +1224,7 @@ html[data-theme='light'] .sf-fx-shimmer-foil {
 }
 
 .sf-shake {
-  animation: sf-error-shake 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sf-error-shake 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sf-hero-card-shadow {

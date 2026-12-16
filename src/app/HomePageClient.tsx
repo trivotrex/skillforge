@@ -6,10 +6,9 @@ import type { ProjectWithRoles } from '@/types/database';
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { RevolvingHero } from '@/components/RevolvingHero';
+import dynamic from 'next/dynamic';
 import { FeaturedRolesGrid, type FeaturedRoleCard } from '@/components/FeaturedRolesGrid';
 import { ExploreSection, type ExploreCampusOption } from '@/components/ExploreSection';
-import { HowItWorksScrollytelling } from '@/components/HowItWorksScrollytelling';
 import { CampusPartnerBanner } from '@/components/CampusPartnerBanner';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import type { OpenBoardCounts } from '@/lib/boardCounts';
@@ -19,6 +18,16 @@ import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { isProjectPro } from '@/lib/subscription';
 import type { HeroOpportunityTrack } from '@/lib/taxonomy';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
+
+const RevolvingHero = dynamic(() => import('@/components/RevolvingHero').then((mod) => mod.RevolvingHero), {
+  ssr: false,
+  loading: () => <div className="min-h-[420px] w-full" aria-hidden="true" />,
+});
+
+const HowItWorksScrollytelling = dynamic(
+  () => import('@/components/HowItWorksScrollytelling').then((mod) => mod.HowItWorksScrollytelling),
+  { ssr: false, loading: () => <div className="min-h-[320px] w-full" aria-hidden="true" /> }
+);
 
 export default function BountyBoardPage({
   initialCounts,

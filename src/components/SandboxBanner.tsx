@@ -72,7 +72,7 @@ export function SandboxBanner() {
             <div
               role="group"
               aria-label={isId ? 'Pengalih paket demo' : 'Demo plan switcher'}
-              className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[11px] font-semibold"
+              className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-xs font-semibold"
             >
               {PLAN_ORDER.map((plan) => {
                 const isCurrent = subscriptionTier === plan;
@@ -83,7 +83,7 @@ export function SandboxBanner() {
                     onClick={() => void switchDemoTier(plan)}
                     className={`rounded-md px-2 py-0.5 capitalize transition-colors ${
                       isCurrent
-                        ? 'bg-[var(--sf-action)] text-white'
+                        ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -97,7 +97,7 @@ export function SandboxBanner() {
           <button
             type="button"
             onClick={exitSandbox}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
           >
             <LogOut className="h-3 w-3" aria-hidden="true" />
             {isId ? 'Keluar Sandbox' : 'Exit Sandbox'}

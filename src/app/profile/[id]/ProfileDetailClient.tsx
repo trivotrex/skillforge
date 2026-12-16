@@ -326,14 +326,14 @@ export default function PublicProfilePage() {
                       </Link>
                     )}
                     {effectivePerson.trust_score != null && (effectivePerson.vouch_count ?? 0) > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                         <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                         {isId
                           ? `${effectivePerson.trust_score}% Kepercayaan (${effectivePerson.vouch_count})`
                           : `${effectivePerson.trust_score}% Trust (${effectivePerson.vouch_count})`}
                       </span>
                     ) : (
-                      <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                      <span className="text-xs font-medium text-[var(--text-muted)]">
                         {isId ? 'Pembangun baru' : 'New builder'}
                       </span>
                     )}

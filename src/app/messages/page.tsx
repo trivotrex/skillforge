@@ -232,7 +232,7 @@ export default function MessagesPage() {
                   {isId ? 'Pesan' : 'Messages'}
                 </h1>
                 {totalUnread > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--sf-action)] text-white">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]">
                     {totalUnread}
                   </span>
                 )}
@@ -278,9 +278,9 @@ export default function MessagesPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveFilter(tab.id)}
-                  className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                     activeFilter === tab.id
-                      ? 'bg-[var(--sf-action)] text-white border-[var(--sf-action)]'
+                      ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)] border-[var(--sf-action)]'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -295,7 +295,7 @@ export default function MessagesPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedProjectId('all')}
-                  className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer ${
                     selectedProjectId === 'all'
                       ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
                       : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)]'
@@ -308,7 +308,7 @@ export default function MessagesPage() {
                     key={proj.id}
                     type="button"
                     onClick={() => setSelectedProjectId(proj.id)}
-                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer max-w-[160px] ${
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer max-w-[160px] ${
                       selectedProjectId === proj.id
                         ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
                         : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)]'
@@ -330,7 +330,7 @@ export default function MessagesPage() {
               </div>
             ) : loadError ? (
               <div className="p-5 text-center space-y-2">
-                <p className="text-xs font-semibold text-rose-300">{loadError}</p>
+                <p className="text-xs font-semibold text-[var(--sf-maroon)]">{loadError}</p>
                 <button
                   type="button"
                   onClick={() => void loadThreads(false)}
@@ -362,10 +362,18 @@ export default function MessagesPage() {
                       ? 'Coba sesuaikan pencarian atau tab filtermu.'
                       : 'Try adjusting your search or filter tab.'}
                 </p>
-                {threads.length === 0 && (
+                {threads.length === 0 ? (
                   <Link href="/opportunities" className="sf-btn-primary h-9 px-4 text-xs inline-flex">
                     {isId ? 'Jelajahi Peluang' : 'Explore Opportunities'}
                   </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="sf-btn-secondary h-9 px-4 text-xs inline-flex"
+                  >
+                    {isId ? 'Hapus pencarian' : 'Clear search'}
+                  </button>
                 )}
               </div>
             ) : (
@@ -401,7 +409,7 @@ export default function MessagesPage() {
                         {otherName.charAt(0).toUpperCase()}
                       </div>
                       {t.unread_count > 0 && (
-                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--sf-action)] text-white text-[10px] font-bold flex items-center justify-center shadow">
+                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--sf-action-bg)] text-[var(--sf-foreground)] text-xs font-bold flex items-center justify-center shadow">
                           {t.unread_count > 99 ? '99+' : t.unread_count}
                         </span>
                       )}
@@ -418,12 +426,12 @@ export default function MessagesPage() {
                         >
                           {otherName}
                         </span>
-                        <span className="text-[10px] text-[var(--text-muted)] shrink-0">
+                        <span className="text-xs text-[var(--text-muted)] shrink-0">
                           {formatRelativeTime(t.last_message_at || t.updated_at, language)}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                      <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                         <span className="truncate font-medium">
                           {t.role?.role_title || (isId ? 'Peran' : 'Role')} ·{' '}
                           {t.project?.title || (isId ? 'Proyek' : 'Project')}
@@ -432,7 +440,7 @@ export default function MessagesPage() {
 
                       <div className="flex items-center justify-between gap-2">
                         <p
-                          className={`text-[11px] truncate ${
+                          className={`text-xs truncate ${
                             t.unread_count > 0
                               ? 'text-[var(--text-primary)] font-medium'
                               : 'text-[var(--text-muted)]'
@@ -441,7 +449,7 @@ export default function MessagesPage() {
                           {t.is_blocked ? (isId ? 'Percakapan diblokir' : 'Blocked conversation') : preview}
                         </p>
                         <div className="flex items-center gap-1 shrink-0">
-                          {t.is_blocked && <Ban className="w-3 h-3 text-rose-400" />}
+                          {t.is_blocked && <Ban className="w-3 h-3 text-[var(--sf-maroon)]" />}
                           {t.application?.status && (
                             <StatusBadge status={t.application.status} size="sm" showDot={false} />
                           )}
@@ -455,7 +463,7 @@ export default function MessagesPage() {
           </div>
 
           {/* Security Footer */}
-          <div className="shrink-0 px-4 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+          <div className="shrink-0 px-4 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] flex items-center gap-2 text-xs text-[var(--text-muted)]">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--sf-emerald-soft)] shrink-0" />
             <span className="truncate">
               {isId

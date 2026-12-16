@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { useLanguage } from '@/context/LanguageContext';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 const openSheetStack: string[] = [];
 
@@ -37,6 +38,7 @@ export function MobileSheet({
   const { reduced } = useMotionPreference();
   const { isId } = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, undefined, panelRef);
 
   // Touch drag + velocity fling dismissal state (bottom variant only)
   const dragStartRef = useRef<{ y: number; time: number } | null>(null);
@@ -70,12 +72,8 @@ export function MobileSheet({
     };
 
     window.addEventListener('keydown', onKeyDown);
-    const focusTimer = window.setTimeout(() => {
-      panelRef.current?.focus({ preventScroll: true });
-    }, 20);
 
     return () => {
-      window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', onKeyDown);
       const idx = openSheetStack.lastIndexOf(sheetId);
       if (idx !== -1) {
@@ -133,7 +131,7 @@ export function MobileSheet({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={ariaLabel || title || 'Panel'}
+      aria-label={ariaLabel || title || (isId ? 'Panel detail' : 'Detail panel')}
       className={`fixed inset-0 ${zIndexClass} flex ${
         isBottom ? 'items-end justify-center' : 'justify-end'
       } bg-black/55 backdrop-blur-[2px] ${reduced ? '' : 'animate-fadeIn'}`}

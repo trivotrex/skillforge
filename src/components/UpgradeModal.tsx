@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
@@ -110,6 +112,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
   const [localQrDataUrl, setLocalQrDataUrl] = useState<string | null>(null);
   const [isRenderingQr, setIsRenderingQr] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(Boolean(prompt), onClose, dialogRef);
   const lastPromptRef = useRef<UpgradePrompt | null>(null);
   const notifyRef = useRef(notify);
   const refreshRef = useRef<() => Promise<void>>(async () => undefined);
@@ -498,7 +501,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                             ? 'border-[var(--sf-gold)] bg-[var(--sf-gold)]/10'
                             : 'border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/[0.04]'
                           : isSelected
-                            ? 'border-[var(--sf-action)] bg-[var(--sf-action)]/10'
+                            ? 'border-[var(--sf-action)] bg-[var(--sf-action-bg)]/10'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:border-[var(--border-strong)]'
                       }`}
                     >
@@ -508,7 +511,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
                               tier === 'pro'
                                 ? 'border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 text-[var(--sf-gold)]'
                                 : 'border-[var(--sf-action)]/35 bg-[#FF5E3A]/12 text-[var(--sf-action)]'
@@ -517,7 +520,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                             {catalogEntry.discountBadge}
                           </span>
                           {isCurrent && (
-                            <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-[10px] font-semibold text-sf-emerald-soft">
+                            <span className="rounded-full bg-sf-emerald/15 px-1.5 py-0.5 text-xs font-semibold text-sf-emerald-soft">
                               {isId ? 'Paket aktif' : 'Active plan'}
                             </span>
                           )}
@@ -534,7 +537,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                           {catalogEntry.periodLabel}
                         </span>
                         {!isUpgradeCard && (
-                          <span className="text-[11px] text-[var(--text-muted)]">{meta.priceUsdLabel}</span>
+                          <span className="text-xs text-[var(--text-muted)]">{meta.priceUsdLabel}</span>
                         )}
                       </div>
                       <ul className="mt-2.5 space-y-1.5">
@@ -590,7 +593,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                 </label>
 
                 {error && (
-                  <p role="alert" className="sf-shake mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                  <p role="alert" className="sf-shake mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-[var(--sf-maroon)]">
                     {error}
                   </p>
                 )}
@@ -616,7 +619,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                         : `Pay via QRIS · ${effectivePriceLabel}`
                   )}
                 </button>
-                <p className="mt-2.5 flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                <p className="mt-2.5 flex items-center gap-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                   {isId ? 'Checkout QRIS instan · verifikasi otomatis' : 'Instant QRIS checkout · automatic verification'}
                 </p>
@@ -631,30 +634,30 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                   {isRenderingQr ? (
                     <div
                       aria-label={isId ? 'Membuat kode QRIS' : 'Rendering QRIS code'}
-                      className="flex h-[220px] w-[220px] items-center justify-center rounded-lg bg-slate-100 animate-pulse"
+                      className="flex h-[220px] w-[220px] items-center justify-center rounded-lg bg-[var(--sf-surface-subtle)] animate-pulse"
                     >
-                      <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden="true" />
+                      <Loader2 className="h-6 w-6 animate-spin text-[var(--sf-text-subtle)]" aria-hidden="true" />
                     </div>
                   ) : qrSrc ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={qrSrc}
                       alt={isId ? 'Kode pembayaran QRIS' : 'QRIS payment code'}
                       width={240}
                       height={240}
+                      unoptimized
                       className="h-[220px] w-[220px] rounded-lg object-contain"
                     />
                   ) : (
-                    <div className="flex h-[220px] w-[220px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
-                      <QrCode className="h-8 w-8 text-slate-500" aria-hidden="true" />
-                      <p className="text-xs font-semibold text-slate-600">
+                    <div className="flex h-[220px] w-[220px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-4 text-center">
+                      <QrCode className="h-8 w-8 text-[var(--sf-text-quiet)]" aria-hidden="true" />
+                      <p className="text-xs font-semibold text-[var(--sf-text-quiet)]">
                         {isId
                           ? 'Buka halaman pembayaran di bawah untuk melihat kode QRIS kamu'
                           : 'Open the payment page below to view your QRIS code'}
                       </p>
                     </div>
                   )}
-                  <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
+                  <p className="mt-2 text-center text-xs font-medium text-[var(--sf-text-quiet)]">
                     {isId ? 'Pembayaran QRIS' : 'QRIS checkout'}
                   </p>
                 </div>
@@ -692,10 +695,10 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
                   </div>
 
                   <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
-                    <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
+                    <p className="truncate font-mono text-xs text-[var(--text-muted)]">
                       {checkout.order_id}
                     </p>
-                    <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
+                    <p className="truncate font-mono text-xs text-[var(--text-muted)]">
                       {isId ? 'Faktur:' : 'Invoice:'} {checkout.invoice}
                     </p>
                   </div>
@@ -741,7 +744,7 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
               </div>
 
               {paymentStatus !== 'pending' && paymentStatus !== 'paid' && (
-                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-[var(--sf-amber)]">
                   {isId
                     ? `Status QRIS: ${paymentStatus}. Buat kode baru jika faktur ini sudah kedaluwarsa.`
                     : `QRIS status: ${paymentStatus}. Generate a fresh code if this invoice has expired.`}
@@ -749,12 +752,12 @@ export function UpgradeModal({ prompt, onClose }: UpgradeModalProps) {
               )}
 
               {error && (
-                <p role="alert" className="sf-shake rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                <p role="alert" className="sf-shake rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-[var(--sf-maroon)]">
                   {error}
                 </p>
               )}
 
-              <p className="flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
+              <p className="flex items-center gap-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                 {isId
                   ? 'SkillForge tidak pernah menyimpan detail kartu atau kredensial perbankan.'

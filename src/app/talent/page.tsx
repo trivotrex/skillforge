@@ -336,7 +336,7 @@ function TalentDirectoryContent() {
                         onClick={() => setCampusFilter(active ? 'all' : university.id)}
                         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs transition-colors ${
                           active
-                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/10 text-[var(--sf-action)]'
+                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/10 text-[var(--sf-action)]'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -391,14 +391,14 @@ function TalentDirectoryContent() {
                 onClick={() => setMobileFiltersOpen(true)}
                 className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
                   mobileSheetFilterCount > 0
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
                 <span>{isId ? 'Filter' : 'Filters'}</span>
                 {mobileSheetFilterCount > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums text-white">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action-bg)] px-1.5 text-xs font-bold tabular-nums text-[var(--sf-foreground)]">
                     {mobileSheetFilterCount}
                   </span>
                 )}
@@ -633,7 +633,7 @@ function TalentDirectoryContent() {
             }`}
           >
             <span>{isId ? 'Hanya yang tersedia untuk tim' : 'Available for teammates only'}</span>
-            <span className="text-[11px] font-semibold">
+            <span className="text-xs font-semibold">
               {availableOnly ? (isId ? 'Aktif' : 'On') : isId ? 'Mati' : 'Off'}
             </span>
           </button>

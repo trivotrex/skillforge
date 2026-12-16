@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { m, useInView, useReducedMotion } from 'motion/react';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const MotionDiv = motion.div as any;
+const MotionDiv = m.div as any;
 
 export function BorderBeam(_props: {
   className?: string;

@@ -178,19 +178,19 @@ export function CommitteeAdmissionCard() {
               {latest.committee_name} · {orgTypeOptions.find((o) => o.value === latest.organization_type)?.label ?? latest.organization_type}
             </span>
             {latest.status === 'pending' && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-[var(--sf-gold)]">
                 <Clock className="h-3 w-3" />
                 {isId ? 'Menunggu tinjauan' : 'Pending review'}
               </span>
             )}
             {latest.status === 'approved' && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-emerald-soft)]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-[var(--sf-emerald-soft)]">
                 <BadgeCheck className="h-3 w-3" />
                 {isId ? 'Disetujui' : 'Approved'}
               </span>
             )}
             {latest.status === 'declined' && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-rose-400">
+              <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/12 px-2.5 py-0.5 text-xs font-semibold text-[var(--sf-maroon)]">
                 <XCircle className="h-3 w-3" />
                 {isId ? 'Ditolak' : 'Declined'}
               </span>
@@ -210,7 +210,7 @@ export function CommitteeAdmissionCard() {
                 href={safeProofHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-action)] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sf-action)] hover:underline"
               >
                 {isId ? 'Tautan bukti terlampir' : 'Submitted proof link'} <ExternalLink className="h-3 w-3" />
               </a>

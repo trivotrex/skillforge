@@ -2,10 +2,10 @@
 
 import React, { useEffect, useId, useRef } from 'react';
 import { Check, Search, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/context/LanguageContext';
 
-const MotionSpan = motion.span as any;
+const MotionSpan = m.span as any;
 
 export interface SegmentedOption<T extends string> {
   id: T;
@@ -130,7 +130,7 @@ export function CommandSearchBar({
         )}
       </div>
       {activeFilterCount > 0 && (
-        <span className="inline-flex h-7 items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 px-2 text-[11px] font-semibold tabular-nums text-[var(--text-primary)]">
+        <span className="inline-flex h-7 items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action-bg)]/10 px-2 text-xs font-semibold tabular-nums text-[var(--text-primary)]">
           <Check className="h-2.5 w-2.5 text-[var(--sf-action)]" />
           {activeFilterCount}
         </span>

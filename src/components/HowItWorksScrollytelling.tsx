@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import {
   ArrowDown,
   ArrowRight,
@@ -120,7 +120,7 @@ export function HowItWorksScrollytelling() {
                 }`}
               >
                 {isActive && (
-                  <motion.span
+                  <m.span
                     layoutId="how-it-works-mobile-tab"
                     transition={
                       reduced
@@ -159,7 +159,7 @@ export function HowItWorksScrollytelling() {
                     <span
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                         isActive
-                          ? 'border-[var(--sf-action)]/35 bg-[var(--sf-action)]/12 text-[var(--sf-action)]'
+                          ? 'border-[var(--sf-action)]/35 bg-[var(--sf-action-bg)]/12 text-[var(--sf-action)]'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                       }`}
                     >
@@ -186,7 +186,7 @@ export function HowItWorksScrollytelling() {
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
                     {isId ? 'Verifikasi email kampus' : 'Campus email verification'}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sf-emerald-soft)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-xs font-semibold text-[var(--sf-emerald-soft)]">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     {isId ? '.ac.id Terverifikasi' : 'Verified .ac.id'}
                   </span>
@@ -222,7 +222,7 @@ export function HowItWorksScrollytelling() {
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
                     {isId ? 'Profil mahasiswa terverifikasi' : 'Verified student profile'}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     {isId
                       ? `${SAMPLE_VOUCH_SUMMARY.trustScore ?? 96}% Skor Kepercayaan (${SAMPLE_VOUCH_SUMMARY.vouchCount} vouch)`
@@ -256,7 +256,7 @@ export function HowItWorksScrollytelling() {
                       >
                         <Check className="h-3.5 w-3.5 text-[var(--sf-emerald-soft)]" aria-hidden="true" />
                         {item.skill}
-                        <span className="tabular-nums text-[11px] text-[var(--text-muted)]">
+                        <span className="tabular-nums text-xs text-[var(--text-muted)]">
                           +{item.count}
                         </span>
                       </span>
@@ -283,7 +283,7 @@ export function HowItWorksScrollytelling() {
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
                     {isId ? 'Pratinjau Lamar Cepat' : 'Quick Apply preview'}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     {isId ? '88% cocok' : '88% match'}
                   </span>

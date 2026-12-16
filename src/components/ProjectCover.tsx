@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useLanguage } from '@/context/LanguageContext';
 import { translateCategory } from '@/lib/i18n';
 
@@ -43,10 +44,11 @@ export function ProjectCover({
 
   if (resolvedRemoteUrl && !failed) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <Image
         src={resolvedRemoteUrl}
         alt={alt}
+        width={800}
+        height={320}
         loading="lazy"
         onError={() => setFailed(true)}
         className={`w-full object-cover ${className}`}
@@ -72,17 +74,17 @@ export function ProjectCover({
         }}
       />
       <div className="relative flex items-center justify-between gap-3">
-        <span className="font-mono text-[11px] font-medium tracking-wider text-[var(--text-muted)]">
+        <span className="font-mono text-xs font-medium tracking-wider text-[var(--text-muted)]">
           {campusCode ? `SF / ${campusCode.toUpperCase()}` : isId ? 'SF / PROYEK' : 'SF / PROJECT'}
         </span>
         {category && (
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono text-xs text-[var(--text-muted)]">
             {translateCategory(category, language)}
           </span>
         )}
       </div>
       <div className="relative flex items-center gap-2">
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-action)]" />
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-action-bg)]" />
         <span className="h-px flex-1 bg-[var(--border-subtle)]" />
       </div>
     </div>

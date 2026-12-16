@@ -50,7 +50,7 @@ export function ModerationGuardBanner() {
         className="fixed inset-0 z-[260] flex items-center justify-center bg-[var(--bg-canvas)]/95 p-4 backdrop-blur-md"
       >
         <div className="w-full max-w-md rounded-2xl border border-rose-500/35 bg-[var(--bg-surface)] p-6 text-center shadow-2xl space-y-4">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/12 text-rose-400">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/12 text-[var(--sf-maroon)]">
             <Ban className="h-5 w-5" aria-hidden="true" />
           </span>
 
@@ -126,10 +126,10 @@ export function ModerationGuardBanner() {
     return (
       <div
         role="status"
-        className="border-b border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200"
+        className="border-b border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-[var(--sf-maroon)]"
       >
         <div className="container mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-2 text-center">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+          <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--sf-maroon)]" aria-hidden="true" />
           <span>
             <strong className="font-semibold text-[var(--text-primary)]">
               {isId ? `Akun dibatasi${untilLabel}:` : `Account restricted${untilLabel}:`}

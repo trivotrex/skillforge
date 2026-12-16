@@ -34,6 +34,10 @@ import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { PRESEEDED_UNIVERSITIES } from '@/lib/universities';
 import { getCachedProject, clearCachedProject } from '@/lib/projectCache';
 import {
+  APPLICATION_REQUIREMENT_META,
+  normalizeApplicantRequirements,
+} from '@/lib/profileRequirements';
+import {
   Calendar,
   Clock,
   Users,
@@ -272,7 +276,7 @@ function ProjectDetailContent() {
             {(project.is_pinned || project.is_official || boostedProject || proProject) && (
               <div className="flex flex-wrap items-center gap-2">
                 {project.is_pinned && (
-                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-action)]">
+                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/40 bg-[var(--sf-action-bg)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-action)]">
                     <Pin className="h-3 w-3" aria-hidden="true" />
                     {isId ? 'Disematkan' : 'Pinned'}
                   </span>
@@ -321,7 +325,7 @@ function ProjectDetailContent() {
               <div className="flex flex-wrap items-center gap-2">
                 {univ && <CampusStamp code={univ.short_name} city={univ.name} size="md" />}
                 {project.is_cross_campus && (
-                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-action)]">
+                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/35 bg-[var(--sf-action-bg)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-action)]">
                     <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />
                     {isId ? 'Lintas Kampus' : 'Cross-Campus'}
                   </span>
@@ -440,7 +444,7 @@ function ProjectDetailContent() {
                     )}
                   </span>
                   {boostedProject && (
-                    <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/45 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
+                    <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/45 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-gold)]">
                       <Zap className="h-3 w-3" aria-hidden="true" />
                       {boostExpiryLabel
                         ? isId
@@ -592,7 +596,7 @@ function ProjectDetailContent() {
                   <p className="text-xs font-semibold text-[var(--sf-foreground)]">
                     {isId ? 'Tautan Aksi Resmi' : 'External Action Link'}
                   </p>
-                  <p className="truncate font-mono text-[11px] text-[var(--sf-text-muted)]">
+                  <p className="truncate font-mono text-xs text-[var(--sf-text-muted)]">
                     {externalCtaUrl}
                   </p>
                 </div>
@@ -657,6 +661,32 @@ function ProjectDetailContent() {
                 {isId ? 'posisi' : project.roles.length === 1 ? 'position' : 'positions'}
               </span>
             </div>
+
+            {/* Application Requirements Notice */}
+            {(() => {
+              const extraReqs = normalizeApplicantRequirements(project.required_applicant_fields);
+              return (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-3.5 py-2.5 text-xs">
+                  <span className="font-medium text-[var(--sf-text-muted)]">
+                    {isId ? 'Syarat melamar:' : 'Required to apply:'}
+                  </span>
+                  <span className="rounded border border-[var(--sf-border)] bg-[var(--sf-surface)] px-2 py-0.5 font-medium text-[var(--sf-foreground)]">
+                    {isId ? 'Nomor Telepon / WhatsApp' : 'Phone / WhatsApp'}
+                  </span>
+                  {extraReqs.map((reqKey) => {
+                    const meta = APPLICATION_REQUIREMENT_META[reqKey];
+                    return (
+                      <span
+                        key={reqKey}
+                        className="rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action-subtle)] px-2 py-0.5 font-medium text-[var(--sf-action)]"
+                      >
+                        {isId ? meta.shortLabelId : meta.shortLabelEn}
+                      </span>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             <div className="divide-y divide-[var(--sf-border)] border-y border-[var(--sf-border)]">
             {project.roles.map((role, index) => {
@@ -724,7 +754,7 @@ function ProjectDetailContent() {
                                     recommendedTier: 'plus',
                                   })
                                 }
-                                className="inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-foreground)] cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-2 py-1 text-xs font-medium text-[var(--sf-text-muted)] transition-colors hover:text-[var(--sf-foreground)] cursor-pointer"
                               >
                                 <Lock className="h-3 w-3" aria-hidden="true" />
                                 {isId
@@ -751,7 +781,7 @@ function ProjectDetailContent() {
                             </span>
                             <StatusBadge status={existingApplication.status} size="sm" />
                           </div>
-                          <span className="text-[11px] tabular-nums text-[var(--sf-text-muted)]">
+                          <span className="text-xs tabular-nums text-[var(--sf-text-muted)]">
                             {isId ? 'Dikirim' : 'Submitted'}{' '}
                             {new Date(existingApplication.created_at).toLocaleDateString(localeTag)}
                           </span>
@@ -827,7 +857,7 @@ function ProjectDetailContent() {
         {showDeleteConfirm && (
           <ModalPortal>
             <div
-              className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 backdrop-blur-sm sm:p-6"
+              className="fixed inset-0 z-[130] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/62 p-4 backdrop-blur-sm sm:p-6"
               data-lenis-prevent
             >
               <div className="my-auto w-full max-w-md space-y-4 rounded-lg border border-[var(--sf-maroon)]/40 bg-[var(--sf-surface)] p-6 shadow-xl">

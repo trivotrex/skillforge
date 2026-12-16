@@ -445,7 +445,7 @@ function OpportunitiesContent() {
                         onClick={() => setCampusFilter(active ? 'all' : university.id)}
                         className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs transition-colors ${
                           active
-                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/10 text-[var(--sf-action)]'
+                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/10 text-[var(--sf-action)]'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -473,7 +473,7 @@ function OpportunitiesContent() {
                   <p className="font-semibold text-[var(--text-primary)]">
                     {isId ? 'Filter & pencarian terkunci untuk tamu' : 'Search & filters require sign in'}
                   </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-xs text-[var(--text-muted)]">
                     {isId
                       ? 'Masuk gratis dengan email kampus untuk memfilter berdasarkan kampus, jurusan, skill, dan melihat semua peluang.'
                       : 'Sign in free with your campus email to filter by campus, major, skills, and browse all opportunities.'}
@@ -520,14 +520,14 @@ function OpportunitiesContent() {
                 onClick={() => setMobileFiltersOpen(true)}
                 className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-md border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
                   mobileSheetFilterCount > 0
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                     : 'border-sf-border bg-sf-surface text-sf-foreground'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
                 <span>{isId ? 'Filter' : 'Filters'}</span>
                 {mobileSheetFilterCount > 0 && (
-                  <span className="sf-on-action inline-flex h-5 min-w-5 items-center justify-center rounded bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums">
+                  <span className="sf-on-action inline-flex h-5 min-w-5 items-center justify-center rounded bg-[var(--sf-action-bg)] px-1.5 text-xs font-bold tabular-nums">
                     {mobileSheetFilterCount}
                   </span>
                 )}
@@ -618,7 +618,7 @@ function OpportunitiesContent() {
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
                 <span>{isId ? 'Filter' : 'Filters'}</span>
                 {advancedFilterCount > 0 && (
-                  <span className="sf-on-action inline-flex h-4 min-w-4 items-center justify-center rounded bg-[var(--sf-action)] px-1 text-[10px] font-bold tabular-nums">
+                  <span className="sf-on-action inline-flex h-4 min-w-4 items-center justify-center rounded bg-[var(--sf-action-bg)] px-1 text-xs font-bold tabular-nums">
                     {advancedFilterCount}
                   </span>
                 )}
@@ -863,10 +863,10 @@ function OpportunitiesContent() {
                       : 'flex flex-col items-center justify-center bg-gradient-to-b from-black/80 to-black px-6 py-10 text-center'
                   }`}
                 >
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[var(--sf-action)] backdrop-blur-sm">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--sf-border)]/15 bg-[var(--sf-foreground)]/10 text-[var(--sf-action)] backdrop-blur-sm">
                     <Lock className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <h2 className="mt-3.5 text-lg font-semibold tracking-tight text-white sm:text-xl">
+                  <h2 className="mt-3.5 text-lg font-semibold tracking-tight text-[var(--sf-foreground)] sm:text-xl">
                     {isId
                       ? `Masuk untuk membuka +${hiddenGuestCount} peluang lainnya`
                       : `Sign in to unlock +${hiddenGuestCount} more opportunities`}
@@ -886,7 +886,7 @@ function OpportunitiesContent() {
                     </Link>
                     <Link
                       href="/login?mode=signup&next=/opportunities"
-                      className="inline-flex h-10 items-center justify-center rounded-md border border-white/20 bg-white/10 px-5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+                      className="inline-flex h-10 items-center justify-center rounded-md border border-[var(--sf-border)]/20 bg-[var(--sf-foreground)]/10 px-5 text-xs font-semibold text-[var(--sf-foreground)] transition-colors hover:bg-[var(--sf-foreground)]/15"
                     >
                       {isId ? 'Buat akun gratis' : 'Create free account'}
                     </Link>

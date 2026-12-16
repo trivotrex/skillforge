@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { ImagePlus, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -178,10 +179,12 @@ export function ProfileBanner({
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+    <Image
       src={url}
       alt=""
+      width={1200}
+      height={400}
+      loading="lazy"
       onError={() => setFailed(true)}
       className={`h-full w-full object-cover ${className}`}
     />
@@ -214,7 +217,7 @@ export function ProfileAvatar({
     return (
       <span
         style={{ ...style, backgroundColor: preset.color }}
-        className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl font-semibold text-white ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl font-semibold text-[var(--sf-foreground)] ${className}`}
       >
         {initials}
       </span>
@@ -223,8 +226,7 @@ export function ProfileAvatar({
 
   if (url && !failed) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <Image
         src={url}
         alt={
           name
@@ -235,7 +237,11 @@ export function ProfileAvatar({
               ? 'Foto profil'
               : 'Profile photo'
         }
+        width={size}
+        height={size}
         style={style}
+        loading="lazy"
+        unoptimized
         onError={() => setFailed(true)}
         className={`shrink-0 rounded-xl object-cover ${className}`}
       />
@@ -432,7 +438,7 @@ export function ProfileMediaEditor() {
             {isId ? 'Avatar' : 'Avatar'} ({MEDIA_SPECS.avatar.requirementHint}).
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2.5 py-1 text-[11px] font-medium text-sf-emerald-soft">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-sf-emerald/30 bg-sf-emerald/10 px-2.5 py-1 text-xs font-medium text-sf-emerald-soft">
           <ShieldCheck className="h-3.5 w-3.5" />
           {isId ? 'Filter keamanan aktif' : 'Safety filter on'}
         </span>
@@ -491,7 +497,7 @@ export function ProfileMediaEditor() {
             <button
               type="button"
               onClick={() => clear('banner')}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted transition-colors hover:text-rose-400"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted transition-colors hover:text-[var(--sf-maroon)]"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {isId ? 'Hapus' : 'Remove'}
@@ -520,7 +526,7 @@ export function ProfileMediaEditor() {
           <div className="relative">
             <ProfileAvatar url={avatarUrl} name={profile?.full_name} size={64} />
             {(scanning === 'avatar' || uploadingKind === 'avatar') && (
-              <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-sf-canvas/80 text-[10px] font-medium text-sf-foreground backdrop-blur-sm">
+              <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-sf-canvas/80 text-xs font-medium text-sf-foreground backdrop-blur-sm">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               </div>
             )}
@@ -559,7 +565,7 @@ export function ProfileMediaEditor() {
               <button
                 type="button"
                 onClick={() => clear('avatar')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted transition-colors hover:text-rose-400"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sf-border bg-sf-inset px-3 text-xs font-medium text-sf-muted transition-colors hover:text-[var(--sf-maroon)]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {isId ? 'Hapus' : 'Remove'}
@@ -577,7 +583,7 @@ export function ProfileMediaEditor() {
               title={isId ? preset.labelId : preset.label}
               aria-label={isId ? `Gunakan gaya avatar ${preset.labelId}` : `Use ${preset.label} avatar style`}
               style={{ backgroundColor: preset.color }}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl text-[11px] font-semibold text-white transition-transform active:scale-[0.95] ${
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl text-xs font-semibold text-[var(--sf-foreground)] transition-transform active:scale-[0.95] ${
                 avatarUrl === preset.id ? 'ring-2 ring-sf-action ring-offset-2 ring-offset-sf-surface' : ''
               }`}
             >
@@ -598,7 +604,7 @@ export function ProfileMediaEditor() {
           </p>
         )}
         {error && (
-          <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+          <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-[var(--sf-maroon)]">
             {error}
           </p>
         )}

@@ -14,6 +14,7 @@ import type { AuthUserMetadata } from '@/lib/emailAutofill';
 import { normalizeTier } from '@/lib/subscription';
 import { isAdminEmail } from '@/lib/admin';
 import { createOAuthHandshake } from '@/lib/authRedirect';
+import { isProfileComplete } from '@/lib/profileRequirements';
 
 interface AuthContextType {
   user: { id: string; email?: string } | null;
@@ -557,7 +558,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     !isAdmin &&
     user &&
     profile &&
-    (!profile.full_name || !profile.university_id || !profile.skill_tags || profile.skill_tags.length === 0)
+    !isProfileComplete(profile)
   );
 
   return (

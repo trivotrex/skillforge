@@ -394,7 +394,7 @@ export default function ContactPage() {
                         onClick={() => setCategory(option.value)}
                         className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
                           category === option.value
-                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/10 text-[var(--sf-action)]'
+                            ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/10 text-[var(--sf-action)]'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >

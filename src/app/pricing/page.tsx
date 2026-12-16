@@ -373,7 +373,7 @@ export default function PricingPage() {
                       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-medium ${
                         isPro
                           ? 'border-[var(--sf-gold)]/35 bg-[var(--sf-gold)]/10 text-[var(--sf-gold)]'
-                          : 'border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 text-[var(--sf-action)]'
+                          : 'border-[var(--sf-action)]/35 bg-[var(--sf-action-bg)]/10 text-[var(--sf-action)]'
                       }`}
                     >
                       <span>{catalogEntry.discountBadge}</span>
@@ -538,7 +538,7 @@ export default function PricingPage() {
         >
           <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[var(--sf-action)]/35 bg-[var(--bg-surface)] p-6 lg:flex-row lg:items-center">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-2.5 py-1 font-mono text-xs font-medium text-[var(--sf-action)]">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sf-action)]/35 bg-[var(--sf-action-bg)]/10 px-2.5 py-1 font-mono text-xs font-medium text-[var(--sf-action)]">
                 {`${boostCatalog.discountBadge} · ${boostCatalog.promoLabel}`}
               </span>
               <div className="flex flex-wrap items-center gap-2">

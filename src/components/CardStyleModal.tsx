@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { CheckCircle2, Crown, Loader2, Palette, QrCode, X } from 'lucide-react';
 import type { ProjectWithRoles } from '@/types/database';
 import {
@@ -34,6 +35,7 @@ export function CardStyleModal({
   const { isAdmin } = useAuth();
   const { isId } = useLanguage();
   const { notify } = useToast();
+  const styleDialogRef = useFocusTrap<HTMLDivElement>(isOpen, onClose);
 
   const [theme, setTheme] = useState<CardThemeId>('default');
   const [effects, setEffects] = useState<CardEffectId[]>([]);
@@ -220,6 +222,8 @@ export function CardStyleModal({
         }}
       >
         <div
+          ref={styleDialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={isId ? 'Sesuaikan gaya kartu proyek' : 'Customize project card style'}
@@ -227,7 +231,7 @@ export function CardStyleModal({
         >
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/12 text-[var(--sf-action)]">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--sf-action)]/35 bg-[var(--sf-action-bg)]/12 text-[var(--sf-action)]">
                 <Palette className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
@@ -307,7 +311,7 @@ export function CardStyleModal({
             {error && (
               <p
                 role="alert"
-                className="mt-4 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-400"
+                className="mt-4 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-[var(--sf-maroon)]"
               >
                 {error}
               </p>

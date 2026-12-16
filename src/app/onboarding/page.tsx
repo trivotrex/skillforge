@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -156,7 +157,7 @@ function OnboardingContent() {
   const [faculty, setFaculty] = useState('');
   const [major, setMajor] = useState('');
   const [customMajor, setCustomMajor] = useState('');
-  const [cohortYear, setCohortYear] = useState<number>(2024);
+  const [cohortYear, setCohortYear] = useState<string>('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [bio, setBio] = useState('');
@@ -281,7 +282,7 @@ function OnboardingContent() {
     }
 
     if (profile.cohort_year && !isFreshOAuthOrIncomplete) {
-      setCohortYear(profile.cohort_year);
+      setCohortYear(String(profile.cohort_year));
     }
     if (profile.whatsapp_number) setWhatsappNumber(profile.whatsapp_number);
     if (profile.skill_tags && profile.skill_tags.length > 0) {
@@ -343,7 +344,7 @@ function OnboardingContent() {
     }
 
     if (selectedAutofillKeys.cohortYear && autofillResult.cohortYear) {
-      setCohortYear(autofillResult.cohortYear);
+      setCohortYear(String(autofillResult.cohortYear));
     }
 
     if (selectedAutofillKeys.major && autofillResult.major) {
@@ -415,8 +416,9 @@ function OnboardingContent() {
       setError(isId ? 'Masukkan nama lengkapmu.' : 'Please provide your full name.');
       return;
     }
-    if (!selectedUnivId) {
-      setError(isId ? 'Pilih universitas asalmu.' : 'Please select your affiliated university.');
+    const parsedCohort = Number(cohortYear);
+    if (!cohortYear || !Number.isFinite(parsedCohort) || parsedCohort < 2000) {
+      setError(isId ? 'Pilih tahun angkatanmu.' : 'Please select your class year.');
       return;
     }
     const finalMajor = major === 'Other' ? customMajor.trim() : major;
@@ -437,7 +439,9 @@ function OnboardingContent() {
       setIsSaving(true);
       setError(null);
 
-      let matchedUniv = PRESEEDED_UNIVERSITIES.find((u) => u.id === selectedUnivId);
+      let matchedUniv = selectedUnivId
+        ? PRESEEDED_UNIVERSITIES.find((u) => u.id === selectedUnivId)
+        : undefined;
       let targetUnivId = selectedUnivId;
 
       if (selectedUnivId === '__other__') {
@@ -475,11 +479,11 @@ function OnboardingContent() {
 
       await updateProfile({
         full_name: fullName.trim(),
-        university_id: targetUnivId || profile?.university_id,
+        university_id: targetUnivId || fallbackUniv?.id || profile?.university_id,
         university: fallbackUniv,
         faculty: faculty.trim() || profile?.faculty,
         major: finalMajor,
-        cohort_year: Number(cohortYear),
+        cohort_year: parsedCohort,
         whatsapp_number: whatsappNumber.trim(),
         skill_tags: selectedSkills,
         bio: bio.trim(),
@@ -540,8 +544,8 @@ function OnboardingContent() {
           </h1>
           <p className="mx-auto max-w-md text-xs text-[var(--text-secondary)] sm:text-sm">
             {isId
-              ? 'Atur afiliasi kampus, jurusan, dan tag skillmu agar algoritma Pencocokan Cerdas dapat menghubungkanmu dengan proyek dan rekan tim'
-              : 'Set your campus affiliation, major, and skill tags so our Smart Match algorithm can pair you with projects and teammates'}
+              ? 'Isi nama, angkatan, jurusan, dan skillmu terlebih dahulu. Detail lainnya bersifat opsional dan dapat dilengkapi kapan saja.'
+              : 'Fill in your name, class of, major, and skills to get started. Everything else is optional and can be added anytime.'}
           </p>
         </div>
 
@@ -549,11 +553,15 @@ function OnboardingContent() {
         {(() => {
           const milestones = [
             { id: 'account', label: isId ? 'Akun dibuat' : 'Account created', done: true },
-            { id: 'campus-email', label: isId ? 'Email kampus terverifikasi' : 'Campus email verified', done: true },
             {
-              id: 'identity',
-              label: isId ? 'Nama & kampus' : 'Name & campus',
-              done: Boolean(fullName.trim() && (selectedUnivId || customUnivName.trim())),
+              id: 'name',
+              label: isId ? 'Nama' : 'Name',
+              done: Boolean(fullName.trim()),
+            },
+            {
+              id: 'cohort',
+              label: isId ? 'Angkatan' : 'Class of',
+              done: Boolean(cohortYear),
             },
             {
               id: 'academic',
@@ -580,11 +588,11 @@ function OnboardingContent() {
               </div>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                 <div
-                  className="h-full rounded-full bg-[var(--sf-action)] transition-[width] duration-300 ease-out"
+                  className="h-full rounded-full bg-[var(--sf-action-bg)] transition-[width] duration-300 ease-out"
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
+              <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                 {milestones.map((item) => (
                   <span
                     key={item.id}
@@ -620,7 +628,7 @@ function OnboardingContent() {
                   </h2>
                   <p className="text-xs text-[var(--text-secondary)]">
                     {isId ? 'Kami menemukan detail profil dari ' : 'We found profile details from '}
-                    <span className="font-mono text-[11px] text-[var(--text-primary)]">
+                    <span className="font-mono text-xs text-[var(--text-primary)]">
                       {autofillResult.email}
                     </span>
                     {isId
@@ -655,10 +663,12 @@ function OnboardingContent() {
                         className="h-4 w-4 shrink-0 rounded border-[var(--sf-field-border)]"
                       />
                       {item.key === 'avatarUrl' && typeof item.value === 'string' && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        <Image
                           src={item.value}
                           alt={isId ? 'Pratinjau foto akun Google' : 'Google account photo preview'}
+                          width={32}
+                          height={32}
+                          unoptimized
                           className="h-8 w-8 shrink-0 rounded-lg border border-[var(--border-subtle)] object-cover"
                         />
                       )}
@@ -671,7 +681,7 @@ function OnboardingContent() {
                             {item.displayValue}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[var(--text-muted)]">{item.source}</p>
+                        <p className="text-xs text-[var(--text-muted)]">{item.source}</p>
                       </div>
                     </div>
                   </label>
@@ -746,169 +756,58 @@ function OnboardingContent() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Full Name */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              {isId ? 'Nama Lengkap' : 'Full Name'} <span className="text-[var(--sf-maroon)]">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              placeholder={isId ? 'mis. Adrian Pratama' : 'e.g. Adrian Pratama'}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
-            />
-          </div>
-
-          {/* University & WhatsApp Row */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                <Building2 className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                {isId ? 'Universitas Afiliasi' : 'Affiliated University'}{' '}
-                <span className="text-[var(--sf-maroon)]">*</span>
-              </label>
-              <SearchableSelect
-                value={selectedUnivId}
-                onChange={setSelectedUnivId}
-                groups={universityGroups}
-                variant="inset"
-                size="md"
-                className="w-full"
-                placeholder={isId ? 'Pilih universitasmu...' : 'Select your university...'}
-                searchPlaceholder={isId ? 'Cari universitas...' : 'Search universities...'}
-                ariaLabel={isId ? 'Universitas Afiliasi' : 'Affiliated University'}
-              />
+          {/* Required Core Profile Fields */}
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                {isId ? 'Profil Utama' : 'Core Profile'}
+              </h2>
+              <span className="rounded-full bg-[var(--sf-action-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--sf-action)]">
+                {isId ? 'Wajib' : 'Required'}
+              </span>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                <Phone className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                {isId ? 'WhatsApp (Untuk Rekan Tim Diterima)' : 'WhatsApp (For Accepted Teammates)'}
-              </label>
-              <input
-                type="text"
-                placeholder="081234567890"
-                value={whatsappNumber}
-                onChange={(e) => setWhatsappNumber(e.target.value)}
-                className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
-              />
-            </div>
-          </div>
-
-          {/* Custom University Section */}
-          {selectedUnivId === '__other__' && (
-            <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                <Globe className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
-                <span>
-                  {isId
-                    ? 'Verifikasi Kampus Belum Terdaftar atau Internasional'
-                    : 'Verify Unlisted or International Campus'}
-                </span>
-              </div>
-              <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                {isId
-                  ? 'SkillForge memverifikasi afiliasi mahasiswa terhadap registri pendidikan tinggi global dan TLD akademik terakreditasi (.ac.id, .edu, dll.).'
-                  : 'SkillForge verifies student affiliations against the global higher-education registry and accredited academic TLDs (.ac.id, .edu, etc.).'}
-              </p>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-[11px] font-medium text-[var(--text-secondary)]">
-                    {isId ? 'Nama Institusi / Universitas' : 'Institution / University Name'}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={
-                      isId
-                        ? 'mis. Universitas Ciputra atau Monash University'
-                        : 'e.g. Universitas Ciputra or Monash University'
-                    }
-                    value={customUnivName}
-                    onChange={(e) => setCustomUnivName(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] p-2.5 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-medium text-[var(--text-secondary)]">
-                    {isId ? 'Email Kampus atau Domain Web' : 'Campus Email or Web Domain'}
-                  </label>
-                  <div className="flex gap-1.5">
-                    <input
-                      type="text"
-                      placeholder={
-                        isId
-                          ? 'mis. ciputra.ac.id atau student@monash.edu'
-                          : 'e.g. ciputra.ac.id or student@monash.edu'
-                      }
-                      value={customUnivDomain}
-                      onChange={(e) => setCustomUnivDomain(e.target.value)}
-                      className="flex-1 rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] p-2.5 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleVerifyCustomUniv}
-                      disabled={isVerifyingUniv || (!customUnivDomain.trim() && !customUnivName.trim())}
-                      className="sf-btn-primary shrink-0 cursor-pointer px-3 py-2 text-[11px] font-semibold disabled:opacity-40"
-                    >
-                      {isVerifyingUniv ? (
-                        isId ? 'Memeriksa...' : 'Checking...'
-                      ) : (
-                        <>
-                          <Search className="h-3 w-3" aria-hidden="true" />
-                          {isId ? 'Verifikasi' : 'Verify'}
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+            {/* Full Name & Class of Row */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                  {isId ? 'Nama Lengkap' : 'Full Name'} <span className="text-[var(--sf-maroon)]">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder={isId ? 'mis. Adrian Pratama' : 'e.g. Adrian Pratama'}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
+                />
               </div>
 
-              {/* Live Verification Result Box */}
-              {univVerification && (
-                <div
-                  className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors ${
-                    univVerification.isReal
-                      ? 'border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_10%,var(--bg-surface))] text-[var(--text-primary)]'
-                      : 'border-[color-mix(in_srgb,var(--sf-gold)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-gold)_10%,var(--bg-surface))] text-[var(--text-primary)]'
-                  }`}
-                >
-                  {univVerification.isReal ? (
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sf-emerald)]" aria-hidden="true" />
-                  ) : (
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sf-gold)]" aria-hidden="true" />
-                  )}
-                  <div className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2 font-semibold text-[var(--text-primary)]">
-                      <span>{univVerification.institutionName}</span>
-                      {univVerification.isReal && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_14%,var(--bg-surface))] px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
-                          <Check className="h-3 w-3" aria-hidden="true" />
-                          {isId ? 'Institusi Terverifikasi' : 'Verified Institution'}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[var(--text-secondary)]">{univVerification.message}</p>
-                    {univVerification.country && (
-                      <p className="text-[10px] text-[var(--text-muted)]">
-                        {isId ? 'Lokasi:' : 'Location:'} {univVerification.country}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <Calendar className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                  {isId ? 'Angkatan' : 'Class of'}{' '}
+                  <span className="text-[var(--sf-maroon)]">*</span>
+                </label>
+                <CustomSelect
+                  value={cohortYear}
+                  onChange={(val) => setCohortYear(val)}
+                  options={cohortOptions}
+                  searchable={false}
+                  variant="inset"
+                  size="md"
+                  className="w-full"
+                  placeholder={isId ? 'Pilih tahun angkatan...' : 'Select your class year...'}
+                  ariaLabel={isId ? 'Angkatan' : 'Class of'}
+                />
+              </div>
             </div>
-          )}
 
-          {/* Major & Cohort Row */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Major */}
             <div className="space-y-1.5">
               <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                 <GraduationCap className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                {isId ? 'Jurusan Kuliah' : 'University Major'}{' '}
+                {isId ? 'Jurusan Kuliah' : 'Major'}{' '}
                 <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <SearchableSelect
@@ -920,7 +819,7 @@ function OnboardingContent() {
                 className="w-full"
                 placeholder={isId ? 'Pilih jurusanmu...' : 'Select your major...'}
                 searchPlaceholder={isId ? 'Cari jurusan...' : 'Search majors...'}
-                ariaLabel={isId ? 'Jurusan Kuliah' : 'University Major'}
+                ariaLabel={isId ? 'Jurusan Kuliah' : 'Major'}
               />
 
               {major === 'Other' && (
@@ -935,112 +834,272 @@ function OnboardingContent() {
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                <Calendar className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                {isId ? 'Tahun Angkatan' : 'Cohort Year'}{' '}
-                <span className="text-[var(--sf-maroon)]">*</span>
-              </label>
-              <CustomSelect
-                value={String(cohortYear)}
-                onChange={(val) => setCohortYear(Number(val))}
-                options={cohortOptions}
-                searchable={false}
-                variant="inset"
-                size="md"
-                className="w-full"
-                ariaLabel={isId ? 'Tahun Angkatan' : 'Cohort Year'}
+            {/* Skill Tags Selector */}
+            <div className="space-y-2.5">
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                  {isId ? 'Skill' : 'Skills'} <span className="text-[var(--sf-maroon)]">*</span>
+                </label>
+                <span className="text-xs text-[var(--text-muted)]">
+                  {isId
+                    ? `Pilih minimal 1 skill (${selectedSkills.length} dipilih)`
+                    : `Select at least 1 skill (${selectedSkills.length} selected)`}
+                </span>
+              </div>
+
+              <SkillCombobox
+                value={selectedSkills}
+                onChange={setSelectedSkills}
+                placeholder={
+                  isId
+                    ? 'Cari 80+ skill atau tekan Enter untuk tambah kustom...'
+                    : 'Search 80+ skills or press Enter to add custom...'
+                }
+                ariaLabel={isId ? 'Skill' : 'Skills'}
               />
             </div>
           </div>
 
-          {/* Skill Tags Selector */}
-          <div className="space-y-2.5 pt-2">
-            <div>
-              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                {isId ? 'Tag Skill' : 'Skill Tags'} <span className="text-[var(--sf-maroon)]">*</span>
-              </label>
-              <span className="text-xs text-[var(--text-muted)]">
-                {isId
-                  ? `Pilih skillmu (${selectedSkills.length} dipilih)`
-                  : `Select your skills (${selectedSkills.length} selected)`}
+          {/* Optional Profile Details */}
+          <div className="space-y-5 border-t border-[var(--border-subtle)] pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  {isId ? 'Detail Tambahan' : 'Additional Details'}
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  {isId
+                    ? 'Opsional sekarang. Nomor telepon (dan CV/portofolio jika diminta proyek) akan diminta saat melamar peran.'
+                    : 'Optional for now. Phone number (and CV/links if a project requires them) will be asked when applying to a role.'}
+                </p>
+              </div>
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-muted)]">
+                {isId ? 'Opsional' : 'Optional'}
               </span>
             </div>
 
-            <SkillCombobox
-              value={selectedSkills}
-              onChange={setSelectedSkills}
-              placeholder={
-                isId
-                  ? 'Cari 80+ skill atau tekan Enter untuk tambah kustom...'
-                  : 'Search 80+ skills or press Enter to add custom...'
-              }
-              ariaLabel={isId ? 'Tag Skill' : 'Skill Tags'}
-            />
-          </div>
+            {/* University & WhatsApp Row */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <Building2 className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                  {isId ? 'Universitas Afiliasi' : 'Affiliated University'}{' '}
+                  <span className="text-xs font-normal text-[var(--text-muted)]">
+                    ({isId ? 'Opsional' : 'Optional'})
+                  </span>
+                </label>
+                <SearchableSelect
+                  value={selectedUnivId}
+                  onChange={setSelectedUnivId}
+                  groups={universityGroups}
+                  variant="inset"
+                  size="md"
+                  className="w-full"
+                  placeholder={isId ? 'Pilih universitasmu...' : 'Select your university...'}
+                  searchPlaceholder={isId ? 'Cari universitas...' : 'Search universities...'}
+                  ariaLabel={isId ? 'Universitas Afiliasi' : 'Affiliated University'}
+                />
+              </div>
 
-          {/* Bio & Portfolio URL */}
-          <div className="space-y-4 pt-2">
-            <div className="space-y-1.5">
-              <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                <FileText className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
-                {isId ? 'Bio Singkat' : 'Short Bio'}
-              </label>
-              <textarea
-                rows={3}
-                placeholder={
-                  isId
-                    ? 'Beberapa kalimat tentang studi, pengalaman proyek sebelumnya, atau minatmu...'
-                    : 'A couple of sentences about what you study, your past project experiences, or your interests...'
-                }
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                className="w-full resize-none rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
-              />
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                  <Phone className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                  {isId ? 'Nomor Telepon / WhatsApp' : 'Phone / WhatsApp Number'}{' '}
+                  <span className="text-xs font-normal text-[var(--text-muted)]">
+                    ({isId ? 'Opsional' : 'Optional'})
+                  </span>
+                </label>
+                <input
+                  type="tel"
+                  placeholder="081234567890"
+                  value={whatsappNumber}
+                  onChange={(e) => setWhatsappNumber(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
+                />
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                  <LinkIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                  {isId ? 'URL Portofolio' : 'Portfolio URL'}
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://your-portfolio.com"
-                  value={portfolioUrl}
-                  onChange={(e) => setPortfolioUrl(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
-                />
-              </div>
+            {/* Custom University Section */}
+            {selectedUnivId === '__other__' && (
+              <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                  <Globe className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
+                  <span>
+                    {isId
+                      ? 'Verifikasi Kampus Belum Terdaftar atau Internasional'
+                      : 'Verify Unlisted or International Campus'}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {isId
+                    ? 'SkillForge memverifikasi afiliasi mahasiswa terhadap registri pendidikan tinggi global dan TLD akademik terakreditasi (.ac.id, .edu, dll.).'
+                    : 'SkillForge verifies student affiliations against the global higher-education registry and accredited academic TLDs (.ac.id, .edu, etc.).'}
+                </p>
 
-              <div className="space-y-1.5">
-                <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                  <LinkIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                  {isId ? 'URL GitHub' : 'GitHub URL'}
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://github.com/username"
-                  value={githubUrl}
-                  onChange={(e) => setGithubUrl(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
-                />
-              </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-[var(--text-secondary)]">
+                      {isId ? 'Nama Institusi / Universitas' : 'Institution / University Name'}
+                    </label>
+                    <input
+                      type="text"
+                      placeholder={
+                        isId
+                          ? 'mis. Universitas Ciputra atau Monash University'
+                          : 'e.g. Universitas Ciputra or Monash University'
+                      }
+                      value={customUnivName}
+                      onChange={(e) => setCustomUnivName(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] p-2.5 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
+                    />
+                  </div>
 
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-[var(--text-secondary)]">
+                      {isId ? 'Email Kampus atau Domain Web' : 'Campus Email or Web Domain'}
+                    </label>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        placeholder={
+                          isId
+                            ? 'mis. ciputra.ac.id atau student@monash.edu'
+                            : 'e.g. ciputra.ac.id or student@monash.edu'
+                        }
+                        value={customUnivDomain}
+                        onChange={(e) => setCustomUnivDomain(e.target.value)}
+                        className="flex-1 rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-surface)] p-2.5 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleVerifyCustomUniv}
+                        disabled={isVerifyingUniv || (!customUnivDomain.trim() && !customUnivName.trim())}
+                        className="sf-btn-primary shrink-0 cursor-pointer px-3 py-2 text-xs font-semibold disabled:opacity-40"
+                      >
+                        {isVerifyingUniv ? (
+                          isId ? 'Memeriksa...' : 'Checking...'
+                        ) : (
+                          <>
+                            <Search className="h-3 w-3" aria-hidden="true" />
+                            {isId ? 'Verifikasi' : 'Verify'}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Verification Result Box */}
+                {univVerification && (
+                  <div
+                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors ${
+                      univVerification.isReal
+                        ? 'border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_10%,var(--bg-surface))] text-[var(--text-primary)]'
+                        : 'border-[color-mix(in_srgb,var(--sf-gold)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-gold)_10%,var(--bg-surface))] text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {univVerification.isReal ? (
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sf-emerald)]" aria-hidden="true" />
+                    ) : (
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sf-gold)]" aria-hidden="true" />
+                    )}
+                    <div className="space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2 font-semibold text-[var(--text-primary)]">
+                        <span>{univVerification.institutionName}</span>
+                        {univVerification.isReal && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-[color-mix(in_srgb,var(--sf-emerald)_35%,transparent)] bg-[color-mix(in_srgb,var(--sf-emerald)_14%,var(--bg-surface))] px-2 py-0.5 text-xs font-semibold text-[var(--sf-emerald-soft)]">
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                            {isId ? 'Institusi Terverifikasi' : 'Verified Institution'}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[var(--text-secondary)]">{univVerification.message}</p>
+                      {univVerification.country && (
+                        <p className="text-xs text-[var(--text-muted)]">
+                          {isId ? 'Lokasi:' : 'Location:'} {univVerification.country}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Bio & Links */}
+            <div className="space-y-4">
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
                   <FileText className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                  {isId ? 'URL CV / Resume' : 'CV / Resume URL'}
+                  {isId ? 'Bio Singkat' : 'Short Bio'}{' '}
+                  <span className="text-xs font-normal text-[var(--text-muted)]">
+                    ({isId ? 'Opsional' : 'Optional'})
+                  </span>
                 </label>
-                <input
-                  type="url"
-                  placeholder="https://drive.google.com/..."
-                  value={cvUrl}
-                  onChange={(e) => setCvUrl(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
+                <textarea
+                  rows={3}
+                  placeholder={
+                    isId
+                      ? 'Beberapa kalimat tentang studi, pengalaman proyek sebelumnya, atau minatmu...'
+                      : 'A couple of sentences about what you study, your past project experiences, or your interests...'
+                  }
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  className="w-full resize-none rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                    <LinkIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                    {isId ? 'Portofolio' : 'Portfolio'}{' '}
+                    <span className="text-xs font-normal text-[var(--text-muted)]">
+                      ({isId ? 'Opsional' : 'Optional'})
+                    </span>
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://your-portfolio.com"
+                    value={portfolioUrl}
+                    onChange={(e) => setPortfolioUrl(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                    <LinkIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                    GitHub{' '}
+                    <span className="text-xs font-normal text-[var(--text-muted)]">
+                      ({isId ? 'Opsional' : 'Optional'})
+                    </span>
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://github.com/username"
+                    value={githubUrl}
+                    onChange={(e) => setGithubUrl(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                    <FileText className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                    {isId ? 'CV / Resume' : 'CV / Resume'}{' '}
+                    <span className="text-xs font-normal text-[var(--text-muted)]">
+                      ({isId ? 'Opsional' : 'Optional'})
+                    </span>
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://drive.google.com/..."
+                    value={cvUrl}
+                    onChange={(e) => setCvUrl(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--sf-field-border)] bg-[var(--bg-inset)] p-3 text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--sf-action)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/25"
+                  />
+                </div>
               </div>
             </div>
           </div>

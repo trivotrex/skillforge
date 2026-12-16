@@ -70,7 +70,7 @@ function renderHighlightedSkill(text: string, query: string): React.ReactNode {
   return (
     <>
       {before}
-      <mark className="rounded-xs bg-[var(--sf-action)]/20 px-0.5 font-semibold text-[var(--text-primary)]">
+      <mark className="rounded-xs bg-[var(--sf-action-bg)]/20 px-0.5 font-semibold text-[var(--text-primary)]">
         {match}
       </mark>
       {after}
@@ -424,7 +424,7 @@ export function SkillCombobox({
             }`}
           >
             {value.length > 0 && (
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]/70 px-3 py-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]/70 px-3 py-2 text-xs">
                 <span className="font-medium text-[var(--text-secondary)]">
                   <strong className="font-semibold tabular-nums text-[var(--text-primary)]">
                     {value.length}
@@ -463,7 +463,7 @@ export function SkillCombobox({
                         groupIdx > 0 ? 'mt-1.5 border-t border-[var(--border-subtle)] pt-1.5' : ''
                       }
                     >
-                      <div className="sticky top-0 z-10 rounded bg-[var(--bg-surface)]/95 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-muted)]">
+                      <div className="sticky top-0 z-10 rounded bg-[var(--bg-surface)]/95 px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)]">
                         {translateSkillTrack(group.track, language)}
                       </div>
                       <div className="mt-0.5 space-y-0.5">
@@ -484,10 +484,10 @@ export function SkillCombobox({
                               onClick={() => toggleSkill(skill)}
                               className={`flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                                 isHighlighted
-                                  ? 'bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                                  ? 'bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                                   : isSelected
-                                    ? 'bg-[var(--sf-action)]/8 text-[var(--text-primary)] hover:bg-[var(--sf-action)]/12'
-                                    : 'text-[var(--text-secondary)] hover:bg-[var(--sf-action)]/10 hover:text-[var(--text-primary)]'
+                                    ? 'bg-[var(--sf-action-bg)]/8 text-[var(--text-primary)] hover:bg-[var(--sf-action-bg)]/12'
+                                    : 'text-[var(--text-secondary)] hover:bg-[var(--sf-action-bg)]/10 hover:text-[var(--text-primary)]'
                               }`}
                             >
                               <span className="truncate text-[var(--text-primary)]">
@@ -496,7 +496,7 @@ export function SkillCombobox({
                               <span
                                 className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                                   isSelected
-                                    ? 'sf-on-action border-[var(--sf-action)] bg-[var(--sf-action)]'
+                                    ? 'sf-on-action border-[var(--sf-action)] bg-[var(--sf-action-bg)]'
                                     : 'border-[var(--border-strong)] bg-transparent'
                                 }`}
                                 aria-hidden="true"
@@ -523,8 +523,8 @@ export function SkillCombobox({
                       onClick={() => addCustomSkill(trimmedQuery)}
                       className={`mt-1.5 flex w-full items-center gap-2 rounded border-t border-[var(--border-subtle)] px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                         customAddIndex === activeIndex
-                          ? 'bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
-                          : 'text-[var(--text-secondary)] hover:bg-[var(--sf-action)]/10 hover:text-[var(--text-primary)]'
+                          ? 'bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--sf-action-bg)]/10 hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
@@ -537,7 +537,7 @@ export function SkillCombobox({
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-inset)]/60 px-3 py-1.5 text-[10px] text-[var(--text-muted)]">
+            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-inset)]/60 px-3 py-1.5 text-xs text-[var(--text-muted)]">
               <span>{isId ? '↑↓ navigasi · Enter pilih' : '↑↓ navigate · Enter select'}</span>
               <span>{isId ? 'Esc tutup' : 'Esc close'}</span>
             </div>
@@ -631,7 +631,7 @@ export function SkillCombobox({
             {value.map((skill) => (
               <span
                 key={skill}
-                className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]"
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action-bg)]/10 px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]"
               >
                 <span>{skill}</span>
                 <button
@@ -670,7 +670,7 @@ export function SkillCombobox({
                   onClick={() => setMobileTrack(trackName)}
                   className={`inline-flex h-8 shrink-0 items-center rounded-md border px-2.5 text-xs font-medium transition-colors ${
                     active
-                      ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                      ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)]'
                   }`}
                 >
@@ -688,7 +688,7 @@ export function SkillCombobox({
           <button
             type="button"
             onClick={() => addCustomSkill(trimmedQuery)}
-            className="flex min-h-[44px] w-full items-center gap-2 rounded-md border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-3 py-2.5 text-left text-sm font-medium text-[var(--text-primary)]"
+            className="flex min-h-[44px] w-full items-center gap-2 rounded-md border border-[var(--sf-action)]/35 bg-[var(--sf-action-bg)]/10 px-3 py-2.5 text-left text-sm font-medium text-[var(--text-primary)]"
           >
             <Plus className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
             <span className="truncate">
@@ -718,7 +718,7 @@ export function SkillCombobox({
                       onClick={() => toggleSkill(skill)}
                       className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-left text-sm font-medium transition-colors active:scale-[0.99] ${
                         isSelected
-                          ? 'border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 text-[var(--text-primary)]'
+                          ? 'border-[var(--sf-action)]/40 bg-[var(--sf-action-bg)]/10 text-[var(--text-primary)]'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)]'
                       }`}
                     >
@@ -728,7 +728,7 @@ export function SkillCombobox({
                       <span
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
                           isSelected
-                            ? 'sf-on-action border-[var(--sf-action)] bg-[var(--sf-action)]'
+                            ? 'sf-on-action border-[var(--sf-action)] bg-[var(--sf-action-bg)]'
                             : 'border-[var(--border-strong)] bg-transparent'
                         }`}
                         aria-hidden="true"
@@ -777,7 +777,7 @@ export function SkillCombobox({
           {visibleChips.map((skill) => (
             <span
               key={skill}
-              className="inline-flex max-w-full items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 px-2 py-0.5 text-[11.5px] font-medium text-[var(--text-primary)]"
+              className="inline-flex max-w-full items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action-bg)]/10 px-2 py-0.5 text-[11.5px] font-medium text-[var(--text-primary)]"
             >
               <span className="truncate">{skill}</span>
               <button
@@ -795,7 +795,7 @@ export function SkillCombobox({
           ))}
 
           {hiddenChipCount > 0 && (
-            <span className="inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-secondary)]">
+            <span className="inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--text-secondary)]">
               +{hiddenChipCount}
             </span>
           )}

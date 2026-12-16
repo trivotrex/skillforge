@@ -90,14 +90,14 @@ const MODERATION_ACTION_META: Record<
   suspend: {
     label: 'Suspend',
     labelId: 'Tangguhkan',
-    toneClass: 'border-rose-500/40 bg-rose-500/12 text-rose-400',
+    toneClass: 'border-rose-500/40 bg-rose-500/12 text-[var(--sf-maroon)]',
     description: 'Temporarily locks the account out of SkillForge until the timer expires.',
     descriptionId: 'Mengunci akun sementara dari SkillForge hingga durasi berakhir.',
   },
   ban: {
     label: 'Ban',
     labelId: 'Blokir',
-    toneClass: 'border-rose-600/60 bg-rose-600/20 text-rose-300',
+    toneClass: 'border-rose-600/60 bg-rose-600/20 text-[var(--sf-maroon)]',
     description: 'Permanently bans the account at both the profile and Supabase Auth layers.',
     descriptionId: 'Memblokir akun secara permanen di lapisan profil maupun Supabase Auth.',
   },
@@ -152,7 +152,7 @@ function ModerationStatusPill({ profile }: { profile: Profile }) {
 
   if (state.status === 'banned') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-400">
+      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-[var(--sf-maroon)]">
         <Ban className="h-2.5 w-2.5" />
         {isId ? 'Diblokir' : 'Banned'}
       </span>
@@ -160,7 +160,7 @@ function ModerationStatusPill({ profile }: { profile: Profile }) {
   }
   if (state.status === 'suspended') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
+      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-xs font-semibold text-[var(--sf-maroon)]">
         <ShieldAlert className="h-2.5 w-2.5" />
         {isId ? 'Ditangguhkan' : 'Suspended'}
         {state.until
@@ -173,7 +173,7 @@ function ModerationStatusPill({ profile }: { profile: Profile }) {
   }
   if (state.status === 'restricted') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/40 bg-orange-500/10 px-2 py-0.5 text-[10px] font-semibold text-orange-400">
+      <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/40 bg-orange-500/10 px-2 py-0.5 text-xs font-semibold text-orange-400">
         <ShieldAlert className="h-2.5 w-2.5" />
         {isId
           ? `Dibatasi (${state.restrictedActions.length})`
@@ -182,7 +182,7 @@ function ModerationStatusPill({ profile }: { profile: Profile }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-[var(--sf-gold)]">
       <AlertTriangle className="h-2.5 w-2.5" />
       {isId ? 'Diperingatkan' : 'Warned'}
       {state.warningCount > 0 ? ` (${state.warningCount})` : ''}
@@ -972,7 +972,7 @@ export default function AdminDashboardPage() {
             <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
               {stats.totalProjects}
             </p>
-            <p className="mt-0.5 text-[11px] tabular-nums text-[var(--text-secondary)]">
+            <p className="mt-0.5 text-xs tabular-nums text-[var(--text-secondary)]">
               {stats.pinnedCount} {isId ? 'disematkan' : 'pinned'} · {stats.officialCount}{' '}
               {isId ? 'resmi' : 'official'}
             </p>
@@ -984,7 +984,7 @@ export default function AdminDashboardPage() {
             <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--sf-gold)]">
               {stats.pendingCommitteesCount}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
               {isId ? 'Menunggu tinjauan' : 'Pending review'}
             </p>
           </div>
@@ -995,7 +995,7 @@ export default function AdminDashboardPage() {
             <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--sf-action)]">
               {stats.activeAnnouncements}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
               {isId ? 'Spanduk seluruh situs' : 'Site-wide banners'}
             </p>
           </div>
@@ -1004,7 +1004,7 @@ export default function AdminDashboardPage() {
             <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
               {stats.totalUsers}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--sf-emerald-soft)]">
+            <p className="mt-0.5 text-xs text-[var(--sf-emerald-soft)]">
               {isId ? 'Tagihan admin Rp 0' : 'Rp 0 admin billing'}
             </p>
           </div>
@@ -1018,7 +1018,7 @@ export default function AdminDashboardPage() {
               onClick={() => setTab('projects')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 tab === 'projects'
-                  ? 'bg-[var(--sf-action)] text-white'
+                  ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -1030,7 +1030,7 @@ export default function AdminDashboardPage() {
               onClick={() => setTab('users')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 tab === 'users'
-                  ? 'bg-[var(--sf-action)] text-white'
+                  ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -1042,14 +1042,14 @@ export default function AdminDashboardPage() {
               onClick={() => setTab('committees')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 tab === 'committees'
-                  ? 'bg-[var(--sf-action)] text-white'
+                  ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <BadgeCheck className="h-3.5 w-3.5" />
               {isId ? 'Komite' : 'Committees'}
               {pendingCommitteesCount > 0 && (
-                <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--sf-gold)]">
+                <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--sf-gold)]">
                   {pendingCommitteesCount}
                 </span>
               )}
@@ -1059,7 +1059,7 @@ export default function AdminDashboardPage() {
               onClick={() => setTab('announcements')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 tab === 'announcements'
-                  ? 'bg-[var(--sf-action)] text-white'
+                  ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -1073,7 +1073,7 @@ export default function AdminDashboardPage() {
               onClick={() => setTab('moderation')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 tab === 'moderation'
-                  ? 'bg-[var(--sf-action)] text-white'
+                  ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -1139,19 +1139,19 @@ export default function AdminDashboardPage() {
                           </Link>
                           <StatusBadge status={project.status} size="sm" />
                           {project.is_pinned && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action-bg)]/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-action)]">
                               <Pin className="h-2.5 w-2.5" />
                               {isId ? 'Disematkan' : 'Pinned'}
                             </span>
                           )}
                           {project.is_official && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-emerald-soft)]">
                               <BadgeCheck className="h-2.5 w-2.5" />
                               {project.official_label || (isId ? 'Resmi' : 'Official')}
                             </span>
                           )}
                           {boosted && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-gold)]">
                               <Zap className="h-2.5 w-2.5" />
                               {isId ? 'Di-boost' : 'Boosted'}
                             </span>
@@ -1172,7 +1172,7 @@ export default function AdminDashboardPage() {
                           onClick={() => void handleTogglePin(project)}
                           className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                             project.is_pinned
-                              ? 'border-[var(--sf-action)]/50 bg-[var(--sf-action)]/15 text-[var(--sf-action)]'
+                              ? 'border-[var(--sf-action)]/50 bg-[var(--sf-action-bg)]/15 text-[var(--sf-action)]'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
                         >
@@ -1209,7 +1209,7 @@ export default function AdminDashboardPage() {
                           className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                             (project.card_theme && project.card_theme !== 'default') ||
                             (project.card_effects && project.card_effects.length > 0)
-                              ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--sf-action)]'
+                              ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--sf-action)]'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
                         >
@@ -1237,7 +1237,7 @@ export default function AdminDashboardPage() {
                           disabled={deletingProjectId === project.id}
                           onClick={() => void handleDeleteProject(project)}
                           aria-label={isId ? `Hapus ${project.title}` : `Delete ${project.title}`}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-xs font-medium text-rose-400 transition-colors hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-xs font-medium text-[var(--sf-maroon)] transition-colors hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1281,7 +1281,7 @@ export default function AdminDashboardPage() {
                             </Link>
                             <TierBadge tier={person.subscription_tier ?? 'free'} showFree />
                             {person.is_verified_committee && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-emerald-soft)]">
                                 <BadgeCheck className="h-2.5 w-2.5" />
                                 {person.committee_name || (isId ? 'Komite' : 'Committee')}
                               </span>
@@ -1294,7 +1294,7 @@ export default function AdminDashboardPage() {
                             {person.major || (isId ? 'Tanpa jurusan' : 'No major')}
                           </p>
                           {modState.status !== 'active' && modState.reason && (
-                            <p className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
+                            <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
                               {isId ? 'Catatan:' : 'Note:'} {modState.reason}
                             </p>
                           )}
@@ -1329,7 +1329,7 @@ export default function AdminDashboardPage() {
                             className={`inline-flex h-9 items-center gap-1 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer ${
                               modState.status === 'active'
                                 ? 'border-amber-500/40 bg-amber-500/10 text-[var(--sf-gold)] hover:bg-amber-500/20'
-                                : 'border-rose-500/40 bg-rose-500/12 text-rose-400 hover:bg-rose-500/20'
+                                : 'border-rose-500/40 bg-rose-500/12 text-[var(--sf-maroon)] hover:bg-rose-500/20'
                             }`}
                           >
                             <ShieldAlert className="h-3.5 w-3.5" />
@@ -1371,21 +1371,21 @@ export default function AdminDashboardPage() {
                         <span className="text-sm font-semibold text-[var(--text-primary)]">
                           {req.committee_name}
                         </span>
-                        <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                        <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
                           {req.organization_type}
                         </span>
                         {req.status === 'pending' && (
-                          <span className="rounded-full border border-amber-500/40 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-gold)]">
+                          <span className="rounded-full border border-amber-500/40 bg-amber-500/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-gold)]">
                             {isId ? 'Menunggu' : 'Pending'}
                           </span>
                         )}
                         {req.status === 'approved' && (
-                          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-emerald-soft)]">
+                          <span className="rounded-full border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-emerald-soft)]">
                             {isId ? 'Disetujui' : 'Approved'}
                           </span>
                         )}
                         {req.status === 'declined' && (
-                          <span className="rounded-full border border-rose-500/40 bg-rose-500/12 px-2 py-0.5 text-[10px] font-semibold text-rose-400">
+                          <span className="rounded-full border border-rose-500/40 bg-rose-500/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-maroon)]">
                             {isId ? 'Ditolak' : 'Declined'}
                           </span>
                         )}
@@ -1411,7 +1411,7 @@ export default function AdminDashboardPage() {
                         </a>
                       )}
                       {req.admin_reason && (
-                        <p className="text-[11px] text-[var(--text-muted)]">
+                        <p className="text-xs text-[var(--text-muted)]">
                           {isId ? 'Catatan tinjauan:' : 'Review note:'} {req.admin_reason}
                         </p>
                       )}
@@ -1423,7 +1423,7 @@ export default function AdminDashboardPage() {
                           type="button"
                           disabled={reviewingReqId === req.id}
                           onClick={() => void handleReviewCommittee(req, 'approved')}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-[var(--sf-foreground)] transition-colors hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {isId ? 'Setujui' : 'Approve'}
@@ -1435,7 +1435,7 @@ export default function AdminDashboardPage() {
                             setDeclineTarget(req);
                             setDeclineReason('');
                           }}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/12 px-3 text-xs font-semibold text-rose-400 transition-colors hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/12 px-3 text-xs font-semibold text-[var(--sf-maroon)] transition-colors hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           {isId ? 'Tolak' : 'Decline'}
@@ -1596,7 +1596,7 @@ export default function AdminDashboardPage() {
                             {ann.title}
                           </span>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                               ann.is_active
                                 ? 'bg-emerald-500/15 text-[var(--sf-emerald-soft)]'
                                 : 'bg-[var(--bg-inset)] text-[var(--text-muted)]'
@@ -1611,7 +1611,7 @@ export default function AdminDashboardPage() {
                                 : 'Paused'}
                           </span>
                           {ann.is_pinned && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sf-action-bg)]/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-action)]">
                               <Pin className="h-2.5 w-2.5" />
                               {isId ? 'Disematkan' : 'Pinned'}
                             </span>
@@ -1653,7 +1653,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => void handleDeleteAnnouncement(ann)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/10 text-[var(--sf-maroon)] hover:bg-rose-500/20 cursor-pointer"
                           aria-label={isId ? 'Hapus pengumuman' : 'Delete announcement'}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1683,7 +1683,7 @@ export default function AdminDashboardPage() {
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.toneClass}`}
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${meta.toneClass}`}
                           >
                             {isId ? meta.labelId : meta.label}
                           </span>
@@ -1698,13 +1698,13 @@ export default function AdminDashboardPage() {
                         </div>
                         <p className="text-xs text-[var(--text-secondary)]">{entry.reason_text}</p>
                         {entry.expires_at && (
-                          <p className="text-[11px] text-[var(--text-muted)]">
+                          <p className="text-xs text-[var(--text-muted)]">
                             {isId ? 'Kedaluwarsa:' : 'Expires:'}{' '}
                             {new Date(entry.expires_at).toLocaleString(getLocaleTag(language))}
                           </p>
                         )}
                       </div>
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                      <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
                         {new Date(entry.created_at).toLocaleString(getLocaleTag(language))}
                       </span>
                     </div>
@@ -1983,7 +1983,7 @@ export default function AdminDashboardPage() {
               <button
                 type="submit"
                 disabled={reviewingReqId === declineTarget.id}
-                className="inline-flex h-9 items-center gap-1 rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-9 items-center gap-1 rounded-xl bg-rose-600 px-4 text-xs font-semibold text-[var(--sf-foreground)] hover:bg-rose-500 disabled:opacity-50 cursor-pointer"
               >
                 {isId ? 'Tolak permintaan' : 'Decline request'}
               </button>
@@ -2097,7 +2097,7 @@ export default function AdminDashboardPage() {
                   }
                 )}
               </div>
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 {isId
                   ? MODERATION_ACTION_META[modAction].descriptionId
                   : MODERATION_ACTION_META[modAction].description}
@@ -2164,7 +2164,7 @@ export default function AdminDashboardPage() {
                         <strong className="block font-medium text-[var(--text-primary)]">
                           {isId ? RESTRICTED_ACTION_ID[opt.value].label : opt.label}
                         </strong>
-                        <span className="text-[11px] text-[var(--text-muted)]">
+                        <span className="text-xs text-[var(--text-muted)]">
                           {isId ? RESTRICTED_ACTION_ID[opt.value].hint : opt.hint}
                         </span>
                       </span>
@@ -2203,12 +2203,12 @@ export default function AdminDashboardPage() {
               <button
                 type="submit"
                 disabled={modSubmitting}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-white transition-opacity disabled:opacity-50 cursor-pointer ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-[var(--sf-foreground)] transition-opacity disabled:opacity-50 cursor-pointer ${
                   modAction === 'ban' || modAction === 'suspend'
                     ? 'bg-rose-600 hover:bg-rose-500'
                     : modAction === 'restore'
                       ? 'bg-emerald-600 hover:bg-emerald-500'
-                      : 'bg-[var(--sf-action)] hover:opacity-95'
+                      : 'bg-[var(--sf-action-bg)] hover:opacity-95'
                 }`}
               >
                 {modAction === 'restore' ? (

@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import {
@@ -82,6 +84,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
   const [localQrDataUrl, setLocalQrDataUrl] = useState<string | null>(null);
   const [isRenderingQr, setIsRenderingQr] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, onClose, dialogRef);
   const notifyRef = useRef(notify);
   const refreshRef = useRef<() => Promise<void>>(async () => undefined);
 
@@ -396,7 +399,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                         }}
                         className={`rounded-xl border px-3 py-2 text-xs font-bold tabular-nums transition-colors ${
                           active
-                            ? 'border-[var(--sf-action)] bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                            ? 'border-[var(--sf-action)] bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -430,7 +433,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                     className="h-11 w-full bg-transparent px-2.5 text-base font-bold tabular-nums text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
                   />
                 </div>
-                <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+                <p className="mt-1.5 text-xs text-[var(--text-muted)]">
                   {isId
                     ? 'Minimal Rp 1.000 · Tidak termasuk PPN/pajak (biaya gateway QRIS ditambahkan saat checkout).'
                     : 'Minimum Rp 1.000 · Excludes PPN/tax (any QRIS gateway fee is added at checkout).'}
@@ -458,7 +461,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
               {error && (
                 <p
                   role="alert"
-                  className="sf-shake rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+                  className="sf-shake rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-[var(--sf-maroon)]"
                 >
                   {error}
                 </p>
@@ -486,7 +489,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                 )}
               </button>
 
-              <p className="flex items-center gap-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
+              <p className="flex items-center gap-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
                 <ShieldCheck
                   className="h-3.5 w-3.5 shrink-0 text-[var(--sf-emerald-soft)]"
                   aria-hidden="true"
@@ -505,30 +508,30 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                   {isRenderingQr ? (
                     <div
                       aria-label={isId ? 'Memuat kode QRIS' : 'Rendering QRIS code'}
-                      className="flex h-[200px] w-[200px] items-center justify-center rounded-lg bg-slate-100 animate-pulse"
+                      className="flex h-[200px] w-[200px] items-center justify-center rounded-lg bg-[var(--sf-surface-subtle)] animate-pulse"
                     >
-                      <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden="true" />
+                      <Loader2 className="h-6 w-6 animate-spin text-[var(--sf-text-subtle)]" aria-hidden="true" />
                     </div>
                   ) : localQrDataUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={localQrDataUrl}
                       alt={isId ? 'Kode QRIS donasi' : 'Donation QRIS code'}
                       width={220}
                       height={220}
+                      unoptimized
                       className="h-[200px] w-[200px] rounded-lg object-contain"
                     />
                   ) : (
-                    <div className="flex h-[200px] w-[200px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center">
-                      <QrCode className="h-8 w-8 text-slate-500" aria-hidden="true" />
-                      <p className="text-xs font-semibold text-slate-600">
+                    <div className="flex h-[200px] w-[200px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-4 text-center">
+                      <QrCode className="h-8 w-8 text-[var(--sf-text-quiet)]" aria-hidden="true" />
+                      <p className="text-xs font-semibold text-[var(--sf-text-quiet)]">
                         {isId
                           ? 'Buka halaman pembayaran di bawah untuk melihat kode QRIS'
                           : 'Open the payment page below to view your QRIS code'}
                       </p>
                     </div>
                   )}
-                  <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
+                  <p className="mt-2 text-center text-xs font-medium text-[var(--sf-text-quiet)]">
                     {isId ? 'Donasi QRIS' : 'QRIS donation'}
                   </p>
                 </div>
@@ -611,7 +614,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
               </div>
 
               {paymentStatus !== 'pending' && paymentStatus !== 'paid' && (
-                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-[var(--sf-amber)]">
                   {isId
                     ? `Status QRIS: ${paymentStatus}. Buat kode baru jika invoice ini kedaluwarsa.`
                     : `QRIS status: ${paymentStatus}. Generate a new code if this invoice has expired.`}
@@ -621,7 +624,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
               {error && (
                 <p
                   role="alert"
-                  className="sf-shake rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+                  className="sf-shake rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-[var(--sf-maroon)]"
                 >
                   {error}
                 </p>

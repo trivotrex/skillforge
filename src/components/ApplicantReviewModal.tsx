@@ -11,6 +11,7 @@ import { applicationTier, isApplicationPro } from '@/lib/subscription';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { sanitizeExternalHref } from '@/lib/safeUrl';
 import { useLanguage } from '@/context/LanguageContext';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { getLocaleTag, translateStatus } from '@/lib/i18n';
 import {
   X,
@@ -53,6 +54,7 @@ export function ApplicantReviewModal({
   const [pendingChange, setPendingChange] = useState<ApplicationStatus | null>(null);
   const confirmationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(isOpen, undefined, dialogRef);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -191,13 +193,13 @@ export function ApplicantReviewModal({
             <h3 className="text-lg font-medium text-[var(--text-primary)] mt-1.5">
               {role?.role_title || (isId ? 'Kandidat Peran' : 'Role Candidate')}
             </h3>
-            <p className="text-xs text-slate-400 truncate">{project?.title}</p>
+            <p className="text-xs text-[var(--sf-text-subtle)] truncate">{project?.title}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={isId ? 'Tutup dialog tinjauan' : 'Close review dialog'}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--sf-text-subtle)] hover:text-[var(--sf-foreground)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -226,18 +228,18 @@ export function ApplicantReviewModal({
                 <div className="flex shrink-0 items-center gap-1.5">
                   <TierBadge tier={candidateTier} proAsBuilder />
                   {applicant?.university && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 shrink-0">
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-[var(--sf-accent-soft)] border border-blue-500/20 shrink-0">
                       {applicant.university.short_name}
                     </span>
                   )}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 mt-0.5">
-                <GraduationCap className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--sf-text-subtle)] mt-0.5">
+                <GraduationCap className="w-3.5 h-3.5 text-[var(--sf-accent-soft)] shrink-0" />
                 <span>{applicant?.major || (isId ? 'Belum diisi' : 'Undeclared')}</span>
                 {applicant?.cohort_year && (
                   <>
-                    <span aria-hidden="true" className="text-slate-600">·</span>
+                    <span aria-hidden="true" className="text-[var(--sf-text-quiet)]">·</span>
                     <span>
                       {isId ? `Angkatan ${applicant.cohort_year}` : `Class of ${applicant.cohort_year}`}
                     </span>
@@ -245,18 +247,40 @@ export function ApplicantReviewModal({
                 )}
               </div>
               {(() => {
-                const safePortfolioHref = sanitizeExternalHref(applicant?.portfolio_url);
-                if (!safePortfolioHref) return null;
+                const links = [
+                  {
+                    label: isId ? 'CV / Resume' : 'CV / Resume',
+                    href: sanitizeExternalHref(applicant?.cv_url),
+                  },
+                  {
+                    label: isId ? 'Portofolio' : 'Portfolio',
+                    href: sanitizeExternalHref(applicant?.portfolio_url),
+                  },
+                  {
+                    label: 'GitHub',
+                    href: sanitizeExternalHref(applicant?.github_url),
+                  },
+                  {
+                    label: 'LinkedIn',
+                    href: sanitizeExternalHref(applicant?.linkedin_url),
+                  },
+                ].filter((item): item is { label: string; href: string } => Boolean(item.href));
+                if (links.length === 0) return null;
                 return (
-                  <a
-                    href={safePortfolioHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-400 hover:text-blue-300 mt-2"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                    {isId ? 'Portofolio / GitHub:' : 'Portfolio / GitHub:'} {applicant?.portfolio_url}
-                  </a>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {links.map((item) => (
+                      <a
+                        key={item.label}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-500/25 bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-[var(--sf-accent-soft)] hover:bg-blue-500/20 hover:text-[var(--sf-accent-soft)] transition-colors"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        {item.label}
+                      </a>
+                    ))}
+                  </div>
                 );
               })()}
             </div>
@@ -265,8 +289,8 @@ export function ApplicantReviewModal({
           {/* Unlocked Contact Details (Shortlisted or Accepted) */}
           {isContactUnlocked && (
             <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
-              <div className="flex items-center gap-2 text-emerald-300 font-bold text-xs">
-                <CheckCircle className="w-4 h-4 text-emerald-400" />
+              <div className="flex items-center gap-2 text-[var(--sf-emerald-soft)] font-bold text-xs">
+                <CheckCircle className="w-4 h-4 text-[var(--sf-emerald-soft)]" />
                 <span>
                   {isAccepted
                     ? isId
@@ -283,20 +307,20 @@ export function ApplicantReviewModal({
                     href={whatsappUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[var(--sf-foreground)] text-xs font-semibold transition-colors"
                   >
                     <Phone className="w-3.5 h-3.5" />
                     {isId ? `Chat di WhatsApp (${applicant?.whatsapp_number})` : `Chat on WhatsApp (${applicant?.whatsapp_number})`}
                   </a>
                 ) : (
-                  <span className="text-xs text-slate-300">
+                  <span className="text-xs text-[var(--sf-text-muted)]">
                     {isId
                       ? 'Kontak langsung aktif melalui utas pesan tim di aplikasi.'
                       : 'Direct contact active via the in-app team thread.'}
                   </span>
                 )}
                 {applicant?.telegram_handle && (
-                  <span className="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-semibold">
+                  <span className="px-2.5 py-1 rounded-lg bg-sky-500/20 text-[var(--sf-accent-soft)] border border-sky-500/30 text-xs font-semibold">
                     Telegram: {applicant.telegram_handle}
                   </span>
                 )}
@@ -317,12 +341,12 @@ export function ApplicantReviewModal({
                     stroke="currentColor"
                     strokeWidth="3"
                     strokeLinecap="round"
-                    className="text-amber-400"
+                    className="text-[var(--sf-amber)]"
                     strokeDasharray={ringCircumference}
                     strokeDashoffset={ringCircumference * (1 - proMatch.scorePercentage / 100)}
                   />
                 </svg>
-                <span className="absolute font-mono text-[10px] font-bold tabular-nums text-amber-300">
+                <span className="absolute font-mono text-xs font-bold tabular-nums text-[var(--sf-amber)]">
                   {proMatch.scorePercentage}%
                 </span>
               </div>
@@ -330,14 +354,14 @@ export function ApplicantReviewModal({
                 <p className="text-xs font-medium text-[var(--sf-gold)]">
                   {isId ? 'Pelamar Prioritas Pro' : 'Priority Pro applicant'}
                 </p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-sf-muted">
+                <p className="mt-0.5 text-xs leading-relaxed text-sf-muted">
                   {isId ? (
                     <>
-                      Disematkan di atas. <strong className="text-amber-300">Kecocokan Prioritas Utama</strong> — tinjau kandidat ini lebih dulu.
+                      Disematkan di atas. <strong className="text-[var(--sf-amber)]">Kecocokan Prioritas Utama</strong> — tinjau kandidat ini lebih dulu.
                     </>
                   ) : (
                     <>
-                      Pinned to the top. <strong className="text-amber-300">Top Priority Match</strong> — review this candidate first.
+                      Pinned to the top. <strong className="text-[var(--sf-amber)]">Top Priority Match</strong> — review this candidate first.
                     </>
                   )}
                 </p>
@@ -367,14 +391,14 @@ export function ApplicantReviewModal({
 
           {/* Pitch Note */}
           <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
-              <MessageSquare className="w-3.5 h-3.5 text-blue-400" />
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--sf-text-muted)]">
+              <MessageSquare className="w-3.5 h-3.5 text-[var(--sf-accent-soft)]" />
               {isId ? 'Catatan Pengajuan Pelamar:' : 'Applicant Pitch Note:'}
             </div>
-            <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-sm text-slate-200 whitespace-pre-wrap leading-relaxed">
+            <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-sm text-[var(--sf-foreground)] whitespace-pre-wrap leading-relaxed">
               {application.message}
             </div>
-            <span className="text-[11px] text-slate-500 flex items-center gap-1">
+            <span className="text-xs text-[var(--sf-text-quiet)] flex items-center gap-1">
               <Calendar className="w-3 h-3" />
               {isId ? 'Dikirim' : 'Submitted'}{' '}
               {new Date(application.created_at).toLocaleDateString(getLocaleTag(language))}
@@ -387,27 +411,27 @@ export function ApplicantReviewModal({
               <div
                 role="status"
                 aria-live="polite"
-                className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-200"
+                className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-[var(--sf-emerald-soft)]"
               >
-                <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle className="w-4 h-4 text-[var(--sf-emerald-soft)] shrink-0 mt-0.5" />
                 <span>{confirmation}</span>
               </div>
             )}
             {actionError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl border border-rose-800/70 bg-rose-950/50 px-3 py-2 text-xs font-semibold text-rose-200"
+                className="flex items-start gap-2 rounded-xl border border-rose-800/70 bg-rose-950/50 px-3 py-2 text-xs font-semibold text-[var(--sf-maroon)]"
               >
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-[var(--sf-maroon)] shrink-0 mt-0.5" />
                 <span>{actionError}</span>
               </div>
             )}
 
             {isDecided && !showChangeDecision ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[var(--sf-text-subtle)]">
                   {isId ? 'Keputusan dikunci sebagai ' : 'Decision locked as '}
-                  <strong className="text-white">
+                  <strong className="text-[var(--sf-foreground)]">
                     {translateStatus(currentStatus === 'Rejected' ? 'Declined' : currentStatus, language)}
                   </strong>
                   .
@@ -416,7 +440,7 @@ export function ApplicantReviewModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-3.5 py-2 text-xs font-semibold text-slate-400 hover:text-white hover:bg-[var(--bg-elevated)] rounded-xl transition-colors cursor-pointer"
+                    className="px-3.5 py-2 text-xs font-semibold text-[var(--sf-text-subtle)] hover:text-[var(--sf-foreground)] hover:bg-[var(--bg-elevated)] rounded-xl transition-colors cursor-pointer"
                   >
                     {isId ? 'Tutup' : 'Close'}
                   </button>
@@ -433,7 +457,7 @@ export function ApplicantReviewModal({
             ) : (
               <>
                 {isDecided && (
-                  <p className="text-[11px] text-amber-300/90">
+                  <p className="text-xs text-[var(--sf-amber)]/90">
                     {isId
                       ? 'Mengubah keputusan yang sudah dikunci akan memberi tahu pelamar.'
                       : 'Changing a locked decision will notify the applicant.'}
@@ -468,7 +492,7 @@ export function ApplicantReviewModal({
                       <button
                         type="button"
                         onClick={() => setPendingChange(null)}
-                        className="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 font-semibold transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg text-[var(--sf-text-muted)] hover:text-[var(--sf-foreground)] hover:bg-[var(--sf-foreground)]/10 font-semibold transition-colors cursor-pointer"
                       >
                         {isId ? 'Pertahankan keputusan' : 'Keep current decision'}
                       </button>
@@ -487,7 +511,7 @@ export function ApplicantReviewModal({
                   <button
                     type="button"
                     onClick={() => (isDecided ? setShowChangeDecision(false) : onClose())}
-                    className="px-3.5 py-2 text-xs font-semibold text-slate-400 hover:text-white hover:bg-[var(--bg-elevated)] rounded-xl transition-colors cursor-pointer"
+                    className="px-3.5 py-2 text-xs font-semibold text-[var(--sf-text-subtle)] hover:text-[var(--sf-foreground)] hover:bg-[var(--bg-elevated)] rounded-xl transition-colors cursor-pointer"
                   >
                     {isDecided ? (isId ? 'Batal' : 'Cancel') : isId ? 'Tutup' : 'Close'}
                   </button>
@@ -495,7 +519,7 @@ export function ApplicantReviewModal({
                     type="button"
                     disabled={isUpdating || isShortlisted}
                     onClick={() => requestStatusChange('Shortlisted')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--sf-action)]/10 text-[var(--sf-action)] border border-[var(--sf-action)]/30 hover:bg-[var(--sf-action)]/20 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--sf-action-bg)]/10 text-[var(--sf-action)] border border-[var(--sf-action)]/30 hover:bg-[var(--sf-action-bg)]/20 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {updatingStatus === 'Shortlisted' ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -520,7 +544,7 @@ export function ApplicantReviewModal({
                     type="button"
                     disabled={isUpdating || currentStatus === 'Declined'}
                     onClick={() => requestStatusChange('Declined')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-rose-500/20 hover:text-rose-400 text-[var(--text-secondary)] text-xs font-semibold border border-[var(--border-subtle)] hover:border-rose-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-rose-500/20 hover:text-[var(--sf-maroon)] text-[var(--text-secondary)] text-xs font-semibold border border-[var(--border-subtle)] hover:border-rose-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {updatingStatus === 'Declined' ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -543,7 +567,7 @@ export function ApplicantReviewModal({
                     type="button"
                     disabled={isUpdating || isAccepted}
                     onClick={() => requestStatusChange('Accepted')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[var(--sf-foreground)] text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {updatingStatus === 'Accepted' ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />

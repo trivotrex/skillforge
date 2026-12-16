@@ -42,7 +42,7 @@ export default function LockedPage() {
           </Link>
         </div>
 
-        <p className="mt-6 text-[11px] text-[var(--text-muted)]">
+        <p className="mt-6 text-xs text-[var(--text-muted)]">
           {isId ? 'Pertanyaan atau akses awal?' : 'Questions or early access?'}{' '}
           <a
             href="mailto:na.bonafena@gmail.com"

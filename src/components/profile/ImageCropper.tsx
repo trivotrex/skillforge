@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import NextImage from 'next/image';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import {
   AlertTriangle,
   Check,
@@ -152,6 +154,7 @@ export function ImageCropper({
   onSave,
 }: ImageCropperProps) {
   const { isId } = useLanguage();
+  const cropperDialogRef = useFocusTrap<HTMLDivElement>(true, onCancel);
   const previewRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -573,13 +576,15 @@ export function ImageCropper({
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-[180] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 backdrop-blur-sm sm:p-6"
+        className="fixed inset-0 z-[180] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/62 p-4 backdrop-blur-sm sm:p-6"
         data-lenis-prevent
         onClick={(event) => {
           if (event.target === event.currentTarget && !isSaving) onCancel();
         }}
       >
         <div
+          ref={cropperDialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={title}
@@ -601,7 +606,7 @@ export function ImageCropper({
 
           <div className="max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain p-5">
             {/* Resolution & Aspect Info Strip */}
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--text-secondary)]">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono tabular-nums">
                 {naturalSize && (
                   <span>
@@ -644,11 +649,13 @@ export function ImageCropper({
                   background: `linear-gradient(135deg, ${bgGradient.from}, ${bgGradient.to})`,
                 }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <NextImage
                   ref={imgRef}
                   src={src}
                   alt=""
+                  width={1200}
+                  height={1200}
+                  unoptimized
                   draggable={false}
                   onLoad={(event) => {
                     const img = event.currentTarget;
@@ -692,12 +699,12 @@ export function ImageCropper({
                     isInteracting ? 'opacity-80' : 'opacity-30'
                   }`}
                 >
-                  <div className="absolute inset-y-0 left-1/3 w-px bg-white/45" />
-                  <div className="absolute inset-y-0 left-2/3 w-px bg-white/45" />
-                  <div className="absolute inset-x-0 top-1/3 h-px bg-white/45" />
-                  <div className="absolute inset-x-0 top-2/3 h-px bg-white/45" />
+                  <div className="absolute inset-y-0 left-1/3 w-px bg-[var(--sf-foreground)]/45" />
+                  <div className="absolute inset-y-0 left-2/3 w-px bg-[var(--sf-foreground)]/45" />
+                  <div className="absolute inset-x-0 top-1/3 h-px bg-[var(--sf-foreground)]/45" />
+                  <div className="absolute inset-x-0 top-2/3 h-px bg-[var(--sf-foreground)]/45" />
                   {!isSquare && (
-                    <div className="absolute inset-y-3 left-1/2 w-px -translate-x-1/2 border-l border-dashed border-white/40" />
+                    <div className="absolute inset-y-3 left-1/2 w-px -translate-x-1/2 border-l border-dashed border-[var(--sf-border)]/40" />
                   )}
                 </div>
 
@@ -705,16 +712,16 @@ export function ImageCropper({
                 {isSquare && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-2 rounded-2xl border border-dashed border-white/55"
+                    className="pointer-events-none absolute inset-2 rounded-2xl border border-dashed border-[var(--sf-border)]/55"
                   />
                 )}
 
                 {/* Crisp corner brackets so crop edges are unmistakable */}
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                  <span className="absolute left-2 top-2 h-3.5 w-3.5 border-l-2 border-t-2 border-white/90" />
-                  <span className="absolute right-2 top-2 h-3.5 w-3.5 border-r-2 border-t-2 border-white/90" />
-                  <span className="absolute bottom-2 left-2 h-3.5 w-3.5 border-b-2 border-l-2 border-white/90" />
-                  <span className="absolute bottom-2 right-2 h-3.5 w-3.5 border-b-2 border-r-2 border-white/90" />
+                  <span className="absolute left-2 top-2 h-3.5 w-3.5 border-l-2 border-t-2 border-[var(--sf-border)]/90" />
+                  <span className="absolute right-2 top-2 h-3.5 w-3.5 border-r-2 border-t-2 border-[var(--sf-border)]/90" />
+                  <span className="absolute bottom-2 left-2 h-3.5 w-3.5 border-b-2 border-l-2 border-[var(--sf-border)]/90" />
+                  <span className="absolute bottom-2 right-2 h-3.5 w-3.5 border-b-2 border-r-2 border-[var(--sf-border)]/90" />
                 </div>
 
                 {/* Frame outline */}
@@ -722,7 +729,7 @@ export function ImageCropper({
 
                 {/* Quiet drag cue badge when untouched */}
                 {!isInteracting && zoom === 1 && rotation === 0 && !flipX && !flipY && pan.x === 0 && pan.y === 0 && (
-                  <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+                  <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-xs font-medium text-[var(--sf-foreground)] backdrop-blur-xs">
                     <Move className="h-3 w-3" aria-hidden="true" />
                     <span>{isId ? 'Seret untuk memposisikan' : 'Drag to position'}</span>
                   </div>
@@ -840,7 +847,7 @@ export function ImageCropper({
                         setZoom(containZoom);
                         setPan({ x: 0, y: 0 });
                       }}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
                     >
                       <Minimize2 className="h-3 w-3" />
                       {isId ? 'Muat' : 'Fit'}
@@ -852,7 +859,7 @@ export function ImageCropper({
                       setZoom(1);
                       setPan({ x: 0, y: 0 });
                     }}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
                   >
                     <Maximize2 className="h-3 w-3" />
                     {isId ? 'Isi' : 'Fill'}
@@ -861,7 +868,7 @@ export function ImageCropper({
                     type="button"
                     aria-pressed={flipX}
                     onClick={() => setFlipX((prev) => !prev)}
-                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                       flipX
                         ? 'border-[var(--sf-action)] bg-[var(--sf-action-subtle)] text-[var(--sf-action)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -874,7 +881,7 @@ export function ImageCropper({
                     type="button"
                     aria-pressed={flipY}
                     onClick={() => setFlipY((prev) => !prev)}
-                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                       flipY
                         ? 'border-[var(--sf-action)] bg-[var(--sf-action-subtle)] text-[var(--sf-action)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -889,7 +896,7 @@ export function ImageCropper({
                   type="button"
                   onClick={handleReset}
                   disabled={zoom === 1 && rotation === 0 && !flipX && !flipY && pan.x === 0 && pan.y === 0}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" />
                   {isId ? 'Reset' : 'Reset'}
@@ -900,7 +907,7 @@ export function ImageCropper({
             {saveError && (
               <p
                 role="alert"
-                className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400"
+                className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-[var(--sf-maroon)]"
               >
                 {saveError}
               </p>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -18,7 +19,11 @@ import {
   type CardEffectId,
   type CardThemeId,
 } from '@/lib/cardThemes';
-import { ProjectCategory, ProjectWithRoles } from '@/types/database';
+import { ApplicationRequirementKey, ProjectCategory, ProjectWithRoles } from '@/types/database';
+import {
+  APPLICATION_REQUIREMENT_KEYS,
+  APPLICATION_REQUIREMENT_META,
+} from '@/lib/profileRequirements';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
 import {
   PROJECT_DESCRIPTION_MAX_LENGTH,
@@ -102,6 +107,15 @@ export default function CreateProjectPage() {
     },
   ]);
   const [posterOnlyMode, setPosterOnlyMode] = useState(false);
+  const [requiredApplicantFields, setRequiredApplicantFields] = useState<
+    ApplicationRequirementKey[]
+  >([]);
+
+  const toggleApplicantRequirement = (key: ApplicationRequirementKey) => {
+    setRequiredApplicantFields((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  };
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
@@ -352,6 +366,7 @@ export default function CreateProjectPage() {
           cover_seed: safeBannerUrl,
           owner_tier: tier,
           is_pro_highlighted: isPro,
+          required_applicant_fields: posterOnlyMode ? [] : requiredApplicantFields,
           ...(isAdmin
             ? {
                 is_official: isOfficial,
@@ -383,6 +398,7 @@ export default function CreateProjectPage() {
         cover_seed: createdProject.cover_seed ?? safeBannerUrl,
         owner_tier: tier,
         is_pro_highlighted: isPro,
+        required_applicant_fields: posterOnlyMode ? [] : requiredApplicantFields,
         is_official: isAdmin ? isOfficial : createdProject.is_official,
         official_label:
           isAdmin && isOfficial ? officialLabel.trim() || 'Official' : createdProject.official_label,
@@ -553,20 +569,22 @@ export default function CreateProjectPage() {
             <div className="flex flex-wrap items-start gap-4 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-4">
               {publishedProject.banner_url && (
                 <div className="aspect-[16/5] w-full max-w-sm overflow-hidden rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={publishedProject.banner_url}
                     alt={`${publishedProject.title} banner`}
+                    width={640}
+                    height={200}
                     className="h-full w-full object-cover"
                   />
                 </div>
               )}
               {publishedProject.poster_url && (
                 <div className="flex h-36 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] p-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={publishedProject.poster_url}
                     alt={`${publishedProject.title} poster`}
+                    width={112}
+                    height={144}
                     className="h-full w-full rounded object-contain"
                   />
                 </div>
@@ -579,7 +597,7 @@ export default function CreateProjectPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-[11px] font-semibold text-[var(--sf-gold)]">
+                  <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-gold)]">
                     <Zap className="h-3 w-3" aria-hidden="true" />
                     {alreadyBoosted
                       ? isId
@@ -588,7 +606,7 @@ export default function CreateProjectPage() {
                       : boostCatalog.promoLabel}
                   </span>
                   {!alreadyBoosted && (
-                    <span className="rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--sf-text-muted)]">
+                    <span className="rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--sf-text-muted)]">
                       {boostCatalog.discountBadge}
                     </span>
                   )}
@@ -726,7 +744,7 @@ export default function CreateProjectPage() {
 
             <div className="flex shrink-0 items-center divide-x divide-[var(--sf-border)] rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] text-xs tabular-nums">
               <div className="px-3.5 py-2">
-                <span className="block text-[11px] text-[var(--sf-text-muted)]">
+                <span className="block text-xs text-[var(--sf-text-muted)]">
                   {isId ? 'Proyek aktif' : 'Active posts'}
                 </span>
                 <span className="font-mono text-sm font-semibold text-[var(--sf-foreground)]">
@@ -734,7 +752,7 @@ export default function CreateProjectPage() {
                 </span>
               </div>
               <div className="px-3.5 py-2">
-                <span className="block text-[11px] text-[var(--sf-text-muted)]">
+                <span className="block text-xs text-[var(--sf-text-muted)]">
                   {isId ? 'Peran' : 'Roles'}
                 </span>
                 <span className="font-mono text-sm font-semibold text-[var(--sf-foreground)]">
@@ -746,7 +764,7 @@ export default function CreateProjectPage() {
                 </span>
               </div>
               <div className="px-3.5 py-2">
-                <span className="block text-[11px] text-[var(--sf-text-muted)]">
+                <span className="block text-xs text-[var(--sf-text-muted)]">
                   {isId ? 'Media' : 'Media'}
                 </span>
                 <span className="font-mono text-sm font-semibold text-[var(--sf-foreground)]">
@@ -806,7 +824,7 @@ export default function CreateProjectPage() {
                   </h2>
                 </div>
                 <span
-                  className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] font-medium ${
+                  className={`shrink-0 rounded px-2 py-0.5 font-mono text-xs font-medium ${
                     hasBasics
                       ? 'bg-[var(--sf-emerald)]/12 text-[var(--sf-emerald-soft)]'
                       : 'bg-[var(--sf-surface-subtle)] text-[var(--sf-text-muted)]'
@@ -833,7 +851,7 @@ export default function CreateProjectPage() {
                       <span className="text-[var(--sf-maroon)]">*</span>
                     </label>
                     <span
-                      className={`font-mono text-[11px] tabular-nums ${
+                      className={`font-mono text-xs tabular-nums ${
                         title.length >= PROJECT_TITLE_MAX_LENGTH
                           ? 'font-medium text-[var(--sf-maroon)]'
                           : 'text-[var(--sf-text-quiet)]'
@@ -929,7 +947,7 @@ export default function CreateProjectPage() {
                       <span className="text-[var(--sf-maroon)]">*</span>
                     </label>
                     <span
-                      className={`font-mono text-[11px] tabular-nums ${
+                      className={`font-mono text-xs tabular-nums ${
                         description.length >= PROJECT_DESCRIPTION_MAX_LENGTH
                           ? 'font-medium text-[var(--sf-maroon)]'
                           : 'text-[var(--sf-text-quiet)]'
@@ -968,7 +986,7 @@ export default function CreateProjectPage() {
                   </h2>
                 </div>
                 <span
-                  className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] font-medium ${
+                  className={`shrink-0 rounded px-2 py-0.5 font-mono text-xs font-medium ${
                     posterUrl
                       ? 'bg-[var(--sf-emerald)]/12 text-[var(--sf-emerald-soft)]'
                       : posterOnlyMode
@@ -1016,7 +1034,7 @@ export default function CreateProjectPage() {
                         ? 'Tombol tautan kustom (Opsional)'
                         : 'Custom action button (Optional)'}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[var(--sf-text-muted)]">
+                    <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
                       {isId
                         ? 'Tambahkan tombol dengan teks & tautan sendiri (mis. Daftar Sekarang, Guidebook, Discord). Pengunjung akan diminta konfirmasi situs sebelum membuka.'
                         : 'Add a button with your own label & link (e.g. Register Now, Guidebook, Discord). Visitors will see a site confirmation popup before opening.'}
@@ -1035,7 +1053,7 @@ export default function CreateProjectPage() {
                       }
                       className="peer sr-only"
                     />
-                    <span className="relative h-6 w-11 rounded-full border border-[var(--sf-border-strong)] bg-[var(--sf-raised)] transition-colors peer-checked:border-[var(--sf-action)] peer-checked:bg-[var(--sf-action)] after:absolute after:left-[2px] after:top-[2px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-[var(--sf-surface)] after:shadow-xs after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
+                    <span className="relative h-6 w-11 rounded-full border border-[var(--sf-border-strong)] bg-[var(--sf-raised)] transition-colors peer-checked:border-[var(--sf-action)] peer-checked:bg-[var(--sf-action-bg)] after:absolute after:left-[2px] after:top-[2px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-[var(--sf-surface)] after:shadow-xs after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
                   </label>
                 </div>
 
@@ -1044,7 +1062,7 @@ export default function CreateProjectPage() {
                     <div className="space-y-1">
                       <label
                         htmlFor="project-cta-label"
-                        className="block text-[11px] font-medium text-[var(--sf-text-muted)]"
+                        className="block text-xs font-medium text-[var(--sf-text-muted)]"
                       >
                         {isId ? 'Teks tombol' : 'Button text'}
                       </label>
@@ -1061,7 +1079,7 @@ export default function CreateProjectPage() {
                     <div className="space-y-1">
                       <label
                         htmlFor="project-cta-url"
-                        className="block text-[11px] font-medium text-[var(--sf-text-muted)]"
+                        className="block text-xs font-medium text-[var(--sf-text-muted)]"
                       >
                         {isId ? 'Tautan tujuan (https://...)' : 'Destination link (https://...)'}
                       </label>
@@ -1075,11 +1093,11 @@ export default function CreateProjectPage() {
                       />
                     </div>
                     {ctaUrl.trim() && (
-                      <div className="sm:col-span-2 flex items-center justify-between gap-2 rounded border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[11px]">
+                      <div className="sm:col-span-2 flex items-center justify-between gap-2 rounded border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-xs">
                         <span className="text-[var(--sf-text-muted)]">
                           {isId ? 'Pratinjau tombol:' : 'Button preview:'}
                         </span>
-                        <span className="sf-btn-primary pointer-events-none inline-flex h-7 items-center gap-1 px-3 text-[11px] font-semibold">
+                        <span className="sf-btn-primary pointer-events-none inline-flex h-7 items-center gap-1 px-3 text-xs font-semibold">
                           {ctaLabel.trim() || (isId ? 'Daftar Sekarang' : 'Register Now')}
                         </span>
                       </div>
@@ -1142,7 +1160,7 @@ export default function CreateProjectPage() {
                     }
                     className="peer sr-only"
                   />
-                  <span className="relative h-6 w-11 rounded-full border border-[var(--sf-border-strong)] bg-[var(--sf-raised)] transition-colors peer-checked:border-[var(--sf-action)] peer-checked:bg-[var(--sf-action)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--sf-action)] after:absolute after:left-[2px] after:top-[2px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-[var(--sf-surface)] after:shadow-xs after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
+                  <span className="relative h-6 w-11 rounded-full border border-[var(--sf-border-strong)] bg-[var(--sf-raised)] transition-colors peer-checked:border-[var(--sf-action)] peer-checked:bg-[var(--sf-action-bg)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--sf-action)] after:absolute after:left-[2px] after:top-[2px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-[var(--sf-surface)] after:shadow-xs after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
                 </label>
               </div>
 
@@ -1237,6 +1255,54 @@ export default function CreateProjectPage() {
                       </div>
                     </div>
                   ))}
+
+                  {/* Applicant Requirements */}
+                  <div className="space-y-3 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-xs font-semibold text-[var(--sf-foreground)]">
+                          {isId ? 'Persyaratan Pelamar' : 'Applicant Requirements'}
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[var(--sf-text-muted)]">
+                          {isId
+                            ? 'Nomor telepon / WhatsApp selalu wajib saat melamar. Pilih dokumen atau tautan tambahan yang dibutuhkan proyek ini.'
+                            : 'Phone / WhatsApp number is always required when applying. Choose any additional links or documents this project requires.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald)]/10 px-2.5 py-1.5 text-xs font-medium text-[var(--sf-emerald-soft)]">
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {isId ? 'Nomor Telepon / WhatsApp (Selalu wajib)' : 'Phone / WhatsApp (Always required)'}
+                      </span>
+
+                      {APPLICATION_REQUIREMENT_KEYS.map((key) => {
+                        const meta = APPLICATION_REQUIREMENT_META[key];
+                        const active = requiredApplicantFields.includes(key);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => toggleApplicantRequirement(key)}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                              active
+                                ? 'border-[var(--sf-action)] bg-[var(--sf-action-subtle)] text-[var(--sf-action)]'
+                                : 'border-[var(--sf-border)] bg-[var(--sf-surface)] text-[var(--sf-text-muted)] hover:border-[var(--sf-border-strong)] hover:text-[var(--sf-foreground)]'
+                            }`}
+                          >
+                            {active ? (
+                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            <span>{isId ? meta.shortLabelId : meta.shortLabelEn}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
             </section>
@@ -1273,7 +1339,7 @@ export default function CreateProjectPage() {
                     aria-label={isId ? 'Aktifkan cakupan lintas kampus' : 'Enable cross-campus scope'}
                     className="peer sr-only"
                   />
-                  <span className="relative h-6 w-11 rounded-full border border-[var(--sf-border-strong)] bg-[var(--sf-raised)] transition-colors peer-checked:border-[var(--sf-action)] peer-checked:bg-[var(--sf-action)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--sf-action)] after:absolute after:left-[2px] after:top-[2px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-[var(--sf-surface)] after:shadow-xs after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
+                  <span className="relative h-6 w-11 rounded-full border border-[var(--sf-border-strong)] bg-[var(--sf-raised)] transition-colors peer-checked:border-[var(--sf-action)] peer-checked:bg-[var(--sf-action-bg)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--sf-action)] after:absolute after:left-[2px] after:top-[2px] after:h-[18px] after:w-[18px] after:rounded-full after:bg-[var(--sf-surface)] after:shadow-xs after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
                 </label>
               </div>
 
@@ -1299,7 +1365,7 @@ export default function CreateProjectPage() {
                         : 'Pin this project to Featured Roles, add the gold Pro accent, and rank above standard listings.'}
                     </p>
                     {!isPro && (
-                      <p className="mt-1.5 text-[11px] tabular-nums text-[var(--sf-text-quiet)]">
+                      <p className="mt-1.5 text-xs tabular-nums text-[var(--sf-text-quiet)]">
                         {isId
                           ? `Paket gratis: ${activeOwnedProjects}/${usageLimits.activeProjects} proyek aktif · maks ${usageLimits.rolesPerProject} peran per postingan.`
                           : `Free plan: ${activeOwnedProjects}/${usageLimits.activeProjects} active projects · max ${usageLimits.rolesPerProject} roles per post.`}
@@ -1439,7 +1505,7 @@ export default function CreateProjectPage() {
                 <p className="font-mono text-xs font-medium text-[var(--sf-text-muted)]">
                   {isId ? 'Pratinjau kartu tayang' : 'Live board card proof'}
                 </p>
-                <span className="font-mono text-[11px] tabular-nums text-[var(--sf-text-quiet)]">
+                <span className="font-mono text-xs tabular-nums text-[var(--sf-text-quiet)]">
                   {isCrossCampus
                     ? isId
                       ? 'Lintas kampus'
@@ -1456,17 +1522,18 @@ export default function CreateProjectPage() {
                 <div className="space-y-3">
                   {bannerUrl ? (
                     <div className="relative aspect-[16/5] w-full overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <Image
                         src={bannerUrl}
                         alt={isId ? 'Pratinjau spanduk' : 'Banner preview'}
-                        className="h-full w-full object-cover"
+                        fill
+                        sizes="(max-width: 768px) 100vw, 640px"
+                        className="object-cover"
                       />
                       {posterUrl && (
                         <button
                           type="button"
                           onClick={() => setIsPreviewPosterOpen(true)}
-                          className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)] transition-colors hover:border-[var(--sf-action)] cursor-zoom-in"
+                          className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-0.5 text-xs font-medium text-[var(--sf-foreground)] transition-colors hover:border-[var(--sf-action)] cursor-zoom-in"
                         >
                           <FileImage className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
                           {isId ? 'Lihat Poster' : 'View Poster'}
@@ -1479,13 +1546,14 @@ export default function CreateProjectPage() {
                       onClick={() => setIsPreviewPosterOpen(true)}
                       className="group relative flex h-56 w-full items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-2 transition-colors hover:border-[var(--sf-action)] cursor-zoom-in"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <Image
                         src={posterUrl}
                         alt={isId ? 'Pratinjau poster' : 'Poster preview'}
-                        className="h-full w-full rounded object-contain"
+                        fill
+                        sizes="(max-width: 768px) 100vw, 480px"
+                        className="rounded object-contain"
                       />
-                      <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-0.5 text-[10px] font-medium text-[var(--sf-foreground)] group-hover:border-[var(--sf-action)]">
+                      <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-0.5 text-xs font-medium text-[var(--sf-foreground)] group-hover:border-[var(--sf-action)]">
                         <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
                         {isId ? 'Perbesar poster' : 'Zoom poster'}
                       </span>
@@ -1515,7 +1583,7 @@ export default function CreateProjectPage() {
                           <FileImage className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
                           {isId ? 'Postingan khusus poster' : 'Poster-only showcase'}
                         </span>
-                        <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
+                        <span className="font-mono text-xs text-[var(--sf-text-quiet)]">
                           {isId ? 'Tanpa peran' : 'No roles'}
                         </span>
                       </div>
@@ -1540,13 +1608,13 @@ export default function CreateProjectPage() {
                                   {r.required_skills.slice(0, 4).map((skill) => (
                                     <span
                                       key={skill}
-                                      className="rounded bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--sf-text-muted)]"
+                                      className="rounded bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--sf-text-muted)]"
                                     >
                                       {skill}
                                     </span>
                                   ))}
                                   {r.required_skills.length > 4 && (
-                                    <span className="px-1 text-[10px] tabular-nums text-[var(--sf-text-quiet)]">
+                                    <span className="px-1 text-xs tabular-nums text-[var(--sf-text-quiet)]">
                                       +{r.required_skills.length - 4}
                                     </span>
                                   )}
@@ -1609,7 +1677,7 @@ export default function CreateProjectPage() {
                     />
                     {isId ? 'Judul & deskripsi proyek' : 'Project title & brief'}
                   </span>
-                  <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
+                  <span className="font-mono text-xs text-[var(--sf-text-quiet)]">
                     {hasBasics ? 'OK' : '—'}
                   </span>
                 </li>
@@ -1629,7 +1697,7 @@ export default function CreateProjectPage() {
                         ? 'Peran & skill wajib'
                         : 'Roles & required skills'}
                   </span>
-                  <span className="font-mono text-[11px] tabular-nums text-[var(--sf-text-quiet)]">
+                  <span className="font-mono text-xs tabular-nums text-[var(--sf-text-quiet)]">
                     {posterOnlyMode
                       ? posterUrl
                         ? 'OK'
@@ -1647,7 +1715,7 @@ export default function CreateProjectPage() {
                     />
                     {isId ? 'Spanduk atau poster' : 'Banner or poster'}
                   </span>
-                  <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
+                  <span className="font-mono text-xs text-[var(--sf-text-quiet)]">
                     {bannerUrl && posterUrl
                       ? isId
                         ? 'Keduanya'

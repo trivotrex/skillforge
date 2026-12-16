@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { useAuth } from '@/context/AuthContext';
@@ -293,7 +293,7 @@ export function RevolvingHero({
               />
             </>
           )}
-          <motion.div
+          <m.div
             ref={cardRef}
             onPointerMove={handleCardPointerMove}
             onPointerLeave={handleCardPointerLeave}
@@ -337,7 +337,7 @@ export function RevolvingHero({
               </div>
             ) : activeOpening ? (
               <AnimatePresence mode="wait" initial={false}>
-                <motion.div
+                <m.div
                   key={activeOpening.role?.id ?? activeOpening.project.id}
                   initial={reduced ? false : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -347,11 +347,11 @@ export function RevolvingHero({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <CampusStamp code={activeUniversity?.short_name} />
-                      <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                      <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
                         {translateCategory(activeOpening.project.category, language)}
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-[var(--text-muted)]">
                       <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
                       {formatHeroDeadline(activeOpening.project.application_deadline, language)}
                     </span>
@@ -380,7 +380,7 @@ export function RevolvingHero({
                         return (
                           <span
                             key={skill}
-                            className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                            className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
                               isMatched
                                 ? 'border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald)]/10 text-[var(--sf-emerald-soft)]'
                                 : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)]'
@@ -436,7 +436,7 @@ export function RevolvingHero({
                       />
                     </Link>
                   </div>
-                </motion.div>
+                </m.div>
               </AnimatePresence>
             ) : (
               <div className="py-3 text-center">
@@ -469,7 +469,7 @@ export function RevolvingHero({
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   </button>
-                  <span className="min-w-[34px] text-center font-mono text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+                  <span className="min-w-[34px] text-center font-mono text-xs font-medium tabular-nums text-[var(--text-muted)]">
                     {safeIndex + 1} / {heroCards.length}
                   </span>
                   <button
@@ -504,7 +504,7 @@ export function RevolvingHero({
                         <span
                           className={`block h-1.5 rounded-full transition-[width,background-color] duration-200 ${
                             isCurrent
-                              ? 'w-5 bg-[var(--sf-action)]'
+                              ? 'w-5 bg-[var(--sf-action-bg)]'
                               : 'w-1.5 bg-[var(--border-strong)]'
                           }`}
                         />
@@ -514,7 +514,7 @@ export function RevolvingHero({
                 </div>
               </div>
             )}
-          </motion.div>
+          </m.div>
         </div>
 
         {/* Humanized two-sided subheadline sitting tightly below the card */}
@@ -588,7 +588,7 @@ export function RevolvingHero({
                 />
                 <AnimatePresence>
                   {heroQuery.length > 0 && (
-                    <motion.button
+                    <m.button
                       type="button"
                       initial={reduced ? false : { opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -599,7 +599,7 @@ export function RevolvingHero({
                       className="absolute right-1.5 inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </motion.button>
+                    </m.button>
                   )}
                 </AnimatePresence>
               </div>

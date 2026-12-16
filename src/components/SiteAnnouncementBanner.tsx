@@ -6,6 +6,7 @@ import { ArrowRight, Megaphone, Pin, X } from 'lucide-react';
 import type { AnnouncementTone, SiteAnnouncement } from '@/types/database';
 import { useLanguage } from '@/context/LanguageContext';
 import { sanitizeExternalHref } from '@/lib/safeUrl';
+import { useTopBannerSlot } from '@/components/banners/TopBannerGate';
 
 const TONE_STYLES: Record<AnnouncementTone, string> = {
   info: 'border-sky-500/25 bg-sky-500/10 text-[var(--text-primary)]',
@@ -15,10 +16,10 @@ const TONE_STYLES: Record<AnnouncementTone, string> = {
 };
 
 const TONE_ICON_COLORS: Record<AnnouncementTone, string> = {
-  info: 'text-sky-400',
+  info: 'text-[var(--sf-accent-soft)]',
   success: 'text-[var(--sf-emerald-soft)]',
   warning: 'text-[var(--sf-gold)]',
-  urgent: 'text-rose-400',
+  urgent: 'text-[var(--sf-maroon)]',
 };
 
 export function SiteAnnouncementBanner() {
@@ -63,7 +64,9 @@ export function SiteAnnouncementBanner() {
     (item) => item.is_pinned || !dismissedIds.includes(item.id)
   );
 
-  if (visible.length === 0) return null;
+  const ownsSlot = useTopBannerSlot('announcement', visible.length > 0);
+
+  if (visible.length === 0 || !ownsSlot) return null;
 
   return (
     <div className="w-full">

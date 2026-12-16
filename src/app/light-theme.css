@@ -41,8 +41,7 @@ h3,
   letter-spacing: -0.025em;
 }
 
-.sf-serif-italic,
-.font-serif {
+.sf-serif-italic {
   font-family: var(--font-jakarta), "Segoe UI", system-ui, sans-serif !important;
   font-style: normal !important;
 }
@@ -70,79 +69,6 @@ input[type="radio"] {
 
 /* ---- Text ---------------------------------------------------------------- */
 
-.text-white {
-  color: var(--sf-foreground) !important;
-}
-
-.text-slate-50,
-.text-slate-100,
-.text-slate-200 {
-  color: var(--sf-foreground) !important;
-}
-
-.text-slate-300 {
-  color: var(--sf-text-muted) !important;
-}
-
-.text-slate-400 {
-  color: var(--sf-text-subtle) !important;
-}
-
-.text-slate-500,
-.text-slate-600 {
-  color: var(--sf-text-quiet) !important;
-}
-
-.text-sky-100,
-.text-sky-200,
-.text-sky-300,
-.text-sky-400 {
-  color: var(--sf-accent-soft) !important;
-}
-
-.text-blue-200,
-.text-blue-300,
-.text-blue-400 {
-  color: var(--sf-accent-soft) !important;
-}
-
-.text-indigo-300,
-.text-indigo-400 {
-  color: var(--sf-lavender) !important;
-}
-
-.text-emerald-200,
-.text-emerald-300,
-.text-emerald-400 {
-  color: var(--sf-emerald-soft) !important;
-}
-
-.text-rose-200,
-.text-rose-300,
-.text-rose-400 {
-  color: var(--sf-maroon) !important;
-}
-
-.text-amber-200,
-.text-amber-300,
-.text-amber-400 {
-  color: var(--sf-amber) !important;
-}
-
-[class*="text-white/"] {
-  color: color-mix(in srgb, var(--sf-foreground) 72%, transparent) !important;
-}
-
-[class*="text-slate-100/"],
-[class*="text-slate-200/"],
-[class*="text-slate-300/"] {
-  color: var(--sf-text-muted) !important;
-}
-
-[class*="text-slate-400/"] {
-  color: var(--sf-text-subtle) !important;
-}
-
 /* Accent & red/danger buttons always render crisp white ink in both Light and Dark themes. */
 .sf-btn-primary,
 .sf-button-primary,
@@ -150,10 +76,12 @@ input[type="radio"] {
 .sf-button-primary *,
 .sf-on-action,
 .sf-on-action *,
-[class~="bg-[var(--sf-action)]"],
-[class~="bg-[var(--sf-action)]"] *,
+[class~="bg-[var(--sf-action-bg)]"],
+[class~="bg-[var(--sf-action-bg)]"] *,
 [class~="bg-sf-action"],
 [class~="bg-sf-action"] *,
+[class~="bg-sf-action-bg"],
+[class~="bg-sf-action-bg"] *,
 [class~="bg-[var(--sf-maroon)]"],
 [class~="bg-[var(--sf-maroon)]"] *,
 [class~="bg-red-600"],
@@ -177,32 +105,11 @@ input[type="radio"] {
 [class~="bg-sky-300"],
 [class~="bg-sky-300"] *,
 [class*="from-sky-400"][class*="to-blue-600"],
-[class*="from-sky-400"][class*="to-blue-600"] *,
-[class*="from-sky-500"][class*="to-indigo-600"],
-[class*="from-sky-500"][class*="to-indigo-600"] * {
+[class*="from-sky-400"][class*="to-blue-600"] * {
   color: #ffffff !important;
 }
 
-/* ---- Surfaces (legacy slate fallback only; hexes migrated to semantic tokens) ---- */
-
-[class~="bg-slate-950"] {
-  background-color: var(--sf-canvas) !important;
-}
-
-[class*="bg-slate-950/"] {
-  background-color: var(--sf-rail) !important;
-}
-
-[class~="bg-slate-900"],
-[class*="bg-slate-900/"] {
-  background-color: var(--sf-surface) !important;
-}
-
-[class~="bg-slate-800"],
-[class*="bg-slate-800/"],
-[class~="bg-slate-700"] {
-  background-color: var(--sf-raised) !important;
-}
+/* ---- Surfaces (legacy translucent white fallbacks) ---- */
 
 /* Legacy translucent white strokes and fills must read on warm stone. */
 html[data-theme='light'] [class*="border-white/"] {
@@ -213,14 +120,21 @@ html[data-theme='light'] [class*="bg-white/"] {
   background-color: color-mix(in srgb, var(--sf-foreground) 6%, transparent) !important;
 }
 
-[class~="bg-[#0a1020]"] {
+[class~="bg-[var(--sf-rail)"] {
   background-color: var(--sf-rail) !important;
 }
 
 [class*="bg-black/80"],
 [class*="bg-black/75"],
 [class*="bg-black/60"],
-[class*="bg-black/85"] {
+[class*="bg-black/85"],
+[class*="bg-black/70"],
+[class*="bg-black/65"],
+[class*="bg-black/55"],
+[class*="bg-black/45"],
+[class*="bg-black/35"],
+[class*="bg-black/25"],
+[class*="bg-black/15"] {
   background-color: rgb(0 0 0 / 62%) !important;
 }
 
@@ -245,8 +159,7 @@ html[data-theme='light'] [class*="bg-white/"] {
   background-color: color-mix(in srgb, var(--sf-action) 12%, transparent) !important;
 }
 
-[class*="bg-sky-500/"],
-[class*="bg-sky-400/"] {
+[class*="bg-sky-500/"] {
   background-color: color-mix(in srgb, var(--sf-action) 12%, transparent) !important;
 }
 
@@ -258,11 +171,6 @@ html[data-theme='light'] [class*="bg-white/"] {
 [class~="bg-sky-400"],
 [class~="bg-sky-300"] {
   background-color: var(--sf-action) !important;
-}
-
-[class~="bg-blue-400"],
-[class~="bg-blue-300"] {
-  background-color: var(--sf-accent-soft) !important;
 }
 
 [class*="bg-emerald-950"],
@@ -278,10 +186,19 @@ html[data-theme='light'] [class*="bg-white/"] {
   background-color: color-mix(in srgb, var(--sf-maroon) 12%, transparent) !important;
 }
 
+[class*="bg-blue-900/"],
+[class*="bg-sky-900/"] {
+  background-color: color-mix(in srgb, var(--sf-rail) 60%, transparent) !important;
+}
+
 [class~="bg-blue-600"],
 [class~="bg-blue-500"],
 [class~="bg-sky-600"],
-[class~="bg-sky-500"] {
+[class~="bg-sky-500"],
+[class~="bg-blue-600/"],
+[class~="bg-blue-500/"],
+[class*="bg-sky-500/"],
+[class*="bg-sky-400/"] {
   background-color: var(--sf-action) !important;
   background-image: none !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
@@ -324,8 +241,7 @@ html[data-theme='light'] [class*="bg-white/"] {
   background-color: var(--sf-surface) !important;
 }
 
-[class*="from-sky-400"][class*="to-blue-600"],
-[class*="from-sky-500"][class*="to-indigo-600"] {
+[class*="from-sky-400"][class*="to-blue-600"] {
   background-image: none !important;
   background-color: var(--sf-action) !important;
 }
@@ -350,8 +266,7 @@ html[data-theme='light'] [class*="bg-white/"] {
 [class*="border-white/15"],
 [class*="border-white/20"],
 [class*="border-white/[0.08]"],
-[class*="border-white/[0.1]"],
-[class*="border-white/[0.12]"] {
+[class*="border-white/[0.1]"] {
   border-color: var(--sf-border) !important;
 }
 
@@ -374,8 +289,7 @@ html[data-theme='light'] [class*="bg-white/"] {
   border-color: color-mix(in srgb, var(--sf-amber) 36%, transparent) !important;
 }
 
-[class*="divide-[#1e2d4a]"] > :not([hidden]) ~ :not([hidden]),
-[class*="divide-white/10"] > :not([hidden]) ~ :not([hidden]) {
+[class*="divide-[#1e2d4a]"] > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--sf-border) !important;
 }
 
@@ -385,8 +299,7 @@ html[data-theme='light'] [class*="bg-white/"] {
 [class*="shadow-blue"],
 [class*="shadow-indigo"],
 [class*="shadow-emerald"],
-[class*="shadow-rose"],
-[class*="shadow-amber"] {
+[class*="shadow-rose"] {
   box-shadow: 0 18px 34px -22px rgb(0 0 0 / 42%) !important;
 }
 
@@ -424,12 +337,6 @@ html[data-theme='light'] .sf-pro-card {
   background-image: none;
   border-color: #b45309;
   box-shadow: none;
-}
-
-.text-violet-200,
-.text-violet-300,
-.text-violet-400 {
-  color: var(--sf-lavender) !important;
 }
 
 /* Scrollbar theming is handled in globals.css. */

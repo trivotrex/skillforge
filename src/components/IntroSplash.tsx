@@ -9,7 +9,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { motion as motionBase } from 'motion/react';
+import { m as motionBase } from 'motion/react';
+import { usePathname } from 'next/navigation';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 
 const motion = motionBase as any;
@@ -41,15 +42,30 @@ export function useIntroState() {
 const EASE_EDITORIAL: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const EASE_CURTAIN: [number, number, number, number] = [0.76, 0, 0.24, 1];
 
+const INTRO_SESSION_KEY = 'sf_intro_played_v1';
+/** Assemble 300ms + dock 260ms = 560ms total (budget: 600ms). */
+const INTRO_ASSEMBLE_MS = 300;
+const INTRO_CURTAIN_S = 0.26;
+
 export function IntroProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const { explicitReduced } = useMotionPreference();
-  const [phase, setPhase] = useState<IntroPhase>('assemble');
+  // Start hidden so it never blocks first paint; only play on the home route once per session.
+  const [phase, setPhase] = useState<IntroPhase>('done');
 
   useEffect(() => {
-    if (explicitReduced) {
+    if (explicitReduced || pathname !== '/') {
       setPhase('done');
+      return;
     }
-  }, [explicitReduced]);
+    try {
+      if (window.sessionStorage.getItem(INTRO_SESSION_KEY) === '1') return;
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
+    } catch {
+      return;
+    }
+    setPhase('assemble');
+  }, [explicitReduced, pathname]);
 
   const skipIntro = useCallback(() => {
     setPhase('done');
@@ -112,7 +128,7 @@ function SiteIntroSplash({
 
     const dockTimer = window.setTimeout(() => {
       triggerDock();
-    }, 920);
+    }, INTRO_ASSEMBLE_MS);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -133,7 +149,7 @@ function SiteIntroSplash({
     // Safety fallback in case animation callback doesn't fire (e.g. background tab).
     const doneTimer = window.setTimeout(() => {
       setPhase('done');
-    }, 1050);
+    }, 320);
     return () => window.clearTimeout(doneTimer);
   }, [phase, setPhase]);
 
@@ -155,7 +171,7 @@ function SiteIntroSplash({
         data-sf-intro-curtain
         initial={{ y: '0%' }}
         animate={{ y: isDocking ? '-100%' : '0%' }}
-        transition={{ duration: 0.82, ease: EASE_CURTAIN }}
+        transition={{ duration: INTRO_CURTAIN_S, ease: EASE_CURTAIN }}
         onAnimationComplete={() => {
           if (isDocking) {
             setPhase('done');
@@ -173,7 +189,7 @@ function SiteIntroSplash({
           }}
         />
         {/* Crisp terracotta bottom hem */}
-        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--sf-action)]/75" />
+        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--sf-action-bg)]/75" />
       </motion.div>
 
       {/* Centered lockup that assembles while covered, then glides & scales into the top-left navbar */}
@@ -191,7 +207,7 @@ function SiteIntroSplash({
                 }
               : { x: 0, y: 0, scale: 1, opacity: 1 }
           }
-          transition={{ duration: 0.78, ease: EASE_EDITORIAL }}
+          transition={{ duration: INTRO_CURTAIN_S, ease: EASE_EDITORIAL }}
           style={{ transformOrigin: 'center center' }}
           className="inline-flex items-center gap-4 will-change-transform"
         >
@@ -214,7 +230,7 @@ function SiteIntroSplash({
               style={{ transformOrigin: '16px 16px' }}
               initial={{ opacity: 0, scale: 0.4 }}
               animate={{ opacity: [0, 0.55, 0], scale: [0.4, 1.45, 1.7] }}
-              transition={{ duration: 0.55, delay: 0.28, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.22, delay: 0.05, ease: EASE_EDITORIAL }}
             />
             {/* Top-left bracket */}
             <motion.path
@@ -222,7 +238,7 @@ function SiteIntroSplash({
               fill="var(--text-primary)"
               initial={{ opacity: 0, x: -7, y: -7 }}
               animate={{ opacity: 1, x: 0, y: 0 }}
-              transition={{ duration: 0.4, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
             />
             {/* Bottom-right bracket */}
             <motion.path
@@ -230,7 +246,7 @@ function SiteIntroSplash({
               fill="var(--text-primary)"
               initial={{ opacity: 0, x: 7, y: 7 }}
               animate={{ opacity: 1, x: 0, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.08, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.16, delay: 0.03, ease: EASE_EDITORIAL }}
             />
             {/* Terracotta keystone */}
             <motion.rect
@@ -243,7 +259,7 @@ function SiteIntroSplash({
               style={{ transformOrigin: '16px 16px' }}
               initial={{ opacity: 0, scale: 0.2 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.36, delay: 0.24, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.16, delay: 0.09, ease: EASE_EDITORIAL }}
             />
           </svg>
 
@@ -252,7 +268,7 @@ function SiteIntroSplash({
             <motion.span
               initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.28, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.16, delay: 0.1, ease: EASE_EDITORIAL }}
               className="block text-[32px] font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)]"
             >
               Skill<span className="text-[var(--sf-action)]">Forge</span>
@@ -270,9 +286,9 @@ function SiteIntroSplash({
           <motion.div
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
-            transition={{ duration: 0.78, delay: 0.1, ease: EASE_EDITORIAL }}
+            transition={{ duration: 0.28, delay: 0.04, ease: EASE_EDITORIAL }}
             style={{ transformOrigin: 'left center' }}
-            className="h-full w-full bg-[var(--sf-action)]"
+            className="h-full w-full bg-[var(--sf-action-bg)]"
           />
         </motion.div>
       </div>

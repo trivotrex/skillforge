@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -51,6 +52,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const exploreDialogRef = useFocusTrap<HTMLDivElement>(open, () => setOpen(false));
   const [query, setQuery] = useState('');
   const [activeHref, setActiveHref] = useState('/opportunities');
   const [searchIndex, setSearchIndex] = useState(0);
@@ -364,7 +366,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                     >
                       <CampusStamp code={campus.shortName} />
-                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                      <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
                         {campus.count}
                       </span>
                     </button>
@@ -408,12 +410,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                           <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
                             {project.title}
                           </p>
-                          <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                          <div className="mt-1 flex items-center gap-2 text-xs text-[var(--text-muted)]">
                             <CampusStamp code={campus?.short_name} />
                             <span>{translateCategory(project.category, language)}</span>
                           </div>
                         </div>
-                        <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
                           {rolesCount} {isId ? 'peran' : rolesCount === 1 ? 'role' : 'roles'}
                         </span>
                       </button>
@@ -495,7 +497,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                           <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
                             {person.full_name}
                           </p>
-                          <p className="truncate text-[11px] text-[var(--text-muted)]">
+                          <p className="truncate text-xs text-[var(--text-muted)]">
                             {person.major || (isId ? 'Mahasiswa S1' : 'Undergraduate')}
                           </p>
                         </div>
@@ -549,7 +551,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                   </span>
                   <CampusStamp code={campus?.short_name} />
                 </div>
-                <p className="mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">
+                <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
                   {project.title}
                 </p>
                 {role.required_skills.length > 0 && (
@@ -557,7 +559,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     {role.required_skills.slice(0, 3).map((skill) => (
                       <span
                         key={skill}
-                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]"
+                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-xs text-[var(--text-muted)]"
                       >
                         {skill}
                       </span>
@@ -636,7 +638,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
               >
                 <p className="text-xs font-semibold text-[var(--text-primary)]">{step.title}</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {step.body}
                 </p>
               </li>
@@ -687,7 +689,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5"
               >
                 <p className="text-xs font-semibold text-[var(--text-primary)]">{row.label}</p>
-                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{row.detail}</p>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{row.detail}</p>
               </div>
             ))}
           </div>
@@ -734,7 +736,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
               <div key={plan.name} className="flex items-center justify-between gap-4 px-4 py-3">
                 <div>
                   <p className="text-xs font-semibold text-[var(--text-primary)]">{plan.name}</p>
-                  <p className="text-[11px] text-[var(--text-secondary)]">{plan.note}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{plan.note}</p>
                 </div>
                 <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-[var(--text-primary)]">
                   {plan.price}
@@ -909,6 +911,8 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
         typeof document !== 'undefined' &&
         createPortal(
           <div
+            ref={exploreDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={isId ? 'Jelajahi SkillForge' : 'Explore SkillForge'}
@@ -957,7 +961,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                 <div
                   role="group"
                   aria-label={isId ? 'Bahasa' : 'Language'}
-                  className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[11px] font-semibold"
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-xs font-semibold"
                 >
                   <Globe className="ml-1 h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
                   <button
@@ -965,7 +969,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     onClick={() => setLanguage('en')}
                     className={`rounded-md px-1.5 py-0.5 transition-colors ${
                       language === 'en'
-                        ? 'bg-[var(--sf-action)] text-white'
+                        ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -976,7 +980,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                     onClick={() => setLanguage('id')}
                     className={`rounded-md px-1.5 py-0.5 transition-colors ${
                       language === 'id'
-                        ? 'bg-[var(--sf-action)] text-white'
+                        ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -1040,7 +1044,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                                       <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
                                         {isId ? item.labelId : item.label}
                                       </span>
-                                      <span className="block truncate text-[11px] text-[var(--text-muted)]">
+                                      <span className="block truncate text-xs text-[var(--text-muted)]">
                                         {isId ? item.descriptionId : item.description}
                                       </span>
                                     </span>
@@ -1082,7 +1086,7 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                                       {campus.name}
                                     </span>
                                   </span>
-                                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                                  <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
                                     {campus.count} {isId ? 'peran' : campus.count === 1 ? 'role' : 'roles'}
                                   </span>
                                 </button>
@@ -1121,12 +1125,12 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
                                       <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
                                         {project.title}
                                       </span>
-                                      <span className="block truncate text-[11px] text-[var(--text-muted)]">
+                                      <span className="block truncate text-xs text-[var(--text-muted)]">
                                         {openRolesOf(project).map((r) => r.role_title).join(' · ')}
                                       </span>
                                     </span>
                                   </span>
-                                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                                  <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
                                     {count} {isId ? 'terbuka' : 'open'}
                                   </span>
                                 </button>
@@ -1169,28 +1173,28 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-2.5 text-xs text-[var(--text-muted)]">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-1">
-                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs">
                       ↑
                     </kbd>
-                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs">
                       ↓
                     </kbd>
                     <span>{isId ? 'navigasi' : 'navigate'}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs">
                       ↵
                     </kbd>
                     <span>{isId ? 'buka' : 'open'}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs">
                       Esc
                     </kbd>
                     <span>{isId ? 'tutup' : 'close'}</span>
                   </span>
                 </div>
-                <span className="font-mono text-[11px]">{isId ? 'Kompas Kampus' : 'Campus Compass'}</span>
+                <span className="font-mono text-xs">{isId ? 'Kompas Kampus' : 'Campus Compass'}</span>
               </div>
             </div>
           </div>,

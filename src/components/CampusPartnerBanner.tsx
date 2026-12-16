@@ -77,14 +77,14 @@ export function CampusPartnerBanner({
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] font-mono text-[10px] font-semibold text-[var(--sf-text-muted)]">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] font-mono text-xs font-semibold text-[var(--sf-text-muted)]">
                 {banner.monogram}
               </span>
-              <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
+              <span className="font-mono text-xs text-[var(--sf-text-quiet)]">
                 {sponsor}
               </span>
               {meta && (
-                <span className="hidden font-mono text-[11px] text-[var(--sf-text-quiet)] sm:inline">
+                <span className="hidden font-mono text-xs text-[var(--sf-text-quiet)] sm:inline">
                   · {meta}
                 </span>
               )}
@@ -110,7 +110,7 @@ export function CampusPartnerBanner({
         </div>
 
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--sf-border)] pt-3.5">
-          <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
+          <span className="font-mono text-xs text-[var(--sf-text-quiet)]">
             {isId ? 'Slot sponsor editorial' : 'Editorial partner slot'}
           </span>
           {banner.external ? (
@@ -142,11 +142,11 @@ export function CampusPartnerBanner({
     >
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="flex min-w-0 items-start gap-3 sm:items-center">
-          <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] font-mono text-[10px] font-semibold text-[var(--sf-text-muted)] sm:mt-0">
+          <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] font-mono text-xs font-semibold text-[var(--sf-text-muted)] sm:mt-0">
             {banner.monogram}
           </span>
           <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-mono text-[11px] text-[var(--sf-text-quiet)]">
+            <span className="font-mono text-xs text-[var(--sf-text-quiet)]">
               {sponsor}
             </span>
             <span className="text-xs font-medium text-[var(--sf-foreground)]">

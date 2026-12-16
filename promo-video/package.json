@@ -1,0 +1,31 @@
+{
+  "name": "skillforge-promo-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "High-energy 30-second 128 BPM Remotion launch reel for SkillForge (skillforge.my.id)",
+  "scripts": {
+    "studio": "node scripts/studio.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "render:landscape": "node scripts/render.mjs SkillForgePromoLandscape out/skillforge-promo-landscape.mp4",
+    "render:vertical": "node scripts/render.mjs SkillForgePromoVertical out/skillforge-promo-vertical.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/google-fonts": "4.0.549",
+    "@remotion/media": "4.0.549",
+    "@remotion/tailwind-v4": "4.0.549",
+    "lucide-react": "^1.75.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  }
+}

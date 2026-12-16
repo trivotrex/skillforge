@@ -24,8 +24,8 @@ export function CampusStamp({
   const label = (code || (isId ? 'KAMPUS' : 'CAMPUS')).trim().toUpperCase();
   const sizing =
     size === 'md'
-      ? 'px-2.5 py-1 text-[11px]'
-      : 'px-2 py-0.5 text-[10px]';
+      ? 'px-2.5 py-1 text-xs'
+      : 'px-2 py-0.5 text-xs';
 
   return (
     <span
@@ -35,7 +35,7 @@ export function CampusStamp({
       {city && (
         <>
           <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-          <span className="font-sans text-[10px] font-medium normal-case tracking-normal text-[var(--text-secondary)]">
+          <span className="font-sans text-xs font-medium normal-case tracking-normal text-[var(--text-secondary)]">
             {city}
           </span>
         </>

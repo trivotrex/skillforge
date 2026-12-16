@@ -129,7 +129,7 @@ export function InviteWorkmateModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[var(--sf-action)]/15 text-[var(--sf-action)] border border-[var(--sf-action)]/30 flex items-center justify-center font-semibold">
+            <div className="w-10 h-10 rounded-xl bg-[var(--sf-action-bg)]/15 text-[var(--sf-action)] border border-[var(--sf-action)]/30 flex items-center justify-center font-semibold">
               <Users className="w-5 h-5" />
             </div>
             <div>
@@ -146,7 +146,7 @@ export function InviteWorkmateModal({
           <button
             onClick={onClose}
             aria-label={isId ? 'Tutup dialog undangan' : 'Close invite modal'}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[var(--bg-elevated)] transition-colors"
+            className="p-1.5 rounded-lg text-[var(--sf-text-subtle)] hover:text-[var(--sf-foreground)] hover:bg-[var(--bg-elevated)] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -155,13 +155,13 @@ export function InviteWorkmateModal({
         {/* Form Body */}
         {success ? (
           <div className="p-8 text-center space-y-3">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[var(--sf-emerald-soft)] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <h4 className="font-medium text-[var(--text-primary)] text-lg">
               {isId ? 'Undangan terkirim' : 'Invitation sent'}
             </h4>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[var(--sf-text-subtle)]">
               {isId
                 ? `${candidate.full_name} akan melihat undangan dan pesanmu di Dasbor mereka.`
                 : `${candidate.full_name} will see your invite and message in their Dashboard.`}
@@ -170,18 +170,18 @@ export function InviteWorkmateModal({
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
             {error && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[var(--sf-maroon)] text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
             {myProjects.length === 0 ? (
-              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs space-y-2">
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-[var(--sf-amber)] text-xs space-y-2">
                 <p className="font-bold">
                   {isId ? 'Kamu belum memiliki lowongan rekrutmen yang terbuka.' : 'You don’t have any open recruitment postings yet.'}
                 </p>
-                <p className="text-[11px] text-amber-200/80">
+                <p className="text-xs text-[var(--sf-amber)]/80">
                   {isId
                     ? 'Buat proyek terlebih dahulu sebelum mengirim undangan kolaborasi untuk peran tertentu.'
                     : 'You need to create a project first before sending workmate invitations to specific roles.'}
@@ -213,7 +213,7 @@ export function InviteWorkmateModal({
                     {isId ? 'Pilih Peran Terbuka untuk Ditawarkan' : 'Select Open Role to Offer'}
                   </label>
                   {availableRoles.length === 0 ? (
-                    <div className="p-2.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-xs text-slate-400">
+                    <div className="p-2.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] text-xs text-[var(--sf-text-subtle)]">
                       {isId ? 'Proyek ini tidak memiliki peran terbuka yang tersisa.' : 'This project has no open unfilled roles.'}
                     </div>
                   ) : (

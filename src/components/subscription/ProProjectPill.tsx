@@ -20,7 +20,7 @@ export function ProProjectPill({
   return (
     <span
       className={`inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/40 bg-[var(--sf-gold)]/12 font-medium text-[var(--sf-gold)] ${
-        compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs'
+        compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-0.5 text-xs'
       } ${className}`}
     >
       {resolvedLabel}

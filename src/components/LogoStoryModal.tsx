@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion as motionBase } from 'motion/react';
+import { AnimatePresence, m as motionBase } from 'motion/react';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { ChevronRight, Hammer, Layers, RotateCcw, X } from 'lucide-react';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { useLanguage } from '@/context/LanguageContext';
@@ -79,6 +80,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
   const isId = language === 'id';
 
   const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, onClose, dialogRef);
   const strikeTimerRef = useRef<number | null>(null);
   const comboTimerRef = useRef<number | null>(null);
   const burstCounterRef = useRef(0);
@@ -408,14 +410,14 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                       initial={{ opacity: combo >= 6 ? 0.24 : 0.14 }}
                       animate={{ opacity: 0 }}
                       transition={{ duration: 0.34, ease: EASE_EDITORIAL }}
-                      className="pointer-events-none absolute inset-0 bg-[var(--sf-action)]"
+                      className="pointer-events-none absolute inset-0 bg-[var(--sf-action-bg)]"
                     />
                   )}
 
                   {/* Top-left coordinate */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3.5 top-2.5 font-mono text-[10px] tabular-nums text-[var(--text-muted)]"
+                    className="pointer-events-none absolute left-3.5 top-2.5 font-mono text-xs tabular-nums text-[var(--text-muted)]"
                   >
                     32 × 32
                   </span>
@@ -423,7 +425,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                   {/* Top-right live combo multiplier & score */}
                   <div
                     data-sf-forge-status
-                    className="pointer-events-none absolute right-3.5 top-2.5 flex items-center gap-2 font-mono text-[11px] tabular-nums"
+                    className="pointer-events-none absolute right-3.5 top-2.5 flex items-center gap-2 font-mono text-xs tabular-nums"
                   >
                     {combo > 0 ? (
                       <motion.span
@@ -433,9 +435,9 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                         transition={SPRING_TACTILE}
                         className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-semibold ${
                           multiplier >= 5
-                            ? 'border-[var(--sf-action)] bg-[var(--sf-action)] text-white'
+                            ? 'border-[var(--sf-action)] bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                             : multiplier >= 2
-                              ? 'border-[var(--sf-action)]/55 bg-[var(--sf-action)]/15 text-[var(--sf-action)]'
+                              ? 'border-[var(--sf-action)]/55 bg-[var(--sf-action-bg)]/15 text-[var(--sf-action)]'
                               : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                         }`}
                       >
@@ -444,7 +446,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                         <span className="opacity-75">· {combo}</span>
                       </motion.span>
                     ) : (
-                      <span className="text-[10px] text-[var(--text-muted)]">
+                      <span className="text-xs text-[var(--text-muted)]">
                         {exploded
                           ? isId
                             ? 'Terurai'
@@ -693,7 +695,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                       animate={{ scaleX: 0 }}
                       transition={{ duration: COMBO_WINDOW_MS / 1000, ease: 'linear' }}
                       style={{ transformOrigin: 'left center' }}
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-[var(--sf-action)]"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-[var(--sf-action-bg)]"
                     />
                   )}
                 </motion.div>
@@ -705,7 +707,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                       type="button"
                       whileTap={explicitReduced ? undefined : { scale: 0.94 }}
                       onClick={triggerForgeStrike}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--sf-action)]/45 bg-[var(--sf-action)]/10 px-3 text-xs font-medium text-[var(--sf-action)] transition-colors hover:bg-[var(--sf-action)]/15"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/10 px-3 text-xs font-medium text-[var(--sf-action)] transition-colors hover:bg-[var(--sf-action-bg)]/15"
                     >
                       <Hammer className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
@@ -867,7 +869,7 @@ export function LogoStoryModal({ open, originRect, onClose }: LogoStoryModalProp
                     : 'Tip: click Forge or the banner rapidly to build a combo multiplier'}
                 </span>
                 <span className="hidden items-center gap-1.5 sm:inline-flex">
-                  <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                  <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
                     Esc
                   </kbd>
                   <span>{isId ? 'tutup' : 'close'}</span>

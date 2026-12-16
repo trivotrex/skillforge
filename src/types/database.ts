@@ -1,3 +1,5 @@
+export type ApplicationRequirementKey = 'cv' | 'portfolio' | 'github' | 'linkedin';
+
 export type ProjectCategory = string;
 
 export type ProjectStatus = 'Open' | 'Closed';
@@ -237,6 +239,7 @@ export interface Project {
   is_pinned?: boolean;
   card_theme?: string | null;
   card_effects?: string[] | null;
+  required_applicant_fields?: ApplicationRequirementKey[] | null;
   created_at: string;
   creator?: Profile;
 }

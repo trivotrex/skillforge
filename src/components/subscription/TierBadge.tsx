@@ -27,7 +27,7 @@ export function TierBadge({
 
   const size =
     variant === 'compact'
-      ? 'px-1.5 py-0.5 text-[10px]'
+      ? 'px-1.5 py-0.5 text-xs'
       : 'px-2 py-0.5 text-xs';
 
   if (tier === 'pro') {
@@ -53,7 +53,7 @@ export function TierBadge({
             ? 'Anggota Plus — akses builder penuh'
             : 'Plus member — full builder access'
         }
-        className={`inline-flex shrink-0 items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action)]/10 font-medium text-[var(--sf-action)] ${size} ${className}`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded border border-[var(--sf-action)]/30 bg-[var(--sf-action-bg)]/10 font-medium text-[var(--sf-action)] ${size} ${className}`}
       >
         {translateTierBadgeLabel('plus', language)}
       </span>

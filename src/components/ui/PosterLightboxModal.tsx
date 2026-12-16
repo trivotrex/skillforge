@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { Download, ExternalLink, QrCode, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { ModalPortal } from '@/components/ui/ModalPortal';
 import { ExternalLinkConfirmModal } from '@/components/ui/ExternalLinkConfirmModal';
@@ -38,6 +40,7 @@ export function PosterLightboxModal({
 }: PosterLightboxModalProps) {
   const { isId } = useLanguage();
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const lightboxDialogRef = useFocusTrap<HTMLDivElement>(isOpen, onClose);
   const [scale, setScale] = useState(1);
   const [detectedQr, setDetectedQr] = useState<DetectedPosterQr | null>(null);
   const [scanComplete, setScanComplete] = useState(false);
@@ -110,6 +113,8 @@ export function PosterLightboxModal({
   return (
     <ModalPortal>
       <div
+        ref={lightboxDialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title || alt}
@@ -147,7 +152,7 @@ export function PosterLightboxModal({
                 type="button"
                 onClick={() => setScale(1)}
                 title={isId ? 'Reset ke 100%' : 'Reset to 100%'}
-                className="min-w-[46px] px-1.5 font-mono text-xs tabular-nums text-[#efe9de] transition-colors hover:text-white cursor-pointer"
+                className="min-w-[46px] px-1.5 font-mono text-xs tabular-nums text-[#efe9de] transition-colors hover:text-[var(--sf-foreground)] cursor-pointer"
               >
                 {Math.round(scale * 100)}%
               </button>
@@ -240,10 +245,12 @@ export function PosterLightboxModal({
           onClick={(event) => event.stopPropagation()}
         >
           <div className="relative inline-block">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={src}
               alt={alt}
+              width={900}
+              height={1200}
+              unoptimized
               onClick={() => setScale((prev) => (prev === 1 ? 1.75 : 1))}
               style={
                 isMagnified
@@ -280,9 +287,9 @@ export function PosterLightboxModal({
                     ? 'Klik QR untuk membuka tautan (konfirmasi 2 langkah)'
                     : 'Click QR code to open link (2-step confirmation)'
                 }
-                className="absolute z-10 rounded-sm border-2 border-[var(--sf-action)] bg-[var(--sf-action)]/20 shadow-[0_0_0_2px_rgba(255,255,255,0.9)] transition-[background-color,border-color,opacity] duration-150 hover:bg-[var(--sf-action)]/30 cursor-pointer"
+                className="absolute z-10 rounded-sm border-2 border-[var(--sf-action)] bg-[var(--sf-action-bg)]/20 shadow-[0_0_0_2px_rgba(255,255,255,0.9)] transition-[background-color,border-color,opacity] duration-150 hover:bg-[var(--sf-action-bg)]/30 cursor-pointer"
               >
-                <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--sf-action)] px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
+                <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--sf-action-bg)] px-1.5 py-0.5 text-xs font-semibold text-[var(--sf-foreground)] shadow">
                   {isId ? 'Klik QR' : 'Click QR'}
                 </span>
               </button>

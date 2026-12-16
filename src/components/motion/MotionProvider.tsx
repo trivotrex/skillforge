@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { LazyMotion, domAnimation } from 'motion/react';
 
 type MotionChoice = 'full' | 'reduced';
 
@@ -76,7 +77,11 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     toggle,
   };
 
-  return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>;
+  return (
+    <MotionContext.Provider value={value}>
+      <LazyMotion features={domAnimation}>{children}</LazyMotion>
+    </MotionContext.Provider>
+  );
 }
 
 export function useMotionPreference(): MotionContextValue {

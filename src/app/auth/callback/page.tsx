@@ -8,6 +8,7 @@ import { Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { supabase, dataService } from '@/lib/supabaseClient';
 import { verifyCampusAccountEmail } from '@/lib/universities';
 import { consumeOAuthHandshake, sanitizeAppRedirect } from '@/lib/authRedirect';
+import { isProfileComplete } from '@/lib/profileRequirements';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { HairlineCard } from '@/components/ui/hairline-primitives';
 import { useLanguage } from '@/context/LanguageContext';
@@ -151,12 +152,7 @@ function OAuthCallbackContent() {
       if (!active) return;
 
       const isComplete = Boolean(
-        verification.isAdmin ||
-          (existingProfile &&
-            existingProfile.full_name &&
-            existingProfile.university_id &&
-            existingProfile.skill_tags &&
-            existingProfile.skill_tags.length > 0)
+        verification.isAdmin || isProfileComplete(existingProfile)
       );
 
       if (isComplete) {

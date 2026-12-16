@@ -48,5 +48,6 @@ next-env.d.ts
 promo-video/node_modules/
 promo-video/out/
 promo-video/.remotion/
+promo-video/public/*.studio.txt
 
 promo-video\out\bundle

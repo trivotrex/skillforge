@@ -234,6 +234,31 @@ export default function ProfilePage() {
 
     const resolvedMajor = major === 'Other' ? customMajor.trim() : major;
 
+    if (!fullName.trim()) {
+      setError(isId ? 'Nama lengkap wajib diisi.' : 'Full name is required.');
+      setIsSaving(false);
+      return;
+    }
+    if (!cohortYear || Number(cohortYear) < 2000) {
+      setError(isId ? 'Tahun angkatan wajib dipilih.' : 'Class year is required.');
+      setIsSaving(false);
+      return;
+    }
+    if (!resolvedMajor) {
+      setError(isId ? 'Jurusan wajib diisi.' : 'Major is required.');
+      setIsSaving(false);
+      return;
+    }
+    if (selectedSkills.length === 0) {
+      setError(
+        isId
+          ? 'Pilih minimal 1 skill untuk melengkapi profilmu.'
+          : 'Please select at least 1 skill to complete your profile.'
+      );
+      setIsSaving(false);
+      return;
+    }
+
     try {
       let matchedUniv = PRESEEDED_UNIVERSITIES.find((u) => u.id === selectedUnivId);
       let targetUnivId = selectedUnivId;
@@ -263,7 +288,7 @@ export default function ProfilePage() {
           short_name: (customUnivName.trim().split(' ')[0] || 'UNIV').slice(0, 10),
           domains: customUnivDomain ? [customUnivDomain.trim()] : ['other.edu'],
           city: verifiedResult?.country || (isId ? 'Global / Lainnya' : 'Global / Other'),
-          badge_color: 'bg-indigo-600 text-white border-indigo-700',
+          badge_color: 'bg-indigo-600 text-[var(--sf-foreground)] border-indigo-700',
         };
         targetUnivId = matchedUniv.id;
       }
@@ -311,13 +336,13 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4 bg-[var(--bg-canvas)] min-h-screen text-slate-100">
-        <h2 className="text-xl font-bold text-white">
+      <div className="container mx-auto px-4 max-w-lg py-16 text-center space-y-4 bg-[var(--bg-canvas)] min-h-screen text-[var(--sf-foreground)]">
+        <h2 className="text-xl font-bold text-[var(--sf-foreground)]">
           {isId ? 'Masuk untuk melihat Profilmu' : 'Sign in to view your Profile'}
         </h2>
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-[var(--sf-foreground)] text-xs font-bold shadow-md"
         >
           {isId ? 'Masuk' : 'Sign In'}
         </Link>
@@ -332,7 +357,7 @@ export default function ProfilePage() {
     <div className="container mx-auto px-4 max-w-3xl py-8 space-y-6 bg-[var(--bg-canvas)] min-h-screen text-[var(--text-primary)]">
       <Link
         href="/dashboard"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-sky-400 transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sf-text-subtle)] hover:text-[var(--sf-accent-soft)] transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
         {isId ? 'Kembali ke Dasbor' : 'Back to Dashboard'}
@@ -357,18 +382,18 @@ export default function ProfilePage() {
                   {profile?.full_name || (isId ? 'Profil Mahasiswa' : 'Student Profile')}
                 </h1>
                 {currentUniv && (
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                     {currentUniv.short_name}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
-                <GraduationCap className="w-3.5 h-3.5 text-sky-400" />
+              <p className="text-xs text-[var(--sf-text-subtle)] flex items-center gap-1.5 mt-0.5">
+                <GraduationCap className="w-3.5 h-3.5 text-[var(--sf-accent-soft)]" />
                 {profile?.major || (isId ? 'Jurusan Belum Diatur' : 'Major Not Set')} •{' '}
                 {isId ? `Angkatan ${profile?.cohort_year}` : `Class of ${profile?.cohort_year}`}
               </p>
               {profile?.college_email && (
-                <span className="text-xs text-slate-400 block mt-0.5 font-medium">
+                <span className="text-xs text-[var(--sf-text-subtle)] block mt-0.5 font-medium">
                   {profile.college_email}
                 </span>
               )}
@@ -416,7 +441,7 @@ export default function ProfilePage() {
                 rel="noreferrer"
                 className="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-secondary)] flex items-center gap-1.5 transition-colors"
               >
-                <LinkedInIcon className="w-3.5 h-3.5 text-sky-400" />
+                <LinkedInIcon className="w-3.5 h-3.5 text-[var(--sf-accent-soft)]" />
                 LinkedIn
               </a>
             )}
@@ -426,15 +451,15 @@ export default function ProfilePage() {
         <ProfileMediaEditor />
 
         {error && (
-          <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+          <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-800/80 text-[var(--sf-maroon)] text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[var(--sf-maroon)]" />
             <span>{error}</span>
           </div>
         )}
 
         {saveSuccess && (
-          <div className="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-200 text-xs flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <div className="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-800/80 text-[var(--sf-emerald-soft)] text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--sf-emerald-soft)]" />
             <span>{isId ? 'Profil dan skill berhasil disimpan' : 'Profile and skills saved'}</span>
           </div>
         )}
@@ -442,13 +467,13 @@ export default function ProfilePage() {
         {/* Profile Edit Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Availability Toggle */}
-          <div className="p-4 rounded-2xl bg-blue-950/40 border border-blue-900/50 flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-[var(--sf-action)]/12/40 border border-blue-900/50 flex items-center justify-between">
             <div className="space-y-0.5">
               <span className="font-semibold text-sm text-[var(--text-primary)] flex items-center gap-1.5">
                 <SlidersHorizontal className="w-4 h-4 text-[var(--sf-action)]" />
                 {isId ? 'Tersedia untuk Rekan Kerja & Tim Lomba' : 'Open for Workmates & Hackathon Teams'}
               </span>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--sf-text-subtle)]">
                 {isId
                   ? 'Tampilkan profil saya di Direktori Talenta Kampus agar pemimpin proyek bisa menemukan dan mengundang saya.'
                   : 'Show my profile in the Campus Talent Directory so project leads can discover and invite me.'}
@@ -461,7 +486,7 @@ export default function ProfilePage() {
                 onChange={(e) => setIsAvailable(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-[var(--sf-action)]"></div>
+              <div className="w-11 h-6 bg-[var(--sf-raised)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-[var(--sf-action-bg)]"></div>
             </label>
           </div>
 
@@ -469,26 +494,27 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Nama Lengkap' : 'Full Name'}
+                {isId ? 'Nama Lengkap' : 'Full Name'}{' '}
+                <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-foreground)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
               />
             </div>
 
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Alamat Email Kampus' : 'Campus Email Address'}
+                {isId ? 'Alamat Email Kampus (Opsional)' : 'Campus Email Address (Optional)'}
               </label>
               <input
                 type="email"
                 value={collegeEmail}
                 onChange={(e) => setCollegeEmail(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-slate-200 font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-foreground)] font-medium placeholder:text-[var(--sf-text-quiet)] focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
           </div>
@@ -497,8 +523,8 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-sky-400" />
-                {isId ? 'Universitas Afiliasi' : 'Affiliated University'}
+                <Building2 className="w-3.5 h-3.5 text-[var(--sf-accent-soft)]" />
+                {isId ? 'Universitas Afiliasi (Opsional)' : 'Affiliated University (Optional)'}
               </label>
               <SearchableSelect
                 value={selectedUnivId}
@@ -522,7 +548,7 @@ export default function ProfilePage() {
                 placeholder={isId ? 'mis. Fakultas Ilmu Komputer' : 'e.g. Faculty of Computer Science'}
                 value={faculty}
                 onChange={(e) => setFaculty(e.target.value)}
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-foreground)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
               />
             </div>
           </div>
@@ -530,13 +556,13 @@ export default function ProfilePage() {
           {/* Custom University Section */}
           {selectedUnivId === '__other__' && (
             <div className="p-4 rounded-2xl bg-[var(--bg-inset)] border border-sky-900/60 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-sky-300">
-                <Globe className="w-4 h-4 text-sky-400" />
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--sf-accent-soft)]">
+                <Globe className="w-4 h-4 text-[var(--sf-accent-soft)]" />
                 <span>
                   {isId ? 'Verifikasi Kampus Belum Terdaftar atau Internasional' : 'Verify Unlisted or International Campus'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
+              <p className="text-xs text-[var(--sf-text-subtle)] leading-relaxed">
                 {isId
                   ? 'SkillForge memverifikasi afiliasi mahasiswa terhadap registri pendidikan tinggi global dan TLD akademik terakreditasi (.ac.id, .edu, dll.).'
                   : 'SkillForge verifies student affiliations against the global higher-education registry and accredited academic TLDs (.ac.id, .edu, etc.).'}
@@ -544,7 +570,7 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-300">
+                  <label className="text-xs font-bold text-[var(--sf-text-muted)]">
                     {isId ? 'Nama Institusi / Universitas' : 'Institution / University Name'}
                   </label>
                   <input
@@ -556,12 +582,12 @@ export default function ProfilePage() {
                     }
                     value={customUnivName}
                     onChange={(e) => setCustomUnivName(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-foreground)] font-medium placeholder:text-[var(--sf-text-quiet)] focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-300">
+                  <label className="text-xs font-bold text-[var(--sf-text-muted)]">
                     {isId ? 'Email Kampus atau Domain Web' : 'Campus Email or Web Domain'}
                   </label>
                   <div className="flex gap-1.5">
@@ -574,13 +600,13 @@ export default function ProfilePage() {
                       }
                       value={customUnivDomain}
                       onChange={(e) => setCustomUnivDomain(e.target.value)}
-                      className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="flex-1 text-xs p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-foreground)] font-medium placeholder:text-[var(--sf-text-quiet)] focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                     <button
                       type="button"
                       onClick={handleVerifyCustomUniv}
                       disabled={isVerifyingUniv || (!customUnivDomain.trim() && !customUnivName.trim())}
-                      className="px-3 py-2 rounded-xl bg-[var(--sf-action)] hover:opacity-90 text-[11px] font-semibold text-white shrink-0 cursor-pointer disabled:opacity-40 transition-colors flex items-center gap-1"
+                      className="px-3 py-2 rounded-xl bg-[var(--sf-action-bg)] hover:opacity-90 text-xs font-semibold text-[var(--sf-foreground)] shrink-0 cursor-pointer disabled:opacity-40 transition-colors flex items-center gap-1"
                     >
                       {isVerifyingUniv ? (
                         isId ? 'Memeriksa...' : 'Checking...'
@@ -600,27 +626,27 @@ export default function ProfilePage() {
                 <div
                   className={`p-3 rounded-xl text-xs flex items-start gap-2.5 transition-colors ${
                     univVerification.isReal
-                      ? 'bg-emerald-950/60 border border-emerald-800/80 text-emerald-200'
-                      : 'bg-amber-950/60 border border-amber-800/80 text-amber-200'
+                      ? 'bg-emerald-950/60 border border-emerald-800/80 text-[var(--sf-emerald-soft)]'
+                      : 'bg-amber-950/60 border border-amber-800/80 text-[var(--sf-amber)]'
                   }`}
                 >
                   {univVerification.isReal ? (
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <ShieldCheck className="w-4 h-4 text-[var(--sf-emerald-soft)] shrink-0 mt-0.5" />
                   ) : (
-                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <AlertCircle className="w-4 h-4 text-[var(--sf-amber)] shrink-0 mt-0.5" />
                   )}
                   <div className="space-y-0.5">
                     <div className="font-semibold text-[var(--text-primary)] flex items-center gap-2">
                       <span>{univVerification.institutionName}</span>
                       {univVerification.isReal && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-900/80 border border-emerald-600 text-emerald-300 font-bold">
+                        <span className="text-xs px-2 py-0.5 rounded-md bg-emerald-900/80 border border-emerald-600 text-[var(--sf-emerald-soft)] font-bold">
                           {isId ? '✓ Institusi Terverifikasi' : '✓ Verified Institution'}
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] opacity-90">{univVerification.message}</p>
+                    <p className="text-xs opacity-90">{univVerification.message}</p>
                     {univVerification.country && (
-                      <p className="text-[10px] text-slate-400">
+                      <p className="text-xs text-[var(--sf-text-subtle)]">
                         {isId ? 'Lokasi:' : 'Location:'} {univVerification.country}
                       </p>
                     )}
@@ -634,7 +660,8 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Jurusan / Bidang Studi' : 'Major / Field of Study'}
+                {isId ? 'Jurusan / Bidang Studi' : 'Major / Field of Study'}{' '}
+                <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <SearchableSelect
                 value={major}
@@ -660,7 +687,8 @@ export default function ProfilePage() {
 
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Angkatan / Tahun Masuk' : 'Class / Cohort Year'}
+                {isId ? 'Angkatan' : 'Class of'}{' '}
+                <span className="text-[var(--sf-maroon)]">*</span>
               </label>
               <CustomSelect
                 value={String(cohortYear)}
@@ -679,54 +707,54 @@ export default function ProfilePage() {
           <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
             <span className="text-xs font-medium text-[var(--text-secondary)] block">
               {isId
-                ? 'Kontak Langsung & Media Sosial (Terbuka saat Lamaran Terpilih atau Diterima)'
-                : 'Direct Contact & Socials (Unlocked on Shortlisted or Accepted Applications)'}
+                ? 'Kontak Langsung & Media Sosial (Opsional — Nomor telepon/WhatsApp wajib saat melamar peran proyek)'
+                : 'Direct Contact & Socials (Optional — Phone/WhatsApp is required when applying to a project role)'}
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-400">
-                  {isId ? 'Nomor WhatsApp' : 'WhatsApp Number'}
+                <label className="block text-xs font-semibold text-[var(--sf-text-subtle)]">
+                  {isId ? 'Nomor Telepon / WhatsApp (Opsional)' : 'Phone / WhatsApp Number (Optional)'}
                 </label>
                 <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Phone className="w-3.5 h-3.5 text-[var(--sf-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
-                    type="text"
+                    type="tel"
                     placeholder="081234567890"
                     value={whatsappNumber}
                     onChange={(e) => setWhatsappNumber(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-foreground)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-400">
-                  {isId ? 'Username Telegram' : 'Telegram Username'}
+                <label className="block text-xs font-semibold text-[var(--sf-text-subtle)]">
+                  {isId ? 'Username Telegram (Opsional)' : 'Telegram Username (Optional)'}
                 </label>
                 <div className="relative">
-                  <MessageCircle className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <MessageCircle className="w-3.5 h-3.5 text-[var(--sf-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="@username"
                     value={telegramHandle}
                     onChange={(e) => setTelegramHandle(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-foreground)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-semibold text-slate-400">
-                  {isId ? 'URL LinkedIn' : 'LinkedIn URL'}
+                <label className="block text-xs font-semibold text-[var(--sf-text-subtle)]">
+                  {isId ? 'URL LinkedIn (Opsional)' : 'LinkedIn URL (Optional)'}
                 </label>
                 <div className="relative">
-                  <LinkedInIcon className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <LinkedInIcon className="w-3.5 h-3.5 text-[var(--sf-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="url"
                     placeholder="https://linkedin.com/in/..."
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
-                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                    className="w-full text-xs pl-8 pr-3 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-foreground)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
                   />
                 </div>
               </div>
@@ -737,7 +765,7 @@ export default function ProfilePage() {
           <div className="space-y-4 pt-2 border-t border-[var(--border-subtle)]">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                {isId ? 'Bio Singkat / Pitch' : 'Short Bio / Pitch'}
+                {isId ? 'Bio Singkat / Pitch (Opsional)' : 'Short Bio / Pitch (Optional)'}
               </label>
               <textarea
                 rows={3}
@@ -748,20 +776,20 @@ export default function ProfilePage() {
                 }
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
+                className="w-full text-sm p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--sf-foreground)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
               />
             </div>
 
             <div className="space-y-2">
               <span className="block text-xs font-medium text-[var(--text-secondary)]">
                 {isId
-                  ? 'Tautan Portofolio, GitHub & CV (Tersedia untuk semua akun)'
-                  : 'Portfolio, GitHub & CV Links (Available to all accounts)'}
+                  ? 'Tautan Portofolio, GitHub & CV (Opsional — wajib hanya jika diminta proyek)'
+                  : 'Portfolio, GitHub & CV Links (Optional — required only if a project asks for them)'}
               </span>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
-                    {isId ? 'URL Portofolio' : 'Portfolio URL'}
+                  <label className="block text-xs font-semibold text-[var(--text-muted)]">
+                    {isId ? 'URL Portofolio (Opsional)' : 'Portfolio URL (Optional)'}
                   </label>
                   <div className="relative">
                     <Globe className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -776,8 +804,8 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
-                    {isId ? 'URL GitHub' : 'GitHub URL'}
+                  <label className="block text-xs font-semibold text-[var(--text-muted)]">
+                    {isId ? 'URL GitHub (Opsional)' : 'GitHub URL (Optional)'}
                   </label>
                   <div className="relative">
                     <Code2 className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -792,8 +820,8 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
-                    {isId ? 'URL CV / Resume' : 'CV / Resume URL'}
+                  <label className="block text-xs font-semibold text-[var(--text-muted)]">
+                    {isId ? 'URL CV / Resume (Opsional)' : 'CV / Resume URL (Optional)'}
                   </label>
                   <div className="relative">
                     <FileText className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -816,9 +844,10 @@ export default function ProfilePage() {
               <div>
                 <div className="flex items-center gap-2">
                   <label className="block text-sm font-semibold text-[var(--text-primary)]">
-                    {isId ? 'Skill & Keahlian Saya' : 'My Skills & Proficiencies'}
+                    {isId ? 'Skill & Keahlian Saya' : 'My Skills & Proficiencies'}{' '}
+                    <span className="text-[var(--sf-maroon)]">*</span>
                   </label>
-                  <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
+                  <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
                     {selectedSkills.length} {isId ? 'dipilih' : 'selected'}
                   </span>
                 </div>
@@ -857,7 +886,7 @@ export default function ProfilePage() {
                 <span className="text-xs font-medium text-[var(--text-muted)]">
                   {isId ? 'Jelajahi menurut bidang' : 'Browse by track'}
                 </span>
-                <span className="text-[11px] text-[var(--text-muted)]">
+                <span className="text-xs text-[var(--text-muted)]">
                   {isId ? 'Klik skill mana saja untuk memilih/menghapus' : 'Click any skill to toggle'}
                 </span>
               </div>
@@ -891,9 +920,9 @@ export default function ProfilePage() {
                       <span>{translateSkillTrack(track, language)}</span>
                       {selectedInTrack > 0 && (
                         <span
-                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums ${
+                          className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums ${
                             isActive
-                              ? 'bg-[#FF5E3A] text-white'
+                              ? 'bg-[#FF5E3A] text-[var(--sf-foreground)]'
                               : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                           }`}
                         >

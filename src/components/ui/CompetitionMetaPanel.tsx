@@ -59,15 +59,15 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
     return (
       <div className="mt-3 space-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-foreground)]">
+          <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-xs font-medium text-[var(--sf-foreground)]">
             <GraduationCap className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
             {translateMajorDivision(meta.major_division, isId)}
           </span>
-          <span className="rounded bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--sf-text-muted)]">
+          <span className="rounded bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--sf-text-muted)]">
             {meta.sub_track}
           </span>
           {meta.near_uc && (
-            <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-action)]">
+            <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/35 bg-[var(--sf-action-bg)]/10 px-1.5 py-0.5 text-xs font-medium text-[var(--sf-action)]">
               <MapPin className="h-3 w-3" aria-hidden="true" />
               {isId ? 'Dekat UC · Jatim' : 'Near UC · East Java'}
             </span>
@@ -75,7 +75,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
           {!isVerified && (
             <span
               title={meta.trust_reason}
-              className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"
+              className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-[var(--sf-amber)]"
             >
               <ShieldAlert className="h-3 w-3" aria-hidden="true" />
               {isId ? 'Komunitas' : 'Community'}
@@ -83,9 +83,9 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-2 text-[11px]">
+        <div className="grid grid-cols-3 gap-1.5 rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-2 text-xs">
           <div className="min-w-0">
-            <span className="flex items-center gap-1 text-[10px] font-medium text-[var(--sf-text-muted)]">
+            <span className="flex items-center gap-1 text-xs font-medium text-[var(--sf-text-muted)]">
               <Trophy className="h-3 w-3 shrink-0 text-[var(--sf-gold)]" aria-hidden="true" />
               {isId ? 'Hadiah' : 'Prize'}
             </span>
@@ -94,7 +94,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
             </p>
           </div>
           <div className="min-w-0 border-l border-[var(--sf-border)] pl-2">
-            <span className="flex items-center gap-1 text-[10px] font-medium text-[var(--sf-text-muted)]">
+            <span className="flex items-center gap-1 text-xs font-medium text-[var(--sf-text-muted)]">
               <Ticket className="h-3 w-3 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
               {isId ? 'Biaya' : 'Fee'}
             </span>
@@ -103,7 +103,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
             </p>
           </div>
           <div className="min-w-0 border-l border-[var(--sf-border)] pl-2">
-            <span className="flex items-center gap-1 text-[10px] font-medium text-[var(--sf-text-muted)]">
+            <span className="flex items-center gap-1 text-xs font-medium text-[var(--sf-text-muted)]">
               <Users className="h-3 w-3 shrink-0 text-[var(--sf-text-muted)]" aria-hidden="true" />
               {isId ? 'Tim' : 'Team'}
             </span>
@@ -129,7 +129,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
             {meta.sub_track}
           </span>
           {meta.near_uc && (
-            <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-action)]">
+            <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/35 bg-[var(--sf-action-bg)]/10 px-2 py-0.5 text-xs font-medium text-[var(--sf-action)]">
               <MapPin className="h-3 w-3" aria-hidden="true" />
               {isId ? 'Dekat UC · Jawa Timur' : 'Near UC · East Java'}
             </span>
@@ -142,7 +142,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
             {isId ? 'Resmi Terverifikasi' : 'Verified Official'}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+          <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-[var(--sf-amber)]">
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
             {isId ? 'Komunitas / Independen' : 'Community / Independent'}
           </span>
@@ -172,7 +172,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
       {/* Structured 4-Fact Grid */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-text-muted)]">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sf-text-muted)]">
             <Trophy className="h-3.5 w-3.5 text-[var(--sf-gold)]" aria-hidden="true" />
             {isId ? 'Total Hadiah / Prize Pool' : 'Prize Pool'}
           </div>
@@ -182,7 +182,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
         </div>
 
         <div className="rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-text-muted)]">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sf-text-muted)]">
             <Ticket className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
             {isId ? 'Biaya Pendaftaran' : 'Registration Fee'}
           </div>
@@ -192,7 +192,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
         </div>
 
         <div className="rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-text-muted)]">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sf-text-muted)]">
             <Users className="h-3.5 w-3.5 text-[var(--sf-text-muted)]" aria-hidden="true" />
             {isId ? 'Kapasitas Tim' : 'Team Capacity'}
           </div>
@@ -202,7 +202,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
         </div>
 
         <div className="rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--sf-text-muted)]">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sf-text-muted)]">
             <MapPin className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
             {isId ? 'Lokasi & Skala' : 'Location & Scope'}
           </div>
@@ -226,7 +226,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
                 className="flex flex-col justify-between gap-0.5 rounded bg-[var(--sf-surface-subtle)] px-3 py-2 text-xs sm:flex-row sm:items-center sm:gap-3"
               >
                 <span className="font-medium text-[var(--sf-foreground)]">{item.stage}</span>
-                <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--sf-text-muted)]">
+                <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--sf-text-muted)]">
                   {item.date}
                 </span>
               </li>
@@ -241,7 +241,7 @@ export function CompetitionMetaPanel({ meta, variant }: CompetitionMetaPanelProp
           {meta.keywords.slice(0, 12).map((kw) => (
             <span
               key={kw}
-              className="rounded bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--sf-text-muted)]"
+              className="rounded bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-xs text-[var(--sf-text-muted)]"
             >
               #{kw}
             </span>

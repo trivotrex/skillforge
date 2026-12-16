@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { RoleCard } from '@/components/ui/RoleCard';
+import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { CategoryPill } from '@/components/ui/CategoryPill';
 import { CampusStamp } from '@/components/ui/CampusStamp';
 import { ProProjectPill } from '@/components/subscription/ProProjectPill';
@@ -85,68 +87,64 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
             const university =
               project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
             const match = calculateSkillMatch(matchSkills, role.required_skills);
+            const coverSrc = isValidMediaUrl(project.poster_url)
+              ? project.poster_url
+              : isValidMediaUrl(project.banner_url)
+                ? project.banner_url
+                : null;
             return (
-              <div
+              <RoleCard
                 key={role.id}
-                className={`sf-surface flex w-[85vw] max-w-[340px] shrink-0 snap-center flex-col justify-between rounded-2xl border p-4 ${
-                  isProjectPro(project)
-                    ? 'sf-pro-card sf-pro-glow'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                className="w-[85vw] max-w-[340px] shrink-0 snap-center"
+                surfaceClassName={isProjectPro(project) ? 'sf-pro-card sf-pro-glow' : ''}
+                coverSrc={coverSrc}
+                coverAlt={`${project.title} cover`}
+                coverLabel={project.category}
+                badges={
+                  <>
                     <CampusStamp code={university?.short_name} />
                     <CategoryPill category={project.category} />
                     {isProjectPro(project) && <ProProjectPill compact />}
-                  </div>
-
-                  <h3 className="mt-3 text-balance text-lg font-semibold leading-snug tracking-tight text-[var(--text-primary)]">
-                    {role.role_title}
-                  </h3>
-                  <p className="mt-1 truncate text-xs font-medium text-[var(--text-secondary)]">
-                    {project.title}
-                  </p>
-                  <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {project.description}
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {role.required_skills.slice(0, 3).map((skill) => (
-                      <span
-                        key={skill}
-                        className="max-w-[140px] truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                    {role.required_skills.length > 3 && (
-                      <span className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--text-muted)]">
-                        +{role.required_skills.length - 3}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3.5">
-                  {matchSkills.length > 0 ? (
-                    <span className="text-sm font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                  </>
+                }
+                title={role.role_title}
+                subtitle={project.title}
+                description={project.description}
+                meta={
+                  matchSkills.length > 0 ? (
+                    <span className="font-semibold text-[var(--sf-emerald-soft)]">
                       {isId ? `${match.scorePercentage}% cocok` : `${match.scorePercentage}% match`}
                     </span>
                   ) : (
-                    <span className="text-xs font-medium text-[var(--text-muted)]">
-                      {isId ? 'Peran terbuka' : 'Open role'}
-                    </span>
-                  )}
+                    <span>{isId ? 'Peran terbuka' : 'Open role'}</span>
+                  )
+                }
+                actions={
                   <button
                     type="button"
                     onClick={() => setSelected({ project, role })}
-                    className="sf-btn-primary h-11 rounded-lg px-4 text-xs"
+                    className="sf-btn-primary ml-auto rounded-lg px-4 text-xs"
                   >
                     {isId ? 'Lamar' : 'Apply'}
                   </button>
+                }
+              >
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {role.required_skills.slice(0, 3).map((skill) => (
+                    <span
+                      key={skill}
+                      className="max-w-[140px] truncate rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                  {role.required_skills.length > 3 && (
+                    <span className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--text-muted)]">
+                      +{role.required_skills.length - 3}
+                    </span>
+                  )}
                 </div>
-              </div>
+              </RoleCard>
             );
           })}
         </div>
@@ -166,7 +164,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                 <span
                   className={`block h-1.5 rounded-full transition-[width,background-color] duration-200 ${
                     activeSlide === idx
-                      ? 'w-5 bg-[var(--sf-action)]'
+                      ? 'w-5 bg-[var(--sf-action-bg)]'
                       : 'w-1.5 bg-[var(--border-strong)]'
                   }`}
                 />
@@ -184,29 +182,32 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
           const match = calculateSkillMatch(matchSkills, role.required_skills);
           return (
             <div key={role.id} className="lg:col-span-7 h-full">
-              <SpotlightCard
-                className={`sf-surface relative flex h-full flex-col justify-between rounded-2xl border p-6 sm:p-8 sf-card-hover ${
-                  isProjectPro(project)
-                    ? 'sf-pro-card sf-pro-glow'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
-                }`}
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <CampusStamp code={university?.short_name} />
-                    <CategoryPill category={project.category} />
-                    {isProjectPro(project) && <ProProjectPill compact />}
-                  </div>
-
-                  <h3 className="mt-6 max-w-[18ch] text-balance text-3xl font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--text-primary)] sm:text-4xl">
-                    {role.role_title}
-                  </h3>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
-                    <span>{project.title}</span>
-                    {project.creator?.full_name && (
-                      <>
-                        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+              <SpotlightCard className="h-full rounded-2xl sf-card-hover">
+                <RoleCard
+                  className="h-full"
+                  surfaceClassName={isProjectPro(project) ? 'sf-pro-card sf-pro-glow' : ''}
+                  coverSrc={
+                    isValidMediaUrl(project.poster_url)
+                      ? project.poster_url
+                      : isValidMediaUrl(project.banner_url)
+                        ? project.banner_url
+                        : null
+                  }
+                  coverAlt={`${project.title} cover`}
+                  coverLabel={project.category}
+                  badges={
+                    <>
+                      <CampusStamp code={university?.short_name} />
+                      <CategoryPill category={project.category} />
+                      {isProjectPro(project) && <ProProjectPill compact />}
+                    </>
+                  }
+                  title={role.role_title}
+                  subtitle={project.title}
+                  description={project.description}
+                  meta={
+                    <>
+                      {project.creator?.full_name && (
                         <Link
                           href={`/profile/${project.creator_id}`}
                           className="group inline-flex items-center gap-1.5 transition-colors hover:text-[var(--sf-action)]"
@@ -223,21 +224,35 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                           />
                           <span className="group-hover:underline">{project.creator.full_name}</span>
                         </Link>
-                      </>
-                    )}
-                    {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
-                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                        {isId ? `${project.creator.trust_score}% Kepercayaan` : `${project.creator.trust_score}% Trust`}
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="mt-4 max-w-xl text-pretty text-sm leading-relaxed text-[var(--text-secondary)] line-clamp-3">
-                    {project.description}
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap gap-1.5">
+                      )}
+                      {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                          {isId ? `${project.creator.trust_score}% Kepercayaan` : `${project.creator.trust_score}% Trust`}
+                        </span>
+                      )}
+                      {matchSkills.length > 0 ? (
+                        <span className="font-semibold text-[var(--sf-emerald-soft)]">
+                          {isId
+                            ? `${match.scorePercentage}% kecocokan skill`
+                            : `${match.scorePercentage}% skill match`}
+                        </span>
+                      ) : (
+                        <span>{isId ? 'Peran terbuka' : 'Open role'}</span>
+                      )}
+                    </>
+                  }
+                  actions={
+                    <button
+                      type="button"
+                      onClick={() => setSelected({ project, role })}
+                      className="sf-btn-primary ml-auto rounded-lg px-4 text-xs"
+                    >
+                      {isId ? 'Lamar ke peran' : 'Apply to role'}
+                    </button>
+                  }
+                >
+                  <div className="mt-4 flex flex-wrap gap-1.5">
                     {role.required_skills.slice(0, 5).map((skill) => (
                       <span
                         key={skill}
@@ -252,27 +267,7 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
                       </span>
                     )}
                   </div>
-                </div>
-
-                <div className="mt-8 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-5">
-                  {matchSkills.length > 0 ? (
-                    <span className="inline-flex items-baseline gap-1.5 tabular-nums text-[var(--sf-emerald-soft)]">
-                      <strong className="text-xl font-semibold">{match.scorePercentage}%</strong>
-                      <span className="text-xs font-medium">{isId ? 'kecocokan skill' : 'skill match'}</span>
-                    </span>
-                  ) : (
-                    <span className="text-xs font-medium text-[var(--text-muted)]">
-                      {isId ? 'Peran terbuka' : 'Open role'}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setSelected({ project, role })}
-                    className="sf-btn-primary h-10 rounded-lg px-4 text-xs"
-                  >
-                    {isId ? 'Lamar ke peran' : 'Apply to role'}
-                  </button>
-                </div>
+                </RoleCard>
               </SpotlightCard>
             </div>
           );
@@ -284,55 +279,49 @@ export function FeaturedRolesGrid({ cards, matchSkills, onApplied }: FeaturedRol
               project.university || PRESEEDED_UNIVERSITIES.find((item) => item.id === project.university_id);
             const match = calculateSkillMatch(matchSkills, role.required_skills);
             return (
-              <div
+              <RoleCard
                 key={role.id}
+                variant="row"
                 className="flex flex-1 flex-col justify-between p-5 sm:p-6 transition-colors hover:bg-[var(--bg-elevated)]/60"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
+                badges={
+                  <>
                     <CampusStamp code={university?.short_name} />
                     <CategoryPill category={project.category} />
                     {isProjectPro(project) && <ProProjectPill compact />}
-                  </div>
-
-                  <h3 className="mt-3 text-balance text-lg font-semibold leading-snug tracking-tight text-[var(--text-primary)]">
-                    {role.role_title}
-                  </h3>
-                  <p className="mt-1 text-xs font-medium text-[var(--text-secondary)]">
-                    {project.title}
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {role.required_skills.slice(0, 3).map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between gap-3">
-                  {matchSkills.length > 0 ? (
-                    <span className="text-sm font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+                  </>
+                }
+                title={role.role_title}
+                subtitle={project.title}
+                meta={
+                  matchSkills.length > 0 ? (
+                    <span className="font-semibold text-[var(--sf-emerald-soft)]">
                       {isId ? `${match.scorePercentage}% cocok` : `${match.scorePercentage}% match`}
                     </span>
                   ) : (
-                    <span className="text-xs font-medium text-[var(--text-muted)]">
-                      {isId ? 'Terbuka' : 'Open'}
-                    </span>
-                  )}
+                    <span>{isId ? 'Terbuka' : 'Open'}</span>
+                  )
+                }
+                actions={
                   <button
                     type="button"
                     onClick={() => setSelected({ project, role })}
-                    className="sf-btn-secondary h-9 rounded-lg px-3.5 text-xs"
+                    className="sf-btn-secondary ml-auto rounded-lg px-3.5 text-xs"
                   >
                     {isId ? 'Lamar' : 'Apply'}
                   </button>
+                }
+              >
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {role.required_skills.slice(0, 3).map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]"
+                    >
+                      {skill}
+                    </span>
+                  ))}
                 </div>
-              </div>
+              </RoleCard>
             );
           })}
         </div>

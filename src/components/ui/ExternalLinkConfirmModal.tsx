@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import {
   AlertTriangle,
   ArrowRight,
@@ -57,6 +58,7 @@ export function ExternalLinkConfirmModal({
 }: ExternalLinkConfirmModalProps) {
   const { isId } = useLanguage();
   const [step, setStep] = useState<1 | 2>(1);
+  const confirmDialogRef = useFocusTrap<HTMLDivElement>(isOpen && Boolean(url), onClose);
 
   useEffect(() => {
     if (isOpen) {
@@ -90,6 +92,8 @@ export function ExternalLinkConfirmModal({
   return (
     <ModalPortal>
       <div
+        ref={confirmDialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={isId ? 'Konfirmasi Tautan Eksternal' : 'Confirm External Link'}
@@ -108,7 +112,7 @@ export function ExternalLinkConfirmModal({
               <div
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
                   isQr
-                    ? 'border-[var(--sf-action)]/35 bg-[var(--sf-action)]/10 text-[var(--sf-action)]'
+                    ? 'border-[var(--sf-action)]/35 bg-[var(--sf-action-bg)]/10 text-[var(--sf-action)]'
                     : 'border-[var(--sf-border-strong)] bg-[var(--sf-surface-subtle)] text-[var(--sf-foreground)]'
                 }`}
               >
@@ -154,12 +158,12 @@ export function ExternalLinkConfirmModal({
             <div className="mt-3.5 grid grid-cols-2 gap-2">
               <div
                 className={`h-1.5 rounded-full transition-colors ${
-                  step >= 1 ? 'bg-[var(--sf-action)]' : 'bg-[var(--sf-border)]'
+                  step >= 1 ? 'bg-[var(--sf-action-bg)]' : 'bg-[var(--sf-border)]'
                 }`}
               />
               <div
                 className={`h-1.5 rounded-full transition-colors ${
-                  step >= 2 ? 'bg-[var(--sf-action)]' : 'bg-[var(--sf-border)]'
+                  step >= 2 ? 'bg-[var(--sf-action-bg)]' : 'bg-[var(--sf-border)]'
                 }`}
               />
             </div>
@@ -168,7 +172,7 @@ export function ExternalLinkConfirmModal({
           {/* Destination preview box */}
           <div className="mt-4 space-y-2 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-3.5">
             {label && (
-              <p className="text-[11px] font-medium text-[var(--sf-text-muted)]">
+              <p className="text-xs font-medium text-[var(--sf-text-muted)]">
                 {isId ? 'Aksi:' : 'Action:'}{' '}
                 <span className="font-semibold text-[var(--sf-foreground)]">{label}</span>
               </p>
@@ -178,10 +182,10 @@ export function ExternalLinkConfirmModal({
                 {info.host}
               </span>
               <span
-                className={`inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${
                   info.isHttps
                     ? 'bg-[var(--sf-emerald)]/15 text-[var(--sf-emerald-soft)]'
-                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-[var(--sf-amber)]'
                 }`}
               >
                 {info.isHttps ? (
@@ -192,7 +196,7 @@ export function ExternalLinkConfirmModal({
                 {info.protocol}
               </span>
             </div>
-            <p className="break-all font-mono text-[11px] leading-relaxed text-[var(--sf-text-muted)]">
+            <p className="break-all font-mono text-xs leading-relaxed text-[var(--sf-text-muted)]">
               {info.full}
             </p>
           </div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useDictionary } from '@/lib/i18n/useDictionary';
 import { dataService } from '@/lib/supabaseClient';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { glideToTop } from '@/lib/motion';
@@ -20,9 +21,16 @@ import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { ModerationGuardBanner } from '@/components/ModerationGuardBanner';
 import { SiteAnnouncementBanner } from '@/components/SiteAnnouncementBanner';
 import { LaunchPromoBar } from '@/components/LaunchPromoBar';
+import { TopBannerGate } from '@/components/banners/TopBannerGate';
 import { MobileSheet } from '@/components/ui/MobileSheet';
 import { useIntroState } from '@/components/IntroSplash';
-import { LogoStoryModal, type LogoOriginRect } from '@/components/LogoStoryModal';
+import dynamic from 'next/dynamic';
+import type { LogoOriginRect } from '@/components/LogoStoryModal';
+
+const LogoStoryModal = dynamic(
+  () => import('@/components/LogoStoryModal').then((mod) => mod.LogoStoryModal),
+  { ssr: false }
+);
 import { useSubscription } from '@/hooks/useSubscription';
 import {
   Compass,
@@ -47,6 +55,7 @@ export function Navbar() {
   const router = useRouter();
   const { user, profile, isAdmin, isLoading, isConfigured, signOut, switchDemoUser, needsOnboarding } = useAuth();
   const { language, setLanguage } = useLanguage();
+  const d = useDictionary();
   const { theme, toggleTheme } = useTheme();
   const isId = language === 'id';
   const { tier } = useSubscription();
@@ -232,8 +241,10 @@ export function Navbar() {
   return (
     <>
       <ModerationGuardBanner />
-      <SiteAnnouncementBanner />
-      <LaunchPromoBar />
+      <TopBannerGate>
+        <SiteAnnouncementBanner />
+        <LaunchPromoBar />
+      </TopBannerGate>
       {/* Onboarding Alert Banner */}
       {!isLoading && needsOnboarding && (
         <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-medium text-[var(--sf-gold)] sm:text-sm">
@@ -241,8 +252,8 @@ export function Navbar() {
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {isId
-                ? 'Profil mahasiswa kamu belum lengkap. Atur jurusan dan tag skill agar pemimpin proyek bisa mencocokkanmu.'
-                : 'Your student profile is incomplete. Set your major and skill tags so project leaders can match with you.'}
+                ? 'Profil mahasiswa kamu belum lengkap. Lengkapi nama, angkatan, jurusan, dan skill agar pemimpin proyek bisa mencocokkanmu.'
+                : 'Your student profile is incomplete. Set your name, class of, major, and skills so project leaders can match with you.'}
             </span>
             <Link
               href="/onboarding"
@@ -289,12 +300,12 @@ export function Navbar() {
             </Link>
 
             {/* Main Nav Links */}
-            <nav aria-label={isId ? 'Navigasi utama' : 'Primary'} className="hidden items-center gap-0.5 whitespace-nowrap text-[13px] font-medium text-[var(--text-secondary)] lg:flex">
+            <nav aria-label={d.nav.primary} className="hidden items-center gap-0.5 whitespace-nowrap text-[13px] font-medium text-[var(--text-secondary)] lg:flex">
               <Link
                 href="/opportunities"
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                   isActive('/opportunities')
-                    ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
+                    ? 'bg-[var(--sf-action-bg)]/10 font-semibold text-[var(--sf-action)]'
                     : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -306,7 +317,7 @@ export function Navbar() {
                 href="/talent"
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                   isActive('/talent')
-                    ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
+                    ? 'bg-[var(--sf-action-bg)]/10 font-semibold text-[var(--sf-action)]'
                     : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -319,14 +330,14 @@ export function Navbar() {
                   href="/dashboard"
                   className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                     isActive('/dashboard')
-                      ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
+                      ? 'bg-[var(--sf-action-bg)]/10 font-semibold text-[var(--sf-action)]'
                       : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
                   <span>{isId ? 'Dasbor' : 'Dashboard'}</span>
                   {unreadDashboard > 0 && (
-                    <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-semibold tabular-nums text-white">
+                    <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action-bg)] px-1 text-xs font-semibold tabular-nums text-[var(--sf-foreground)]">
                       {unreadDashboard > 9 ? '9+' : unreadDashboard}
                     </span>
                   )}
@@ -338,14 +349,14 @@ export function Navbar() {
                   href="/messages"
                   className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                     isActive('/messages')
-                      ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
+                      ? 'bg-[var(--sf-action-bg)]/10 font-semibold text-[var(--sf-action)]'
                       : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
                   <span>{isId ? 'Pesan' : 'Messages'}</span>
                   {unreadMessages > 0 && (
-                    <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[10px] font-semibold tabular-nums text-white">
+                    <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--sf-action-bg)] px-1 text-xs font-semibold tabular-nums text-[var(--sf-foreground)]">
                       {unreadMessages > 9 ? '9+' : unreadMessages}
                     </span>
                   )}
@@ -356,14 +367,14 @@ export function Navbar() {
                 href="/pricing"
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors ${
                   isActive('/pricing')
-                    ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--sf-action)]'
+                    ? 'bg-[var(--sf-action-bg)]/10 font-semibold text-[var(--sf-action)]'
                     : 'hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <CreditCard className="h-4 w-4" aria-hidden="true" />
                 <span>{isId ? 'Harga' : 'Pricing'}</span>
                 {tier !== 'pro' && !isAdmin && (
-                  <span className="rounded-full bg-[var(--sf-action)]/12 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--sf-action)]">
+                  <span className="rounded-full bg-[var(--sf-action-bg)]/12 px-1.5 py-0.5 text-xs font-semibold leading-none text-[var(--sf-action)]">
                     {isId ? 'Promo' : 'Promo'}
                   </span>
                 )}
@@ -414,7 +425,7 @@ export function Navbar() {
                       <span className="max-w-[132px] truncate whitespace-nowrap text-xs font-semibold leading-none text-sf-foreground">
                         {profile.full_name}
                       </span>
-                      <span className="max-w-[132px] truncate whitespace-nowrap text-[10px] leading-none text-[var(--text-muted)]">
+                      <span className="max-w-[132px] truncate whitespace-nowrap text-xs leading-none text-[var(--text-muted)]">
                         {currentUniv?.short_name || (isId ? 'Mahasiswa terverifikasi' : 'Verified student')}
                       </span>
                     </div>
@@ -427,7 +438,7 @@ export function Navbar() {
                     <button
                       type="button"
                       onClick={() => setPersonaOpen(!personaOpen)}
-                      className="flex items-center gap-1 rounded-lg border border-amber-700/40 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-[var(--sf-gold)] transition-colors hover:bg-amber-500/15"
+                      className="flex items-center gap-1 rounded-lg border border-amber-700/40 bg-amber-500/10 px-2 py-1 text-xs font-medium text-[var(--sf-gold)] transition-colors hover:bg-amber-500/15"
                       title={isId ? 'Beralih antar akun mahasiswa uji lintas universitas' : 'Switch between test student accounts across universities'}
                     >
                       <span className="h-1.5 w-1.5 rounded-full bg-[var(--sf-gold)]" />
@@ -450,7 +461,7 @@ export function Navbar() {
                             onClick={() => switchDemoUser(p.id)}
                             className={`flex w-full flex-col px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)] ${
                               profile?.id === p.id
-                                ? 'bg-[var(--sf-action)]/10 font-semibold text-[var(--text-primary)]'
+                                ? 'bg-[var(--sf-action-bg)]/10 font-semibold text-[var(--text-primary)]'
                                 : 'text-[var(--text-secondary)]'
                             }`}
                           >
@@ -458,12 +469,12 @@ export function Navbar() {
                               <span className="font-semibold text-[var(--text-primary)]">{p.full_name}</span>
                               <CampusStamp code={p.university?.short_name || (isId ? 'Kampus' : 'Campus')} />
                             </div>
-                            <span className="text-[11px] text-[var(--text-muted)]">{p.college_email}</span>
+                            <span className="text-xs text-[var(--text-muted)]">{p.college_email}</span>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {p.skill_tags.slice(0, 3).map((st) => (
                                 <span
                                   key={st}
-                                  className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]"
+                                  className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-xs text-[var(--text-secondary)]"
                                 >
                                   {st}
                                 </span>
@@ -506,7 +517,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label={isId ? 'Buka menu navigasi' : 'Open navigation menu'}
+              aria-label={d.nav.openMenu}
               aria-expanded={mobileMenuOpen}
               className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] active:scale-[0.97] lg:hidden"
             >
@@ -518,7 +529,7 @@ export function Navbar() {
                       ? `${unreadDashboard + unreadMessages} belum dibaca`
                       : `${unreadDashboard + unreadMessages} unread`
                   }
-                  className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--sf-action)]"
+                  className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--sf-action-bg)]"
                 />
               )}
             </button>
@@ -575,7 +586,7 @@ export function Navbar() {
               {/* Language Switcher */}
               <div
                 role="group"
-                aria-label={isId ? 'Bahasa' : 'Language'}
+                aria-label={d.common.language}
                 className="flex min-h-[44px] items-center justify-between gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 text-xs font-semibold"
               >
                 <Globe className="ml-1.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
@@ -584,7 +595,7 @@ export function Navbar() {
                   onClick={() => setLanguage('en')}
                   className={`flex-1 rounded-lg py-2 text-center transition-colors ${
                     language === 'en'
-                      ? 'bg-[var(--sf-action)] text-white'
+                      ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -595,7 +606,7 @@ export function Navbar() {
                   onClick={() => setLanguage('id')}
                   className={`flex-1 rounded-lg py-2 text-center transition-colors ${
                     language === 'id'
-                      ? 'bg-[var(--sf-action)] text-white'
+                      ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -667,13 +678,13 @@ export function Navbar() {
           ) : null}
 
           {/* Primary Routes */}
-          <nav aria-label={isId ? 'Navigasi seluler' : 'Mobile navigation'} className="space-y-1.5">
+          <nav aria-label={d.nav.mobileLabel} className="space-y-1.5">
             <Link
               href="/opportunities"
               onClick={() => setMobileMenuOpen(false)}
               className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
                 isActive('/opportunities')
-                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                  ? 'bg-[var(--sf-action-bg)]/12 font-semibold text-[var(--sf-action)]'
                   : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
               }`}
             >
@@ -688,7 +699,7 @@ export function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
                 isActive('/talent')
-                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                  ? 'bg-[var(--sf-action-bg)]/12 font-semibold text-[var(--sf-action)]'
                   : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
               }`}
             >
@@ -703,7 +714,7 @@ export function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
                 isActive('/projects/create')
-                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                  ? 'bg-[var(--sf-action-bg)]/12 font-semibold text-[var(--sf-action)]'
                   : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
               }`}
             >
@@ -719,7 +730,7 @@ export function Navbar() {
                 onClick={() => setMobileMenuOpen(false)}
                 className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
                   isActive('/dashboard')
-                    ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                    ? 'bg-[var(--sf-action-bg)]/12 font-semibold text-[var(--sf-action)]'
                     : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
                 }`}
               >
@@ -728,7 +739,7 @@ export function Navbar() {
                   {isId ? 'Dasbor' : 'Dashboard'}
                 </span>
                 {unreadDashboard > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action-bg)] px-1.5 text-xs font-semibold tabular-nums text-[var(--sf-foreground)]">
                     {unreadDashboard > 9 ? '9+' : unreadDashboard}
                   </span>
                 )}
@@ -741,7 +752,7 @@ export function Navbar() {
                 onClick={() => setMobileMenuOpen(false)}
                 className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
                   isActive('/messages')
-                    ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                    ? 'bg-[var(--sf-action-bg)]/12 font-semibold text-[var(--sf-action)]'
                     : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
                 }`}
               >
@@ -750,7 +761,7 @@ export function Navbar() {
                   {isId ? 'Pesan' : 'Messages'}
                 </span>
                 {unreadMessages > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action)] px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--sf-action-bg)] px-1.5 text-xs font-semibold tabular-nums text-[var(--sf-foreground)]">
                     {unreadMessages > 9 ? '9+' : unreadMessages}
                   </span>
                 )}
@@ -762,7 +773,7 @@ export function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
                 isActive('/pricing')
-                  ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                  ? 'bg-[var(--sf-action-bg)]/12 font-semibold text-[var(--sf-action)]'
                   : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
               }`}
             >
@@ -771,7 +782,7 @@ export function Navbar() {
                 {isId ? 'Harga' : 'Pricing'}
               </span>
               {tier !== 'pro' && !isAdmin && (
-                <span className="rounded-full bg-[var(--sf-action)]/12 px-2 py-0.5 text-[10px] font-semibold text-[var(--sf-action)]">
+                <span className="rounded-full bg-[var(--sf-action-bg)]/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-action)]">
                   {isId ? 'Promo -68%' : 'Promo -68%'}
                 </span>
               )}
@@ -783,7 +794,7 @@ export function Navbar() {
                 onClick={() => setMobileMenuOpen(false)}
                 className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
                   isActive('/settings')
-                    ? 'bg-[var(--sf-action)]/12 font-semibold text-[var(--sf-action)]'
+                    ? 'bg-[var(--sf-action-bg)]/12 font-semibold text-[var(--sf-action)]'
                     : 'text-[var(--text-primary)] hover:bg-[var(--bg-inset)]'
                 }`}
               >
@@ -798,7 +809,7 @@ export function Navbar() {
       </MobileSheet>
       {/* Mobile Bottom Navigation Bar — core features (< lg) */}
       <nav
-        aria-label={isId ? 'Navigasi bawah' : 'Bottom navigation'}
+        aria-label={d.nav.bottomLabel}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-glass)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
         <div
@@ -846,7 +857,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={item.active ? 'page' : undefined}
-                className={`relative flex h-full min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] leading-none transition-colors active:scale-[0.96] ${
+                className={`relative flex h-full min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs leading-none transition-colors active:scale-[0.96] ${
                   item.active
                     ? 'font-semibold text-[var(--sf-action)]'
                     : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -855,13 +866,13 @@ export function Navbar() {
                 {item.active && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0 h-[2px] w-7 rounded-full bg-[var(--sf-action)]"
+                    className="absolute top-0 h-[2px] w-7 rounded-full bg-[var(--sf-action-bg)]"
                   />
                 )}
                 <span className="relative inline-flex items-center justify-center">
                   <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
                   {item.badge > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--sf-action)] px-1 text-[9px] font-bold tabular-nums text-white">
+                    <span className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--sf-action-bg)] px-1 text-xs font-bold tabular-nums text-[var(--sf-foreground)]">
                       {item.badge > 9 ? '9+' : item.badge}
                     </span>
                   )}

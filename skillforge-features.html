@@ -1,0 +1,2673 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SkillForge — Complete Feature Atlas & Presentation Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root,
+    html[data-theme="dark"] {
+      --bg-canvas: #161513;
+      --bg-rail: #12110f;
+      --bg-surface: #1c1a18;
+      --bg-inset: #141311;
+      --bg-elevated: #262421;
+      --text-primary: #efe9de;
+      --text-secondary: #aaa398;
+      --text-muted: #8a847a;
+      --border-subtle: rgba(239, 233, 222, 0.09);
+      --border-strong: rgba(239, 233, 222, 0.18);
+      --sf-action: #ff5e3a;
+      --sf-action-hover: #e04826;
+      --sf-action-wash: rgba(255, 94, 58, 0.12);
+      --sf-emerald: #4cc38a;
+      --sf-emerald-wash: rgba(76, 195, 138, 0.12);
+      --sf-gold: #f59e0b;
+      --sf-gold-wash: rgba(245, 158, 11, 0.12);
+      --sf-danger: #e5484d;
+      color-scheme: dark;
+    }
+
+    html[data-theme="light"] {
+      --bg-canvas: #f7f4ee;
+      --bg-rail: #f2eee6;
+      --bg-surface: #fdfbf7;
+      --bg-inset: #f3efe7;
+      --bg-elevated: #efe9df;
+      --text-primary: #1f1b16;
+      --text-secondary: #5e554a;
+      --text-muted: #7b7266;
+      --border-subtle: rgba(31, 27, 22, 0.09);
+      --border-strong: rgba(31, 27, 22, 0.18);
+      --sf-action: #d94826;
+      --sf-action-hover: #b93a1d;
+      --sf-action-wash: rgba(217, 72, 38, 0.1);
+      --sf-emerald: #16a34a;
+      --sf-emerald-wash: rgba(22, 163, 74, 0.1);
+      --sf-gold: #b45309;
+      --sf-gold-wash: rgba(180, 83, 9, 0.1);
+      --sf-danger: #dc2626;
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.55;
+      overflow-x: clip;
+    }
+
+    h1, h2, h3, h4 {
+      margin: 0;
+      font-family: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    code, .mono {
+      font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      font-size: 0.85em;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      border-bottom: 1px solid var(--border-subtle);
+      background: color-mix(in srgb, var(--bg-rail) 92%, transparent);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tablist {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--sf-action-wash);
+      color: var(--sf-action);
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--sf-action);
+      border-color: var(--sf-action);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--sf-action-hover);
+      border-color: var(--sf-action-hover);
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+
+    .tab-panel[hidden] {
+      display: none !important;
+    }
+
+    /* Intro Hero */
+    .hero-banner {
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+      font-weight: 700;
+      line-height: 1.08;
+      max-width: 24ch;
+    }
+
+    .hero-title span {
+      color: var(--sf-action);
+    }
+
+    .hero-desc {
+      margin-top: 10px;
+      max-width: 68ch;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    /* Metrics Strip */
+    .metrics-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .metric-card {
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .metric-val {
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .metric-lbl {
+      margin-top: 4px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* Filter Toolbar */
+    .toolbar {
+      margin-top: 24px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 36px 0 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 150ms ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--sf-action);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear.visible {
+      display: inline-flex;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .chip[aria-pressed="true"] {
+      border-color: var(--sf-action);
+      background: var(--sf-action-wash);
+      color: var(--text-primary);
+    }
+
+    .match-status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Domains & Feature Cards */
+    .domains-stack {
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .domain-section {
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      background: var(--bg-surface);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .domain-head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .domain-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .domain-title {
+      font-size: 1.22rem;
+      font-weight: 700;
+    }
+
+    .domain-sub {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .domain-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.73rem;
+      font-weight: 600;
+    }
+
+    .pill-accent {
+      border-color: color-mix(in srgb, var(--sf-action) 38%, transparent);
+      background: var(--sf-action-wash);
+      color: var(--sf-action);
+    }
+
+    .pill-green {
+      border-color: color-mix(in srgb, var(--sf-emerald) 38%, transparent);
+      background: var(--sf-emerald-wash);
+      color: var(--sf-emerald);
+    }
+
+    .pill-gold {
+      border-color: color-mix(in srgb, var(--sf-gold) 40%, transparent);
+      background: var(--sf-gold-wash);
+      color: var(--sf-gold);
+    }
+
+    .feature-grid {
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .feature-card {
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .feature-card.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .feature-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .feature-name {
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .feature-body {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .feature-list {
+      margin: 2px 0 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--text-secondary);
+      font-size: 0.83rem;
+    }
+
+    .feature-list strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .feature-meta {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* Tables inside features & routes */
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: var(--bg-surface);
+    }
+
+    td code {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-inset);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.74rem;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    details.spec-details {
+      margin-top: 6px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: var(--bg-surface);
+    }
+
+    details.spec-details > summary {
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    details.spec-details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.spec-details[open] > summary {
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .details-body {
+      padding: 12px 14px;
+      min-width: 0;
+    }
+
+    /* Empty search state */
+    .empty-results {
+      margin-top: 24px;
+      padding: 40px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      text-align: center;
+    }
+
+    /* Presentation Mode */
+    .presenter-bar {
+      padding: 16px 20px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .presenter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      gap: 3px;
+    }
+
+    .mode-btn {
+      min-height: 32px;
+      padding: 6px 11px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.25;
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .timer-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+    }
+
+    .timer-readout {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.05rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      min-width: 56px;
+    }
+
+    .progress-track {
+      width: 140px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--sf-action);
+      transition: width 220ms ease;
+    }
+
+    .presenter-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .rail {
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .rail-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rail-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .rail-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: transparent;
+      text-align: left;
+      transition: background-color 140ms ease;
+    }
+
+    .rail-item:last-child {
+      border-bottom: none;
+    }
+
+    .rail-item:hover {
+      background: var(--bg-elevated);
+    }
+
+    .rail-item.active {
+      background: var(--bg-elevated);
+    }
+
+    .rail-item.skipped {
+      opacity: 0.45;
+    }
+
+    .step-check {
+      margin-top: 2px;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.72rem;
+    }
+
+    .step-check.checked {
+      background: var(--sf-emerald);
+      border-color: var(--sf-emerald);
+    }
+
+    .rail-select-btn {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .rail-step-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rail-step-title {
+      margin-top: 2px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .cue-card {
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .cue-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cue-step-kicker {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--sf-action);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cue-title {
+      margin-top: 4px;
+      font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+      font-weight: 700;
+    }
+
+    .cue-route-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      font-size: 0.78rem;
+    }
+
+    .cue-body {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .cue-block {
+      padding: 15px 17px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+    }
+
+    .cue-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .cue-goal {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    .cue-steps {
+      margin: 0;
+      padding-left: 19px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .cue-steps strong {
+      color: var(--text-primary);
+    }
+
+    .cue-script {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    .cue-bridge {
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--sf-action) 30%, transparent);
+      background: var(--sf-action-wash);
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .cue-footer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-inset);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .qa-section {
+      margin-top: 24px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      background: var(--bg-surface);
+      padding: 20px;
+    }
+
+    .qa-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .hidden-card {
+      display: none !important;
+    }
+
+    @media (max-width: 960px) {
+      .presenter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .feature-grid,
+      .qa-grid {
+        grid-template-columns: 1fr;
+      }
+      .topbar-inner {
+        padding: 10px 14px;
+      }
+      .tablist {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .tab-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 0 8px;
+        gap: 5px;
+        font-size: 0.76rem;
+      }
+      .tab-badge {
+        padding: 1px 6px;
+        font-size: 0.66rem;
+      }
+      .container {
+        padding: 18px 14px 56px;
+      }
+      .brand-sub {
+        display: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .tab-badge {
+        display: none;
+      }
+    }
+
+    @media print {
+      .topbar, .toolbar, .presenter-bar, .cue-footer, .rail {
+        display: none !important;
+      }
+      body, .domain-section, .feature-card, .cue-card {
+        background: #ffffff !important;
+        color: #111111 !important;
+        border-color: #cccccc !important;
+      }
+      .tab-panel[hidden] {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#262421" />
+          <path d="M9 10h11l-3 4H9v-4Z" fill="#EFE9DE" />
+          <path d="M12 18h11v4H15l-3-4Z" fill="#EFE9DE" />
+          <path d="M13 14h6l-1 4h-6l1-4Z" fill="#FF5E3A" />
+        </svg>
+        <div style="min-width:0">
+          <div class="brand-title">SkillForge</div>
+          <div class="brand-sub">Complete Feature Atlas &amp; Presentation Guide</div>
+        </div>
+      </div>
+
+      <div class="tablist" role="tablist" aria-label="Document views">
+        <button
+          id="btn-tab-features"
+          class="tab-btn"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="tab-features"
+        >
+          <span>All Features</span>
+          <span class="tab-badge" id="feature-total-badge">12 domains</span>
+        </button>
+        <button
+          id="btn-tab-presentation"
+          class="tab-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-presentation"
+        >
+          <span>Presentation Mode</span>
+          <span class="tab-badge">10 steps</span>
+        </button>
+      </div>
+
+      <div class="top-actions">
+        <button id="theme-toggle" class="btn btn-sm" type="button" aria-label="Toggle color theme">
+          Light mode
+        </button>
+        <button id="print-btn" class="btn btn-sm" type="button">
+          Print / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ================================================================
+         TAB 1: ALL FEATURES
+         ================================================================ -->
+    <section id="tab-features" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-features">
+      <div class="hero-banner">
+        <div class="hero-kicker">Codebase-verified product specification &middot; skillforge.my.id</div>
+        <h1 class="hero-title">
+          Every feature inside <span>SkillForge</span>, mapped end to end.
+        </h1>
+        <p class="hero-desc">
+          A complete technical and product reference covering campus verification, smart email autofill,
+          recruitment matchmaking, privacy-unlocked messaging, peer vouching, Bayar.gg QRIS monetization,
+          super-admin moderation, WYSIWYG media cropping, Indonesian legal compliance, interactive UX, and SEO.
+        </p>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-val">12</div>
+            <div class="metric-lbl">Feature domains</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">21</div>
+            <div class="metric-lbl">App pages &amp; routes</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">22</div>
+            <div class="metric-lbl">Server API endpoints</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">41</div>
+            <div class="metric-lbl">Preseeded universities</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">76</div>
+            <div class="metric-lbl">Skills across 8 tracks</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">19</div>
+            <div class="metric-lbl">Project categories</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">8 + 8</div>
+            <div class="metric-lbl">Card themes &amp; FX add-ons</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">5</div>
+            <div class="metric-lbl">Moderation enforcement tiers</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Domain Filter Bar -->
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              id="feature-search"
+              class="search-input"
+              type="search"
+              placeholder="Search any feature, price, route, shortcut, or spec (press /)..."
+              aria-label="Search features"
+            />
+            <button id="search-clear" class="search-clear" type="button" aria-label="Clear search">&times;</button>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span id="match-status" class="match-status">Showing all 12 domains</span>
+            <button id="toggle-all-details" class="btn btn-sm" type="button">Expand all tables</button>
+            <button id="jump-to-present" class="btn btn-primary btn-sm" type="button">Open Presentation Mode &rarr;</button>
+          </div>
+        </div>
+
+        <div class="chip-row" id="domain-chips" role="group" aria-label="Filter by feature domain">
+          <button class="chip" type="button" data-domain="all" aria-pressed="true">All (12)</button>
+          <button class="chip" type="button" data-domain="auth">1. Verification &amp; Auth</button>
+          <button class="chip" type="button" data-domain="autofill">2. Smart Autofill</button>
+          <button class="chip" type="button" data-domain="discovery">3. Discovery &amp; Matching</button>
+          <button class="chip" type="button" data-domain="recruitment">4. Recruitment Lifecycle</button>
+          <button class="chip" type="button" data-domain="chat">5. Chat &amp; Safety</button>
+          <button class="chip" type="button" data-domain="trust">6. Vouching &amp; Committees</button>
+          <button class="chip" type="button" data-domain="monetization">7. Pricing, QRIS &amp; Themes</button>
+          <button class="chip" type="button" data-domain="admin">8. Admin &amp; Moderation</button>
+          <button class="chip" type="button" data-domain="media">9. Profiles &amp; Media Cropper</button>
+          <button class="chip" type="button" data-domain="legal">10. Settings &amp; Legal</button>
+          <button class="chip" type="button" data-domain="ux">11. UX, Shortcuts &amp; Easter Eggs</button>
+          <button class="chip" type="button" data-domain="seo">12. SEO, OG &amp; Architecture</button>
+          <button class="chip" type="button" data-domain="routes">Routes &amp; APIs</button>
+        </div>
+      </div>
+
+      <div id="empty-results" class="empty-results" hidden>
+        <h3>No matching features</h3>
+        <p style="margin-top:6px;color:var(--text-secondary);font-size:0.88rem">
+          Try another keyword or reset the domain filter.
+        </p>
+        <button id="reset-feature-filters" class="btn btn-sm" type="button" style="margin-top:12px">
+          Reset filters
+        </button>
+      </div>
+
+      <div class="domains-stack" id="domains-stack">
+        <!-- DOMAIN 1 -->
+        <section class="domain-section" data-domain="auth">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">1. Campus Identity, Auth &amp; University Verification</h2>
+              <p class="domain-sub">Keeps every account tied to a verified university student with zero disposable or personal email spam.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-accent">41 Preseeded Campuses</span>
+              <span class="pill">17 Academic TLDs</span>
+              <span class="pill">OAuth Guard</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">41 Preseeded Universities Directory</h3>
+                <span class="pill">src/lib/universities.ts</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>15 Indonesian Public Universities (PTN):</strong> UI, ITB, UGM, UNAIR, ITS, UB, UNPAD, UNDIP, UNS, IPB, UNHAS, USU, UNUD, UNY, UNJ.</li>
+                <li><strong>13 Indonesian Private Universities (PTS):</strong> UC (Universitas Ciputra), BINUS, Tel-U, UPH, Trisakti, UNTAR, Atma Jaya, UNPAR, UK Petra, UMN, PresUniv, UBAYA, UII.</li>
+                <li><strong>13 International Universities:</strong> NUS, NTU, UM, UniMelb, USYD, Monash, Harvard, MIT, Stanford, Oxford, Cambridge, UTokyo, Tsinghua.</li>
+                <li>Matches exact academic domains and subdomains (<code>domain === d || domain.endsWith('.' + d)</code>).</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Live Academic Verification &amp; Auto-Registration</h3>
+                <span class="pill">/api/verify-university</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>3 Confidence Tiers:</strong> <code>verified_directory</code> (preseeded list, admin, or Hipo Labs match), <code>verified_academic_tld</code> (17 recognized TLDs like <code>.ac.id</code>, <code>.edu</code>, <code>.ac.uk</code>, <code>.edu.sg</code>, <code>.sch.id</code>), and <code>unverified_commercial</code>.</li>
+                <li><strong>Hipo Labs Live Lookup:</strong> Queries <code>universities.hipolabs.com/search</code> (3,000ms timeout) for unlisted colleges and automatically upserts new <code>univ-&lt;slug&gt;</code> rows into Supabase <code>universities</code>.</li>
+                <li><strong>Fallback:</strong> Unverified entries resolve cleanly to <code>univ-other</code> (<code>Independent</code>).</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Disposable &amp; Personal Email Blocking</h3>
+                <span class="pill pill-accent">Anti-Spam Gate</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>17 Disposable Providers Blocked:</strong> <code>guerrillamail.com</code>, <code>sharklasers.com</code>, <code>mailinator.com</code>, <code>10minutemail.com</code>, <code>yopmail.com</code>, <code>tempmail.com</code>, <code>trashmail.com</code>, etc. (HTTP 400).</li>
+                <li><strong>11 Commercial Personal Domains Blocked:</strong> <code>gmail.com</code>, <code>yahoo.com</code>, <code>yahoo.co.id</code>, <code>hotmail.com</code>, <code>outlook.com</code>, <code>live.com</code>, <code>icloud.com</code>, <code>proton.me</code>, <code>protonmail.com</code>, <code>aol.com</code>, <code>googlemail.com</code> (admin bypass for <code>na.bonafena@gmail.com</code>).</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">University-Only Google OAuth, OTP &amp; Beta Lock</h3>
+                <span class="pill">/login &middot; /auth/callback</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Email + Password &amp; 6-Digit OTP:</strong> Signup with campus email and OTP confirmation on <code>/login</code>.</li>
+                <li><strong>OAuth Cleanup Guard (<code>POST /api/auth/reject-oauth</code>):</strong> If a user logs in via Google OAuth using a personal/disposable email (with 0 authored projects/apps), the backend automatically deletes the temporary <code>profiles</code> &amp; <code>auth.users</code> account so non-campus users never linger.</li>
+                <li><strong>Beta Gate (<code>/locked</code>):</strong> Private beta screen with direct link to sandbox and contact email.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 2 -->
+        <section class="domain-section" data-domain="autofill">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">2. Smart Email Autofill &amp; Onboarding</h2>
+              <p class="domain-sub">Automatically parses Indonesian student IDs (NIM), faculty subdomains, and OAuth metadata into a complete profile.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-accent">6 Autofill Fields</span>
+              <span class="pill">ITB &amp; UC NIM Parsers</span>
+              <span class="pill">/onboarding</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Email &amp; NIM Pattern Extraction</h3>
+                <span class="pill">src/lib/emailAutofill.ts</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Full Name &amp; Avatar:</strong> Extracts Google OAuth <code>fullName</code> and <code>avatarUrl</code> (high confidence) or parses local-part tokens (medium confidence, stripping trailing years and ignoring numeric NIMs and 12 generic words like <code>mahasiswa</code>, <code>mhs</code>, <code>student</code>).</li>
+                <li><strong>Cohort Year Detection (2021–2027):</strong> Parses explicit 4-digit years, trailing 2-digit years, <strong>ITB 8-digit NIMs</strong> (<code>^\d{3}(2[1-7])\d{3}$</code>), <strong>Universitas Ciputra 13-digit NIMs</strong> (<code>^070601(2[1-7])\d{5}$</code>), and standard 9–15 digit Indonesian NIMs.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Faculty Subdomain, ITB Prodi &amp; Starter Skills</h3>
+                <span class="pill">18 Majors &middot; 13 Prodi</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>ITB 3-Digit Prodi Map:</strong> Automatically resolves 13 ITB program codes (<code>135</code> Informatics, <code>182</code> STI, <code>132</code> Electrical, <code>134</code> Industrial, <code>152</code> Architecture, <code>174</code> DKV, <code>190</code> Management, etc.).</li>
+                <li><strong>18 Faculty Subdomain Rules:</strong> Detects <code>fasilkom</code>, <code>stei</code>, <code>dkv</code>, <code>feb</code>, <code>sbm</code>, <code>fikom</code>, <code>fh</code>, <code>fk</code>, and more.</li>
+                <li><strong>Interactive Consent Card:</strong> Pre-maps starter skills per major; students toggle checkboxes to <strong>Apply selected</strong>, <strong>Decline &amp; enter manually</strong>, or <strong>Adjust</strong> (saved in <code>sessionStorage</code>).</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 3 -->
+        <section class="domain-section" data-domain="discovery">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">3. Discovery, Hero Search, Board &amp; Smart Matchmaking</h2>
+              <p class="domain-sub">Connects students to committees, organizations, competitions, and startups with transparent skill compatibility scoring.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-accent">+10% Major Bonus</span>
+              <span class="pill">76 Skills &middot; 19 Categories</span>
+              <span class="pill">Cmd/Ctrl+K Compass</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Redesigned Hero with Live Roles, Search &amp; Empty State</h3>
+                <span class="pill">RevolvingHero.tsx</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Above-the-Fold Clarity:</strong> <code>Bricolage Grotesque</code> headline (<em>&ldquo;Behind every great campus event is its crew.&rdquo;</em>) over the warm campus studio backdrop with directional canvas fade scrim.</li>
+                <li><strong>Hero Search + Opportunity Type Filter:</strong> Keyword input + <code>CustomSelect</code> (5 tracks: <code>All opportunities</code>, <code>Committees &amp; Events</code>, <code>Organizations &amp; UKM</code>, <code>Competitions &amp; Hackathons</code>, <code>Startups &amp; Projects</code>) wired directly to <code>#opportunities-board</code>.</li>
+                <li><strong>Live Cards / Empty State:</strong> Shows up to 3 live Supabase open roles linking to <code>/projects/[id]</code> (sorted Boosted &rarr; Pro &rarr; Newest), or a clean <code>No open roles yet</code> CTA when empty.</li>
+                <li><strong>Inline Campus Quick-Jump:</strong> Clickable <code>UI, ITB, UGM, BINUS, UB, ITS &amp; more</code> row filters and scrolls to the board.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Smart Matchmaking Engine &amp; Major Bonus</h3>
+                <span class="pill pill-green">src/lib/matchmaking.ts</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Skill Normalization:</strong> Strips punctuation/spaces and merges aliases (e.g. <code>uiux</code>, <code>uxdesign</code>, <code>uidesign</code> &rarr; <code>uiuxdesign</code>).</li>
+                <li><strong>Exact Match Scoring:</strong> Computes <code>round((matched / required) * 100)</code> (100% if a role lists no required skills).</li>
+                <li><strong>+10% Academic Major Alignment Bonus:</strong> Adds <code>+10</code> percentage points (capped at 100) when score is 1–99% and the student's major matches Tech/Engineering, Design/DKV, or Business/Marketing roles.</li>
+                <li><strong>5 Match Levels:</strong> <code>perfect</code> (&ge;90%), <code>strong</code> (65–89%), <code>moderate</code> (35–64%), <code>low</code> (1–34%), <code>none</code> (0%).</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Master-Detail Explore Board, Full Board &amp; Talent Directory</h3>
+                <span class="pill">/ &middot; /opportunities &middot; /talent</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Split-Pane Board (<code>ExploreSection</code>):</strong> Sticky command search bar (shortcut <code>/</code>), campus &amp; category searchable selects, 5 quick tracks (<code>Frontend</code>, <code>Backend</code>, <code>UI/UX</code>, <code>AI/Data</code>, <code>Business</code>), multi-skill combobox, and mobile bottom-sheet detail inspector.</li>
+                <li><strong>5 Sort Modes (<code>boardSort.ts</code>):</strong> <code>recommended</code>, <code>match</code>, <code>newest</code>, <code>roles</code>, <code>closing</code> — always preserving <code>Pinned &rarr; Open Roles &rarr; Boosted &rarr; Pro</code> precedence.</li>
+                <li><strong>Full Boards:</strong> Dedicated <code>/opportunities</code> (with Open Roles &amp; Best Match toggles) and <code>/talent</code> workmates directory (with Available-only filter, Pro priority section, and direct invite/portfolio links).</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Campus Compass (<code>Cmd/Ctrl+K</code>) &amp; Taxonomy</h3>
+                <span class="pill">ExploreMenu.tsx</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Global Quick Launcher:</strong> <code>Cmd+K</code> / <code>Ctrl+K</code> opens a 2-column command palette featuring <code>BranchedMenu</code> dynamic SVG elbow connectors, live search across pages, campuses, and open roles, plus inline <code>EN / ID</code> toggle.</li>
+                <li><strong>Canonical Taxonomy:</strong> <strong>19</strong> project categories (+ 5 legacy aliases), <strong>7</strong> role filter groups, and <strong>8</strong> skill tracks totaling <strong>76</strong> skills (+ custom skill entry).</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 4 -->
+        <section class="domain-section" data-domain="recruitment">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">4. Full Recruitment &amp; Application Lifecycle</h2>
+              <p class="domain-sub">End-to-end team building from publishing multi-role openings to reviewing pitches, locking decisions, and emailing applicants.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-accent">7 App Statuses</span>
+              <span class="pill">Soft Withdraw &amp; Re-apply</span>
+              <span class="pill">Resend Emails</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Multi-Role Project Publishing &amp; Editing</h3>
+                <span class="pill">/projects/create &middot; /projects/[id]</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Rich Project Setup:</strong> Title, category, cross-campus toggle (auto-enabled for Hackathons), application deadline, weekly commitment, team size, 16:5 cover banner cropper, custom Card Theme &amp; FX picker, and multi-role builder with required skills &amp; slot counts.</li>
+                <li><strong>Owner Controls:</strong> Inline <code>ProjectEditorModal</code> (edit details, add/edit/fill roles), Close/Reopen project toggle on <code>/dashboard</code>, Delete with confirmation, and post-publish 7-day Boost prompt.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Role Application, Soft Withdrawal &amp; Re-apply</h3>
+                <span class="pill">RoleApplyModal.tsx</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>30-Second Pitch Modal:</strong> Shows skill compatibility badge, matched/missing skills, moderation check, and free-tier active application counter (2 max for Free, unlimited for Plus/Pro).</li>
+                <li><strong>7 Application Statuses:</strong> <code>Pending</code>, <code>Shortlisted</code>, <code>Interviewing</code>, <code>Accepted</code>, <code>Declined</code>, <code>Rejected</code>, <code>Withdrawn</code>.</li>
+                <li><strong>Zero-Collision Re-apply:</strong> Applicants can withdraw <code>Pending</code>/<code>Shortlisted</code> apps into a collapsible archive and later re-apply on the same role (updates existing row cleanly without hitting DB unique key errors).</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Applicant Review, Decision Locking &amp; Role Auto-Fill</h3>
+                <span class="pill">ApplicantReviewModal.tsx</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Priority Ranking:</strong> Pro applicants are automatically pinned at the top of incoming dashboard applicants with a radial SVG skill-match ring.</li>
+                <li><strong>Creator Decisions:</strong> <code>Shortlist</code> (unlocks contact &amp; chat), <code>Decline</code>, or <code>Accept Candidate</code> (automatically marks the role <code>Filled</code>).</li>
+                <li><strong>Safe Reversal &amp; Cleanup:</strong> Finalized decisions lock with an explicit <em>Change Decision</em> confirmation step (automatically reopening the role if an <code>Accepted</code> candidate is reversed). Declined/withdrawn rows can be permanently removed.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Direct Workmate Invites &amp; Transactional Emails</h3>
+                <span class="pill">InviteWorkmateModal &middot; Resend</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Workmate Invitations (Plus+):</strong> Project leads invite students directly from <code>/talent</code> or <code>/profile/[id]</code> to any open role with a custom pitch; recipients Accept or Decline in <code>/dashboard</code> Tab 3.</li>
+                <li><strong>Automated Emails (<code>POST /api/notifications/application</code>):</strong> Dispatches HTML notifications via Resend (<code>noreply@skillforge.my.id</code>) on new applications (<code>application_submitted</code>) and decision updates (<code>status_updated</code>).</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 5 -->
+        <section class="domain-section" data-domain="chat">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">5. Messaging, Privacy-First Unlock, Attachments &amp; Safety</h2>
+              <p class="domain-sub">Protects student privacy by unlocking chat and contact handles only after shortlisting, with realtime delivery and strict abuse defenses.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-green">Realtime &amp; Typing</span>
+              <span class="pill">10 MB Magic-Byte Upload</span>
+              <span class="pill">Rate-Limited &amp; Blockable</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Privacy-First Unlock &amp; Dual Messaging Surfaces</h3>
+                <span class="pill">/messages &middot; ApplicationMessageDrawer</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Gated Access:</strong> Conversations and WhatsApp/Telegram/LinkedIn handles remain sealed until an application reaches <code>Shortlisted</code>, <code>Interviewing</code>, or <code>Accepted</code> (HTTP 403 otherwise).</li>
+                <li><strong>Full Inbox &amp; Slide-Over Drawer:</strong> Dedicated <code>/messages</code> inbox (<code>All</code>, <code>Unread</code>, <code>By Project</code> filters + server-computed unread counts) plus an in-context <code>ApplicationMessageDrawer</code> directly inside <code>/dashboard</code>, with automatic backfill of legacy <code>application_messages</code>.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Realtime Updates, Optimistic States &amp; In-Thread Status</h3>
+                <span class="pill">ChatThreadView.tsx</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Supabase Realtime:</strong> Live <code>INSERT</code> message stream, live read-receipt updates, <code>1800ms</code>-throttled typing indicator, and cursor-based infinite upward scroll (30 messages/page).</li>
+                <li><strong>4 Delivery States:</strong> <code>Sending...</code> &rarr; <code>Sent</code> &rarr; <code>Seen</code>, or <code>Failed — Tap to Retry</code>.</li>
+                <li><strong>Owner Quick Status:</strong> Project leads can change status (<code>Pending</code>, <code>Interviewing</code>, <code>Accepted</code>, <code>Declined</code>) directly from the chat header, emitting system timeline pills and updating role fill status.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Transport Security, Legacy E2EE &amp; Sanitization</h3>
+                <span class="pill">e2ee.ts &middot; chatSecurity.ts</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Transport &amp; Legacy Decoder:</strong> New messages rely on HTTPS TLS + Postgres encryption at rest + strict participant RLS; includes a read-only <code>AES-256-GCM</code> (<code>HKDF SHA-256</code>, 96-bit IV, <code>sf-e2ee:v1:</code>) decoder and <code>XXXX-XXXX-XXXX-XXXX</code> safety number helper for legacy threads.</li>
+                <li><strong>Input &amp; URL Hardening:</strong> 4,000-char cap, strips null bytes, control chars, and Unicode BiDi overrides; tokenizes URLs via <code>new URL()</code> blocking <code>javascript:</code>/<code>data:</code> schemes without <code>dangerouslySetInnerHTML</code>.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Private Attachments, Rate Limits, Blocking &amp; Reporting</h3>
+                <span class="pill">/api/chat/*</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Attachments (<code>chat-attachments</code> bucket):</strong> <strong>10 MB</strong> max, server magic-byte verification for <strong>PDF, PNG, JPEG, WebP, and DOCX</strong> (blocks SVG/HTML/spoofed files), sanitized filenames, and <strong>120-second</strong> signed download URLs.</li>
+                <li><strong>Sliding-Window Rate Limits:</strong> 20 messages / 60s, 10 new threads / 10m, 10 uploads / 5m, 5 reports / 15m (HTTP 429 + <code>Retry-After</code>).</li>
+                <li><strong>Block &amp; Report:</strong> Bidirectional user blocking (blocks sends, uploads, and thread creation) plus 4 report categories (<code>scam_phishing</code>, <code>harassment</code>, <code>spam</code>, <code>unpaid_misleading_scope</code>).</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 6 -->
+        <section class="domain-section" data-domain="trust">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">6. Peer Vouching, Trust Scores &amp; Verified Committees</h2>
+              <p class="domain-sub">Builds campus reputation through post-collaboration peer vouches and official student organization verification.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-green">60–100% Trust Score</span>
+              <span class="pill">5 Committee Types</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Peer Vouching &amp; Confidence-Weighted Trust Score</h3>
+                <span class="pill">VouchModal &middot; src/lib/vouch.ts</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Peer Vouching:</strong> Accepted collaborators endorse 1–6 skills and assign a 1–5 reliability rating (<em>Needs work</em> to <em>Exceptional teammate</em>) + optional comment. Enforces self-vouch and duplicate-per-project blocks.</li>
+                <li><strong>Trust Formula:</strong> Combines average rating with a sample-size confidence factor (<code>0.94</code> for 1 vouch, scaling up to <code>1.00</code>), clamped cleanly to <strong>60–100%</strong> (<code>New Builder</code> if 0 vouches). Also surfaces verified skill tally badges and Skill Accuracy %.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Official Campus Committee Verification</h3>
+                <span class="pill">CommitteeAdmissionCard &middot; /api/committee-requests</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Student Request Flow (<code>/settings</code>):</strong> Organizers submit committee name, description (&ge;15 chars), optional proof link (Instagram/drive/decree), and type across <strong>5 categories</strong>: <code>BEM / Student Council</code>, <code>Himpunan / Department</code>, <code>UKM / Campus Club</code>, <code>Competition / Event Committee</code>, <code>Research Lab / Academic Unit</code>.</li>
+                <li><strong>Admin Approval:</strong> Grants <code>is_verified_committee</code> and <code>committee_name</code> on profile and unlocks verified committee attribution on official posts.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 7 -->
+        <section class="domain-section" data-domain="monetization">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">7. Monetization, QRIS Payments, Boosts, Card Themes &amp; Donations</h2>
+              <p class="domain-sub">Student-priced IDR memberships, stackable 7-day project boosts, 8 card themes, 8 visual FX add-ons, and instant QRIS checkout via Bayar.gg.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-gold">Rp 15k Plus &middot; Rp 25k Pro</span>
+              <span class="pill">Bayar.gg QRIS</span>
+              <span class="pill">PDF Receipts</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card full-span">
+              <div class="feature-top">
+                <h3 class="feature-name">Membership Tiers, Upgrades &amp; Boost Pricing</h3>
+                <span class="pill">/pricing &middot; src/lib/pricing.ts &middot; src/lib/subscription.ts</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Plan / Product</th>
+                      <th>Price (IDR)</th>
+                      <th>Duration</th>
+                      <th>Key Entitlements &amp; Limits</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Free</strong> (Campus Explorer)</td>
+                      <td class="tabular">Rp 0</td>
+                      <td>Forever</td>
+                      <td>2 active applications, 1 active project, 2 roles/project, 0 workmate invites, compact match badge.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Plus</strong> (Full Builder Access)</td>
+                      <td class="tabular"><strong>Rp 15.000</strong> <span style="color:var(--text-muted)">(from Rp 39.000)</span></td>
+                      <td>30 days</td>
+                      <td>Unlimited applications, 5 active projects, unlimited roles/project, unlimited workmate invites, full skill-gap breakdown.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Pro</strong> (Priority Match)</td>
+                      <td class="tabular"><strong>Rp 25.000</strong> <span style="color:var(--text-muted)">(from Rp 79.000)</span></td>
+                      <td>30 days</td>
+                      <td>Unlimited projects, roles, apps &amp; invites, <strong>Pro badge</strong>, priority board placement, Pro applicant pinning, radial match ring.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Plus &rarr; Pro Upgrade</strong></td>
+                      <td class="tabular"><strong>Rp 10.000</strong> <span style="color:var(--text-muted)">(from Rp 25.000)</span></td>
+                      <td>30 days</td>
+                      <td>Automatic discounted upgrade rate when active Plus members upgrade to Pro in <code>/api/payments/checkout</code>.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>7-Day Project Boost</strong></td>
+                      <td class="tabular"><strong>Rp 20.000</strong> <span style="color:var(--text-muted)">(from Rp 39.000)</span></td>
+                      <td>7 days (stackable)</td>
+                      <td>Pins project above standard Pro listings, adds amber Boosted highlight, increments <code>boost_count</code>, extends expiry if already boosted.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">8 Card Themes &amp; 8 Stackable FX Add-Ons</h3>
+                <span class="pill pill-gold">CardStyleModal &middot; cardThemes.ts</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>8 Card Themes:</strong> Classic Paper (<code>Rp 0</code>), Ember Forge (<code>Rp 12.000</code>), Sakura Silk (<code>Rp 12.000</code>), Aurora Veil (<code>Rp 15.000</code>), Gilded Royal (<code>Rp 15.000</code>), Cyber Pulse (<code>Rp 15.000</code>), Prism Foil (<code>Rp 18.000</code>), Midnight Cosmos (<code>Rp 18.000</code>).</li>
+                <li><strong>8 Stackable FX Add-Ons:</strong> Glistening Sheen (<code>Rp 5k</code>), Radiant Aura Glow (<code>Rp 5k</code>), 3D Kinetic Tilt (<code>Rp 5k</code>), Rising Ember Sparks (<code>Rp 6k</code>), Twinkling Starlight (<code>Rp 6k</code>), Electric Conic Border (<code>Rp 7k</code>), Holographic Foil (<code>Rp 7k</code>), Aurora Ribbon Wave (<code>Rp 7k</code>).</li>
+                <li>Live interactive preview on <code>/pricing</code> and inside <code>CardStyleModal</code>; complimentary <code>Rp 0</code> for super-admin.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Bayar.gg QRIS, Donate Modal &amp; Printable Receipts</h3>
+                <span class="pill">/api/payments/* &middot; /api/webhooks/bayargg</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Automated QRIS Fulfillment:</strong> Generates 2-hour QRIS invoices via Bayar.gg, polls status every 4s, verifies HMAC-SHA256 webhooks, idempotently activates memberships/boosts, syncs owned project tiers, and emails receipts via Resend.</li>
+                <li><strong>Donate Modal:</strong> Quick presets (<code>Rp 5k</code>, <code>Rp 10k</code>, <code>Rp 25k</code>, <code>Rp 50k</code>) + custom amounts from <code>Rp 1.000</code> to <code>Rp 10.000.000</code> with optional 80-char supporter note.</li>
+                <li><strong>Billing Receipts &amp; Cancel:</strong> Self-serve non-auto-renewing cancellation (<code>/api/subscription/cancel</code>) plus printable PDF receipt modal (<code>BillingReceipts.tsx</code>, 24-month archive).</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 8 -->
+        <section class="domain-section" data-domain="admin">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">8. Super-Admin Console &amp; Trust/Safety Moderation</h2>
+              <p class="domain-sub">Full platform governance, official posts, site-wide banners, 5-tier user enforcement, and audited chat-report inspection.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-accent">5 Admin Tabs</span>
+              <span class="pill">5 Enforcement Levels</span>
+              <span class="pill">Immutable Audit Logs</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">5-Tab Admin Console &amp; Official Posts</h3>
+                <span class="pill">/admin &middot; /api/admin/manage</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Projects Tab:</strong> Pin/Unpin, Mark Official, free Card Style &amp; Boost, Edit any project, Delete any project, and <strong>Post Official Project</strong> modal (publish as Admin or any verified committee with <code>is_official</code>, <code>official_label</code>, and <code>is_pinned</code>).</li>
+                <li><strong>Users Tab:</strong> Search directory, inline <code>Free / Plus / Pro</code> tier switching, full profile editor modal, and moderation action launcher.</li>
+                <li><strong>Committees Tab:</strong> Inspect proof URLs and Approve or Decline (with required reason) student committee requests.</li>
+                <li><strong>Announcements Tab:</strong> Publish, pin, pause, or delete global <code>SiteAnnouncementBanner</code> notices across 4 tones (<code>info</code>, <code>warning</code>, <code>success</code>, <code>urgent</code>).</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">5-Tier Moderation &amp; Audited Chat Report Review</h3>
+                <span class="pill">moderation.ts &middot; /api/admin/chat-reports</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>5 Enforcement Actions:</strong> <code>warn</code> (dismissible amber banner + counter), <code>restrict</code> (locks subset of <code>post_project</code>, <code>apply_role</code>, <code>send_message</code>), <code>suspend</code> (timed full-screen lock overlay with auto-expiry), <code>ban</code> (permanent lock + Supabase Auth <code>876000h</code> ban), and <code>restore</code>.</li>
+                <li><strong>Structured Policies:</strong> 8 legal/ToS reason templates (spam/MLM, fake identity, harassment, doxxing, academic fraud, phishing, inappropriate media, custom) + 6 duration presets (<code>24h</code> to <code>indefinite</code>).</li>
+                <li><strong>Dual Audit Trails:</strong> Every moderation action writes to <code>moderation_logs</code>; every admin view of a reported chat writes a mandatory <code>view_reported_thread</code> record to <code>admin_audit_logs</code>.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 9 -->
+        <section class="domain-section" data-domain="media">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">9. Profiles, WYSIWYG Media Cropper &amp; Image Moderation</h2>
+              <p class="domain-sub">Custom avatars, 16:5 banners, paper/color presets, pixel safety scanning, and hardware-accelerated cropping.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill">1:1 &amp; 16:5 Cropper</span>
+              <span class="pill">Client NSFW Scan</span>
+              <span class="pill">12 Presets</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Public &amp; Editable Student Profiles</h3>
+                <span class="pill">/profile &middot; /profile/[id]</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Identity &amp; Availability:</strong> University stamp, faculty, major, cohort year, bio, Trust Score, verified skill counts, and <em>Available for workmates</em> toggle.</li>
+                <li><strong>Public vs Sealed Contacts:</strong> Portfolio, GitHub, and CV URLs display publicly (plus LinkedIn on public profile); WhatsApp and Telegram stay hidden until shortlisted or accepted.</li>
+                <li><strong>12 Built-In Art Presets:</strong> 6 paper banner textures (Warm Linen, Terracotta Ledger, Sage Study, Charcoal Ink, Ochre Sketch, Stone Grid) + 6 avatar color presets.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">WYSIWYG ImageCropper &amp; Safety Scanning</h3>
+                <span class="pill">ImageCropper.tsx &middot; mediaUpload.ts</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Strict Media Specs:</strong> Avatars require min <strong>200&times;200 px</strong> (output <code>512&times;512</code>, 1:1); user &amp; project banners require min <strong>640&times;200 px</strong> (output <code>1280&times;400</code>, 16:5). Upload limit <strong>5 MB</strong> (4 MB moderation cap); blocks SVGs via magic-byte inspection; passes animated GIFs cleanly.</li>
+                <li><strong>Client Safety Scanner:</strong> 224&times;224 canvas pixel heuristic flags high skin-tone / explicit saturation ratios before upload.</li>
+                <li><strong>Ergonomic Controls:</strong> 1&times;–3&times; zoom slider/wheel/two-finger pinch, drag pan clamping, keyboard nudging (<code>Arrow</code> keys, <code>+</code>/<code>-</code>, <code>Esc</code>), and live <em>&ldquo;Zoomed past native pixels&rdquo;</em> sharpness warning.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 10 -->
+        <section class="domain-section" data-domain="legal">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">10. Settings, Notifications, Help &amp; Indonesian Legal Compliance</h2>
+              <p class="domain-sub">Full user privacy controls aligned with Indonesian UU PDP, UU ITE, PP 71/2019, and UUPK consumer protections.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-green">UU PDP Compliant</span>
+              <span class="pill">UU ITE &amp; UUPK</span>
+              <span class="pill">/settings &middot; /help</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Account Settings, Notifications &amp; Data Deletion</h3>
+                <span class="pill">/settings</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Password &amp; Preferences:</strong> Update password (min 6 chars) + 4 granular email toggles (<code>email_shortlist</code>, <code>email_messages</code>, <code>email_invites</code>, <code>email_weekly_digest</code>).</li>
+                <li><strong>Membership &amp; Committee Access:</strong> View expiry, cancel membership, print receipts, and submit verified committee applications.</li>
+                <li><strong>UU PDP Permanent Deletion:</strong> Danger zone modal permanently removes the user's profile and signs out.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Privacy, Terms, Help Center &amp; Contact SLA</h3>
+                <span class="pill">/privacy &middot; /terms &middot; /help &middot; /contact</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Privacy (<code>/privacy</code>):</strong> Bilingual <strong>UU No. 27/2022 (UU PDP)</strong> policy covering Pasal 5–13 user rights, Pasal 20 legal basis, Pasal 46 <code>3&times;24h</code> breach notification, 24-month receipt archive, and DPO contact.</li>
+                <li><strong>Terms (<code>/terms</code>):</strong> <strong>UU ITE</strong>, <strong>PP 71/2019</strong> (<code>1&times;24h</code> takedowns), and <strong>UUPK</strong> (transparent IDR pricing, 0 hidden surcharges, 7-day refund request window, 5–14 business day processing).</li>
+                <li><strong>Help &amp; Contact:</strong> Instant-search 8-FAQ accordion (<code>/help</code>) + 6-category inquiry form &amp; <code>Mon–Fri 09.00–18.00 WIB</code> (&lt;24h) Payment SLA (<code>/contact</code>).</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 11 -->
+        <section class="domain-section" data-domain="ux">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">11. Design System, Mobile Ergonomics, Shortcuts &amp; Easter Eggs</h2>
+              <p class="domain-sub">Student-friendly typography, tactile mobile navigation, theme eclipse transitions, bilingual toggle, and interactive logo mini-game.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-accent">Forge Mini-Game</span>
+              <span class="pill">Eclipse Theme</span>
+              <span class="pill">EN / ID Bilingual</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Theme Eclipse Transition, Favicon Sync &amp; EN/ID i18n</h3>
+                <span class="pill">ThemeProvider &middot; LanguageContext</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Forge Eclipse Toggle:</strong> Uses <code>document.startViewTransition</code> + Web Animations API circular reveal (650ms) from the exact click/tap origin with an expanding shockwave ring and orbiting 3-star dark-mode icon.</li>
+                <li><strong>Theme-Reactive Favicon:</strong> Pre-hydration script and runtime context sync <code>/icon-light.svg</code> and <code>/icon-dark.svg</code> immediately.</li>
+                <li><strong>Bilingual Support (<code>EN / ID</code>):</strong> Instant switcher in Explore Menu and Mobile Drawer updates <code>document.documentElement.lang</code> across key chrome and receipts.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Mobile Ergonomics &amp; Bottom-Sheet Skill Picker</h3>
+                <span class="pill">MobileSheet &middot; SkillCombobox</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Fixed 4-Item Mobile Bottom Nav:</strong> <code>Opportunities</code>, <code>Workmates</code>, <code>Post</code>, and <code>Dashboard</code> (with unread badge) + safe-area clearance.</li>
+                <li><strong>Nested <code>MobileSheet</code> Stack:</strong> Supports bottom &amp; right drawers with isolated top-sheet <code>Escape</code> handling and scroll locking.</li>
+                <li><strong>Zero-Jump Mobile Skill Picker:</strong> Below <code>768px</code>, <code>SkillCombobox</code> opens a dedicated bottom sheet with sticky 16px search, sticky selected chips strip, horizontal track tabs, 44px touch rows, and sticky <em>Done</em> button.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Intro Splash, SwipeToasts &amp; Interactive Logo Easter Egg</h3>
+                <span class="pill pill-gold">LogoStoryModal &middot; IntroSplash</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Dock-to-Navbar Intro Curtain:</strong> Assembles the 3-piece geometric mark, measures the navbar anchor, and glides smoothly into place (dismisses on click/<code>Esc</code>, skips on reduced motion).</li>
+                <li><strong>Interactive Forge Mini-Game:</strong> <strong>Double-click the navbar SkillForge logo</strong> (&le;240ms) to open <code>LogoStoryModal</code>: strike the mark (<code>Enter</code>/<code>Space</code>/Click) to trigger shockwaves, sparks, and a <strong>1&times; &rarr; 2&times; &rarr; 3&times; &rarr; 5&times; Overdrive combo multiplier</strong> with <em>Explode / Assemble</em> geometry inspection.</li>
+                <li><strong>SwipeToast &amp; Scroll HUD:</strong> Up to 3 stacked toasts with swipe-down dismiss and pausable timer bars; top scroll progress bar, Back-to-Top button, and interruptible <code>rAF</code> glides.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Keyboard Shortcuts Reference</h3>
+                <span class="pill">Accessibility &amp; Power Users</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Shortcut</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>Cmd+K</code> / <code>Ctrl+K</code></td><td>Toggle Campus Compass search modal</td></tr>
+                    <tr><td><code>/</code></td><td>Focus Explore board command search bar</td></tr>
+                    <tr><td><code>Home</code> / <code>End</code></td><td>Smooth-scroll page top/bottom; jump first/last tab or option</td></tr>
+                    <tr><td><code>&larr;</code> / <code>&rarr;</code></td><td>Switch Dashboard tabs (<code>running</code>, <code>applied</code>, <code>invitations</code>)</td></tr>
+                    <tr><td><code>&uarr;</code> / <code>&darr;</code> / <code>Enter</code></td><td>Navigate &amp; select options in <code>CustomSelect</code>, <code>SkillCombobox</code>, <code>ExploreMenu</code></td></tr>
+                    <tr><td><code>Arrows</code>, <code>+</code>/<code>-</code></td><td>Pan (&plusmn;10px) &amp; zoom (&plusmn;0.15&times;) inside <code>ImageCropper</code></td></tr>
+                    <tr><td><code>Backspace</code></td><td>Remove last selected skill chip when query is empty</td></tr>
+                    <tr><td><code>Esc</code></td><td>Close topmost sheet, modal, dropdown, toast, or splash curtain</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- DOMAIN 12 -->
+        <section class="domain-section" data-domain="seo">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">12. SEO, Dynamic Social Previews &amp; Platform Architecture</h2>
+              <p class="domain-sub">Rich WhatsApp/Open Graph link cards, Next.js 16 performance, and resilient Supabase + offline sandbox dual-mode architecture.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill">Next.js 16 + React 19</span>
+              <span class="pill">Dynamic 1200&times;630 OG</span>
+              <span class="pill">60s ISR</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Dynamic Open Graph &amp; WhatsApp Preview Cards</h3>
+                <span class="pill">/api/og &middot; src/lib/seo.ts</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>1200&times;630 PNG <code>ImageResponse</code>:</strong> Edge-cached (<code>s-maxage=3600</code>) dynamic cards for every shared project (<code>?type=project&amp;id=...</code> showing Pro status, roles, top 4 skills, campus stamp) and student profile (<code>?type=profile&amp;id=...</code> showing Trust Score, vouches, major/cohort, top skills).</li>
+                <li><strong>6 Static Topic Presets:</strong> Custom editorial preview cards for <code>home</code>, <code>opportunities</code>, <code>talent</code>, <code>pricing</code>, <code>about</code>, and <code>login</code>, normalized to canonical <code>https://www.skillforge.my.id</code>.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">Stack, SSR/ISR &amp; Local Sandbox Architecture</h3>
+                <span class="pill">Supabase + Local Demo Mode</span>
+              </div>
+              <ul class="feature-list">
+                <li><strong>Modern Stack:</strong> Next.js <code>16.4.6</code> (App Router + Turbopack), React <code>19.3.0</code>, TypeScript <code>5</code>, Tailwind CSS <code>4</code>, Supabase (Auth, Postgres RLS, Realtime, Storage).</li>
+                <li><strong>SSR + 60s ISR:</strong> <code>src/app/page.tsx</code> pre-fetches open projects server-side (<code>revalidate = 60</code>) and hydrates live updates client-side.</li>
+                <li><strong>Offline Sandbox &amp; Demo Personas:</strong> Automatically switches to local seeded storage with a 7-student persona switcher in Navbar when Supabase env vars are unconfigured.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- COMPLETE ROUTE & API DIRECTORY -->
+        <section class="domain-section" data-domain="routes">
+          <div class="domain-head">
+            <div class="domain-title-wrap">
+              <h2 class="domain-title">Complete App Route &amp; Server API Directory</h2>
+              <p class="domain-sub">Every page (21) and API route handler (22) registered in the Next.js App Router.</p>
+            </div>
+            <div class="domain-tags">
+              <span class="pill pill-accent">21 Pages</span>
+              <span class="pill">22 API Handlers</span>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">All 21 App Pages</h3>
+              </div>
+              <details class="spec-details" open>
+                <summary>View page route table (21 routes) <span>Toggle</span></summary>
+                <div class="details-body table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Route</th><th>Purpose</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><code>/</code></td><td>Homepage hero with live roles, search/filter &amp; master-detail board</td></tr>
+                      <tr><td><code>/opportunities</code></td><td>Full searchable opportunity board (campus, category, role, skills, sort)</td></tr>
+                      <tr><td><code>/talent</code></td><td>Student / workmate directory with availability filter &amp; Pro showcase</td></tr>
+                      <tr><td><code>/projects/create</code></td><td>Publish project + roles + 16:5 banner + card theme/FX</td></tr>
+                      <tr><td><code>/projects/[id]</code></td><td>Project detail page, SmartMatchBadge, pitch apply, boost &amp; editor</td></tr>
+                      <tr><td><code>/profile</code></td><td>Logged-in profile editor, media cropper, contacts &amp; 76-skill picker</td></tr>
+                      <tr><td><code>/profile/[id]</code></td><td>Public student profile, Trust Score, vouches, led projects &amp; invite</td></tr>
+                      <tr><td><code>/dashboard</code></td><td>3-tab command center: Projects Running, Apps Sent, Invites Received</td></tr>
+                      <tr><td><code>/messages</code></td><td>Split-pane real-time inbox, attachments, block/report &amp; status updates</td></tr>
+                      <tr><td><code>/onboarding</code></td><td>Smart email/NIM autofill review &amp; campus verification setup</td></tr>
+                      <tr><td><code>/login</code></td><td>Campus email signup/signin, 6-digit OTP &amp; university Google OAuth</td></tr>
+                      <tr><td><code>/auth/callback</code></td><td>OAuth PKCE/hash callback handler + campus domain rejection cleanup</td></tr>
+                      <tr><td><code>/pricing</code></td><td>Free / Plus / Pro comparison, Card Theme studio, QRIS checkout &amp; Donate</td></tr>
+                      <tr><td><code>/settings</code></td><td>Password, notification prefs, committee admission, receipts, UU PDP delete</td></tr>
+                      <tr><td><code>/admin</code></td><td>5-tab Super-Admin console (Projects, Users, Committees, Notices, Mod Log)</td></tr>
+                      <tr><td><code>/about</code></td><td>Live board metrics, platform principles &amp; 3-stage workflow</td></tr>
+                      <tr><td><code>/contact</code></td><td>6-topic contact form &amp; Payment/Billing SLA details</td></tr>
+                      <tr><td><code>/help</code></td><td>Searchable 8-FAQ knowledge base across 4 categories</td></tr>
+                      <tr><td><code>/privacy</code></td><td>Bilingual UU No. 27/2022 (UU PDP) privacy policy &amp; sticky TOC</td></tr>
+                      <tr><td><code>/terms</code></td><td>Bilingual UU ITE, PP 71/2019 &amp; UUPK Terms of Service</td></tr>
+                      <tr><td><code>/locked</code></td><td>Private beta lock gate</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <h3 class="feature-name">All 22 Server API Endpoints</h3>
+              </div>
+              <details class="spec-details" open>
+                <summary>View API endpoint table (22 routes) <span>Toggle</span></summary>
+                <div class="details-body table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Method &amp; Endpoint</th><th>Responsibility</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><code>GET /api/verify-university</code></td><td>Live Hipo Labs + TLD check &amp; <code>universities</code> DB upsert</td></tr>
+                      <tr><td><code>POST /api/auth/reject-oauth</code></td><td>Cleans up non-campus OAuth users from auth &amp; profiles</td></tr>
+                      <tr><td><code>POST /api/notifications/application</code></td><td>Sends Resend applicant/status HTML notification emails</td></tr>
+                      <tr><td><code>GET/POST /api/committee-requests</code></td><td>Submit &amp; list student committee verification requests</td></tr>
+                      <tr><td><code>GET/POST /api/chat/conversations</code></td><td>Auto-sync unlocked threads &amp; ensure thread for application</td></tr>
+                      <tr><td><code>GET/POST /api/chat/conversations/[id]/messages</code></td><td>Cursor-paginated history &amp; rate-limited message send</td></tr>
+                      <tr><td><code>POST /api/chat/conversations/[id]/read</code></td><td>Updates participant <code>last_read_at</code> cursor</td></tr>
+                      <tr><td><code>POST /api/chat/conversations/[id]/status</code></td><td>Owner in-thread application status change + system timeline pill</td></tr>
+                      <tr><td><code>POST /api/chat/attachments/upload</code></td><td>Magic-byte validated 10 MB upload to private bucket</td></tr>
+                      <tr><td><code>POST /api/chat/attachments/signed-url</code></td><td>Issues 120s signed download URL after participant check</td></tr>
+                      <tr><td><code>GET/POST /api/chat/blocks</code></td><td>Bidirectional user block / unblock management</td></tr>
+                      <tr><td><code>POST /api/chat/reports</code></td><td>Rate-limited 4-reason abuse/scam chat report submission</td></tr>
+                      <tr><td><code>POST /api/payments/checkout</code></td><td>Bayar.gg QRIS invoice for Plus, Pro, Upgrade, Boost &amp; Card Style</td></tr>
+                      <tr><td><code>GET /api/payments/status</code></td><td>Polls Bayar.gg invoice &amp; activates entitlement idempotently</td></tr>
+                      <tr><td><code>POST /api/payments/donate</code></td><td>Creates Rp 1k–10M QRIS supporter donation invoice</td></tr>
+                      <tr><td><code>GET /api/payments/donate/status</code></td><td>Checks donation QRIS invoice settlement status</td></tr>
+                      <tr><td><code>GET/POST /api/webhooks/bayargg</code></td><td>HMAC-SHA256 verified webhook handler + Resend receipt</td></tr>
+                      <tr><td><code>POST /api/subscription/cancel</code></td><td>Cancels membership &amp; resets owned project Pro highlights</td></tr>
+                      <tr><td><code>GET/POST /api/admin/manage</code></td><td>Admin projects, profiles, moderation, committees &amp; banners</td></tr>
+                      <tr><td><code>GET /api/admin/chat-reports</code></td><td>Lists chat reports &amp; logs mandatory thread-view audit entries</td></tr>
+                      <tr><td><code>GET /api/announcements</code></td><td>Fetches up to 5 active site-wide announcements</td></tr>
+                      <tr><td><code>GET /api/og</code></td><td>Generates dynamic 1200&times;630 PNG social preview cards</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </article>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 2: PRESENTATION MODE
+         ================================================================ -->
+    <section id="tab-presentation" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-presentation" hidden>
+      <!-- Presenter Controls -->
+      <div class="presenter-bar">
+        <div class="presenter-group">
+          <div class="mode-switch" role="group" aria-label="Presentation pacing mode">
+            <button id="mode-full" class="mode-btn" type="button" aria-pressed="true">
+              Full Demo (~11 min &middot; 10 steps)
+            </button>
+            <button id="mode-fast" class="mode-btn" type="button" aria-pressed="false">
+              Fast Pitch (~5 min &middot; 6 core steps)
+            </button>
+          </div>
+
+          <div class="timer-box">
+            <span id="timer-display" class="timer-readout">00:00</span>
+            <button id="timer-toggle" class="btn btn-primary btn-sm" type="button">Start</button>
+            <button id="timer-reset" class="btn btn-sm" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div class="presenter-group">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <span id="progress-label" style="font-size:0.78rem;font-weight:600;color:var(--text-secondary)" class="tabular">
+              0 / 10 steps presented
+            </span>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+          <button id="reset-progress" class="btn btn-sm" type="button">Reset checklist</button>
+        </div>
+      </div>
+
+      <!-- 2-Column Run of Show + Active Cue Card -->
+      <div class="presenter-grid">
+        <aside class="rail" aria-label="Presentation order">
+          <div class="rail-head">
+            <h2 style="font-size:0.95rem;font-weight:700">Presentation Order</h2>
+            <span id="rail-target-time" style="font-size:0.75rem;color:var(--text-muted)" class="tabular">Target: 11:00</span>
+          </div>
+          <div id="rail-list" class="rail-list"></div>
+        </aside>
+
+        <article class="cue-card" id="cue-card">
+          <div class="cue-header">
+            <div>
+              <div id="cue-kicker" class="cue-step-kicker">Step 1 of 10 &middot; 0:00–1:00 (1m)</div>
+              <h2 id="cue-title" class="cue-title">Loading step...</h2>
+            </div>
+            <div class="cue-route-bar">
+              <span style="color:var(--text-muted)">Open:</span>
+              <code id="cue-route">/</code>
+              <button id="copy-route-btn" class="btn btn-sm" type="button" style="height:26px;padding:0 8px">
+                Copy URL
+              </button>
+            </div>
+          </div>
+
+          <div class="cue-body">
+            <div class="cue-block">
+              <div class="cue-label">Goal of this beat</div>
+              <p id="cue-goal" class="cue-goal"></p>
+            </div>
+
+            <div class="cue-block">
+              <div class="cue-label">Exact actions to click on screen</div>
+              <ol id="cue-actions" class="cue-steps"></ol>
+            </div>
+
+            <div class="cue-block">
+              <div class="cue-label">What to say (Speaker script &amp; proof points)</div>
+              <ul id="cue-script" class="cue-script"></ul>
+            </div>
+
+            <div class="cue-bridge">
+              <strong>Transition to next step:</strong> <span id="cue-bridge"></span>
+            </div>
+          </div>
+
+          <div class="cue-footer">
+            <div style="font-size:0.76rem;color:var(--text-muted)">
+              Tip: Use <code>&larr;</code> and <code>&rarr;</code> arrow keys to step through slides
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="prev-step-btn" class="btn" type="button">&larr; Previous</button>
+              <button id="next-step-btn" class="btn btn-primary" type="button">Mark Done &amp; Next &rarr;</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Judge / Audience Q&A Cheat Sheet -->
+      <section class="qa-section" aria-label="Audience and judge Q&amp;A cheat sheet">
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px">
+          <h2 style="font-size:1.15rem;font-weight:700">Judge &amp; Audience Q&amp;A Cheat Sheet</h2>
+          <span style="font-size:0.8rem;color:var(--text-muted)">Direct, codebase-backed answers for tough follow-up questions</span>
+        </div>
+        <div class="qa-grid">
+          <details class="spec-details" open>
+            <summary>How do you stop fake or spam accounts? <span>Trust</span></summary>
+            <div class="details-body feature-body">
+              Only academic domains pass: 41 preseeded universities, 17 academic TLDs, and live Hipo Labs verification. 17 disposable email providers and 11 personal domains (<code>gmail.com</code>, <code>yahoo.com</code>, etc.) are blocked—even on Google OAuth, where <code>/api/auth/reject-oauth</code> automatically removes non-campus accounts.
+            </div>
+          </details>
+          <details class="spec-details" open>
+            <summary>How does skill matching actually score students? <span>Matching</span></summary>
+            <div class="details-body feature-body">
+              <code>calculateSkillMatch</code> normalizes skill aliases, computes exact required-skill overlap (no false substring hits), and adds a <strong>+10% major alignment bonus</strong> (capped at 100%) when a student's major matches Tech, Design/DKV, or Business roles.
+            </div>
+          </details>
+          <details class="spec-details">
+            <summary>Why seal student WhatsApp/chat until shortlisting? <span>Privacy &amp; UU PDP</span></summary>
+            <div class="details-body feature-body">
+              Cold scraping and unsolicited spam kill student trust. Contact handles and real-time chat stay locked behind <code>Shortlisted</code>, <code>Interviewing</code>, or <code>Accepted</code> status—backed by bidirectional user blocking, 10 MB magic-byte attachment checks, rate limits, and Indonesian <strong>UU PDP</strong> permanent account deletion.
+            </div>
+          </details>
+          <details class="spec-details">
+            <summary>How do students pay without credit cards? <span>Monetization</span></summary>
+            <div class="details-body feature-body">
+              Every paid upgrade uses Indonesian <strong>QRIS via Bayar.gg</strong> with student-friendly pricing: Free (<code>Rp 0</code>), Plus (<code>Rp 15.000/mo</code>), Pro (<code>Rp 25.000/mo</code>), Plus-to-Pro upgrade (<code>Rp 10.000</code>), 7-day Boosts (<code>Rp 20.000</code>), plus 8 Card Themes (<code>Rp 12k–18k</code>) and 8 stackable FX (<code>Rp 5k–7k</code>).
+            </div>
+          </details>
+          <details class="spec-details">
+            <summary>What if a student's campus isn't in the 41 preseeded list? <span>Scale</span></summary>
+            <div class="details-body feature-body">
+              During onboarding, <code>/api/verify-university</code> queries the global Hipo Labs University API and checks 17 academic TLDs, automatically creating and caching a verified <code>universities</code> row in Supabase so any campus works immediately.
+            </div>
+          </details>
+          <details class="spec-details">
+            <summary>How do you handle abusive users or scam postings? <span>Safety</span></summary>
+            <div class="details-body feature-body">
+              Students can report threads (Scam/Phishing, Harassment, Spam, Unpaid/Misleading Scope) and block users immediately. Admins on <code>/admin</code> enforce 5 tiers (Warn, Restrict granular actions, Timed Suspend, Permanent Auth Ban, Restore), with every action and thread inspection logged in immutable audit tables.
+            </div>
+          </details>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // -----------------------------------------------------------------------
+      // Theme Toggle
+      // -----------------------------------------------------------------------
+      const rootEl = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const savedTheme = localStorage.getItem('sf_handbook_theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        rootEl.dataset.theme = savedTheme;
+      }
+
+      function syncThemeBtn() {
+        const isDark = rootEl.dataset.theme !== 'light';
+        themeBtn.textContent = isDark ? 'Light mode' : 'Dark mode';
+      }
+      syncThemeBtn();
+
+      themeBtn.addEventListener('click', () => {
+        const next = rootEl.dataset.theme === 'light' ? 'dark' : 'light';
+        rootEl.dataset.theme = next;
+        localStorage.setItem('sf_handbook_theme', next);
+        syncThemeBtn();
+      });
+
+      document.getElementById('print-btn').addEventListener('click', () => window.print());
+
+      // -----------------------------------------------------------------------
+      // Top-Level Tabs
+      // -----------------------------------------------------------------------
+      const tabFeaturesBtn = document.getElementById('btn-tab-features');
+      const tabPresentBtn = document.getElementById('btn-tab-presentation');
+      const panelFeatures = document.getElementById('tab-features');
+      const panelPresent = document.getElementById('tab-presentation');
+
+      function activateTab(tabName) {
+        const isPresent = tabName === 'presentation';
+        tabFeaturesBtn.setAttribute('aria-selected', String(!isPresent));
+        tabPresentBtn.setAttribute('aria-selected', String(isPresent));
+        panelFeatures.hidden = isPresent;
+        panelPresent.hidden = !isPresent;
+        localStorage.setItem('sf_handbook_tab', tabName);
+      }
+
+      tabFeaturesBtn.addEventListener('click', () => activateTab('features'));
+      tabPresentBtn.addEventListener('click', () => activateTab('presentation'));
+      document.getElementById('jump-to-present').addEventListener('click', () => {
+        activateTab('presentation');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      const savedTab = localStorage.getItem('sf_handbook_tab');
+      if (savedTab === 'presentation') activateTab('presentation');
+
+      // -----------------------------------------------------------------------
+      // Tab 1: Feature Search & Domain Filters
+      // -----------------------------------------------------------------------
+      const searchInput = document.getElementById('feature-search');
+      const searchClear = document.getElementById('search-clear');
+      const matchStatus = document.getElementById('match-status');
+      const emptyResults = document.getElementById('empty-results');
+      const domainSections = Array.from(document.querySelectorAll('.domain-section'));
+      const domainChips = Array.from(document.querySelectorAll('#domain-chips .chip'));
+      let activeDomain = 'all';
+
+      function filterFeatures() {
+        const q = searchInput.value.trim().toLowerCase();
+        searchClear.classList.toggle('visible', q.length > 0);
+
+        let visibleSections = 0;
+        let visibleCards = 0;
+
+        domainSections.forEach((section) => {
+          const domainKey = section.dataset.domain;
+          const domainMatches = activeDomain === 'all' || domainKey === activeDomain;
+          if (!domainMatches) {
+            section.classList.add('hidden-card');
+            return;
+          }
+
+          const cards = Array.from(section.querySelectorAll('.feature-card'));
+          const headText = (section.querySelector('.domain-head')?.textContent || '').toLowerCase();
+          let sectionCardsVisible = 0;
+
+          cards.forEach((card) => {
+            const cardText = card.textContent.toLowerCase();
+            const hits = !q || cardText.includes(q) || headText.includes(q);
+            card.classList.toggle('hidden-card', !hits);
+            if (hits) sectionCardsVisible += 1;
+          });
+
+          if (sectionCardsVisible > 0) {
+            section.classList.remove('hidden-card');
+            visibleSections += 1;
+            visibleCards += sectionCardsVisible;
+          } else {
+            section.classList.add('hidden-card');
+          }
+        });
+
+        emptyResults.hidden = visibleSections > 0;
+        if (!q && activeDomain === 'all') {
+          matchStatus.textContent = 'Showing all 12 domains + Route/API directory';
+        } else {
+          matchStatus.textContent = `${visibleCards} matching sections across ${visibleSections} ${visibleSections === 1 ? 'group' : 'groups'}`;
+        }
+      }
+
+      searchInput.addEventListener('input', filterFeatures);
+      searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        filterFeatures();
+        searchInput.focus();
+      });
+
+      domainChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          activeDomain = chip.dataset.domain;
+          domainChips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+          filterFeatures();
+        });
+      });
+
+      document.getElementById('reset-feature-filters').addEventListener('click', () => {
+        searchInput.value = '';
+        activeDomain = 'all';
+        domainChips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.domain === 'all')));
+        filterFeatures();
+      });
+
+      // Expand / Collapse all <details> inside #tab-features
+      const toggleDetailsBtn = document.getElementById('toggle-all-details');
+      let allExpanded = false;
+      toggleDetailsBtn.addEventListener('click', () => {
+        allExpanded = !allExpanded;
+        document.querySelectorAll('#tab-features details.spec-details').forEach((d) => {
+          d.open = allExpanded;
+        });
+        toggleDetailsBtn.textContent = allExpanded ? 'Collapse all tables' : 'Expand all tables';
+      });
+
+      // -----------------------------------------------------------------------
+      // Tab 2: Presentation Mode Data & Engine
+      // -----------------------------------------------------------------------
+      const PRESENTATION_STEPS = [
+        {
+          id: 1,
+          core: true,
+          title: 'The Hook & Instant Problem Clarity',
+          fullTime: '0:00–1:00 (1m)',
+          fastTime: '0:00–0:45 (45s)',
+          route: '/',
+          goal: 'Make the problem and SkillForge’s purpose unmistakable in under 15 seconds.',
+          actions: [
+            'Start on <strong>/</strong> at the top of the hero section.',
+            'Point out the headline (<em>&ldquo;Behind every great campus event is its crew.&rdquo;</em>), the search + opportunity-type selector, and the 3 live open role cards on the right.',
+            'Click a campus in the quick-jump row (e.g., <strong>UI</strong> or <strong>ITB</strong>) or submit a search in the hero bar to show instant scrolling to <strong>#opportunities-board</strong>.'
+          ],
+          script: [
+            'Every semester, Indonesian university students build committees, UKM organizations, and competition teams through messy Google Forms and scattered Instagram stories.',
+            'SkillForge puts every open student role in one structured board—students search by role or opportunity type, while organizers recruit teammates by verified skills.'
+          ],
+          bridge: 'Before anyone can post or apply, SkillForge solves campus trust—let’s show how students get verified.'
+        },
+        {
+          id: 2,
+          core: true,
+          title: 'Campus Verification & Smart NIM Autofill',
+          fullTime: '1:00–2:15 (1m 15s)',
+          fastTime: '0:45–1:30 (45s)',
+          route: '/login -> /onboarding',
+          goal: 'Prove that zero random or fake accounts can slip onto the platform, while onboarding takes seconds.',
+          actions: [
+            'Open <strong>/login</strong> and mention academic email/OTP + university-only Google OAuth.',
+            'Show <strong>/onboarding</strong> (or describe an <code>.ac.id</code> email): demonstrate automatic detection of University, Cohort Year from NIM, Faculty/Major, and Starter Skills.',
+            'Highlight the Unlisted University search backed by <code>/api/verify-university</code>.'
+          ],
+          script: [
+            'We preseed <strong>41 universities</strong> (15 Indonesian PTN, 13 PTS, and 13 international campuses) and recognize <strong>17 academic TLDs</strong>, plus live Hipo Labs lookup for unlisted campuses.',
+            'We block <strong>17 disposable</strong> and <strong>11 personal domains</strong> like Gmail—even on Google OAuth, rejected accounts are cleaned up automatically.',
+            'Our autofill parser reads Indonesian student NIMs (including ITB prodi codes and UC NIMs) and faculty subdomains to pre-fill university, cohort, major, and starter skills.'
+          ],
+          bridge: 'Once a student has a verified skill profile, finding the right team is instant—let’s look at Matchmaking.'
+        },
+        {
+          id: 3,
+          core: true,
+          title: 'Opportunity Discovery, Smart Matchmaking & Campus Compass',
+          fullTime: '2:15–3:45 (1m 30s)',
+          fastTime: '1:30–2:25 (55s)',
+          route: '/#opportunities-board',
+          goal: 'Show how SkillForge eliminates guesswork by scoring real skill compatibility and academic major alignment.',
+          actions: [
+            'Inspect the split-pane <strong>Explore Board</strong> on <code>/</code> (and toggle <code>/opportunities</code> or <code>/talent</code> if desired).',
+            'Filter by <strong>Skills</strong> (showing the smooth mobile bottom-sheet skill picker if on mobile or responsive preview) and select a project row.',
+            'Press <strong>Cmd/Ctrl + K</strong> to open the <strong>Campus Compass</strong> command launcher and show live cross-campus search.'
+          ],
+          script: [
+            'Across <strong>19 categories</strong> and <strong>76 skills in 8 tracks</strong>, our matchmaking engine normalizes skill aliases and calculates exact compatibility.',
+            'Better yet, if your academic major aligns with the role—like Computer Science for Engineering or DKV for UI/UX—you earn a <strong>+10% major alignment bonus</strong>.',
+            'Power users can hit <code>Cmd+K</code> anytime to jump between campuses, roles, and pages via Campus Compass.'
+          ],
+          bridge: 'Now let’s walk through the actual 30-second recruitment loop from pitching a role to accepting a teammate.'
+        },
+        {
+          id: 4,
+          core: false,
+          title: 'Publishing an Opening & Applying in 30 Seconds',
+          fullTime: '3:45–5:00 (1m 15s)',
+          fastTime: 'Optional in Fast Pitch',
+          route: '/projects/create -> /projects/[id]',
+          goal: 'Demonstrate how organizers publish multi-role openings and students submit tailored pitches.',
+          actions: [
+            'Open <strong>/projects/create</strong> to show multi-role slot creation, automatic cross-campus Hackathon toggle, and the <strong>16:5 WYSIWYG ImageCropper</strong>.',
+            'Open any live project on <strong>/projects/[id]</strong> and click <strong>Apply</strong> to trigger <code>RoleApplyModal</code> showing matched vs missing skills.'
+          ],
+          script: [
+            'Organizers create structured openings with multiple roles, deadlines, and custom 16:5 banners checked by our client-side safety scanner.',
+            'Applicants see their exact skill match before pitching, can soft-withdraw without breaking database constraints, and can re-apply cleanly if roles remain open.'
+          ],
+          bridge: 'Once applications arrive, organizers manage everything—including privacy-safe chat—from one Dashboard.'
+        },
+        {
+          id: 5,
+          core: true,
+          title: 'Organizer Dashboard & Applicant Review',
+          fullTime: '5:00–6:15 (1m 15s)',
+          fastTime: '2:25–3:15 (50s)',
+          route: '/dashboard',
+          goal: 'Show how leads evaluate applicants cleanly with Pro priority pinning, automated emails, and locked-decision safety.',
+          actions: [
+            'Open <strong>/dashboard</strong> and show the 3 tabs: <em>Projects Running</em>, <em>Applications Sent</em>, and <em>Workmate Invites</em>.',
+            'Click an incoming candidate to open <code>ApplicantReviewModal</code>: point out the radial SVG skill-match ring and Shortlist / Accept / Decline actions.',
+            'Explain that accepting automatically marks the role <code>Filled</code> and notifies the student via Resend email.'
+          ],
+          script: [
+            'Leads review candidates ordered by skill match and Pro priority without digging through spreadsheets.',
+            'When a lead clicks <strong>Shortlist</strong> or <strong>Accept</strong>, the role updates automatically, Resend sends an email notification, and privacy-locked contact channels unlock.'
+          ],
+          bridge: 'That brings us to one of SkillForge’s biggest differentiators: privacy-first messaging.'
+        },
+        {
+          id: 6,
+          core: true,
+          title: 'Privacy-First Messaging, Attachments & Safety Controls',
+          fullTime: '6:15–7:30 (1m 15s)',
+          fastTime: '3:15–4:00 (45s)',
+          route: '/messages',
+          goal: 'Highlight how SkillForge stops unsolicited spam while delivering real-time collaboration and file sharing.',
+          actions: [
+            'Open <strong>/messages</strong> (or the slide-over <code>ApplicationMessageDrawer</code> from <code>/dashboard</code>).',
+            'Show <code>All</code> / <code>Unread</code> / <code>By Project</code> filters, live typing/delivery states (<code>Sending</code> / <code>Sent</code> / <code>Seen</code>), and the <strong>10 MB attachment</strong> upload (PDF/PNG/JPEG/WebP/DOCX).',
+            'Point out the header <strong>Block</strong> and <strong>Report</strong> controls and quick application status selector.'
+          ],
+          script: [
+            'Student WhatsApp numbers, Telegram handles, and chat threads stay completely sealed until an applicant is shortlisted, interviewed, or accepted.',
+            'Once unlocked, teams get real-time messaging with typing indicators, rate limiting, sanitized links, 10 MB magic-byte validated attachments on 120-second signed URLs, plus instant blocking and 4-category abuse reporting.'
+          ],
+          bridge: 'After a team ships together, how do students prove their track record for the next competition?'
+        },
+        {
+          id: 7,
+          core: false,
+          title: 'Peer Vouching, Trust Scores & Official Committees',
+          fullTime: '7:30–8:30 (1m)',
+          fastTime: 'Optional in Fast Pitch',
+          route: '/profile/[id] & /settings',
+          goal: 'Show how completed projects compound into verified campus reputation.',
+          actions: [
+            'Open a student profile on <strong>/profile/[id]</strong> to highlight the <strong>Trust Score (60–100%)</strong>, peer-vouched skill badges, and Portfolio/GitHub/CV links.',
+            'Show <code>VouchModal</code> (on <code>/dashboard</code> for accepted teammates) and <code>CommitteeAdmissionCard</code> inside <strong>/settings</strong>.'
+          ],
+          script: [
+            'Accepted teammates vouch for 1–6 real skills and rate reliability 1–5, building a confidence-weighted <strong>60–100% Trust Score</strong>—no fake self-endorsements allowed.',
+            'Campus organizations like BEM, Himpunan, and UKMs can also apply for Verified Committee status right from Settings.'
+          ],
+          bridge: 'Next, let’s look at how SkillForge sustains itself with student-friendly Indonesian monetization.'
+        },
+        {
+          id: 8,
+          core: true,
+          title: 'Student-Friendly Pricing, QRIS & Card Customizations',
+          fullTime: '8:30–9:30 (1m)',
+          fastTime: '4:00–4:45 (45s)',
+          route: '/pricing',
+          goal: 'Show a practical, affordable QRIS business model tailored to Indonesian university students.',
+          actions: [
+            'Open <strong>/pricing</strong> and walk through Free (<code>Rp 0</code>), Plus (<code>Rp 15.000/mo</code>), Pro (<code>Rp 25.000/mo</code>), and 7-day Boosts (<code>Rp 20.000</code>).',
+            'Interact with the live <strong>Card Theme &amp; FX Studio</strong> on <code>/pricing</code> (switch between the 8 themes &amp; 8 stackable FX).',
+            'Mention instant Bayar.gg QRIS checkout, Donate modal, and printable PDF receipts in <code>/settings</code>.'
+          ],
+          script: [
+            'Students don’t have credit cards—so everything runs on automated <strong>QRIS via Bayar.gg</strong> with HMAC-verified webhooks and printable receipts.',
+            'Core browsing and 2 active applications are <strong>Free</strong>; <strong>Plus is Rp 15.000/mo</strong> for unlimited applications, <strong>Pro is Rp 25.000/mo</strong> for priority placement, and organizers can buy <strong>7-day Boosts (Rp 20.000)</strong> or 8 Card Themes + 8 stackable FX.'
+          ],
+          bridge: 'Behind the scenes, platform governance and Indonesian legal compliance keep the network safe.'
+        },
+        {
+          id: 9,
+          core: false,
+          title: 'Super-Admin Console, Moderation & UU PDP Compliance',
+          fullTime: '9:30–10:20 (50s)',
+          fastTime: 'Optional in Fast Pitch',
+          route: '/admin & /privacy',
+          goal: 'Demonstrate enterprise-grade safety, moderation auditability, and Indonesian legal compliance.',
+          actions: [
+            'Open <strong>/admin</strong> (if signed in as admin) or walk through the 5 Admin tabs: Projects, Users, Committees, Announcements, and Mod Log.',
+            'Show <strong>/privacy</strong> and <strong>/terms</strong> highlighting UU PDP, UU ITE, PP 71/2019, and UUPK compliance.'
+          ],
+          script: [
+            'Our Admin Console manages official committee posts, site-wide announcements, committee approvals, and 5-tier user moderation—Warn, granular Restrict, timed Suspend, permanent Auth Ban, and Restore.',
+            'Every moderation action and admin chat-report inspection is permanently written to immutable audit logs, alongside full Indonesian <strong>UU PDP</strong> account deletion controls.'
+          ],
+          bridge: 'And before we wrap up, here’s one delightful UX touch students love.'
+        },
+        {
+          id: 10,
+          core: false,
+          title: 'Design Polish, Dynamic OG Cards & Logo Easter Egg',
+          fullTime: '10:20–11:00 (40s)',
+          fastTime: '4:45–5:00 (15s closing)',
+          route: '/ (Navbar Logo & Theme Toggle)',
+          goal: 'Leave a memorable closing impression with live craft, dynamic social previews, and the interactive Forge mini-game.',
+          actions: [
+            'Click the <strong>Theme Toggle</strong> in the navbar to show the circular <strong>Forge Eclipse</strong> transition + reactive favicon.',
+            '<strong>Double-click the SkillForge logo</strong> in the navbar to open <code>LogoStoryModal</code> and click <strong>Forge</strong> rapidly to trigger the 5&times; Overdrive combo!',
+            'Mention <code>/api/og</code> dynamic 1200&times;630 WhatsApp/social link previews and wrap up.'
+          ],
+          script: [
+            'Every shared project or profile generates a custom 1200&times;630 Open Graph preview card for WhatsApp group chats, complete with live role counts and Trust Scores.',
+            'From mobile bottom-sheet skill pickers to our double-click Forge mini-game, SkillForge is built to feel fast, trustworthy, and unmistakably student-first. Thank you!'
+          ],
+          bridge: 'Open the floor for questions using the Q&A Cheat Sheet below.'
+        }
+      ];
+
+      let presentMode = localStorage.getItem('sf_present_mode') === 'fast' ? 'fast' : 'full';
+      let currentStepIdx = Number(localStorage.getItem('sf_present_step') || 0);
+      if (Number.isNaN(currentStepIdx) || currentStepIdx < 0 || currentStepIdx >= PRESENTATION_STEPS.length) {
+        currentStepIdx = 0;
+      }
+      let completedSteps = new Set(JSON.parse(localStorage.getItem('sf_present_done') || '[]'));
+
+      const modeFullBtn = document.getElementById('mode-full');
+      const modeFastBtn = document.getElementById('mode-fast');
+      const railTargetTime = document.getElementById('rail-target-time');
+      const railList = document.getElementById('rail-list');
+      const progressLabel = document.getElementById('progress-label');
+      const progressFill = document.getElementById('progress-fill');
+
+      const cueKicker = document.getElementById('cue-kicker');
+      const cueTitle = document.getElementById('cue-title');
+      const cueRoute = document.getElementById('cue-route');
+      const cueGoal = document.getElementById('cue-goal');
+      const cueActions = document.getElementById('cue-actions');
+      const cueScript = document.getElementById('cue-script');
+      const cueBridge = document.getElementById('cue-bridge');
+      const prevStepBtn = document.getElementById('prev-step-btn');
+      const nextStepBtn = document.getElementById('next-step-btn');
+      const copyRouteBtn = document.getElementById('copy-route-btn');
+
+      function activeSteps() {
+        return presentMode === 'fast'
+          ? PRESENTATION_STEPS.filter((s) => s.core)
+          : PRESENTATION_STEPS;
+      }
+
+      function renderPresentation() {
+        modeFullBtn.setAttribute('aria-pressed', String(presentMode === 'full'));
+        modeFastBtn.setAttribute('aria-pressed', String(presentMode === 'fast'));
+        railTargetTime.textContent = presentMode === 'fast' ? 'Target: 05:00' : 'Target: 11:00';
+
+        // Ensure currentStepIdx is valid if switching to fast mode
+        if (presentMode === 'fast' && !PRESENTATION_STEPS[currentStepIdx].core) {
+          const firstCore = PRESENTATION_STEPS.findIndex((s) => s.core);
+          currentStepIdx = firstCore >= 0 ? firstCore : 0;
+        }
+
+        const relevant = activeSteps();
+        const doneRelevantCount = relevant.filter((s) => completedSteps.has(s.id)).length;
+        progressLabel.textContent = `${doneRelevantCount} / ${relevant.length} steps presented`;
+        progressFill.style.width = `${Math.round((doneRelevantCount / relevant.length) * 100)}%`;
+
+        railList.innerHTML = '';
+        PRESENTATION_STEPS.forEach((step, idx) => {
+          const isSkipped = presentMode === 'fast' && !step.core;
+          const isActive = idx === currentStepIdx;
+          const isChecked = completedSteps.has(step.id);
+
+          const row = document.createElement('div');
+          row.className = `rail-item${isActive ? ' active' : ''}${isSkipped ? ' skipped' : ''}`;
+
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          checkBtn.className = `step-check${isChecked ? ' checked' : ''}`;
+          checkBtn.setAttribute('aria-label', `Mark step ${step.id} presented`);
+          checkBtn.textContent = isChecked ? '✓' : '';
+          checkBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (completedSteps.has(step.id)) completedSteps.delete(step.id);
+            else completedSteps.add(step.id);
+            localStorage.setItem('sf_present_done', JSON.stringify(Array.from(completedSteps)));
+            renderPresentation();
+          });
+
+          const selectBtn = document.createElement('button');
+          selectBtn.type = 'button';
+          selectBtn.className = 'rail-select-btn';
+          selectBtn.innerHTML = `
+            <div class="rail-step-meta">
+              <span>Step ${step.id}${isSkipped ? ' · Optional' : ''}</span>
+              <span>${presentMode === 'fast' ? step.fastTime : step.fullTime}</span>
+            </div>
+            <div class="rail-step-title">${step.title}</div>
+          `;
+          selectBtn.addEventListener('click', () => {
+            currentStepIdx = idx;
+            localStorage.setItem('sf_present_step', String(currentStepIdx));
+            renderPresentation();
+          });
+
+          row.appendChild(checkBtn);
+          row.appendChild(selectBtn);
+          railList.appendChild(row);
+        });
+
+        const step = PRESENTATION_STEPS[currentStepIdx];
+        const timing = presentMode === 'fast' ? step.fastTime : step.fullTime;
+        cueKicker.textContent = `Step ${step.id} of ${PRESENTATION_STEPS.length} · ${timing}`;
+        cueTitle.textContent = step.title;
+        cueRoute.textContent = step.route;
+        cueGoal.textContent = step.goal;
+        cueActions.innerHTML = step.actions.map((a) => `<li>${a}</li>`).join('');
+        cueScript.innerHTML = step.script.map((s) => `<li>${s}</li>`).join('');
+        cueBridge.textContent = step.bridge;
+
+        const visibleIndices = PRESENTATION_STEPS
+          .map((s, i) => ({ s, i }))
+          .filter(({ s }) => presentMode === 'full' || s.core)
+          .map(({ i }) => i);
+
+        const pos = visibleIndices.indexOf(currentStepIdx);
+        prevStepBtn.disabled = pos <= 0;
+        nextStepBtn.textContent = pos >= visibleIndices.length - 1 ? 'Mark Done ✓' : 'Mark Done & Next →';
+      }
+
+      function moveStep(delta) {
+        const visibleIndices = PRESENTATION_STEPS
+          .map((s, i) => ({ s, i }))
+          .filter(({ s }) => presentMode === 'full' || s.core)
+          .map(({ i }) => i);
+        const pos = visibleIndices.indexOf(currentStepIdx);
+        if (delta > 0) {
+          completedSteps.add(PRESENTATION_STEPS[currentStepIdx].id);
+          localStorage.setItem('sf_present_done', JSON.stringify(Array.from(completedSteps)));
+          if (pos < visibleIndices.length - 1) {
+            currentStepIdx = visibleIndices[pos + 1];
+          }
+        } else if (delta < 0 && pos > 0) {
+          currentStepIdx = visibleIndices[pos - 1];
+        }
+        localStorage.setItem('sf_present_step', String(currentStepIdx));
+        renderPresentation();
+      }
+
+      modeFullBtn.addEventListener('click', () => {
+        presentMode = 'full';
+        localStorage.setItem('sf_present_mode', 'full');
+        renderPresentation();
+      });
+
+      modeFastBtn.addEventListener('click', () => {
+        presentMode = 'fast';
+        localStorage.setItem('sf_present_mode', 'fast');
+        renderPresentation();
+      });
+
+      prevStepBtn.addEventListener('click', () => moveStep(-1));
+      nextStepBtn.addEventListener('click', () => moveStep(1));
+
+      document.getElementById('reset-progress').addEventListener('click', () => {
+        completedSteps.clear();
+        currentStepIdx = 0;
+        localStorage.setItem('sf_present_done', '[]');
+        localStorage.setItem('sf_present_step', '0');
+        renderPresentation();
+      });
+
+      copyRouteBtn.addEventListener('click', async () => {
+        const rawRoute = PRESENTATION_STEPS[currentStepIdx].route.split(' ')[0];
+        const cleanRoute = rawRoute.startsWith('/') ? `http://localhost:3000${rawRoute.replace('/#', '#')}` : 'http://localhost:3000/';
+        try {
+          await navigator.clipboard.writeText(cleanRoute);
+          copyRouteBtn.textContent = 'Copied!';
+          setTimeout(() => { copyRouteBtn.textContent = 'Copy URL'; }, 1400);
+        } catch {
+          copyRouteBtn.textContent = cleanRoute;
+          setTimeout(() => { copyRouteBtn.textContent = 'Copy URL'; }, 2000);
+        }
+      });
+
+      // Live Stopwatch Timer
+      let elapsedSeconds = 0;
+      let timerInterval = null;
+      const timerDisplay = document.getElementById('timer-display');
+      const timerToggle = document.getElementById('timer-toggle');
+      const timerReset = document.getElementById('timer-reset');
+
+      function renderTimer() {
+        const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
+        const secs = String(elapsedSeconds % 60).padStart(2, '0');
+        timerDisplay.textContent = `${mins}:${secs}`;
+      }
+
+      timerToggle.addEventListener('click', () => {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerToggle.textContent = 'Resume';
+        } else {
+          timerInterval = setInterval(() => {
+            elapsedSeconds += 1;
+            renderTimer();
+          }, 1000);
+          timerToggle.textContent = 'Pause';
+        }
+      });
+
+      timerReset.addEventListener('click', () => {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        elapsedSeconds = 0;
+        timerToggle.textContent = 'Start';
+        renderTimer();
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        if (e.key === '/' && !inInput && !panelFeatures.hidden) {
+          e.preventDefault();
+          searchInput.focus();
+          return;
+        }
+        if (!panelPresent.hidden && !inInput) {
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            moveStep(1);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            moveStep(-1);
+          }
+        }
+      });
+
+      renderPresentation();
+    })();
+  </script>
+</body>
+</html>

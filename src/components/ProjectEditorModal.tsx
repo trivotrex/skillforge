@@ -2,7 +2,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, Plus, Trash2, Users, X } from 'lucide-react';
-import type { Profile, ProjectCategory, ProjectStatus, ProjectWithRoles, RoleNeeded, RoleStatus } from '@/types/database';
+import type { ApplicationRequirementKey, Profile, ProjectCategory, ProjectStatus, ProjectWithRoles, RoleNeeded, RoleStatus } from '@/types/database';
+import {
+  APPLICATION_REQUIREMENT_KEYS,
+  APPLICATION_REQUIREMENT_META,
+  normalizeApplicantRequirements,
+} from '@/lib/profileRequirements';
 import { dataService, supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -83,6 +88,9 @@ export function ProjectEditorModal({
   const [posterUrl, setPosterUrl] = useState('');
   const [ctaLabel, setCtaLabel] = useState('');
   const [ctaUrl, setCtaUrl] = useState('');
+  const [requiredApplicantFields, setRequiredApplicantFields] = useState<
+    ApplicationRequirementKey[]
+  >([]);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [roles, setRoles] = useState<EditableRole[]>([]);
   const [deletedRoleIds, setDeletedRoleIds] = useState<string[]>([]);
@@ -133,6 +141,9 @@ export function ProjectEditorModal({
     setPosterUrl(initialPoster);
     setCtaLabel(project.cta_label ?? '');
     setCtaUrl(project.cta_url ?? '');
+    setRequiredApplicantFields(
+      normalizeApplicantRequirements(project.required_applicant_fields)
+    );
     setIsUploadingMedia(false);
     setRoles(
       project.roles.map((role) => ({
@@ -309,6 +320,7 @@ export function ProjectEditorModal({
               poster_url: posterUrl || null,
               cta_label: ctaUrl.trim() ? ctaLabel.trim() || (isId ? 'Daftar Sekarang' : 'Register Now') : null,
               cta_url: ctaUrl.trim() ? sanitizeExternalUrl(ctaUrl) : null,
+              required_applicant_fields: requiredApplicantFields,
               cover_seed: bannerUrl || null,
               ...(isAdmin
                 ? {
@@ -365,6 +377,7 @@ export function ProjectEditorModal({
           poster_url: posterUrl || null,
           cta_label: ctaUrl.trim() ? ctaLabel.trim() || (isId ? 'Daftar Sekarang' : 'Register Now') : null,
           cta_url: ctaUrl.trim() ? sanitizeExternalUrl(ctaUrl) : null,
+          required_applicant_fields: requiredApplicantFields,
           cover_seed: bannerUrl || null,
           ...(isAdmin
             ? {
@@ -535,7 +548,7 @@ export function ProjectEditorModal({
                   <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--sf-text-muted)]">
                     <span>{isId ? 'Judul' : 'Title'}</span>
                     <span
-                      className={`font-mono text-[11px] tabular-nums ${
+                      className={`font-mono text-xs tabular-nums ${
                         title.length > PROJECT_TITLE_MAX_LENGTH
                           ? 'font-medium text-[var(--sf-maroon)]'
                           : title.length === PROJECT_TITLE_MAX_LENGTH
@@ -558,7 +571,7 @@ export function ProjectEditorModal({
                   <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--sf-text-muted)]">
                     <span>{isId ? 'Deskripsi' : 'Description'}</span>
                     <span
-                      className={`font-mono text-[11px] tabular-nums ${
+                      className={`font-mono text-xs tabular-nums ${
                         description.length > PROJECT_DESCRIPTION_MAX_LENGTH
                           ? 'font-medium text-[var(--sf-maroon)]'
                           : description.length === PROJECT_DESCRIPTION_MAX_LENGTH
@@ -720,6 +733,55 @@ export function ProjectEditorModal({
                     className="h-10 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-3 text-sm text-[var(--sf-foreground)] placeholder:text-[var(--sf-text-quiet)] focus:border-[var(--sf-action)] focus:outline-none"
                   />
                 </label>
+
+                <div className="space-y-2 sm:col-span-2 pt-1">
+                  <div>
+                    <span className="text-xs font-medium text-[var(--sf-text-muted)]">
+                      {isId ? 'Persyaratan Pelamar' : 'Applicant Requirements'}
+                    </span>
+                    <p className="mt-0.5 text-xs text-[var(--sf-text-quiet)]">
+                      {isId
+                        ? 'Nomor telepon / WhatsApp selalu wajib. Pilih tautan tambahan yang harus dilampirkan pelamar.'
+                        : 'Phone / WhatsApp is always required. Select additional links applicants must include.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald)]/10 px-2.5 py-1 text-xs font-medium text-[var(--sf-emerald-soft)]">
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isId ? 'Telepon / WhatsApp (Wajib)' : 'Phone / WhatsApp (Required)'}
+                    </span>
+                    {APPLICATION_REQUIREMENT_KEYS.map((key) => {
+                      const meta = APPLICATION_REQUIREMENT_META[key];
+                      const active = requiredApplicantFields.includes(key);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setRequiredApplicantFields((prev) =>
+                              prev.includes(key)
+                                ? prev.filter((item) => item !== key)
+                                : [...prev, key]
+                            )
+                          }
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                            active
+                              ? 'border-[var(--sf-action)] bg-[var(--sf-action-subtle)] text-[var(--sf-action)]'
+                              : 'border-[var(--sf-border)] bg-[var(--sf-field-bg)] text-[var(--sf-text-muted)] hover:border-[var(--sf-border-strong)] hover:text-[var(--sf-foreground)]'
+                          }`}
+                        >
+                          {active ? (
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : (
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>{isId ? meta.shortLabelId : meta.shortLabelEn}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -829,7 +891,7 @@ export function ProjectEditorModal({
                             }
                             className="h-9 w-full rounded-md border border-[var(--sf-field-border)] bg-[var(--sf-field-bg)] px-2 text-xs tabular-nums text-[var(--sf-foreground)] focus:border-[var(--sf-action)] focus:outline-none"
                           />
-                          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[var(--sf-text-quiet)]">
+                          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-[var(--sf-text-quiet)]">
                             {isId ? 'kuota' : 'slots'}
                           </span>
                         </label>

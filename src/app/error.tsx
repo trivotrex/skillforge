@@ -20,7 +20,7 @@ export default function Error({
   return (
     <div className="flex min-h-[calc(100dvh-10rem)] items-center justify-center bg-[var(--bg-canvas)] px-4 py-16">
       <div className="w-full max-w-lg rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center shadow-xl sm:p-10">
-        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-500/35 bg-rose-500/12 text-rose-400">
+        <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-500/35 bg-rose-500/12 text-[var(--sf-maroon)]">
           <AlertTriangle className="h-6 w-6" aria-hidden="true" />
         </span>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">

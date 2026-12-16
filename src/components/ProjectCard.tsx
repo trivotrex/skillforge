@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, BadgeCheck, ExternalLink, FileImage, Maximize2, Pin, ShieldCheck, Zap } from 'lucide-react';
 import type { ProjectWithRoles, RoleNeeded } from '@/types/database';
@@ -121,10 +122,11 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
           {bannerSrc ? (
             <div className="relative mb-3.5 aspect-[16/5] w-full overflow-hidden rounded-md bg-[var(--sf-surface-subtle)]">
               <Link href={`/projects/${project.id}`} className="block h-full w-full">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={bannerSrc}
                   alt={`${project.title} banner`}
+                  width={800}
+                  height={250}
                   loading="lazy"
                   className="h-full w-full object-cover object-center"
                 />
@@ -134,7 +136,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                   type="button"
                   onClick={() => setIsPosterOpen(true)}
                   aria-label={isId ? `Lihat poster ${project.title}` : `View ${project.title} poster`}
-                  className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-1 text-[11px] font-medium text-[var(--sf-foreground)] transition-colors hover:border-[var(--sf-action)] hover:text-[var(--sf-action)] cursor-zoom-in"
+                  className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-1 text-xs font-medium text-[var(--sf-foreground)] transition-colors hover:border-[var(--sf-action)] hover:text-[var(--sf-action)] cursor-zoom-in"
                 >
                   <FileImage className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
                   <span>{isId ? 'Lihat Poster' : 'View Poster'}</span>
@@ -148,14 +150,15 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               aria-label={isId ? `Perbesar poster ${project.title}` : `Zoom in on ${project.title} poster`}
               className="group/poster relative mb-3.5 flex h-44 w-full items-center justify-center overflow-hidden rounded-md border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] p-2 transition-colors hover:border-[var(--sf-action)] cursor-zoom-in"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={posterSrc}
                 alt={`${project.title} poster`}
+                width={320}
+                height={400}
                 loading="lazy"
                 className="h-full w-full rounded object-contain"
               />
-              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-0.5 text-[11px] font-medium text-[var(--sf-foreground)] transition-colors group-hover/poster:border-[var(--sf-action)]">
+              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded border border-[var(--sf-border-strong)] bg-[var(--sf-surface)]/95 px-2 py-0.5 text-xs font-medium text-[var(--sf-foreground)] transition-colors group-hover/poster:border-[var(--sf-action)]">
                 <Maximize2 className="h-3 w-3 text-[var(--sf-action)]" aria-hidden="true" />
                 {isId ? 'Poster' : 'Poster'}
               </span>
@@ -175,19 +178,19 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {project.is_pinned && (
-                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-action)]">
+                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-action)]/40 bg-[var(--sf-action-bg)]/10 px-1.5 py-0.5 text-xs font-medium text-[var(--sf-action)]">
                   <Pin className="h-3 w-3" aria-hidden="true" />
                   {isId ? 'Disematkan' : 'Pinned'}
                 </span>
               )}
               {project.is_official && (
-                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-emerald)]/40 bg-[var(--sf-emerald)]/10 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-emerald-soft)]">
+                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-emerald)]/40 bg-[var(--sf-emerald)]/10 px-1.5 py-0.5 text-xs font-medium text-[var(--sf-emerald-soft)]">
                   <BadgeCheck className="h-3 w-3" aria-hidden="true" />
                   {project.official_label || (isId ? 'Resmi' : 'Official')}
                 </span>
               )}
               {boostedProject && (
-                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/45 bg-[var(--sf-gold)]/12 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-gold)]/45 bg-[var(--sf-gold)]/12 px-1.5 py-0.5 text-xs font-medium text-[var(--sf-gold)]">
                   <Zap className="h-3 w-3" aria-hidden="true" />
                   {isId ? 'Disorot' : 'Boosted'}
                 </span>
@@ -249,18 +252,18 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
                       {role.required_skills.slice(0, 4).map((skill) => (
                         <span
                           key={skill}
-                          className="max-w-[160px] truncate rounded bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--sf-text-muted)]"
+                          className="max-w-[160px] truncate rounded bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-xs text-[var(--sf-text-muted)]"
                         >
                           {skill}
                         </span>
                       ))}
                       {role.required_skills.length > 4 && (
-                        <span className="px-1 text-[11px] font-medium tabular-nums text-[var(--sf-text-quiet)]">
+                        <span className="px-1 text-xs font-medium tabular-nums text-[var(--sf-text-quiet)]">
                           +{role.required_skills.length - 4}
                         </span>
                       )}
                       {role.required_skills.length === 0 && (
-                        <span className="text-[11px] text-[var(--sf-text-quiet)]">
+                        <span className="text-xs text-[var(--sf-text-quiet)]">
                           {isId
                             ? 'Terbuka untuk semua latar belakang skill'
                             : 'Open to all skill backgrounds'}
@@ -305,7 +308,7 @@ export function ProjectCard({ project, matchSkills }: ProjectCardProps) {
               </span>
             </Link>
             {project.creator?.trust_score != null && (project.creator?.vouch_count ?? 0) > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--sf-emerald-soft)]">
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                 {project.creator.trust_score}%
               </span>

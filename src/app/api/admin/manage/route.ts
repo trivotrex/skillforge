@@ -163,6 +163,7 @@ export async function POST(request: Request) {
         'is_pinned',
         'card_theme',
         'card_effects',
+        'required_applicant_fields',
         'creator_id',
       ] as const;
 

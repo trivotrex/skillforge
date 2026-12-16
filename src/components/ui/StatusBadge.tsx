@@ -66,46 +66,46 @@ export function StatusBadge({
 
   // Semantic campus palette with accessible ink-on-paper contrast.
   let styleClasses = isDark
-    ? 'bg-slate-800/90 text-slate-300 border-slate-700/80'
+    ? 'bg-[var(--sf-raised)]/90 text-[var(--sf-text-muted)] border-slate-700/80'
     : 'bg-stone-100 text-stone-700 border-stone-300';
 
   if (normalized === 'Open') {
     styleClasses = isDark
-      ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800/60'
+      ? 'bg-emerald-950/70 text-[var(--sf-emerald-soft)] border-emerald-800/60'
       : 'bg-emerald-50 text-emerald-800 border-emerald-300';
   } else if (normalized === 'Accepted') {
     styleClasses = isDark
-      ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700/70'
+      ? 'bg-emerald-950/80 text-[var(--sf-emerald-soft)] border-emerald-700/70'
       : 'bg-emerald-50 text-emerald-800 border-emerald-300';
   } else if (normalized === 'Shortlisted') {
     styleClasses = isDark
-      ? 'bg-sky-950/80 text-sky-300 border-sky-700/60'
+      ? 'bg-[var(--sf-cyan)]/12/80 text-[var(--sf-accent-soft)] border-sky-700/60'
       : 'bg-blue-50 text-blue-800 border-blue-300';
   } else if (normalized === 'Interviewing') {
     styleClasses = isDark
-      ? 'bg-indigo-950/80 text-indigo-300 border-indigo-700/60'
+      ? 'bg-[var(--sf-lavender)]/12/80 text-[var(--sf-lavender)] border-indigo-700/60'
       : 'bg-indigo-50 text-indigo-800 border-indigo-300';
   } else if (normalized === 'Pending') {
     styleClasses = isDark
-      ? 'bg-amber-950/70 text-amber-300 border-amber-700/60'
+      ? 'bg-amber-950/70 text-[var(--sf-amber)] border-amber-700/60'
       : 'bg-amber-50 text-amber-800 border-amber-300';
   } else if (normalized === 'Filled' || normalized === 'Closed') {
     styleClasses = isDark
-      ? 'bg-slate-800/90 text-slate-400 border-slate-700/80'
+      ? 'bg-[var(--sf-raised)]/90 text-[var(--sf-text-subtle)] border-slate-700/80'
       : 'bg-stone-100 text-stone-600 border-stone-300';
   } else if (normalized === 'Declined') {
     styleClasses = isDark
-      ? 'bg-rose-950/60 text-rose-300 border-rose-800/60'
+      ? 'bg-rose-950/60 text-[var(--sf-maroon)] border-rose-800/60'
       : 'bg-rose-50 text-rose-800 border-rose-300';
   } else if (normalized === 'Withdrawn') {
     styleClasses = isDark
-      ? 'bg-slate-900/70 text-slate-400 border-slate-700/70 border-dashed'
+      ? 'bg-[var(--sf-surface)]/70 text-[var(--sf-text-subtle)] border-slate-700/70 border-dashed'
       : 'bg-stone-100 text-stone-600 border-stone-300 border-dashed';
   }
 
   const sizeClasses =
     size === 'sm'
-      ? 'px-2 py-0.5 text-[11px] gap-1.5'
+      ? 'px-2 py-0.5 text-xs gap-1.5'
       : size === 'lg'
       ? 'px-3 py-1 text-xs font-semibold gap-2'
       : 'px-2.5 py-0.5 text-xs gap-1.5';

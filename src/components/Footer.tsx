@@ -6,6 +6,7 @@ import { ArrowUp, Globe, Heart, Mail } from 'lucide-react';
 import { SkillForgeLogo } from '@/components/ui/SkillForgeLogo';
 import { DonateModal } from '@/components/DonateModal';
 import { useLanguage } from '@/context/LanguageContext';
+import { useDictionary } from '@/lib/i18n/useDictionary';
 import { useMotionPreference } from '@/components/motion/MotionProvider';
 import { glideToTop } from '@/lib/motion';
 
@@ -15,18 +16,18 @@ const focusRing =
 export function Footer() {
   const { reduced } = useMotionPreference();
   const { language, setLanguage } = useLanguage();
-  const isId = language === 'id';
+  const d = useDictionary();
   const [donateOpen, setDonateOpen] = useState(false);
 
   const footerLinks = [
-    { label: isId ? 'Peluang' : 'Opportunities', href: '/opportunities' },
-    { label: isId ? 'Talenta' : 'Talent', href: '/talent' },
-    { label: isId ? 'Buat proyek' : 'Post project', href: '/projects/create' },
-    { label: isId ? 'Cara kerja' : 'How it works', href: '/#how-it-works' },
-    { label: isId ? 'Harga' : 'Pricing', href: '/pricing' },
-    { label: isId ? 'Bantuan' : 'Help', href: '/help' },
-    { label: isId ? 'Tentang' : 'About', href: '/about' },
-    { label: isId ? 'Kontak' : 'Contact', href: '/contact' },
+    { label: d.nav.opportunities, href: '/opportunities' },
+    { label: d.nav.talent, href: '/talent' },
+    { label: d.nav.postProject, href: '/projects/create' },
+    { label: d.nav.howItWorks, href: '/#how-it-works' },
+    { label: d.nav.pricing, href: '/pricing' },
+    { label: d.nav.help, href: '/help' },
+    { label: d.nav.about, href: '/about' },
+    { label: d.nav.contact, href: '/contact' },
   ];
 
   return (
@@ -36,14 +37,12 @@ export function Footer() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
             <SkillForgeLogo size={24} withWordmark wordmarkClassName="text-base" />
             <p className="text-xs text-[var(--text-secondary)]">
-              {isId
-                ? 'Rekan tim kampus terverifikasi untuk hackathon, tugas akhir, dan startup.'
-                : 'Verified campus teammates for hackathons, capstones, and startups.'}
+              {d.nav.tagline}
             </p>
           </div>
 
           <nav
-            aria-label={isId ? 'Navigasi footer' : 'Footer'}
+            aria-label={d.nav.footerLabel}
             className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-[var(--text-secondary)] md:justify-end"
           >
             {footerLinks.map((link) => (
@@ -72,8 +71,8 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-4 sm:gap-5">
             <div
               role="group"
-              aria-label={isId ? 'Bahasa' : 'Language'}
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[11px] font-semibold"
+              aria-label={d.common.language}
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-xs font-semibold"
             >
               <Globe className="ml-1.5 h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
               <button
@@ -81,7 +80,7 @@ export function Footer() {
                 onClick={() => setLanguage('en')}
                 className={`rounded-md px-2 py-0.5 transition-colors ${
                   language === 'en'
-                    ? 'bg-[var(--sf-action)] text-white'
+                    ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -92,7 +91,7 @@ export function Footer() {
                 onClick={() => setLanguage('id')}
                 className={`rounded-md px-2 py-0.5 transition-colors ${
                   language === 'id'
-                    ? 'bg-[var(--sf-action)] text-white'
+                    ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -105,13 +104,13 @@ export function Footer() {
               className={`inline-flex items-center gap-1.5 font-semibold text-[var(--sf-action)] transition-opacity hover:opacity-85 ${focusRing}`}
             >
               <Heart className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isId ? 'Donasi' : 'Donate'}</span>
+              <span>{d.common.donate}</span>
             </button>
             <Link href="/privacy" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
-              {isId ? 'Privasi (UU PDP)' : 'Privacy (UU PDP)'}
+              {d.common.privacy}
             </Link>
             <Link href="/terms" className={`transition-colors hover:text-[var(--text-primary)] ${focusRing}`}>
-              {isId ? 'Ketentuan (UU ITE)' : 'Terms (UU ITE)'}
+              {d.common.terms}
             </Link>
             <button
               type="button"
@@ -119,7 +118,7 @@ export function Footer() {
               className={`inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)] ${focusRing}`}
             >
               <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isId ? 'Kembali ke atas' : 'Back to top'}</span>
+              <span>{d.common.backToTop}</span>
             </button>
           </div>
         </div>

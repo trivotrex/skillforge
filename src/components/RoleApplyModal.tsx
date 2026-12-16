@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { RoleNeeded, Project } from '@/types/database';
+import { ApplicationRequirementKey, RoleNeeded, Project, Profile } from '@/types/database';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { dataService } from '@/lib/supabaseClient';
@@ -12,6 +12,13 @@ import { AnimatedCheckmark } from '@/components/ui/uiverse-micro';
 import { useSubscription } from '@/hooks/useSubscription';
 import { calculateSkillMatch } from '@/lib/matchmaking';
 import { isActionRestricted } from '@/lib/moderation';
+import {
+  APPLICATION_REQUIREMENT_META,
+  getMissingProfileFields,
+  isValidPhoneNumber,
+  isValidRequirementUrl,
+  normalizeApplicantRequirements,
+} from '@/lib/profileRequirements';
 import {
   X,
   Send,
@@ -23,6 +30,9 @@ import {
   Loader2,
   Lock,
   Zap,
+  Phone,
+  FileText,
+  Link as LinkIcon,
 } from 'lucide-react';
 
 interface RoleApplyModalProps {
@@ -40,11 +50,20 @@ export function RoleApplyModal({
   project,
   onSuccess,
 }: RoleApplyModalProps) {
-  const { user, profile, isAdmin, needsOnboarding } = useAuth();
+  const { user, profile, isAdmin, needsOnboarding, updateProfile } = useAuth();
   const { isId } = useLanguage();
   const { notify } = useToast();
   const { tier, isPlusOrHigher, isPro, usageLimits, openUpgradeModal } = useSubscription();
   const [message, setMessage] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [requirementValues, setRequirementValues] = useState<
+    Record<ApplicationRequirementKey, string>
+  >({
+    cv: '',
+    portfolio: '',
+    github: '',
+    linkedin: '',
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -58,6 +77,25 @@ export function RoleApplyModal({
     if (dialogRef.current?.open) dialogRef.current.close();
     onClose();
   };
+
+  // Pre-fill required contact & document links from user's profile whenever modal opens
+  useEffect(() => {
+    if (!isOpen) return;
+    setPhoneNumber(profile?.whatsapp_number || '');
+    setRequirementValues({
+      cv: profile?.cv_url || '',
+      portfolio: profile?.portfolio_url || '',
+      github: profile?.github_url || '',
+      linkedin: profile?.linkedin_url || '',
+    });
+  }, [
+    isOpen,
+    profile?.whatsapp_number,
+    profile?.cv_url,
+    profile?.portfolio_url,
+    profile?.github_url,
+    profile?.linkedin_url,
+  ]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -96,6 +134,8 @@ export function RoleApplyModal({
   if (!isOpen || !role || !project) return null;
 
   const isAvailable = project.status === 'Open' && role.status === 'Open';
+  const requiredExtraFields = normalizeApplicantRequirements(project.required_applicant_fields);
+  const missingCoreFields = getMissingProfileFields(profile, isId);
   const previewMatch = calculateSkillMatch(profile?.skill_tags || [], role.required_skills);
   const pitchTip =
     previewMatch.matchedSkills.length > 0
@@ -164,6 +204,28 @@ export function RoleApplyModal({
         return;
       }
     }
+    if (!phoneNumber.trim() || !isValidPhoneNumber(phoneNumber)) {
+      setError(
+        isId
+          ? 'Masukkan nomor telepon / WhatsApp yang valid (minimal 8 digit) untuk melamar peran ini.'
+          : 'Please enter a valid phone / WhatsApp number (at least 8 digits) to apply for this role.'
+      );
+      return;
+    }
+
+    for (const reqKey of requiredExtraFields) {
+      const meta = APPLICATION_REQUIREMENT_META[reqKey];
+      const val = requirementValues[reqKey]?.trim() || '';
+      if (!val || !isValidRequirementUrl(val)) {
+        setError(
+          isId
+            ? `Proyek ini mewajibkan ${meta.labelId} yang valid (diawali https:// atau http://).`
+            : `This project requires a valid ${meta.labelEn} starting with https:// or http://.`
+        );
+        return;
+      }
+    }
+
     if (!message.trim()) {
       setError(isId ? 'Tulis catatan perkenalan singkat terlebih dahulu.' : 'Please write a brief pitch or introduction message.');
       return;
@@ -172,6 +234,25 @@ export function RoleApplyModal({
     try {
       setIsSubmitting(true);
       setError(null);
+
+      // Persist newly provided/updated phone number and required links to the applicant's profile
+      const profileUpdates: Partial<Profile> = {};
+      const trimmedPhone = phoneNumber.trim();
+      if (trimmedPhone !== (profile?.whatsapp_number || '').trim()) {
+        profileUpdates.whatsapp_number = trimmedPhone;
+      }
+      for (const reqKey of requiredExtraFields) {
+        const meta = APPLICATION_REQUIREMENT_META[reqKey];
+        const nextVal = requirementValues[reqKey].trim();
+        const prevVal = String(profile?.[meta.profileField] || '').trim();
+        if (nextVal !== prevVal) {
+          profileUpdates[meta.profileField] = nextVal;
+        }
+      }
+      if (Object.keys(profileUpdates).length > 0) {
+        await updateProfile(profileUpdates);
+      }
+
       await dataService.submitApplication(role.id, user.id, message.trim(), tier);
       setActiveApplicationCount((count) => count + 1);
       setIsSubmitted(true);
@@ -205,22 +286,22 @@ export function RoleApplyModal({
       onClick={(event) => {
         if (event.target === dialogRef.current) closeDialog();
       }}
-      className="fixed inset-0 z-50 m-auto w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-1rem)] overflow-hidden p-0 bg-transparent text-sf-foreground backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+      className="fixed inset-0 z-50 m-auto w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-1rem)] overflow-hidden p-0 bg-transparent text-sf-foreground backdrop:bg-black/62 backdrop:backdrop-blur-sm"
     >
       <div className="sf-surface flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-3xl text-sf-foreground shadow-2xl">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-sf-border bg-sf-inset px-6 py-4">
           <div>
-            <h3 id="role-application-title" className="text-lg font-bold text-white">
+            <h3 id="role-application-title" className="text-lg font-bold text-[var(--sf-foreground)]">
               {isId ? `Lamar ke ${role.role_title}` : `Apply for ${role.role_title}`}
             </h3>
-            <p className="text-xs text-slate-400 truncate">{project.title}</p>
+            <p className="text-xs text-[var(--sf-text-subtle)] truncate">{project.title}</p>
           </div>
           <button
             type="button"
             onClick={closeDialog}
             aria-label={isId ? 'Tutup dialog lamaran' : 'Close application dialog'}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-sf-raised transition-colors cursor-pointer"
+            className="p-1.5 rounded-xl text-[var(--sf-text-subtle)] hover:text-[var(--sf-foreground)] hover:bg-sf-raised transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -261,7 +342,7 @@ export function RoleApplyModal({
             </div>
           ) : !user ? (
             <div className="space-y-4 rounded-2xl border border-sf-border bg-sf-inset p-5 text-center">
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-[var(--sf-text-muted)]">
                 {isId
                   ? 'Masuk untuk memperkenalkan dirimu dan melamar ke peran ini.'
                   : 'Sign in to introduce yourself and apply for this role.'}
@@ -273,8 +354,8 @@ export function RoleApplyModal({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {!isAvailable && (
-                <div role="alert" className="p-3.5 rounded-2xl bg-rose-950/40 border border-rose-800/60 text-rose-300 text-xs flex items-center gap-2.5">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                <div role="alert" className="p-3.5 rounded-2xl bg-rose-950/40 border border-rose-800/60 text-[var(--sf-maroon)] text-xs flex items-center gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-[var(--sf-maroon)]" />
                   <span>
                     {isId
                       ? 'Posisi ini tidak lagi menerima lamaran karena proyek atau peran sudah ditutup.'
@@ -283,13 +364,13 @@ export function RoleApplyModal({
                 </div>
               )}
               {needsOnboarding && (
-                <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-800/60 text-[var(--sf-amber)] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+                    <AlertCircle className="w-4 h-4 shrink-0 text-[var(--sf-amber)]" />
                     <span>
                       {isId
-                        ? 'Profil kamu belum memiliki jurusan atau skill. Lengkapi terlebih dahulu sebelum melamar.'
-                        : 'Your profile is missing major or skills. Complete it before applying.'}
+                        ? `Profil kamu belum lengkap (${missingCoreFields.join(', ') || 'nama, angkatan, jurusan, skill'}). Lengkapi terlebih dahulu sebelum melamar.`
+                        : `Your profile is missing ${missingCoreFields.join(', ') || 'name, class of, major, or skills'}. Complete it before applying.`}
                     </span>
                   </div>
                   <Link
@@ -323,13 +404,13 @@ export function RoleApplyModal({
                   />
                 ) : (
                   <div className="rounded-xl border border-dashed border-sf-border bg-sf-surface p-3">
-                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-sf-foreground">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-sf-foreground">
                       <Lock className="h-3.5 w-3.5 text-sf-quiet" aria-hidden="true" />
                       {isId
                         ? 'Rincian celah skill adalah fitur Plus'
                         : 'Detailed skill-gap breakdown is a Plus feature'}
                     </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-sf-muted">
+                    <p className="mt-1 text-xs leading-relaxed text-sf-muted">
                       {isId
                         ? 'Lihat setiap skill yang cocok, celah skill yang layak dipelajari, dan tips pengajuan untuk peran ini.'
                         : 'See every matched skill, the gaps worth learning, and pitch tips for this role.'}
@@ -346,7 +427,7 @@ export function RoleApplyModal({
                           recommendedTier: 'plus',
                         })
                       }
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-sf-action/35 bg-sf-action/10 px-2.5 py-1.5 text-[11px] font-semibold text-sf-foreground transition-colors"
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-sf-action/35 bg-sf-action/10 px-2.5 py-1.5 text-xs font-semibold text-sf-foreground transition-colors"
                     >
                       <SlidersHorizontal className="h-3 w-3 text-sf-action" aria-hidden="true" />
                       {isId ? 'Lihat rincian lengkap · Plus Rp 15.000' : 'See full breakdown · Plus Rp 15.000'}
@@ -364,7 +445,7 @@ export function RoleApplyModal({
               </div>
 
               {!isPlusOrHigher && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sf-border bg-sf-raised/60 px-3 py-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sf-border bg-sf-raised/60 px-3 py-2 text-xs">
                   <span className="font-medium text-sf-muted">
                     {isId ? 'Paket Gratis' : 'Free plan'} ·{' '}
                     <strong className="text-sf-foreground">{activeApplicationCount}/{usageLimits.activeApplications}</strong>{' '}
@@ -402,7 +483,7 @@ export function RoleApplyModal({
                       recommendedTier: 'pro',
                     })
                   }
-                  className="flex w-full items-start gap-2 rounded-xl border border-sf-gold/35 bg-sf-gold/[0.07] px-3 py-2 text-left text-[11px] leading-relaxed text-sf-muted transition-transform active:scale-[0.99]"
+                  className="flex w-full items-start gap-2 rounded-xl border border-sf-gold/35 bg-sf-gold/[0.07] px-3 py-2 text-left text-xs leading-relaxed text-sf-muted transition-transform active:scale-[0.99]"
                 >
                   <Zap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sf-gold" aria-hidden="true" />
                   <span>
@@ -418,14 +499,14 @@ export function RoleApplyModal({
 
               {/* Applicant Profile Summary */}
               <div className="p-3 rounded-2xl bg-sf-action-subtle/40 border border-blue-900/50 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-sf-action text-white font-bold flex items-center justify-center shrink-0 text-sm shadow-xs">
+                <div className="w-9 h-9 rounded-xl bg-sf-action-bg text-[var(--sf-foreground)] font-bold flex items-center justify-center shrink-0 text-sm shadow-xs">
                   {profile?.full_name?.charAt(0) || <User className="w-4 h-4" />}
                 </div>
                 <div className="text-xs leading-tight">
-                  <span className="font-semibold text-white block">
+                  <span className="font-semibold text-[var(--sf-foreground)] block">
                     {profile?.full_name || (isId ? 'Mahasiswa Anonim' : 'Anonymous Student')}
                   </span>
-                  <span className="text-slate-400 flex items-center gap-1 mt-0.5">
+                  <span className="text-[var(--sf-text-subtle)] flex items-center gap-1 mt-0.5">
                     <GraduationCap className="w-3.5 h-3.5 text-sf-accent" />
                     {profile?.major || (isId ? 'Jurusan belum diisi' : 'Undecided Major')} •{' '}
                     {isId ? `Angkatan ${profile?.cohort_year || '2024'}` : `Cohort ${profile?.cohort_year || '2024'}`}
@@ -433,11 +514,75 @@ export function RoleApplyModal({
                 </div>
               </div>
 
+              {/* Required Contact & Project Document Fields */}
+              <div className="space-y-3 rounded-2xl border border-sf-border bg-sf-inset p-4">
+                <div>
+                  <span className="text-xs font-semibold text-[var(--sf-foreground)]">
+                    {isId ? 'Detail Wajib Lamaran' : 'Required Application Details'}
+                  </span>
+                  <p className="mt-0.5 text-xs text-[var(--sf-text-subtle)]">
+                    {isId
+                      ? 'Akan disimpan otomatis ke profilmu agar mudah dipakai di lamaran berikutnya.'
+                      : 'Automatically saved to your profile so you do not have to re-enter it later.'}
+                  </p>
+                </div>
+
+                {/* Phone / WhatsApp (Always Required) */}
+                <div className="space-y-1">
+                  <label htmlFor="application-phone" className="flex items-center gap-1.5 text-xs font-medium text-[var(--sf-text-muted)]">
+                    <Phone className="h-3.5 w-3.5 text-sf-action" aria-hidden="true" />
+                    {isId ? 'Nomor Telepon / WhatsApp' : 'Phone / WhatsApp Number'}{' '}
+                    <span className="text-[var(--sf-maroon)]">*</span>
+                  </label>
+                  <input
+                    id="application-phone"
+                    type="tel"
+                    required
+                    placeholder="081234567890"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    className="w-full rounded-xl border border-sf-border bg-sf-surface px-3 py-2 text-sm font-medium text-[var(--sf-foreground)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                  />
+                </div>
+
+                {/* Project-Required Links (CV, Portfolio, GitHub, LinkedIn) */}
+                {requiredExtraFields.map((reqKey) => {
+                  const meta = APPLICATION_REQUIREMENT_META[reqKey];
+                  const Icon = reqKey === 'cv' ? FileText : LinkIcon;
+                  return (
+                    <div key={reqKey} className="space-y-1">
+                      <label
+                        htmlFor={`application-req-${reqKey}`}
+                        className="flex items-center gap-1.5 text-xs font-medium text-[var(--sf-text-muted)]"
+                      >
+                        <Icon className="h-3.5 w-3.5 text-sf-action" aria-hidden="true" />
+                        {isId ? meta.labelId : meta.labelEn}{' '}
+                        <span className="text-[var(--sf-maroon)]">*</span>
+                      </label>
+                      <input
+                        id={`application-req-${reqKey}`}
+                        type="url"
+                        required
+                        placeholder={meta.placeholder}
+                        value={requirementValues[reqKey]}
+                        onChange={(e) =>
+                          setRequirementValues((prev) => ({
+                            ...prev,
+                            [reqKey]: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-sf-border bg-sf-surface px-3 py-2 text-sm font-medium text-[var(--sf-foreground)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 transition-colors"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
               {/* Pitch Note / Message Textarea */}
               <div className="space-y-1.5">
-                <label htmlFor="application-pitch" className="block text-xs font-semibold text-slate-300">
+                <label htmlFor="application-pitch" className="block text-xs font-semibold text-[var(--sf-text-muted)]">
                   {isId ? 'Catatan Pengajuan & Perkenalan' : 'Pitch Note & Introduction'}{' '}
-                  <span className="text-rose-400">*</span>
+                  <span className="text-[var(--sf-maroon)]">*</span>
                 </label>
                 <textarea
                   id="application-pitch"
@@ -450,10 +595,10 @@ export function RoleApplyModal({
                       ? 'Perkenalkan dirimu, mata kuliah atau proyek yang relevan, serta alasanmu tertarik berkontribusi di tim ini...'
                       : 'Introduce yourself, your relevant coursework or projects, and why you are excited to contribute to this team...'
                   }
-                  className="w-full text-sm p-3 rounded-xl border border-sf-border bg-sf-inset text-white font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
+                  className="w-full text-sm p-3 rounded-xl border border-sf-border bg-sf-inset text-[var(--sf-foreground)] font-medium placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--sf-action)]/40 resize-none transition-colors"
                   required
                 />
-                <div className="flex justify-between text-[11px] text-slate-500">
+                <div className="flex justify-between text-xs text-[var(--sf-text-quiet)]">
                   <span>
                     {isId
                       ? 'Jelaskan skill dan ketersediaan waktumu secara spesifik.'
@@ -466,8 +611,8 @@ export function RoleApplyModal({
               </div>
 
               {error && (
-                <div role="alert" className="sf-shake p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-rose-200 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                <div role="alert" className="sf-shake p-3 rounded-xl bg-rose-950/60 border border-rose-800/80 text-[var(--sf-maroon)] text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-[var(--sf-maroon)]" />
                   <span>{error}</span>
                 </div>
               )}

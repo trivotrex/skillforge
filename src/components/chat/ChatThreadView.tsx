@@ -725,7 +725,7 @@ export function ChatThreadView({
                 <ChevronLeft className="w-5 h-5" />
               </button>
             )}
-            <div className="w-9 h-9 rounded-xl bg-[var(--sf-action)] text-white font-semibold flex items-center justify-center text-sm shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[var(--sf-action-bg)] text-[var(--sf-foreground)] font-semibold flex items-center justify-center text-sm shrink-0">
               {otherName.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
@@ -735,7 +735,7 @@ export function ChatThreadView({
                 </h2>
                 <StatusBadge status={currentStatus} size="sm" />
               </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] truncate">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] truncate">
                 <span className="font-medium text-[var(--text-secondary)] truncate">
                   {thread.role?.role_title || (isId ? 'Peran Proyek' : 'Project Role')}
                 </span>
@@ -762,7 +762,7 @@ export function ChatThreadView({
               onClick={() => setReportTarget({ messageId: null, messagePreview: null })}
               title={isId ? 'Laporkan percakapan' : 'Report conversation'}
               aria-label={isId ? 'Laporkan percakapan' : 'Report conversation'}
-              className="p-2 rounded-xl text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--sf-maroon)] hover:bg-rose-500/10 transition-colors cursor-pointer"
             >
               <Flag className="w-4 h-4" />
             </button>
@@ -775,8 +775,8 @@ export function ChatThreadView({
                 aria-label={blockedByMe ? (isId ? 'Buka blokir pengguna' : 'Unblock user') : isId ? 'Blokir pengguna' : 'Block user'}
                 className={`p-2 rounded-xl transition-colors cursor-pointer ${
                   blockedByMe
-                    ? 'text-rose-400 bg-rose-500/15 hover:bg-rose-500/25'
-                    : 'text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10'
+                    ? 'text-[var(--sf-maroon)] bg-rose-500/15 hover:bg-rose-500/25'
+                    : 'text-[var(--text-muted)] hover:text-[var(--sf-maroon)] hover:bg-rose-500/10'
                 }`}
               >
                 <Ban className="w-4 h-4" />
@@ -798,7 +798,7 @@ export function ChatThreadView({
         {/* Project Owner Quick Status Update Bar */}
         {thread.is_owner && thread.application && (
           <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--border-subtle)]/70 flex-wrap">
-            <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">
               {isId ? 'Status Cepat:' : 'Quick Status:'}
             </span>
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -810,9 +810,9 @@ export function ChatThreadView({
                     type="button"
                     disabled={isUpdatingStatus || isActive}
                     onClick={() => handleStatusChange(statusOption)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer disabled:cursor-default ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:cursor-default ${
                       isActive
-                        ? 'bg-[var(--sf-action)] text-white border-[var(--sf-action)]'
+                        ? 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)] border-[var(--sf-action)]'
                         : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -827,7 +827,7 @@ export function ChatThreadView({
 
       {/* Dismissible Safety Notice */}
       {!safetyDismissed && (
-        <div className="shrink-0 px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 flex items-start justify-between gap-3 text-[11px] text-[var(--sf-gold)]">
+        <div className="shrink-0 px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 flex items-start justify-between gap-3 text-xs text-[var(--sf-gold)]">
           <div className="flex items-start gap-2">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <p className="leading-snug text-[var(--text-secondary)]">
@@ -865,7 +865,7 @@ export function ChatThreadView({
                 type="button"
                 onClick={loadOlderMessages}
                 disabled={isLoadingOlder}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 {isLoadingOlder && <Loader2 className="w-3 h-3 animate-spin" />}
                 {isLoadingOlder
@@ -882,7 +882,7 @@ export function ChatThreadView({
           {/* Original Application Pitch Context */}
           {!hasMore && thread.application?.message && (
             <div className="p-3.5 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--text-muted)]">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
                 <span className="flex items-center gap-1.5 text-[var(--sf-action)]">
                   <MessageSquare className="w-3.5 h-3.5" />
                   {isId ? 'Pitch Lamaran Awal' : 'Original Application Pitch'}
@@ -905,14 +905,14 @@ export function ChatThreadView({
           ) : loadError ? (
             <div
               role="alert"
-              className="rounded-2xl border border-amber-700/50 bg-amber-950/30 p-4 text-xs text-amber-200 flex items-start gap-2.5"
+              className="rounded-2xl border border-amber-700/50 bg-amber-950/30 p-4 text-xs text-[var(--sf-amber)] flex items-start gap-2.5"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold">
                   {isId ? 'Gagal memuat pesan' : 'Unable to load messages'}
                 </p>
-                <p className="mt-0.5 text-amber-200/80">{loadError}</p>
+                <p className="mt-0.5 text-[var(--sf-amber)]/80">{loadError}</p>
               </div>
             </div>
           ) : messages.length === 0 ? (
@@ -921,7 +921,7 @@ export function ChatThreadView({
               <p className="font-semibold text-[var(--text-primary)]">
                 {isId ? 'Belum ada pesan' : 'No messages yet'}
               </p>
-              <p className="text-[11px] max-w-xs mx-auto">
+              <p className="text-xs max-w-xs mx-auto">
                 {isId
                   ? `Mulai percakapan tentang ${thread.role?.role_title || 'peran ini'}. Berbagi file privat (PDF, DOCX, gambar) didukung.`
                   : `Start the conversation about ${thread.role?.role_title || 'this role'}. Private file sharing (PDF, DOCX, images) is supported.`}
@@ -939,15 +939,15 @@ export function ChatThreadView({
                     {showDate && (
                       <div className="flex items-center gap-3 py-1">
                         <span className="h-px flex-1 bg-[var(--border-subtle)]" />
-                        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                        <span className="text-xs font-medium text-[var(--text-muted)]">
                           {formatMessageDay(msg.created_at, language)}
                         </span>
                         <span className="h-px flex-1 bg-[var(--border-subtle)]" />
                       </div>
                     )}
                     <div className="flex justify-center py-1">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action)]" />
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action-bg)]" />
                         {msg.content}
                       </span>
                     </div>
@@ -964,7 +964,7 @@ export function ChatThreadView({
                   {showDate && (
                     <div className="flex items-center gap-3 py-1">
                       <span className="h-px flex-1 bg-[var(--border-subtle)]" />
-                      <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                      <span className="text-xs font-medium text-[var(--text-muted)]">
                         {formatMessageDay(msg.created_at, language)}
                       </span>
                       <span className="h-px flex-1 bg-[var(--border-subtle)]" />
@@ -972,7 +972,7 @@ export function ChatThreadView({
                   )}
 
                   <div className={`group flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
-                    <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] mb-1 px-1">
+                    <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] mb-1 px-1">
                       <span>
                         {isMine ? (isId ? 'Kamu' : 'You') : msg.sender?.full_name || otherName} ·{' '}
                         {new Date(msg.created_at).toLocaleTimeString(getLocaleTag(language), {
@@ -991,7 +991,7 @@ export function ChatThreadView({
                             })
                           }
                           title={isId ? 'Laporkan pesan ini' : 'Report this message'}
-                          className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 rounded text-[var(--text-muted)] hover:text-rose-400 transition-opacity cursor-pointer"
+                          className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--sf-maroon)] transition-opacity cursor-pointer"
                         >
                           <Flag className="w-2.5 h-2.5" />
                         </button>
@@ -1002,8 +1002,8 @@ export function ChatThreadView({
                       className={`max-w-[85%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-sm space-y-2 ${
                         isMine
                           ? delivery === 'failed'
-                            ? 'bg-rose-600/90 text-white rounded-tr-xs'
-                            : 'bg-[var(--sf-action)] text-white rounded-tr-xs'
+                            ? 'bg-rose-600/90 text-[var(--sf-foreground)] rounded-tr-xs'
+                            : 'bg-[var(--sf-action-bg)] text-[var(--sf-foreground)] rounded-tr-xs'
                           : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] rounded-tl-xs'
                       }`}
                     >
@@ -1014,7 +1014,7 @@ export function ChatThreadView({
                           disabled={openingAttachmentPath === msg.attachment_path}
                           className={`w-full flex items-center gap-2.5 p-2 rounded-xl border text-left transition-colors cursor-pointer ${
                             isMine
-                              ? 'bg-black/15 border-white/20 hover:bg-black/25 text-white'
+                              ? 'bg-black/15 border-[var(--sf-border)]/20 hover:bg-black/25 text-[var(--sf-foreground)]'
                               : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)]'
                           }`}
                         >
@@ -1031,7 +1031,7 @@ export function ChatThreadView({
                             <p className="text-xs font-semibold truncate">
                               {msg.attachment_name || (isId ? 'Lampiran' : 'Attachment')}
                             </p>
-                            <p className="text-[10px] opacity-80">
+                            <p className="text-xs opacity-80">
                               {formatFileSize(msg.attachment_size)} ·{' '}
                               {isId ? 'Tautan bertanda tangan privat' : 'Private signed link'}
                             </p>
@@ -1045,7 +1045,7 @@ export function ChatThreadView({
 
                     {/* Optimistic Delivery State */}
                     {isMine && delivery && (
-                      <div className="mt-1 px-1 flex items-center gap-1 text-[10px]">
+                      <div className="mt-1 px-1 flex items-center gap-1 text-xs">
                         {delivery === 'sending' && (
                           <span className="inline-flex items-center gap-1 text-[var(--text-muted)]">
                             <Clock className="w-2.5 h-2.5" />
@@ -1068,7 +1068,7 @@ export function ChatThreadView({
                           <button
                             type="button"
                             onClick={() => handleRetryMessage(msg)}
-                            className="inline-flex items-center gap-1 font-semibold text-rose-400 hover:text-rose-300 cursor-pointer"
+                            className="inline-flex items-center gap-1 font-semibold text-[var(--sf-maroon)] hover:text-[var(--sf-maroon)] cursor-pointer"
                           >
                             <RotateCcw className="w-2.5 h-2.5" />
                             {isId ? 'Gagal — Ketuk untuk Coba Lagi' : 'Failed — Tap to Retry'}
@@ -1084,11 +1084,11 @@ export function ChatThreadView({
 
           {/* Typing Indicator */}
           {otherTyping && !isBlocked && (
-            <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] px-1">
+            <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] px-1">
               <span className="inline-flex gap-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action)] animate-bounce" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action)] animate-bounce [animation-delay:120ms]" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action)] animate-bounce [animation-delay:240ms]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action-bg)] animate-bounce" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action-bg)] animate-bounce [animation-delay:120ms]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-action-bg)] animate-bounce [animation-delay:240ms]" />
               </span>
               <span>
                 {isId
@@ -1107,7 +1107,7 @@ export function ChatThreadView({
               scrollToBottom(true);
               void markRead();
             }}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--sf-action)] text-white text-xs font-semibold shadow-lg hover:opacity-95 transition-opacity cursor-pointer"
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--sf-action-bg)] text-[var(--sf-foreground)] text-xs font-semibold shadow-lg hover:opacity-95 transition-opacity cursor-pointer"
           >
             <ArrowDown className="w-3.5 h-3.5" />
             <span>
@@ -1127,7 +1127,7 @@ export function ChatThreadView({
       <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {isBlocked ? (
           <div className="flex items-center justify-between gap-3 rounded-xl bg-rose-500/10 border border-rose-500/25 px-3.5 py-2.5 text-xs">
-            <div className="flex items-center gap-2 text-rose-300">
+            <div className="flex items-center gap-2 text-[var(--sf-maroon)]">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <span>
                 {blockedByMe
@@ -1144,7 +1144,7 @@ export function ChatThreadView({
                 type="button"
                 onClick={handleToggleBlock}
                 disabled={isTogglingBlock}
-                className="text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 px-3 py-1 rounded-lg cursor-pointer shrink-0"
+                className="text-xs font-semibold text-[var(--sf-foreground)] bg-rose-600 hover:bg-rose-500 px-3 py-1 rounded-lg cursor-pointer shrink-0"
               >
                 {isId ? 'Buka blokir' : 'Unblock'}
               </button>
@@ -1157,7 +1157,7 @@ export function ChatThreadView({
                 <div className="flex items-center gap-2 min-w-0">
                   <FileText className="w-4 h-4 text-[var(--sf-action)] shrink-0" />
                   <span className="font-medium truncate">{pendingAttachment.name}</span>
-                  <span className="text-[10px] text-[var(--text-muted)] shrink-0">
+                  <span className="text-xs text-[var(--text-muted)] shrink-0">
                     ({formatFileSize(pendingAttachment.size)})
                   </span>
                 </div>
@@ -1219,13 +1219,13 @@ export function ChatThreadView({
                 type="submit"
                 disabled={(!inputText.trim() && !pendingAttachment) || isUploadingFile}
                 aria-label={isId ? 'Kirim pesan' : 'Send message'}
-                className="sf-btn-primary p-2.5 rounded-xl text-white disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                className="sf-btn-primary p-2.5 rounded-xl text-[var(--sf-foreground)] disabled:opacity-50 transition-colors cursor-pointer shrink-0"
               >
                 <Send className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)] px-1">
+            <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] px-1">
               <span>
                 {isId
                   ? 'Dilindungi saat transit (TLS) & penyimpanan · Lampiran bertanda tangan privat'

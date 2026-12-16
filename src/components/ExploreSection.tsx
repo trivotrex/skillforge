@@ -37,6 +37,7 @@ import { SkillCombobox } from '@/components/ui/SkillCombobox';
 import { DashboardListSkeleton } from '@/components/ui/skeletons';
 import { TactileCheckPill } from '@/components/ui/uiverse-micro';
 import { MobileSheet } from '@/components/ui/MobileSheet';
+import { RoleCard } from '@/components/ui/RoleCard';
 import { InteractivePosterFrame } from '@/components/ui/InteractivePosterFrame';
 import { PosterLightboxModal } from '@/components/ui/PosterLightboxModal';
 import { RoleApplyModal } from '@/components/RoleApplyModal';
@@ -503,7 +504,7 @@ export function ExploreSection({
                   <p className="font-semibold text-[var(--text-primary)]">
                     {isId ? 'Masuk untuk memakai filter & pencarian' : 'Sign in to use search & filters'}
                   </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-xs text-[var(--text-muted)]">
                     {isId
                       ? 'Pratinjau terbatas ditampilkan. Masuk gratis untuk memfilter kampus, skill, dan membuka semua peluang.'
                       : 'Showing a limited preview. Sign in free to filter by campus, skills, and unlock all opportunities.'}
@@ -548,14 +549,14 @@ export function ExploreSection({
                 onClick={() => setMobileFiltersOpen(true)}
                 className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-md border px-3.5 text-xs font-semibold transition-colors active:scale-[0.98] ${
                   mobileSheetFilterCount > 0
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4 text-[var(--sf-action)]" aria-hidden="true" />
                 <span>{isId ? 'Filter' : 'Filters'}</span>
                 {mobileSheetFilterCount > 0 && (
-                  <span className="sf-on-action inline-flex h-5 min-w-5 items-center justify-center rounded bg-[var(--sf-action)] px-1.5 text-[11px] font-bold tabular-nums">
+                  <span className="sf-on-action inline-flex h-5 min-w-5 items-center justify-center rounded bg-[var(--sf-action-bg)] px-1.5 text-xs font-bold tabular-nums">
                     {mobileSheetFilterCount}
                   </span>
                 )}
@@ -569,7 +570,7 @@ export function ExploreSection({
                 onClick={() => setQuickFilter(null)}
                 className={`inline-flex h-10 shrink-0 snap-start items-center rounded-md border px-3.5 text-xs font-medium transition-colors ${
                   quickFilter === null
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                 }`}
               >
@@ -591,7 +592,7 @@ export function ExploreSection({
                 <button
                   type="button"
                   onClick={() => setHeroTrack('all')}
-                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1.5 rounded-md border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-3 text-xs font-medium text-[var(--text-primary)]"
+                  className="inline-flex h-10 shrink-0 snap-start items-center gap-1.5 rounded-md border border-[var(--sf-action)]/40 bg-[var(--sf-action-bg)]/10 px-3 text-xs font-medium text-[var(--text-primary)]"
                 >
                   <span>{activeHeroTrackLabel}</span>
                   <X className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
@@ -662,14 +663,14 @@ export function ExploreSection({
                 onClick={() => setMoreFiltersOpen((prev) => !prev)}
                 className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
                   moreFiltersOpen || advancedFilterCount > 0
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
                 <span>{isId ? 'Filter' : 'Filters'}</span>
                 {advancedFilterCount > 0 && (
-                  <span className="sf-on-action inline-flex h-4 min-w-4 items-center justify-center rounded bg-[var(--sf-action)] px-1 text-[10px] font-bold tabular-nums">
+                  <span className="sf-on-action inline-flex h-4 min-w-4 items-center justify-center rounded bg-[var(--sf-action-bg)] px-1 text-xs font-bold tabular-nums">
                     {advancedFilterCount}
                   </span>
                 )}
@@ -695,7 +696,7 @@ export function ExploreSection({
                 onClick={() => setQuickFilter(null)}
                 className={`inline-flex h-8 items-center rounded-md border px-2.5 text-xs font-medium transition-colors ${
                   quickFilter === null
-                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -716,7 +717,7 @@ export function ExploreSection({
                 <button
                   type="button"
                   onClick={() => setHeroTrack('all')}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--sf-action)]/40 bg-[var(--sf-action)]/10 px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--sf-action)]/16"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--sf-action)]/40 bg-[var(--sf-action-bg)]/10 px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--sf-action-bg)]/16"
                 >
                   <span>{activeHeroTrackLabel}</span>
                   <X className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
@@ -884,7 +885,7 @@ export function ExploreSection({
                               {project.title}
                             </span>
                             {boosted && (
-                              <span className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                              <span className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-[var(--sf-gold)]">
                                 <Zap className="h-3 w-3" aria-hidden="true" />
                                 {isId ? 'Disorot' : 'Boosted'}
                               </span>
@@ -892,7 +893,7 @@ export function ExploreSection({
                             {pro && <ProProjectPill compact />}
                             <CategoryPill category={project.category} />
                             {isValidMediaUrl(project.poster_url) && (
-                                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sf-text-muted)]">
+                                <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] px-1.5 py-0.5 text-xs font-medium text-[var(--sf-text-muted)]">
                                   <FileImage className="h-3 w-3" aria-hidden="true" />
                                   Poster
                                 </span>
@@ -978,7 +979,7 @@ export function ExploreSection({
                           : 'flex flex-col items-center justify-center bg-gradient-to-b from-black/80 to-black px-5 py-7 text-center'
                       }`}
                     >
-                      <div className="inline-flex items-center gap-2 text-xs font-semibold text-white sm:text-sm">
+                      <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--sf-foreground)] sm:text-sm">
                         <Lock className="h-4 w-4 shrink-0 text-[var(--sf-action)]" aria-hidden="true" />
                         <span>
                           {isId
@@ -986,7 +987,7 @@ export function ExploreSection({
                             : `Sign in to unlock +${hiddenGuestCount} more opportunities`}
                         </span>
                       </div>
-                      <p className="mt-1 max-w-sm text-[11px] text-neutral-300">
+                      <p className="mt-1 max-w-sm text-xs text-neutral-300">
                         {isId
                           ? 'Semua peluang & filter akan terbuka otomatis setelah kamu masuk gratis.'
                           : 'All opportunities and filters unlock automatically when you sign in for free.'}
@@ -1022,7 +1023,7 @@ export function ExploreSection({
                       <CampusStamp code={campusFor(selectedProject)?.short_name} />
                       <CategoryPill category={selectedProject.category} />
                       {isProjectBoosted(selectedProject) && (
-                        <span className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                        <span className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-[var(--sf-gold)]">
                           <Zap className="h-3 w-3" aria-hidden="true" />
                           {isId ? 'Disorot' : 'Boosted'}
                         </span>
@@ -1064,7 +1065,7 @@ export function ExploreSection({
                     </Link>
                     {selectedProject.creator?.trust_score != null &&
                       (selectedProject.creator?.vouch_count ?? 0) > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                        <span className="inline-flex items-center gap-1 rounded border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                           {isId
                             ? `${selectedProject.creator.trust_score}% Kepercayaan (${selectedProject.creator.vouch_count})`
@@ -1153,43 +1154,43 @@ export function ExploreSection({
                         {openRoles(selectedProject).map((role) => {
                           const fit = calculateSkillMatch(matchSkills, role.required_skills);
                           return (
-                            <div key={role.id} className="py-3 first:pt-1 last:pb-0">
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                                    {role.role_title}
-                                  </p>
-                                  {matchSkills.length > 0 && (
-                                    <p className="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
-                                      {isId
-                                        ? `${fit.scorePercentage}% kecocokan skill (${fit.matchedCount}/${fit.totalCount})`
-                                        : `${fit.scorePercentage}% skill match (${fit.matchedCount}/${fit.totalCount})`}
-                                    </p>
-                                  )}
-                                </div>
+                            <RoleCard
+                              key={role.id}
+                              variant="row"
+                              className="py-3 first:pt-1 last:pb-0"
+                              title={role.role_title}
+                              meta={
+                                matchSkills.length > 0 ? (
+                                  <span className="font-mono font-medium text-[var(--sf-emerald-soft)]">
+                                    {isId
+                                      ? `${fit.scorePercentage}% kecocokan skill (${fit.matchedCount}/${fit.totalCount})`
+                                      : `${fit.scorePercentage}% skill match (${fit.matchedCount}/${fit.totalCount})`}
+                                  </span>
+                                ) : undefined
+                              }
+                              actions={
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    setApplyTarget({ project: selectedProject, role })
-                                  }
-                                  className="sf-btn-primary h-8 shrink-0 rounded-md px-3 text-xs cursor-pointer"
+                                  onClick={() => setApplyTarget({ project: selectedProject, role })}
+                                  className="sf-btn-primary ml-auto shrink-0 rounded-md px-3 text-xs cursor-pointer"
                                 >
                                   {isId ? 'Lamar Cepat' : 'Quick Apply'}
                                 </button>
-                              </div>
+                              }
+                            >
                               {role.required_skills.length > 0 && (
                                 <div className="mt-2 flex flex-wrap gap-1">
                                   {role.required_skills.slice(0, 5).map((skill) => (
                                     <span
                                       key={skill}
-                                      className="rounded bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                                      className="rounded bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)]"
                                     >
                                       {skill}
                                     </span>
                                   ))}
                                 </div>
                               )}
-                            </div>
+                            </RoleCard>
                           );
                         })}
                       </div>
@@ -1324,7 +1325,7 @@ export function ExploreSection({
               onClick={() => setPosterOnly((prev) => !prev)}
               className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
                 posterOnly
-                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
               }`}
             >
@@ -1337,7 +1338,7 @@ export function ExploreSection({
               onClick={() => setNearUcOnly((prev) => !prev)}
               className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
                 nearUcOnly
-                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
               }`}
             >
@@ -1350,7 +1351,7 @@ export function ExploreSection({
               onClick={() => setVerifiedOnly((prev) => !prev)}
               className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
                 verifiedOnly
-                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
               }`}
             >
@@ -1363,7 +1364,7 @@ export function ExploreSection({
               onClick={() => setFreeOnly((prev) => !prev)}
               className={`col-span-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
                 freeOnly
-                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--text-primary)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
               }`}
             >
@@ -1452,7 +1453,7 @@ export function ExploreSection({
               <CampusStamp code={campusFor(selectedProject)?.short_name} />
               <CategoryPill category={selectedProject.category} />
               {isProjectBoosted(selectedProject) && (
-                <span className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-[var(--sf-gold)]">
+                <span className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-[var(--sf-gold)]">
                   <Zap className="h-3 w-3" aria-hidden="true" />
                   {isId ? 'Disorot' : 'Boosted'}
                 </span>
@@ -1482,14 +1483,14 @@ export function ExploreSection({
               </Link>
               {selectedProject.creator?.trust_score != null &&
               (selectedProject.creator?.vouch_count ?? 0) > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-emerald)]/30 bg-[var(--sf-emerald)]/10 px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   {isId
                     ? `${selectedProject.creator.trust_score}% Kepercayaan (${selectedProject.creator.vouch_count})`
                     : `${selectedProject.creator.trust_score}% Trust (${selectedProject.creator.vouch_count})`}
                 </span>
               ) : (
-                <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                <span className="text-xs font-medium text-[var(--text-muted)]">
                   {isId ? 'Builder baru' : 'New builder'}
                 </span>
               )}
@@ -1576,7 +1577,7 @@ export function ExploreSection({
                               {role.role_title}
                             </p>
                             {matchSkills.length > 0 && (
-                              <p className="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--sf-emerald-soft)]">
+                              <p className="mt-0.5 font-mono text-xs font-medium tabular-nums text-[var(--sf-emerald-soft)]">
                                 {isId
                                   ? `${fit.scorePercentage}% kecocokan skill (${fit.matchedCount}/${fit.totalCount})`
                                   : `${fit.scorePercentage}% skill match (${fit.matchedCount}/${fit.totalCount})`}
@@ -1599,7 +1600,7 @@ export function ExploreSection({
                             {role.required_skills.slice(0, 6).map((skill) => (
                               <span
                                 key={skill}
-                                className="max-w-full truncate rounded bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                                className="max-w-full truncate rounded bg-[var(--sf-surface-subtle)] px-2 py-0.5 text-xs text-[var(--text-secondary)]"
                               >
                                 {skill}
                               </span>
