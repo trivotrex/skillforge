@@ -43,7 +43,6 @@ import { RoleApplyModal } from '@/components/RoleApplyModal';
 import { ProfileAvatar } from '@/components/profile/ProfileMedia';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown';
 import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { getLocaleTag, translateCategory, translateHeroTrack, translateRoleFilter } from '@/lib/i18n';
 import { calculateSkillMatch } from '@/lib/matchmaking';
@@ -135,12 +134,8 @@ export function ExploreSection({
   const isGuest = !authLoading && !user;
   const { language, isId } = useLanguage();
   const showDelayedSkeleton = useDelayedLoading(isLoading, 300);
-  const {
-    visible: filterBarVisible,
-    onFocusCapture: onFilterBarFocus,
-    onBlurCapture: onFilterBarBlur,
-  } = useHideOnScrollDown({ minScrollY: 220, delta: 12 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -220,6 +215,17 @@ export function ExploreSection({
     }
     return [{ value: 'All', label: isId ? 'Semua kategori' : 'All categories' }, ...base, ...extras];
   }, [isId, language, projects]);
+
+  const majorDivisionOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: 'all', label: isId ? 'Semua jurusan' : 'All majors' },
+      ...MAJOR_DIVISIONS.map((division) => ({
+        value: division,
+        label: translateMajorDivision(division, isId),
+      })),
+    ],
+    [isId]
+  );
 
   const nonExpiredProjects = useMemo(
     () => projects.filter((project) => !isProjectExpired(project)),
@@ -391,12 +397,19 @@ export function ExploreSection({
     (campusName ? 1 : 0) +
     (query ? 1 : 0);
 
-  const mobileSheetFilterCount =
-    (heroTrack !== 'all' ? 1 : 0) +
-    (category !== 'All' ? 1 : 0) +
+  const advancedFilterCount =
     (selectedSkills.length > 0 ? 1 : 0) +
     (openOnly ? 1 : 0) +
     (posterOnly ? 1 : 0) +
+    (majorFilter !== 'all' ? 1 : 0) +
+    (nearUcOnly ? 1 : 0) +
+    (verifiedOnly ? 1 : 0) +
+    (freeOnly ? 1 : 0);
+
+  const mobileSheetFilterCount =
+    (heroTrack !== 'all' ? 1 : 0) +
+    (category !== 'All' ? 1 : 0) +
+    advancedFilterCount +
     (campusName ? 1 : 0) +
     (sort !== 'recommended' ? 1 : 0);
 
@@ -478,18 +491,10 @@ export function ExploreSection({
           </div>
         </div>
 
-        {/* Sticky Command & Filter Bar — hides on scroll down, reveals on scroll up */}
-        <div
-          onFocusCapture={onFilterBarFocus}
-          onBlurCapture={onFilterBarBlur}
-          className={`sticky top-14 z-30 -mx-4 mt-5 border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] px-4 py-2.5 backdrop-blur-xl transition-[transform,opacity] duration-200 ease-out sm:-mx-6 sm:mt-6 sm:px-6 lg:py-3 ${
-            filterBarVisible
-              ? 'translate-y-0 opacity-100'
-              : 'pointer-events-none -translate-y-full opacity-0'
-          }`}
-        >
+        {/* Command & Filter Bar — scrolls naturally with the page */}
+        <div className="mt-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 p-3 sm:mt-6 sm:p-3.5">
           {isGuest ? (
-            <div className="mx-auto flex max-w-7xl flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2.5 text-xs text-[var(--text-secondary)]">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--sf-action)]">
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -557,7 +562,7 @@ export function ExploreSection({
               </button>
             </div>
 
-            <div className="sf-no-scrollbar -mx-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-4 pb-0.5">
+            <div className="sf-no-scrollbar -mx-3 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-3 pb-0.5">
               <button
                 type="button"
                 aria-pressed={quickFilter === null}
@@ -605,10 +610,9 @@ export function ExploreSection({
             </div>
           </div>
 
-          {/* Desktop Command & Filter Bar (lg:) */}
+          {/* Desktop Simplified 2-Row Filter Bar (lg:) */}
           <div className="hidden lg:block">
             <CommandSearchBar
-              className="mx-auto max-w-7xl"
               value={searchInput}
               onChange={setSearchInput}
               onClear={() => setSearchInput('')}
@@ -633,10 +637,10 @@ export function ExploreSection({
                 onChange={(next) => {
                   setCategory(next);
                   setHeroTrack('all');
-    setMajorFilter('all');
-    setNearUcOnly(false);
-    setVerifiedOnly(false);
-    setFreeOnly(false);
+                  setMajorFilter('all');
+                  setNearUcOnly(false);
+                  setVerifiedOnly(false);
+                  setFreeOnly(false);
                 }}
                 options={categoryOptions}
                 searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
@@ -652,6 +656,25 @@ export function ExploreSection({
                 ariaLabel={isId ? 'Urutkan proyek' : 'Sort projects'}
               />
 
+              <button
+                type="button"
+                aria-expanded={moreFiltersOpen}
+                onClick={() => setMoreFiltersOpen((prev) => !prev)}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+                  moreFiltersOpen || advancedFilterCount > 0
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                <span>{isId ? 'Filter' : 'Filters'}</span>
+                {advancedFilterCount > 0 && (
+                  <span className="sf-on-action inline-flex h-4 min-w-4 items-center justify-center rounded bg-[var(--sf-action)] px-1 text-[10px] font-bold tabular-nums">
+                    {advancedFilterCount}
+                  </span>
+                )}
+              </button>
+
               {activeFilterCount > 0 && (
                 <button
                   type="button"
@@ -664,7 +687,20 @@ export function ExploreSection({
               )}
             </CommandSearchBar>
 
-            <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center gap-1.5">
+            {/* Row 2: Compact Quick Track Pills */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={quickFilter === null}
+                onClick={() => setQuickFilter(null)}
+                className={`inline-flex h-8 items-center rounded-md border px-2.5 text-xs font-medium transition-colors ${
+                  quickFilter === null
+                    ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {isId ? 'Semua jalur' : 'All tracks'}
+              </button>
               {QUICK_FILTERS.map((filter) => (
                 <TactileCheckPill
                   key={filter.id}
@@ -676,50 +712,6 @@ export function ExploreSection({
                   {translateRoleFilter(filter.id, language)}
                 </TactileCheckPill>
               ))}
-              <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-[var(--border-subtle)] sm:inline-block" />
-              <SkillCombobox
-                compact
-                maxChipsPreview={2}
-                value={selectedSkills}
-                onChange={setSelectedSkills}
-                placeholder={isId ? 'Skill' : 'Skills'}
-                ariaLabel={isId ? 'Filter proyek berdasarkan skill' : 'Filter projects by skills'}
-                className="w-full sm:w-72"
-              />
-              <TactileCheckPill
-                selected={openOnly}
-                onClick={() => setOpenOnly((prev) => !prev)}
-              >
-                {isId ? 'Proyek terbuka' : 'Open projects'}
-              </TactileCheckPill>
-              <TactileCheckPill
-                selected={posterOnly}
-                onClick={() => setPosterOnly((prev) => !prev)}
-              >
-                <FileImage className="h-3.5 w-3.5" aria-hidden="true" />
-                {isId ? 'Hanya poster' : 'Posters only'}
-              </TactileCheckPill>
-              <TactileCheckPill
-                selected={nearUcOnly}
-                onClick={() => setNearUcOnly((prev) => !prev)}
-              >
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                {isId ? 'Dekat UC · Jatim' : 'Near UC'}
-              </TactileCheckPill>
-              <TactileCheckPill
-                selected={verifiedOnly}
-                onClick={() => setVerifiedOnly((prev) => !prev)}
-              >
-                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                {isId ? 'Terverifikasi' : 'Verified'}
-              </TactileCheckPill>
-              <TactileCheckPill
-                selected={freeOnly}
-                onClick={() => setFreeOnly((prev) => !prev)}
-              >
-                <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
-                {isId ? 'Gratis' : 'Free'}
-              </TactileCheckPill>
               {activeHeroTrackLabel && (
                 <button
                   type="button"
@@ -732,19 +724,63 @@ export function ExploreSection({
               )}
             </div>
 
-            <div className="mx-auto mt-2 flex max-w-7xl flex-wrap items-center gap-1.5">
-              {MAJOR_DIVISIONS.map((division) => (
+            {/* Expandable Advanced Filters Drawer (closed by default) */}
+            {moreFiltersOpen && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
+                <SkillCombobox
+                  compact
+                  maxChipsPreview={2}
+                  value={selectedSkills}
+                  onChange={setSelectedSkills}
+                  placeholder={isId ? 'Filter skill...' : 'Filter skills...'}
+                  ariaLabel={isId ? 'Filter proyek berdasarkan skill' : 'Filter projects by skills'}
+                  className="w-60"
+                />
+                <CustomSelect
+                  size="sm"
+                  searchable={false}
+                  value={majorFilter}
+                  onChange={(val) => setMajorFilter(val as 'all' | CompetitionMajorDivision)}
+                  options={majorDivisionOptions}
+                  ariaLabel={isId ? 'Filter berdasarkan jurusan' : 'Filter by major'}
+                />
+                <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-[var(--border-subtle)]" />
                 <TactileCheckPill
-                  key={division}
-                  selected={majorFilter === division}
-                  onClick={() =>
-                    setMajorFilter((current) => (current === division ? 'all' : division))
-                  }
+                  selected={openOnly}
+                  onClick={() => setOpenOnly((prev) => !prev)}
                 >
-                  {translateMajorDivision(division, isId)}
+                  {isId ? 'Proyek terbuka' : 'Open projects'}
                 </TactileCheckPill>
-              ))}
-            </div>
+                <TactileCheckPill
+                  selected={posterOnly}
+                  onClick={() => setPosterOnly((prev) => !prev)}
+                >
+                  <FileImage className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isId ? 'Hanya poster' : 'Posters only'}
+                </TactileCheckPill>
+                <TactileCheckPill
+                  selected={nearUcOnly}
+                  onClick={() => setNearUcOnly((prev) => !prev)}
+                >
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isId ? 'Dekat UC · Jatim' : 'Near UC'}
+                </TactileCheckPill>
+                <TactileCheckPill
+                  selected={verifiedOnly}
+                  onClick={() => setVerifiedOnly((prev) => !prev)}
+                >
+                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isId ? 'Terverifikasi' : 'Verified'}
+                </TactileCheckPill>
+                <TactileCheckPill
+                  selected={freeOnly}
+                  onClick={() => setFreeOnly((prev) => !prev)}
+                >
+                  <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isId ? 'Gratis' : 'Free'}
+                </TactileCheckPill>
+              </div>
+            )}
           </div>
             </>
           )}
@@ -970,13 +1006,7 @@ export function ExploreSection({
 
             {/* Right Pane: Independently Scrollable Live Project & Role Inspector (desktop lg: only; mobile uses bottom sheet) */}
             {selectedProject && (
-              <div
-                className={`hidden lg:col-span-5 lg:sticky lg:block lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:transition-[top,max-height] lg:duration-200 ${
-                  filterBarVisible
-                    ? 'lg:top-52 lg:max-h-[calc(100vh-14rem)]'
-                    : 'lg:top-[72px] lg:max-h-[calc(100vh-5.5rem)]'
-                }`}
-              >
+              <div className="hidden lg:col-span-5 lg:sticky lg:top-[72px] lg:block lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
                 <div
                   key={selectedProject.id}
                   className={`sf-tab-enter sf-surface rounded-2xl p-5 sm:p-6 ${
@@ -1233,10 +1263,10 @@ export function ExploreSection({
               onChange={(next) => {
                 setCategory(next);
                 setHeroTrack('all');
-    setMajorFilter('all');
-    setNearUcOnly(false);
-    setVerifiedOnly(false);
-    setFreeOnly(false);
+                setMajorFilter('all');
+                setNearUcOnly(false);
+                setVerifiedOnly(false);
+                setFreeOnly(false);
               }}
               options={categoryOptions}
               searchPlaceholder={isId ? 'Cari kategori...' : 'Search categories...'}
@@ -1256,6 +1286,21 @@ export function ExploreSection({
               onChange={(val) => setSort(val as typeof sort)}
               options={sortOptions}
               ariaLabel={isId ? 'Urutkan proyek' : 'Sort projects'}
+              className="w-full"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              {isId ? 'Jurusan' : 'Major'}
+            </label>
+            <CustomSelect
+              size="md"
+              searchable={false}
+              value={majorFilter}
+              onChange={(val) => setMajorFilter(val as 'all' | CompetitionMajorDivision)}
+              options={majorDivisionOptions}
+              ariaLabel={isId ? 'Filter berdasarkan jurusan' : 'Filter by major'}
               className="w-full"
             />
           </div>
@@ -1285,6 +1330,45 @@ export function ExploreSection({
             >
               <FileImage className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {isId ? 'Hanya poster' : 'Posters only'}
+            </button>
+            <button
+              type="button"
+              aria-pressed={nearUcOnly}
+              onClick={() => setNearUcOnly((prev) => !prev)}
+              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
+                nearUcOnly
+                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
+              }`}
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {isId ? 'Dekat UC · Jatim' : 'Near UC'}
+            </button>
+            <button
+              type="button"
+              aria-pressed={verifiedOnly}
+              onClick={() => setVerifiedOnly((prev) => !prev)}
+              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
+                verifiedOnly
+                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
+              }`}
+            >
+              <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {isId ? 'Terverifikasi' : 'Verified'}
+            </button>
+            <button
+              type="button"
+              aria-pressed={freeOnly}
+              onClick={() => setFreeOnly((prev) => !prev)}
+              className={`col-span-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors ${
+                freeOnly
+                  ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]'
+              }`}
+            >
+              <Ticket className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {isId ? 'Gratis' : 'Free'}
             </button>
           </div>
 

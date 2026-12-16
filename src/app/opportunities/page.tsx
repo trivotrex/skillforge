@@ -7,7 +7,6 @@ import { ArrowRight, BadgeCheck, Briefcase, Check, FileImage, Lock, MapPin, Sear
 import { dataService } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { useHideOnScrollDown } from '@/hooks/useHideOnScrollDown';
 import { translateCategory, translateRoleFilter } from '@/lib/i18n';
 import type { CompetitionMajorDivision, ProjectWithRoles } from '@/types/database';
 import { ProjectCard } from '@/components/ProjectCard';
@@ -39,11 +38,6 @@ function OpportunitiesContent() {
   const { user, profile, isLoading: authLoading } = useAuth();
   const isGuest = !authLoading && !user;
   const { language, isId } = useLanguage();
-  const {
-    visible: filterBarVisible,
-    onFocusCapture: onFilterBarFocus,
-    onBlurCapture: onFilterBarBlur,
-  } = useHideOnScrollDown({ minScrollY: 220, delta: 12 });
   const searchParams = useSearchParams();
   const campusParam = searchParams.get('campus');
   const roleParam = searchParams.get('role');
@@ -84,7 +78,29 @@ function OpportunitiesContent() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
   const [sortBy, setSortBy] = useState<BoardSort>('recommended');
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const majorDivisionOptions = useMemo<SelectOption[]>(
+    () => [
+      { value: 'all', label: isId ? 'Semua jurusan' : 'All majors' },
+      ...MAJOR_DIVISIONS.map((division) => ({
+        value: division,
+        label: translateMajorDivision(division, isId),
+      })),
+    ],
+    [isId]
+  );
+
+  const advancedFilterCount =
+    (selectedSkills.length > 0 ? 1 : 0) +
+    (bestMatch ? 1 : 0) +
+    (!openOnly ? 1 : 0) +
+    (posterOnly ? 1 : 0) +
+    (majorFilter !== 'all' ? 1 : 0) +
+    (nearUcOnly ? 1 : 0) +
+    (verifiedOnly ? 1 : 0) +
+    (freeOnly ? 1 : 0);
 
   useEffect(() => {
     if (campusParam) setCampusFilter(campusParam);
@@ -445,15 +461,7 @@ function OpportunitiesContent() {
         }
       />
 
-      <div
-        onFocusCapture={onFilterBarFocus}
-        onBlurCapture={onFilterBarBlur}
-        className={`sticky top-14 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] py-2.5 backdrop-blur-xl transition-[transform,opacity] duration-200 ease-out ${
-          filterBarVisible
-            ? 'translate-y-0 opacity-100'
-            : 'pointer-events-none -translate-y-full opacity-0'
-        }`}
-      >
+      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 py-3">
         <div className="container mx-auto max-w-7xl px-4 sm:px-6">
           {isGuest ? (
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -555,7 +563,7 @@ function OpportunitiesContent() {
             </div>
           </div>
 
-          {/* Desktop Filter Bar (md:) */}
+          {/* Desktop Simplified 2-Row Filter Bar (md:) */}
           <div className="hidden md:block">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-[210px] flex-1">
@@ -588,57 +596,6 @@ function OpportunitiesContent() {
                 ariaLabel={isId ? 'Filter berdasarkan kategori' : 'Filter by category'}
               />
 
-              <button
-                type="button"
-                aria-pressed={bestMatch}
-                disabled={!canMatch}
-                onClick={() => setBestMatch((value) => !value)}
-                title={
-                  canMatch
-                    ? isId
-                      ? 'Filter berdasarkan kecocokan skill'
-                      : 'Filter by skill match'
-                    : isId
-                      ? 'Tambahkan skill di profilmu untuk memakai ini'
-                      : 'Add skills to your profile to use this'
-                }
-                className={`h-10 rounded-md border px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                  bestMatch
-                    ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
-                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                }`}
-              >
-                {isId ? 'Paling cocok' : 'Best match'}
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={openOnly}
-                onClick={() => setOpenOnly((value) => !value)}
-                className={`inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
-                  openOnly
-                    ? 'border-sf-emerald/35 bg-sf-emerald/10 text-sf-emerald-soft'
-                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                }`}
-              >
-                {openOnly && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                {isId ? 'Proyek terbuka' : 'Open projects'}
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={posterOnly}
-                onClick={() => setPosterOnly((value) => !value)}
-                className={`inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
-                  posterOnly
-                    ? 'border-sf-action/45 bg-sf-action/12 text-sf-foreground'
-                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                }`}
-              >
-                <FileImage className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {isId ? 'Hanya poster' : 'Posters only'}
-              </button>
-
               <CustomSelect
                 size="md"
                 searchable={false}
@@ -647,9 +604,40 @@ function OpportunitiesContent() {
                 options={sortOptions}
                 ariaLabel={isId ? 'Urutkan peluang' : 'Sort opportunities'}
               />
+
+              <button
+                type="button"
+                aria-expanded={moreFiltersOpen}
+                onClick={() => setMoreFiltersOpen((prev) => !prev)}
+                className={`inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                  moreFiltersOpen || advancedFilterCount > 0
+                    ? 'border-sf-action/45 bg-sf-action/12 text-sf-foreground'
+                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sf-action)]" aria-hidden="true" />
+                <span>{isId ? 'Filter' : 'Filters'}</span>
+                {advancedFilterCount > 0 && (
+                  <span className="sf-on-action inline-flex h-4 min-w-4 items-center justify-center rounded bg-[var(--sf-action)] px-1 text-[10px] font-bold tabular-nums">
+                    {advancedFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex h-10 items-center gap-1 rounded-md border border-sf-border bg-sf-surface px-3 text-xs font-medium text-sf-muted hover:text-sf-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isId ? 'Atur ulang' : 'Reset'}
+                </button>
+              )}
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {/* Row 2: Compact Role Track Pills */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               {ROLE_FILTERS.map((filter) => (
                 <button
                   key={filter.label}
@@ -665,101 +653,118 @@ function OpportunitiesContent() {
                   {translateRoleFilter(filter.label, language)}
                 </button>
               ))}
-
-              <SkillCombobox
-                compact
-                maxChipsPreview={2}
-                value={selectedSkills}
-                onChange={setSelectedSkills}
-                placeholder={isId ? 'Skill' : 'Skills'}
-                ariaLabel={isId ? 'Filter peluang berdasarkan skill' : 'Filter opportunities by skills'}
-                className="w-full sm:w-72"
-              />
-
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-sf-muted hover:text-sf-foreground"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  {isId ? 'Atur ulang' : 'Reset'} ({activeFilterCount})
-                </button>
-              )}
             </div>
 
-            {/* Major Division & Quick Competition Filter Row */}
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-sf-border pt-2.5">
-              <button
-                type="button"
-                aria-pressed={majorFilter === 'all'}
-                onClick={() => setMajorFilter('all')}
-                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  majorFilter === 'all'
-                    ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
-                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                }`}
-              >
-                {isId ? 'Semua Jurusan' : 'All Majors'}
-              </button>
-              {MAJOR_DIVISIONS.map((division) => (
+            {/* Expandable Advanced Filters Drawer (closed by default) */}
+            {moreFiltersOpen && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-sf-border pt-3">
+                <SkillCombobox
+                  compact
+                  maxChipsPreview={2}
+                  value={selectedSkills}
+                  onChange={setSelectedSkills}
+                  placeholder={isId ? 'Filter skill...' : 'Filter skills...'}
+                  ariaLabel={isId ? 'Filter peluang berdasarkan skill' : 'Filter opportunities by skills'}
+                  className="w-60"
+                />
+                <CustomSelect
+                  size="sm"
+                  searchable={false}
+                  value={majorFilter}
+                  onChange={(val) => setMajorFilter(val as 'all' | CompetitionMajorDivision)}
+                  options={majorDivisionOptions}
+                  ariaLabel={isId ? 'Filter berdasarkan jurusan' : 'Filter by major'}
+                />
+                <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-sf-border" />
                 <button
-                  key={division}
                   type="button"
-                  aria-pressed={majorFilter === division}
-                  onClick={() =>
-                    setMajorFilter((current) => (current === division ? 'all' : division))
+                  aria-pressed={bestMatch}
+                  disabled={!canMatch}
+                  onClick={() => setBestMatch((value) => !value)}
+                  title={
+                    canMatch
+                      ? isId
+                        ? 'Filter berdasarkan kecocokan skill'
+                        : 'Filter by skill match'
+                      : isId
+                        ? 'Tambahkan skill di profilmu untuk memakai ini'
+                        : 'Add skills to your profile to use this'
                   }
-                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    majorFilter === division
+                  className={`h-8 rounded-md border px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    bestMatch
                       ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
                       : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
                   }`}
                 >
-                  {translateMajorDivision(division, isId)}
+                  {isId ? 'Paling cocok' : 'Best match'}
                 </button>
-              ))}
-              <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-sf-border sm:inline-block" />
-              <button
-                type="button"
-                aria-pressed={nearUcOnly}
-                onClick={() => setNearUcOnly((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  nearUcOnly
-                    ? 'border-sf-action/45 bg-sf-action/12 text-sf-action'
-                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                }`}
-              >
-                <MapPin className="h-3 w-3" aria-hidden="true" />
-                {isId ? 'Dekat UC · Jatim' : 'Near UC · East Java'}
-              </button>
-              <button
-                type="button"
-                aria-pressed={verifiedOnly}
-                onClick={() => setVerifiedOnly((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  verifiedOnly
-                    ? 'border-sf-emerald/40 bg-sf-emerald/12 text-sf-emerald-soft'
-                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                }`}
-              >
-                <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-                {isId ? 'Resmi Terverifikasi' : 'Verified Official'}
-              </button>
-              <button
-                type="button"
-                aria-pressed={freeOnly}
-                onClick={() => setFreeOnly((v) => !v)}
-                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  freeOnly
-                    ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
-                    : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
-                }`}
-              >
-                <Ticket className="h-3 w-3" aria-hidden="true" />
-                {isId ? 'Gratis' : 'Free'}
-              </button>
-            </div>
+                <button
+                  type="button"
+                  aria-pressed={openOnly}
+                  onClick={() => setOpenOnly((value) => !value)}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                    openOnly
+                      ? 'border-sf-emerald/35 bg-sf-emerald/10 text-sf-emerald-soft'
+                      : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                  }`}
+                >
+                  {openOnly && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  {isId ? 'Proyek terbuka' : 'Open projects'}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={posterOnly}
+                  onClick={() => setPosterOnly((value) => !value)}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                    posterOnly
+                      ? 'border-sf-action/45 bg-sf-action/12 text-sf-foreground'
+                      : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                  }`}
+                >
+                  <FileImage className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {isId ? 'Hanya poster' : 'Posters only'}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={nearUcOnly}
+                  onClick={() => setNearUcOnly((v) => !v)}
+                  className={`inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                    nearUcOnly
+                      ? 'border-sf-action/45 bg-sf-action/12 text-sf-action'
+                      : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                  }`}
+                >
+                  <MapPin className="h-3 w-3" aria-hidden="true" />
+                  {isId ? 'Dekat UC · Jatim' : 'Near UC · East Java'}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={verifiedOnly}
+                  onClick={() => setVerifiedOnly((v) => !v)}
+                  className={`inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                    verifiedOnly
+                      ? 'border-sf-emerald/40 bg-sf-emerald/12 text-sf-emerald-soft'
+                      : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                  }`}
+                >
+                  <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+                  {isId ? 'Resmi Terverifikasi' : 'Verified Official'}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={freeOnly}
+                  onClick={() => setFreeOnly((v) => !v)}
+                  className={`inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                    freeOnly
+                      ? 'border-sf-action/40 bg-sf-action/10 text-sf-foreground'
+                      : 'border-sf-border bg-sf-surface text-sf-muted hover:text-sf-foreground'
+                  }`}
+                >
+                  <Ticket className="h-3 w-3" aria-hidden="true" />
+                  {isId ? 'Gratis' : 'Free'}
+                </button>
+              </div>
+            )}
           </div>
             </>
           )}
