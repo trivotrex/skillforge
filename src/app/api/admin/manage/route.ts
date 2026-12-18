@@ -1,9 +1,80 @@
 import { NextResponse } from 'next/server';
+import {
+  curatedIdToUuid,
+  getCuratedCompetitionById,
+  isUuid,
+} from '@/lib/curatedCompetitions';
 import { PROJECT_DESCRIPTION_MAX_LENGTH, PROJECT_TITLE_MAX_LENGTH } from '@/lib/projectLimits';
 import { getRequestUser } from '@/lib/serverAuth';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 
 export const runtime = 'nodejs';
+
+async function upsertCuratedProject(
+  admin: ReturnType<typeof getSupabaseAdmin>,
+  curatedId: string,
+  fallbackCreatorId: string,
+  overrides: Record<string, unknown>
+): Promise<{ dbId: string; error: string | null }> {
+  const curated = getCuratedCompetitionById(curatedId);
+  if (!curated) {
+    return { dbId: curatedId, error: 'Project not found.' };
+  }
+  const dbId = curatedIdToUuid(curated.id);
+
+  const basePayload: Record<string, unknown> = {
+    id: dbId,
+    creator_id: fallbackCreatorId,
+    university_id: curated.university_id ?? null,
+    title: curated.title,
+    description: curated.description,
+    category: curated.category,
+    status: curated.status,
+    application_deadline: curated.application_deadline ?? null,
+    time_commitment: curated.time_commitment ?? '',
+    team_size: curated.team_size ?? 4,
+    is_cross_campus: curated.is_cross_campus ?? true,
+    poster_url: curated.poster_url ?? null,
+    cta_label: curated.cta_label ?? null,
+    cta_url: curated.cta_url ?? curated.competition_meta?.registration_url ?? null,
+    is_official: Boolean(curated.is_official),
+    official_label: curated.official_label ?? null,
+    is_pinned: Boolean(curated.is_pinned),
+    ...overrides,
+  };
+
+  const attemptPayload: Record<string, unknown> = { ...basePayload };
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const { error } = await admin
+      .from('organizations_or_projects')
+      .upsert(attemptPayload, { onConflict: 'id' });
+    if (!error) {
+      return { dbId, error: null };
+    }
+    const msg = error.message || '';
+    if (/cta_label|cta_url/i.test(msg)) {
+      delete attemptPayload.cta_label;
+      delete attemptPayload.cta_url;
+      continue;
+    }
+    if (/poster_url/i.test(msg)) {
+      delete attemptPayload.poster_url;
+      continue;
+    }
+    if (/card_theme|card_effects/i.test(msg)) {
+      delete attemptPayload.card_theme;
+      delete attemptPayload.card_effects;
+      continue;
+    }
+    if (/required_applicant_fields/i.test(msg)) {
+      delete attemptPayload.required_applicant_fields;
+      continue;
+    }
+    return { dbId, error: msg };
+  }
+
+  return { dbId, error: 'Could not save curated project.' };
+}
 
 export async function GET(request: Request) {
   try {
@@ -156,6 +227,8 @@ export async function POST(request: Request) {
         'is_cross_campus',
         'banner_url',
         'poster_url',
+        'cta_label',
+        'cta_url',
         'cover_seed',
         'is_pro_highlighted',
         'is_official',
@@ -195,22 +268,53 @@ export async function POST(request: Request) {
         );
       }
 
-      const { error: updateErr } = await admin
-        .from('organizations_or_projects')
-        .update(safeUpdate)
-        .eq('id', projectId);
-
-      if (updateErr) {
-        if ('poster_url' in safeUpdate && /poster_url/i.test(updateErr.message || '')) {
-          delete safeUpdate.poster_url;
-          const { error: retryErr } = await admin
+      let resolvedProjectId = projectId;
+      if (!isUuid(projectId)) {
+        const { dbId, error: curatedErr } = await upsertCuratedProject(
+          admin,
+          projectId,
+          auth.user.id,
+          safeUpdate
+        );
+        if (curatedErr) {
+          return NextResponse.json({ error: curatedErr }, { status: 500 });
+        }
+        resolvedProjectId = dbId;
+      } else {
+        const attemptUpdate: Record<string, unknown> = { ...safeUpdate };
+        let updateErr: { message?: string } | null = null;
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          const { error } = await admin
             .from('organizations_or_projects')
-            .update(safeUpdate)
+            .update(attemptUpdate)
             .eq('id', projectId);
-          if (retryErr) {
-            return NextResponse.json({ error: retryErr.message }, { status: 500 });
+          if (!error) {
+            updateErr = null;
+            break;
           }
-        } else {
+          updateErr = error;
+          const msg = error.message || '';
+          if (/cta_label|cta_url/i.test(msg)) {
+            delete attemptUpdate.cta_label;
+            delete attemptUpdate.cta_url;
+            continue;
+          }
+          if (/poster_url/i.test(msg)) {
+            delete attemptUpdate.poster_url;
+            continue;
+          }
+          if (/card_theme|card_effects/i.test(msg)) {
+            delete attemptUpdate.card_theme;
+            delete attemptUpdate.card_effects;
+            continue;
+          }
+          if (/required_applicant_fields/i.test(msg)) {
+            delete attemptUpdate.required_applicant_fields;
+            continue;
+          }
+          break;
+        }
+        if (updateErr) {
           return NextResponse.json({ error: updateErr.message }, { status: 500 });
         }
       }
@@ -229,7 +333,7 @@ export async function POST(request: Request) {
         for (const role of body.roles) {
           if (role.isNew || !role.id) {
             const { error: insertErr } = await admin.from('roles_needed').insert({
-              project_id: projectId,
+              project_id: resolvedProjectId,
               role_title: role.role_title,
               required_skills: role.required_skills,
               status: role.status,
@@ -253,7 +357,7 @@ export async function POST(request: Request) {
         }
       }
 
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ success: true, projectId: resolvedProjectId });
     }
 
     if (body.action === 'delete_project') {
@@ -569,6 +673,15 @@ export async function POST(request: Request) {
       if (!projectId) {
         return NextResponse.json({ error: 'Missing projectId.' }, { status: 400 });
       }
+      if (!isUuid(projectId)) {
+        const { error } = await upsertCuratedProject(admin, projectId, auth.user.id, {
+          is_pinned: Boolean(body.isPinned),
+        });
+        if (error) {
+          return NextResponse.json({ error }, { status: 500 });
+        }
+        return NextResponse.json({ success: true, is_pinned: Boolean(body.isPinned), promoted: true });
+      }
       const { error } = await admin
         .from('organizations_or_projects')
         .update({ is_pinned: Boolean(body.isPinned) })
@@ -585,13 +698,22 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Missing projectId.' }, { status: 400 });
       }
       const nextOfficial = Boolean(body.isOfficial);
+      const nextOfficialLabel = nextOfficial ? (body.officialLabel || 'Official').trim() : null;
+      if (!isUuid(projectId)) {
+        const { error } = await upsertCuratedProject(admin, projectId, auth.user.id, {
+          is_official: nextOfficial,
+          official_label: nextOfficialLabel,
+        });
+        if (error) {
+          return NextResponse.json({ error }, { status: 500 });
+        }
+        return NextResponse.json({ success: true, is_official: nextOfficial, promoted: true });
+      }
       const { error } = await admin
         .from('organizations_or_projects')
         .update({
           is_official: nextOfficial,
-          official_label: nextOfficial
-            ? (body.officialLabel || 'Official').trim()
-            : null,
+          official_label: nextOfficialLabel,
         })
         .eq('id', projectId);
       if (error) {

@@ -288,9 +288,9 @@ export function ProjectEditorModal({
       setIsSaving(true);
       setError(null);
 
-      const isAdminEditingOther = Boolean(isAdmin && user?.id !== project.creator_id);
+      const useAdminEndpoint = Boolean(isAdmin);
 
-      if (isAdminEditingOther) {
+      if (useAdminEndpoint) {
         const {
           data: { session },
         } = await supabase.auth.getSession();

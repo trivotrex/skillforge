@@ -35,15 +35,19 @@ import {
 } from './initialData';
 import { PRESEEDED_UNIVERSITIES, resolveUniversityByEmail } from './universities';
 import {
+  curatedIdToUuid,
   getActiveCuratedCompetitions,
   getCuratedCompetitionById,
 } from './curatedCompetitions';
 
 function mergeCuratedCompetitions(projects: ProjectWithRoles[]): ProjectWithRoles[] {
-  const existingIds = new Set(projects.map((p) => p.id));
+  const existingIds = new Set(projects.map((p) => p.id.toLowerCase()));
   const existingTitles = new Set(projects.map((p) => p.title.trim().toLowerCase()));
   const curated = getActiveCuratedCompetitions().filter(
-    (comp) => !existingIds.has(comp.id) && !existingTitles.has(comp.title.trim().toLowerCase())
+    (comp) =>
+      !existingIds.has(comp.id.toLowerCase()) &&
+      !existingIds.has(curatedIdToUuid(comp.id).toLowerCase()) &&
+      !existingTitles.has(comp.title.trim().toLowerCase())
   );
   return [...projects, ...curated];
 }
@@ -542,30 +546,34 @@ export const dataService = {
 
   async getProjectById(id: string): Promise<ProjectWithRoles | null> {
     const curated = getCuratedCompetitionById(id);
-    if (curated) return curated;
+    const dbLookupId = curated ? curatedIdToUuid(curated.id) : id;
 
     if (isSupabaseConfigured()) {
       const { data: proj, error: projError } = await supabase
         .from('organizations_or_projects')
         .select('*, creator:profiles(*), university:universities(*)')
-        .eq('id', id)
-        .single();
+        .eq('id', dbLookupId)
+        .maybeSingle();
 
-      if (projError || !proj) return null;
-      if (isFillerProject(proj)) return null;
+      if (!projError && proj && !isFillerProject(proj)) {
+        const { data: roles } = await supabase
+          .from('roles_needed')
+          .select('*')
+          .eq('project_id', dbLookupId);
 
-      const { data: roles } = await supabase
-        .from('roles_needed')
-        .select('*')
-        .eq('project_id', id);
+        return withoutFillerRoles(
+          withOwnerTier({
+            ...proj,
+            roles: roles || [],
+          }) as ProjectWithRoles
+        );
+      }
 
-      return withoutFillerRoles(
-        withOwnerTier({
-          ...proj,
-          roles: roles || [],
-        }) as ProjectWithRoles
-      );
+      if (curated) return curated;
+      return null;
     }
+
+    if (curated) return curated;
 
     const projects = await this.getProjects();
     return projects.find((p) => p.id === id) || null;

@@ -1826,6 +1826,48 @@ export function getCuratedCompetitionById(id: string): ProjectWithRoles | null {
   return CURATED_INDONESIAN_COMPETITIONS.find((competition) => competition.id === id) ?? null;
 }
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string): boolean {
+  return UUID_PATTERN.test(value.trim());
+}
+
+function fnv1a32(input: string, seed: number): number {
+  let hash = seed >>> 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Deterministically maps a static curated competition ID (e.g. `curated-comp-...`)
+ * into a valid RFC-4122 v5-formatted UUID so admin edits persist cleanly in
+ * `organizations_or_projects` and automatically override the static seed.
+ */
+export function curatedIdToUuid(curatedId: string): string {
+  const key = curatedId.trim();
+  if (isUuid(key)) return key.toLowerCase();
+  const h1 = fnv1a32(`sf:curated:1:${key}`, 0x811c9dc5);
+  const h2 = fnv1a32(`sf:curated:2:${key}`, 0x811c9dc5);
+  const h3 = fnv1a32(`sf:curated:3:${key}`, 0x811c9dc5);
+  const h4 = fnv1a32(`sf:curated:4:${key}`, 0x811c9dc5);
+  const hex =
+    h1.toString(16).padStart(8, '0') +
+    h2.toString(16).padStart(8, '0') +
+    h3.toString(16).padStart(8, '0') +
+    h4.toString(16).padStart(8, '0');
+  const part1 = hex.slice(0, 8);
+  const part2 = hex.slice(8, 12);
+  const part3 = `5${hex.slice(13, 16)}`;
+  const variantNibble = ((parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(16);
+  const part4 = `${variantNibble}${hex.slice(17, 20)}`;
+  const part5 = hex.slice(20, 32);
+  return `${part1}-${part2}-${part3}-${part4}-${part5}`;
+}
+
 /**
  * Builds a single lowercase searchable string across all competition metadata
  * (keywords, major division, sub-track, prize pool, fee, team capacity,

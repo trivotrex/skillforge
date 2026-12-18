@@ -31,7 +31,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { getLocaleTag, translateCategory, translateTierLabel } from '@/lib/i18n';
-import { getActiveCuratedCompetitions } from '@/lib/curatedCompetitions';
+import { curatedIdToUuid, getActiveCuratedCompetitions } from '@/lib/curatedCompetitions';
 import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { supabase } from '@/lib/supabaseClient';
 import { isProjectBoosted } from '@/lib/subscription';
@@ -851,10 +851,13 @@ export default function AdminDashboardPage() {
   const q = query.trim().toLowerCase();
 
   const externalPosters = useMemo(() => {
-    const existingIds = new Set(projects.map((p) => p.id));
+    const existingIds = new Set(projects.map((p) => p.id.toLowerCase()));
     const existingTitles = new Set(projects.map((p) => p.title.trim().toLowerCase()));
     return getActiveCuratedCompetitions().filter(
-      (comp) => !existingIds.has(comp.id) && !existingTitles.has(comp.title.trim().toLowerCase())
+      (comp) =>
+        !existingIds.has(comp.id.toLowerCase()) &&
+        !existingIds.has(curatedIdToUuid(comp.id).toLowerCase()) &&
+        !existingTitles.has(comp.title.trim().toLowerCase())
     );
   }, [projects]);
 
@@ -1304,9 +1307,59 @@ export default function AdminDashboardPage() {
 
                       {isExternal ? (
                         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await handleTogglePin(project);
+                              void loadAdminData();
+                            }}
+                            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                              project.is_pinned
+                                ? 'border-[var(--sf-action)]/50 bg-[var(--sf-action-bg)]/15 text-[var(--sf-action)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <Pin className="h-3.5 w-3.5" />
+                            {project.is_pinned
+                              ? isId
+                                ? 'Lepas Semat'
+                                : 'Unpin'
+                              : isId
+                                ? 'Sematkan'
+                                : 'Pin'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await handleToggleOfficial(project);
+                              void loadAdminData();
+                            }}
+                            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                              project.is_official
+                                ? 'border-emerald-500/45 bg-emerald-500/15 text-[var(--sf-emerald-soft)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <BadgeCheck className="h-3.5 w-3.5" />
+                            {project.is_official
+                              ? isId
+                                ? 'Resmi'
+                                : 'Official'
+                              : isId
+                                ? 'Tandai Resmi'
+                                : 'Mark Official'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingProject(project)}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </button>
                           <Link
                             href={`/projects/${project.id}`}
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                             {isId ? 'Lihat' : 'View'}
