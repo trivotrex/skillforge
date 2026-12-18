@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ClipboardList,
   ExternalLink,
+  FileImage,
   Lock,
   Megaphone,
   Palette,
@@ -30,6 +31,8 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { getLocaleTag, translateCategory, translateTierLabel } from '@/lib/i18n';
+import { getActiveCuratedCompetitions } from '@/lib/curatedCompetitions';
+import { isValidMediaUrl } from '@/lib/mediaUpload';
 import { supabase } from '@/lib/supabaseClient';
 import { isProjectBoosted } from '@/lib/subscription';
 import { PROJECT_CATEGORIES } from '@/lib/taxonomy';
@@ -203,6 +206,7 @@ export default function AdminDashboardPage() {
   const [announcements, setAnnouncements] = useState<SiteAnnouncement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const [projectSourceFilter, setProjectSourceFilter] = useState<'all' | 'internal' | 'external'>('all');
 
   const [editingProject, setEditingProject] = useState<ProjectWithRoles | null>(null);
   const [boostTarget, setBoostTarget] = useState<ProjectWithRoles | null>(null);
@@ -846,16 +850,43 @@ export default function AdminDashboardPage() {
 
   const q = query.trim().toLowerCase();
 
-  const filteredProjects = useMemo(() => {
-    if (!q) return projects;
-    return projects.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        (p.creator?.full_name || '').toLowerCase().includes(q) ||
-        (p.official_label || '').toLowerCase().includes(q)
+  const externalPosters = useMemo(() => {
+    const existingIds = new Set(projects.map((p) => p.id));
+    const existingTitles = new Set(projects.map((p) => p.title.trim().toLowerCase()));
+    return getActiveCuratedCompetitions().filter(
+      (comp) => !existingIds.has(comp.id) && !existingTitles.has(comp.title.trim().toLowerCase())
     );
-  }, [projects, q]);
+  }, [projects]);
+
+  const combinedProjects = useMemo(() => {
+    const internalItems = projects.map((project) => ({
+      project,
+      source: 'internal' as const,
+      hasPoster: isValidMediaUrl(project.poster_url),
+    }));
+    const externalItems = externalPosters.map((project) => ({
+      project,
+      source: 'external' as const,
+      hasPoster: isValidMediaUrl(project.poster_url),
+    }));
+    return [...internalItems, ...externalItems];
+  }, [externalPosters, projects]);
+
+  const filteredProjects = useMemo(() => {
+    return combinedProjects.filter(({ project, source }) => {
+      if (projectSourceFilter !== 'all' && source !== projectSourceFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        project.title.toLowerCase().includes(q) ||
+        project.category.toLowerCase().includes(q) ||
+        (project.creator?.full_name || '').toLowerCase().includes(q) ||
+        (project.official_label || '').toLowerCase().includes(q) ||
+        source.includes(q)
+      );
+    });
+  }, [combinedProjects, projectSourceFilter, q]);
 
   const filteredProfiles = useMemo(() => {
     if (!q) return profiles;
@@ -893,18 +924,28 @@ export default function AdminDashboardPage() {
   );
 
   const stats = useMemo(() => {
+    const internalCount = projects.length;
+    const internalPostersCount = projects.filter((p) => isValidMediaUrl(p.poster_url)).length;
+    const externalPostersCount = externalPosters.length;
+    const totalPosters = internalPostersCount + externalPostersCount;
     const pinnedCount = projects.filter((p) => p.is_pinned).length;
-    const officialCount = projects.filter((p) => p.is_official).length;
+    const officialCount =
+      projects.filter((p) => p.is_official).length +
+      externalPosters.filter((p) => p.is_official).length;
     const activeAnnouncements = announcements.filter((a) => a.is_active).length;
     return {
-      totalProjects: projects.length,
+      totalProjects: internalCount + externalPostersCount,
+      internalCount,
+      internalPostersCount,
+      externalPostersCount,
+      totalPosters,
       pinnedCount,
       officialCount,
       totalUsers: profiles.length,
       pendingCommitteesCount,
       activeAnnouncements,
     };
-  }, [announcements, pendingCommitteesCount, profiles.length, projects]);
+  }, [announcements, externalPosters, pendingCommitteesCount, profiles.length, projects]);
 
   if (isAuthLoading) {
     return (
@@ -968,13 +1009,21 @@ export default function AdminDashboardPage() {
         {/* Metrics */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs text-[var(--text-muted)]">{isId ? 'Proyek' : 'Projects'}</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              {isId ? 'Proyek & Poster' : 'Projects & Posters'}
+            </p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
               {stats.totalProjects}
             </p>
             <p className="mt-0.5 text-xs tabular-nums text-[var(--text-secondary)]">
-              {stats.pinnedCount} {isId ? 'disematkan' : 'pinned'} · {stats.officialCount}{' '}
-              {isId ? 'resmi' : 'official'}
+              {stats.internalCount} internal · {stats.externalPostersCount}{' '}
+              {isId ? 'eksternal' : 'external'}
+            </p>
+            <p className="mt-0.5 text-[11px] tabular-nums text-[var(--text-muted)]">
+              {stats.totalPosters} {isId ? 'poster' : stats.totalPosters === 1 ? 'poster' : 'posters'} (
+              {stats.internalPostersCount} int · {stats.externalPostersCount}{' '}
+              {isId ? 'eks' : 'ext'}) · {stats.pinnedCount} {isId ? 'disematkan' : 'pinned'} ·{' '}
+              {stats.officialCount} {isId ? 'resmi' : 'official'}
             </p>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
@@ -1023,7 +1072,7 @@ export default function AdminDashboardPage() {
               }`}
             >
               <Briefcase className="h-3.5 w-3.5" />
-              {isId ? `Proyek (${projects.length})` : `Projects (${projects.length})`}
+              {isId ? `Proyek (${stats.totalProjects})` : `Projects (${stats.totalProjects})`}
             </button>
             <button
               type="button"
@@ -1116,14 +1165,58 @@ export default function AdminDashboardPage() {
           </div>
         ) : tab === 'projects' ? (
           <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)]/60 px-4 py-2.5">
+              <div className="inline-flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    {
+                      id: 'all',
+                      label: isId
+                        ? `Semua (${stats.totalProjects})`
+                        : `All (${stats.totalProjects})`,
+                    },
+                    {
+                      id: 'internal',
+                      label: isId
+                        ? `Internal (${stats.internalCount})`
+                        : `Internal (${stats.internalCount})`,
+                    },
+                    {
+                      id: 'external',
+                      label: isId
+                        ? `Poster Eksternal (${stats.externalPostersCount})`
+                        : `External Posters (${stats.externalPostersCount})`,
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setProjectSourceFilter(opt.id)}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                      projectSourceFilter === opt.id
+                        ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action)]/12 text-[var(--text-primary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-xs tabular-nums text-[var(--text-muted)]">
+                {stats.totalPosters}{' '}
+                {isId ? 'total poster' : stats.totalPosters === 1 ? 'total poster' : 'total posters'}
+              </span>
+            </div>
             {filteredProjects.length === 0 ? (
               <div className="p-10 text-center text-xs text-[var(--text-muted)]">
                 {isId ? 'Tidak ada proyek yang cocok.' : 'No matching projects.'}
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
-                {filteredProjects.map((project) => {
+                {filteredProjects.map(({ project, source, hasPoster }) => {
                   const boosted = isProjectBoosted(project);
+                  const isExternal = source === 'external';
                   return (
                     <div
                       key={project.id}
@@ -1138,6 +1231,27 @@ export default function AdminDashboardPage() {
                             {project.title}
                           </Link>
                           <StatusBadge status={project.status} size="sm" />
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${
+                              isExternal
+                                ? 'border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-300'
+                                : 'border-[var(--border-strong)] bg-[var(--bg-inset)] text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            {isExternal
+                              ? isId
+                                ? 'Eksternal · Kurasi'
+                                : 'External · Curated'
+                              : isId
+                                ? 'Internal · Platform'
+                                : 'Internal · Platform'}
+                          </span>
+                          {hasPoster && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                              <FileImage className="h-2.5 w-2.5" aria-hidden="true" />
+                              Poster
+                            </span>
+                          )}
                           {project.is_pinned && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-action)]/40 bg-[var(--sf-action-bg)]/12 px-2 py-0.5 text-xs font-semibold text-[var(--sf-action)]">
                               <Pin className="h-2.5 w-2.5" />
@@ -1158,90 +1272,124 @@ export default function AdminDashboardPage() {
                           )}
                         </div>
                         <p className="text-xs text-[var(--text-muted)]">
-                          {translateCategory(project.category, language)} ·{' '}
-                          {isId ? 'Ketua:' : 'Lead:'}{' '}
-                          {project.creator?.full_name || (isId ? 'Tidak diketahui' : 'Unknown')} ·{' '}
-                          {project.roles.length}{' '}
-                          {isId ? 'peran' : project.roles.length === 1 ? 'role' : 'roles'}
+                          {isExternal
+                            ? isId
+                              ? 'Poster eksternal'
+                              : 'External poster'
+                            : hasPoster
+                              ? isId
+                                ? 'Proyek internal (dengan poster)'
+                                : 'Internal project (with poster)'
+                              : isId
+                                ? 'Proyek internal'
+                                : 'Internal project'}{' '}
+                          · {translateCategory(project.category, language)} ·{' '}
+                          {isExternal
+                            ? isId
+                              ? 'Penyelenggara:'
+                              : 'Organizer:'
+                            : isId
+                              ? 'Ketua:'
+                              : 'Lead:'}{' '}
+                          {project.creator?.full_name || (isId ? 'Tidak diketahui' : 'Unknown')}
+                          {!isExternal && (
+                            <>
+                              {' '}
+                              · {project.roles.length}{' '}
+                              {isId ? 'peran' : project.roles.length === 1 ? 'role' : 'roles'}
+                            </>
+                          )}
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => void handleTogglePin(project)}
-                          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                            project.is_pinned
-                              ? 'border-[var(--sf-action)]/50 bg-[var(--sf-action-bg)]/15 text-[var(--sf-action)]'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <Pin className="h-3.5 w-3.5" />
-                          {project.is_pinned
-                            ? isId
-                              ? 'Lepas Semat'
-                              : 'Unpin'
-                            : isId
-                              ? 'Sematkan'
-                              : 'Pin'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleOfficial(project)}
-                          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                            project.is_official
-                              ? 'border-emerald-500/45 bg-emerald-500/15 text-[var(--sf-emerald-soft)]'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <BadgeCheck className="h-3.5 w-3.5" />
-                          {project.is_official
-                            ? isId
-                              ? 'Resmi'
-                              : 'Official'
-                            : isId
-                              ? 'Tandai Resmi'
-                              : 'Mark Official'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setStyleTarget(project)}
-                          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                            (project.card_theme && project.card_theme !== 'default') ||
-                            (project.card_effects && project.card_effects.length > 0)
-                              ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--sf-action)]'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <Palette className="h-3.5 w-3.5" />
-                          {isId ? 'Gaya' : 'Style'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setBoostTarget(project)}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-medium text-[var(--sf-gold)] transition-colors hover:bg-amber-500/20 cursor-pointer"
-                        >
-                          <Zap className="h-3.5 w-3.5" />
-                          Boost
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingProject(project)}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingProjectId === project.id}
-                          onClick={() => void handleDeleteProject(project)}
-                          aria-label={isId ? `Hapus ${project.title}` : `Delete ${project.title}`}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-xs font-medium text-[var(--sf-maroon)] transition-colors hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      {isExternal ? (
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <Link
+                            href={`/projects/${project.id}`}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            {isId ? 'Lihat' : 'View'}
+                          </Link>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => void handleTogglePin(project)}
+                            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                              project.is_pinned
+                                ? 'border-[var(--sf-action)]/50 bg-[var(--sf-action-bg)]/15 text-[var(--sf-action)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <Pin className="h-3.5 w-3.5" />
+                            {project.is_pinned
+                              ? isId
+                                ? 'Lepas Semat'
+                                : 'Unpin'
+                              : isId
+                                ? 'Sematkan'
+                                : 'Pin'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleOfficial(project)}
+                            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                              project.is_official
+                                ? 'border-emerald-500/45 bg-emerald-500/15 text-[var(--sf-emerald-soft)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <BadgeCheck className="h-3.5 w-3.5" />
+                            {project.is_official
+                              ? isId
+                                ? 'Resmi'
+                                : 'Official'
+                              : isId
+                                ? 'Tandai Resmi'
+                                : 'Mark Official'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStyleTarget(project)}
+                            className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                              (project.card_theme && project.card_theme !== 'default') ||
+                              (project.card_effects && project.card_effects.length > 0)
+                                ? 'border-[var(--sf-action)]/45 bg-[var(--sf-action-bg)]/12 text-[var(--sf-action)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <Palette className="h-3.5 w-3.5" />
+                            {isId ? 'Gaya' : 'Style'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBoostTarget(project)}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-medium text-[var(--sf-gold)] transition-colors hover:bg-amber-500/20 cursor-pointer"
+                          >
+                            <Zap className="h-3.5 w-3.5" />
+                            Boost
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingProject(project)}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingProjectId === project.id}
+                            onClick={() => void handleDeleteProject(project)}
+                            aria-label={isId ? `Hapus ${project.title}` : `Delete ${project.title}`}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-xs font-medium text-[var(--sf-maroon)] transition-colors hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
