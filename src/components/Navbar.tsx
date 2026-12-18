@@ -23,6 +23,7 @@ import { SiteAnnouncementBanner } from '@/components/SiteAnnouncementBanner';
 import { LaunchPromoBar } from '@/components/LaunchPromoBar';
 import { TopBannerGate } from '@/components/banners/TopBannerGate';
 import { MobileSheet } from '@/components/ui/MobileSheet';
+import { ExploreMenuButton } from '@/components/menu/ExploreMenu';
 import { useIntroState } from '@/components/IntroSplash';
 import dynamic from 'next/dynamic';
 import type { LogoOriginRect } from '@/components/LogoStoryModal';
@@ -512,6 +513,9 @@ export function Navbar() {
                 </Link>
               </div>
             )}
+
+            {/* Explore Menu Trigger (top-right icon button) */}
+            <ExploreMenuButton variant="navbar" />
 
             {/* Mobile Drawer Trigger (< lg) */}
             <button

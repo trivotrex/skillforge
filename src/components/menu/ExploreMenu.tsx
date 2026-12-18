@@ -885,6 +885,15 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label={
+          variant === 'navbar'
+            ? isId
+              ? 'Jelajahi SkillForge (Ctrl+K)'
+              : 'Explore SkillForge (Ctrl+K)'
+            : isId
+              ? 'Jelajahi SkillForge'
+              : 'Explore SkillForge'
+        }
         title={
           variant === 'navbar'
             ? isId
@@ -897,14 +906,18 @@ export function ExploreMenuButton({ variant = 'navbar' }: { variant?: 'navbar' |
         className={
           variant === 'mobile'
             ? 'flex flex-col items-center gap-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]'
-            : 'inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)]'
+            : 'group inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-150 hover:-translate-y-[0.5px] hover:border-[var(--sf-action)]/55 hover:bg-[var(--bg-elevated)] hover:text-[var(--sf-action)] hover:shadow-[0_3px_10px_rgba(0,0,0,0.12)] active:translate-y-[0.5px] active:scale-95 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-action)]'
         }
       >
         <Compass
-          className={variant === 'mobile' ? 'h-4 w-4' : 'h-4 w-4 text-[var(--text-muted)]'}
+          className={
+            variant === 'mobile'
+              ? 'h-4 w-4'
+              : 'h-[18px] w-[18px] transition-transform duration-150 group-hover:rotate-12'
+          }
           aria-hidden="true"
         />
-        <span>{isId ? 'Jelajahi' : 'Explore'}</span>
+        {variant === 'mobile' && <span>{isId ? 'Jelajahi' : 'Explore'}</span>}
       </button>
 
       {open &&
